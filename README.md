@@ -13,6 +13,8 @@ Une page GitHub s'ouvrira pour te connecter, et on te demandera ton prénom et t
 
 3. Dans Claude (application ou claude.ai), va dans la section **Plugins**, cherche **roblox-dev** et installe-le.
    Il apprend à Claude les bonnes pratiques Roblox (sécurité, sauvegardes, tests).
+4. Dans Roblox Studio : **Assistant › … › Manage MCP Servers › Enable Studio as MCP server**. Au premier lancement
+   de `claude` dans le dossier, accepte le serveur **Roblox_Studio** : Claude pourra alors tester le jeu dans ton Studio.
 
 ## Tous les jours
 

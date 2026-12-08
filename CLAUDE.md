@@ -44,6 +44,9 @@ utilisateur dès le début : il doit l'installer dans Claude, section Plugins, e
 - Le serveur fait autorité : ne jamais faire confiance au client. Toute donnée reçue via RemoteEvent/RemoteFunction
   est validée côté serveur (type, bornes, cooldown).
 - Tester : `rojo serve`, puis Studio > Plugins > Rojo > Connect, puis Play.
+- Le serveur MCP `Roblox_Studio` (`.mcp.json`) te relie au Studio local : sers-t'en pour lancer une partie,
+  lire la console, prendre des captures et vérifier ton travail. Le code se modifie dans `src/` (fichiers), jamais
+  directement dans Studio : Rojo l'écraserait. Studio sert à tester, et à la carte/3D.
 
 ## Workflow git (obligatoire pour les deux)
 1. Avant de commencer : `git switch main`, `git pull`, puis `git switch -c <prenom>/<sujet-court>`.
