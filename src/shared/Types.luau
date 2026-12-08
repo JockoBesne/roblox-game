@@ -2,13 +2,19 @@
 -- Contenu des messages et de l'état partagé entre serveur et clients.
 -- Les heures (`endsAt`, `firedAt`) sont en temps serveur : workspace:GetServerTimeNow().
 
-export type Phase = "Lobby" | "Starting" | "Wave" | "Pause" | "End"
+-- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … → End (récap) → Lobby
+export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End"
 export type BallKind = "Normal" | "Rolling"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
---   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), EndsAt (number)
---   Joueur, sur chaque Player :      Lives (number), MaxLives (number), Coins (number), Alive (boolean)
+--   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
+--                                    EndsAt (number ; math.huge = salle d'attente sans joueur, pas de compte à
+--                                    rebours). EndsAt est écrit en dernier et change à chaque étape : écouter
+--                                    EndsAt suffit, les autres attributs sont déjà à jour.
+--   Joueur, sur chaque Player :      Lives (number), MaxLives (number), Coins (number), Alive (boolean : joue la
+--                                    manche en cours sans être éliminé ; écrit par Round seul, les vies appellent
+--                                    Round.eliminate)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
