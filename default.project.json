@@ -21,6 +21,13 @@
       }
     },
     "StarterPlayer": {
+      "$properties": {
+        "CameraMinZoomDistance": 14,
+        "CameraMaxZoomDistance": 30,
+        "EnableMouseLockOption": false,
+        "CharacterUseJumpPower": false,
+        "CharacterJumpHeight": 3
+      },
       "StarterPlayerScripts": {
         "Client": {
           "$path": "src/client"
