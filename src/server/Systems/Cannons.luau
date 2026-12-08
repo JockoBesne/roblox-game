@@ -1,7 +1,7 @@
 --!strict
 -- Canons et balles (GAME.md, section 3). Le serveur choisit les tirs, calcule les trajectoires et décide des
 -- touches ; les clients ne font qu'afficher (Controllers/Balls.luau).
--- - Pendant une vague, un tir toutes les `interval` secondes (Shared.Util.Difficulty, issue #12) ; tir double
+-- - Pendant une vague, un tir toutes les `interval` secondes (Shared.Util.Difficulty) ; tir double
 --   possible (2 canons différents).
 -- - Un tir : un canon au hasard s'allume 0,5 s (part `Light` de la couleur de la balle), puis tire tout droit vers
 --   l'endroit où se trouve un joueur en jeu choisi au hasard.
@@ -15,12 +15,12 @@ local RunService = game:GetService("RunService")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Difficulty = require(ReplicatedStorage.Shared.Util.Difficulty)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 
-type Difficulty = { interval: number, speed: number, rollingChance: number, doubleShotChance: number }
 type Cannon = { muzzle: Vector3, light: BasePart? }
 type Ball = { data: Types.BallFired, last: Vector3 }
 
@@ -32,27 +32,6 @@ local balls: { [number]: Ball } = {}
 local ballCount = 0
 local nextId = 0
 local warning: { [BasePart]: Color3 } = {} -- Light de canon en cours d'avertissement → sa couleur au repos
-
--- Difficulté de l'issue #12 si elle est là ; sinon les valeurs de la vague 1.
--- ponytail: repli provisoire, à supprimer quand Shared.Util.Difficulty est fusionné.
-local function difficulty(wave: number, alive: number): Difficulty
-	local module = ReplicatedStorage.Shared.Util:FindFirstChild("Difficulty")
-	local d: { [string]: unknown } = {}
-	if module and module:IsA("ModuleScript") then
-		d = (require :: any)(module).forWave(wave, alive)
-	end
-	-- Valeurs bornées : une erreur de réglage ne doit pas bloquer les canons ni en faire une mitrailleuse.
-	local function pick(name: string, default: number, low: number, high: number): number
-		local value = d[name]
-		return if typeof(value) == "number" and value == value then math.clamp(value, low, high) else default
-	end
-	return {
-		interval = pick("interval", 1.5, 0.2, 10),
-		speed = pick("speed", 40, 5, 200),
-		rollingChance = pick("rollingChance", 0, 0, 1),
-		doubleShotChance = pick("doubleShotChance", 0, 0, 1),
-	}
-end
 
 local function ballColor(kind: Types.BallKind): Color3
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -195,7 +174,7 @@ local function fireOnce(state: { wave: number })
 	local center, radius = Ballistics.arena()
 	local list = cannons(center, radius)
 	local alive = #playingPlayers()
-	local d = difficulty(state.wave, alive)
+	local d = Difficulty.forWave(state.wave, alive)
 	if alive == 0 or ballCount >= Config.Balls.MaxInAir then
 		return d.interval -- pas d'avertissement pour un tir qui ne partirait pas
 	end

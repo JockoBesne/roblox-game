@@ -47,4 +47,20 @@ return {
 		-- Couleurs par défaut, tant que Assets.BallNormal / BallRolling n'existent pas.
 		Colors = { Normal = Color3.fromRGB(255, 85, 85), Rolling = Color3.fromRGB(255, 200, 40) },
 	},
+
+	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
+	Difficulty = {
+		StartInterval = 1.5, -- secondes entre deux tirs en vague 1 (1 joueur)
+		IntervalStep = 0.1, -- tirs plus rapprochés à chaque vague
+		CapWave = 10, -- après cette vague, cadence et vitesse ne bougent plus
+		StartSpeed = 40, -- vitesse des balles en vague 1, en studs/s
+		SpeedStep = 2, -- vitesse en plus à chaque vague
+		ExtraShotsPerPlayer = 0.25, -- +25 % de tirs par joueur vivant en plus
+		RollingFromWave = 3,
+		RollingChance = 0.3,
+		DoubleShotFromWave = 5,
+		DoubleShotChance = 0.2,
+		DoubleShotStepAfterCap = 0.02, -- par vague au-delà de CapWave
+		DoubleShotMaxChance = 0.5,
+	},
 }
