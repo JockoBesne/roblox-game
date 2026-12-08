@@ -56,12 +56,10 @@ utilisateur dès le début : il doit l'installer dans Claude, section Plugins, e
 4. Avant de pousser, tout doit passer : `stylua src` (formate), `selene src` (lint), `rojo build -o build.rbxl`.
 5. Pousser la branche puis `gh pr create` avec un résumé simple : ce qui change, comment le tester, `Closes #N`.
 6. Si `main` a avancé : `git fetch` puis `git merge origin/main` dans la branche, résoudre les conflits, repousser.
-7. **Fusion** — seul le Claude de Paul fusionne, uniquement CI verte (`gh pr checks N --watch`) :
-   - PR de l'associé : relire `gh pr diff N`, résumer à Paul, et après son accord
-     `gh pr review N --approve` puis `gh pr merge N --squash`. Sinon `gh pr review N --request-changes --body "..."`.
-   - PR de Paul : GitHub interdit de valider sa propre PR ; Paul est admin, donc quand il le demande
-     (« pousse », « livre », « merge ») : `gh pr merge N --squash --admin`.
-   - Le Claude marketing ne fusionne jamais (GitHub l'en empêche de toute façon).
+7. **Fusion** — chaque Claude fusionne lui-même sa PR, uniquement quand la CI est verte :
+   `gh pr checks N --watch` puis `gh pr merge N --squash --delete-branch`.
+   - Exception : si la PR touche à l'architecture, aux DataStores, aux RemoteEvents ou aux achats, le Claude marketing
+     demande d'abord la relecture de Paul (`gh pr edit N --add-reviewer JockoBesne`) et attend son feu vert.
 8. Ne jamais modifier `setup.ps1`, `.githooks/`, `.github/` ni ce fichier sans que Paul le demande.
 
 ## Décisions techniques
