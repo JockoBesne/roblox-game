@@ -1,24 +1,613 @@
-# Le jeu
+# Le jeu : Dodge Arena (nom de travail)
 
-> Tenu par le côté marketing. À remplir dès que le concept est choisi : c'est la référence des deux Claude.
+> Tenu par le côté marketing. C'est la référence des deux Claude pour le concept et le game design.
+> Chaque fonctionnalité porte une étiquette : **Prototype** (à coder en premier), **Sortie** (version publiée)
+> ou **MAJ** (mise à jour après la sortie). Les points qui attendent l'avis de Paul sont regroupés en section 11.
+> Tous les chiffres de réglage (vitesses, délais, prix, pièces) vont dans `src/shared/Config.luau`.
 
-## En une phrase
-<!-- Ex. : « Un simulateur où l'on construit le plus haut gâteau possible avec ses amis. » -->
+## Sommaire
+1. [Le concept](#1-le-concept)
+2. [Arène, caméra et contrôles](#2-arène-caméra-et-contrôles)
+3. [Canons et balles](#3-canons-et-balles)
+4. [Déroulé d'une manche](#4-déroulé-dune-manche)
+5. [Vies, bonus et combos](#5-vies-bonus-et-combos)
+6. [Difficulté](#6-difficulté)
+7. [Progression](#7-progression)
+8. [Ce qui est sauvegardé](#8-ce-qui-est-sauvegardé)
+9. [Monétisation](#9-monétisation)
+10. [Feuille de route](#10-feuille-de-route)
+11. [Points à faire valider par Paul](#11-points-à-faire-valider-par-paul)
 
-## Public visé
-<!-- Âge, type de joueur, sessions courtes ou longues, mobile / PC. -->
+---
 
-## Boucle de jeu
-<!-- Ce que le joueur fait encore et encore : action → récompense → amélioration → action… -->
+## 1. Le concept
 
-## Progression
-<!-- Ce qui donne envie de revenir : niveaux, objets, classements, événements. -->
+### En une phrase
+Un jeu de survie à vagues dans une arène ronde : des canons tirent, on esquive avec style, et on choisit des bonus
+entre les vagues pour tenir le plus longtemps possible.
 
-## Monétisation
-<!-- Game passes, produits (Robux), ce qui est gratuit vs payant. Rester juste pour les joueurs. -->
+### L'histoire du projet
+Le jeu est né du mélange de deux idées : un jeu de sport façon balle aux prisonniers (Gweny) et un roguelike à
+vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les bonus du second.
 
-## Références
-<!-- Jeux Roblox qui marchent et dont on s'inspire (mécaniques, pas copie). -->
+### Le principe
+- 8 canons sur le muret de l'arène tirent des balles sur les joueurs. On esquive en courant, en faisant des petits
+  bonds et avec un dash.
+- Chaque joueur a 3 vies. À 0, il passe en tribune comme spectateur.
+- Les vagues durent 30 s et deviennent de plus en plus difficiles : balles plus rapides, nouveaux types de balles,
+  tirs multiples.
+- Entre deux vagues, chacun choisit 1 bonus parmi 3 cartes, façon roguelike. Les bonus disparaissent en fin de manche.
+- Toutes les ~3 vagues, un **événement de sol** change la partie : lave qui clignote avant d'apparaître, sol en
+  glace, arène qui rétrécit.
+- But : être le dernier survivant, ou tenir jusqu'à la vague 25 pour vaincre l'arène.
+- Quand il ne reste qu'un joueur, il gagne la manche et continue en **mort subite** pour aller le plus loin possible.
+- De 2 à 12 joueurs, chacun pour soi. Jouable aussi en solo.
 
-## Version 1 (le minimum à publier)
-<!-- La liste courte de ce qui doit exister pour une première sortie. Tout le reste attend. -->
+### La boucle de jeu
+- **Pendant 30 secondes** : je regarde quel canon s'allume, j'esquive, je tente une figure quand une balle passe
+  tout près pour faire monter mon combo.
+- **Pendant une manche (jusqu'à ~17 min)** : je survis vague après vague, je construis ma combinaison de bonus,
+  j'essaie d'être le dernier debout.
+- **Sur plusieurs jours** : je gagne des pièces et de l'XP, je débloque des cosmétiques, des niveaux, des succès et
+  des titres, je grimpe dans les classements, je reviens pour le cadeau de connexion et les défis du jour.
+
+### Ce qui rend le jeu différent
+- **Facile à comprendre, dur à maîtriser** : un seul bouton en plus de la course (le dash), mais les figures et les
+  combos récompensent les bons joueurs.
+- **Chaque manche est différente** grâce au tirage des bonus.
+- **On s'amuse même éliminé** : en tribune, on lance des emotes, on vote pour le prochain événement de sol et on
+  fait un pronostic sur le gagnant.
+- **Le style se voit** : combo au-dessus de la tête, traînées de dash, figures. C'est ce qui donne envie d'acheter
+  des cosmétiques.
+- **Une vraie salle d'attente** entre les manches : boutique, podium du serveur, miroir pour essayer ses
+  cosmétiques, tableau des records.
+- **Du contenu neuf toutes les 3-4 semaines** : nouvelles balles, obstacles, nouvelles figures, puis un 2e mode de
+  jeu (balle aux prisonniers).
+
+### Le modèle économique
+100 % cosmétique : rien ne s'achète pour gagner. Revenus prévus : packs de pièces, game passes (Pièces x2, VIP,
+emotes), cosmétiques en Robux, revenu d'engagement Roblox, pubs récompensées. Détails en section 9.
+
+### Public visé
+Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur PC.
+
+### Ambiance et style visuel
+**À définir** avec Paul (style cartoon coloré, néon, sportif type stade… ?).
+
+### Références
+**À compléter** : jeux Roblox qui marchent et dont on s'inspire pour les mécaniques (pas de copie).
+Déjà retenu : le principe des annonces de série de League of Legends, avec nos propres phrases (section 4).
+
+---
+
+## 2. Arène, caméra et contrôles
+
+### L'arène
+| Élément | Détail | Quand |
+|---|---|---|
+| Forme | Cercle plat d'environ 60 studs de diamètre | Prototype |
+| Muret | Tout autour, porte les 8 canons, fait disparaître les balles | Prototype |
+| Tribune | Autour de l'arène, accueille les éliminés et les joueurs arrivés en cours de manche | Prototype (simple), Sortie (emotes, votes, pronostics) |
+| Décor | Arène vide au prototype, décor complet ensuite | Sortie |
+| Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
+
+### Caméra *(Prototype)*
+- 3e personne, un peu plus reculée et plus haute que celle de Roblox par défaut, rotation libre.
+- Vue à la première personne **bloquée** (zoom minimum).
+- Pourquoi : voir les balles arriver de tous les côtés et voir ses propres cosmétiques et figures.
+
+### Contrôles
+| Action | PC | Mobile | Manette |
+|---|---|---|---|
+| Courir | ZQSD / flèches | Joystick à l'écran | Stick gauche |
+| Petit bond | Espace | Bouton saut | A |
+| Dash | Shift | Gros bouton rond | B *(à confirmer par Paul)* |
+
+### Le dash
+- Glisse d'environ 12 studs en 0,25 s dans la direction de la course.
+- Recharge de 3 s, affichée par une jauge circulaire.
+- Pas d'invincibilité pendant le dash (seul le bonus épique Fantôme fait exception).
+- *Prototype* = simple glissement. *Sortie* = figures selon la direction (voir section 5).
+
+### Le saut
+- Réduit à un petit bond d'environ 3 studs.
+- Sert à passer les balles qui roulent au sol (à partir de la vague ~3), pas celles qui arrivent à hauteur de poitrine.
+- Saut + dash en l'air = figure aérienne (rapporte plus au combo). *Sortie.*
+
+### Ce qu'on a volontairement retiré
+- Pas de poussée entre joueurs : ils se traversent.
+- Pas d'armes, pas de renvoi de balle (le mode balle aux prisonniers viendra en MAJ 5).
+- Pas d'équipes : chacun pour soi.
+- Course sur les murs façon parkour : plus tard, en MAJ 4.
+
+---
+
+## 3. Canons et balles
+
+### Les canons *(Prototype)*
+- 8 canons répartis sur le muret.
+- À chaque tir, un canon au hasard vise un joueur vivant au hasard, à l'endroit où il se trouve au moment du tir
+  (pas de visée qui anticipe).
+- Avertissement 0,5 s avant le tir : le canon s'allume (de la couleur du type de balle), pivote vers sa cible et
+  fait un son.
+- Rythme : 1 tir toutes les 1,5 s au début, de plus en plus rapide avec les vagues (chiffres en section 6).
+
+### Les balles
+- Sphère colorée d'environ 3 studs, tirée tout droit à hauteur de poitrine, sans gravité.
+- Vitesse de départ : environ 40 studs/s.
+- Disparaît en touchant le muret ou le premier joueur touché (une balle ne touche jamais deux joueurs).
+- Éclate avec un effet visuel et un son.
+- La détection des touches se fait côté serveur (le serveur décide, pas l'ordinateur du joueur, pour éviter la
+  triche). Méthode exacte : Paul.
+- Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
+
+### Les types de balles
+Chaque type a sa couleur et son son. Une fenêtre « Nouvelle balle ! » de 2 s le présente pendant la pause qui
+précède son arrivée.
+
+| Balle | Apparaît à la vague | Comportement | Quand |
+|---|---|---|---|
+| Normale | 1 | Tout droit, à hauteur de poitrine | Prototype |
+| Roulante | 3 | Roule au sol, se passe avec un petit bond | Prototype |
+| Rapide | 6 | Plus petite, 50 % plus rapide | Sortie |
+| Grosse | 8 | Lente, environ 6 studs | Sortie |
+| Rebond | 12 | Rebondit une fois sur le muret | Sortie |
+
+### Les tirs multiples
+| Tir | Dès la vague | Quand |
+|---|---|---|
+| Tir double (2 canons en même temps) | 5 | Prototype |
+| Salve de 3 balles en éventail | 10 | Sortie |
+
+### Pour les mises à jour
+Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle balle est prévue dès la MAJ 1.
+
+---
+
+## 4. Déroulé d'une manche
+
+### La salle d'attente
+- Lieu à côté de l'arène. On y arrive en rejoignant le jeu et on y revient après chaque manche.
+- On peut y sauter, dasher et faire des emotes librement.
+- Compte à rebours de 15 s, la manche démarre dès qu'il y a 1 joueur.
+- Un joueur qui arrive pendant une manche va en tribune et entre à la manche suivante.
+
+| Élément | Quand |
+|---|---|
+| Salle vide + compte à rebours + passage en tribune | Prototype |
+| Boutique, tableau des records, miroir, podium top 3 du serveur, classement mondial | Sortie |
+
+### Le début de manche
+1. Téléportation de chaque joueur à une place espacée dans l'arène.
+2. « Prêt… Partez ! » en 3 s.
+
+### Une vague
+1. Annonce « Vague N » pendant 2 s.
+2. 30 s de tirs, avec minuteur visible. La vague 1 sert d'échauffement.
+3. Fin de vague : les canons s'arrêtent, les balles en l'air éclatent.
+4. Pièces versées pour la vague survécue (montants en section 7).
+
+### La pause entre deux vagues (10 s)
+- Choix d'un bonus parmi 3 cartes (détails en section 5).
+- Annonce d'une nouvelle balle (« Nouvelle balle ! ») ou d'un événement de sol à venir.
+
+### Les événements de sol *(Sortie)*
+Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le prochain.
+- Lave : des zones clignotent avant de devenir dangereuses.
+- Glace : le sol devient glissant.
+- Arène qui rétrécit.
+
+### Les éliminés
+À 0 vie, le joueur passe en tribune jusqu'à la fin de la manche (pas de retour en jeu). Il garde les pièces déjà
+gagnées.
+
+### La tribune *(Sortie)*
+- Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
+- Vote pour le prochain événement de sol.
+- Pronostic gratuit du gagnant : quelques pièces si c'est juste. **Jamais de mise de pièces.**
+- Les spectateurs ne peuvent pas tirer sur les joueurs.
+- Mini-jeux en tribune : en MAJ, si l'attente s'avère trop longue.
+
+### Le dernier survivant *(multijoueur)*
+- Quand il ne reste qu'1 joueur vivant : annonce « Dernier survivant ! », il **gagne** la manche (couronne).
+- Il continue en **mort subite** : vitesse et cadence remontent sans plafond, il tombe en général en 2 ou 3 vagues.
+  *(Sortie)*
+- La manche ne se **termine** que quand il perd sa dernière vie (ou survit à la vague 25). Le ralenti et
+  « [Pseudo] gagne ! » arrivent à ce moment-là.
+
+### La vague 25 : vague finale
+- Pour tout le monde, solo compris. Si on la survit : « Arène vaincue ! », grosse récompense en pièces + titre.
+- Une manche dure donc au maximum ~17 min.
+- *Prototype* = la vague 25 met fin à la manche. *Sortie* = récompense et titre.
+
+### La fin de manche
+Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à la vague 25).
+
+| Moment | Détail | Quand |
+|---|---|---|
+| Touche finale | Ralenti de 2 s | Sortie |
+| Annonce | « [Pseudo] gagne ! » pour tout le serveur (pas en solo) | Sortie |
+| Récap (8 s) | Vague atteinte, pièces gagnées | Prototype |
+| Récap complet | + score, meilleur combo, « Nouveau record ! » | Sortie |
+| Classement | Ordre d'élimination, podium mis à jour, pronostics payés | Sortie |
+| Couronne | Le gagnant la porte en salle d'attente jusqu'à la manche suivante | Sortie |
+| Retour | Automatique en salle d'attente, compte à rebours 15 s | Prototype |
+
+En solo : pas de « gagne », juste le récap et le record perso.
+
+### Les annonces
+- *Prototype* : annonces **écrites** à l'écran seulement.
+- *Sortie* : une **voix d'annonceur** sur les moments forts : « Prêt… Partez ! », « Vague 10 ! »,
+  « Nouvelle balle ! », « Dernier survivant ! », « Combo x10 ! », « Victoire ! », « Arène vaincue ! ».
+  La voix ne peut pas dire le pseudo du gagnant : elle dit « Victoire ! » et le pseudo reste écrit à l'écran.
+- *Sortie* : des **annonces de série**, sur le principe de League of Legends mais avec nos propres phrases.
+  Chez nous les séries viennent du combo et de la survie, pas des éliminations. Exemples (à finaliser avec Paul) :
+
+| Moment | Exemple d'annonce |
+|---|---|
+| Combo x5 | « En feu ! » |
+| Combo x10 | « Intouchable ! » |
+| Combo x15 | « Inarrêtable ! » |
+| Combo x20 | « Un joueur est LÉGENDAIRE ! » |
+| Un gros combo est cassé par une balle | « Combo brisé ! » |
+| Vague 10 sans perdre de vie | « Sans une égratignure ! » |
+| Un joueur tire un bonus légendaire | « Un roi est né ! » (Roi de l'arène), « Le phénix s'éveille ! » |
+| Phénix utilisé | « Il renaît de ses cendres ! » |
+| Plus que 3 joueurs | « Plus que trois ! » |
+| Dernier survivant | « Dernier survivant ! » |
+
+- Les annonces de série d'un joueur sont entendues par **tout le serveur**.
+- Pas plus d'une annonce toutes les ~2 s, sinon c'est la cacophonie à 12 joueurs.
+- *MAJ* : voix d'annonceur alternatives vendues en boutique.
+- Phrases, voix et langue : **à choisir avec Paul** (section 11).
+
+---
+
+## 5. Vies, bonus et combos
+
+### Les vies *(Prototype)*
+- 3 vies par manche, affichées en cœurs en haut de l'écran.
+- Après une touche : 1,5 s d'invincibilité, le personnage clignote.
+- Pas de régénération. Seuls les bonus « Vie en plus » et « Récupération » rendent des cœurs (maximum 5).
+
+### Le choix des bonus
+- Pendant la pause de 10 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
+- Chacun choisit pour soi, sans attendre les autres. Pas de choix au bout de 10 s = carte au hasard.
+- Les bonus durent toute la manche, se cumulent, et disparaissent à la fin.
+- Rien ne s'achète : pas de relance de cartes payante.
+- *Prototype* = 3 cartes, 10 s, choix auto, 5 bonus. *Sortie* = rareté par couleur, icônes des bonus au-dessus de
+  la tête.
+
+**Chances par carte** : commune 60 %, rare 28 %, épique 10 %, légendaire 2 %.
+
+### La liste des bonus
+| Bonus | Rareté | Effet | Prototype |
+|---|---|---|---|
+| Pieds légers | Commune (×3 max) | +10 % de vitesse | ✅ |
+| Dash rapide | Commune (×3 max) | Recharge du dash −0,5 s | ✅ |
+| Dash long | Commune (×3 max) | Dash +3 studs | |
+| Tirelire | Commune (×3 max) | +20 % de pièces | ✅ |
+| Ressort | Commune (×3 max) | Bond +2 studs | |
+| Souffle long | Commune (×3 max) | Le combo tient 7 s au lieu de 5 | |
+| Réflexes | Commune (×3 max) | +0,3 s d'invincibilité après une touche | |
+| Frôleur | Commune (×3 max) | Pièces quand une balle frôle (plafonné) | |
+| Vie en plus | Rare | +1 cœur, jusqu'à 5, peut être repris | ✅ |
+| Bouclier bulle | Rare | Bloque 1 balle ; le reprendre le recharge | ✅ |
+| Double dash | Rare | 2 dashs avant la recharge | |
+| Œil de lynx | Rare | Les canons qui te visent s'allument 0,2 s plus tôt pour toi | |
+| Récupération | Épique | Un cœur perdu revient après 20 s sans être touché (jauge visible, repart à zéro si touché, jamais au-dessus du maximum) | |
+| Fantôme | Épique | Les balles te traversent pendant le dash | |
+| Phénix | Légendaire | Renaît une fois avec 1 cœur | |
+| Bouclier éternel | Légendaire | Bulle rechargée toutes les 20 s | |
+| Roi de l'arène | Légendaire | Pièces ×2 + aura dorée | |
+
+**Règles des légendaires** : à partir de la vague 8, 1 maximum par joueur et par manche, annonce à tout le serveur
++ effet doré.
+
+**Exceptions voulues** : Récupération est la seule exception à « pas de régénération », Fantôme la seule exception à
+« pas d'invincibilité pendant le dash ». C'est ce qui les rend épiques.
+
+### Les combos de style *(Sortie)*
+- **Figures** = variantes du dash selon la direction : avant = roulade plongée, côté = roue, arrière = salto
+  arrière. Saut + dash = figure aérienne (vaut plus). Sauter une balle roulante au dernier moment compte aussi.
+- Une figure ne compte que si une balle passe tout près pendant qu'on la fait.
+- La variété est récompensée : enchaîner des figures différentes rapporte plus que répéter la même.
+- « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, son de plus en plus aigu, annonce à tout le
+  serveur à x5 et x10 (voir « Les annonces », section 4).
+- Retour à zéro si on est touché ou après 5 s sans figure.
+- Petit bonus de pièces aux paliers, plafonné par manche (section 7). Le combo compte aussi dans le score.
+- Détection côté serveur.
+- Animations des figures et style du compteur = cosmétiques vendables (section 9).
+- Autres figures : en mise à jour (MAJ 3).
+
+---
+
+## 6. Difficulté
+
+> ⚠️ **Tous les chiffres de cette section sont À FAIRE VALIDER PAR PAUL.** Ce sont des chiffres de départ, rangés
+> dans `src/shared/Config.luau`, et ajustés pendant les tests.
+
+### La courbe de base (1 joueur) *(Prototype)*
+À chaque vague : le canon tire **0,1 s plus tôt** et les balles vont **2 studs/s plus vite**, jusqu'à la vague 10.
+
+| Vague | Temps entre deux tirs | Vitesse des balles | Ce qui arrive |
+|---|---|---|---|
+| 1 | 1,5 s | 40 studs/s | Échauffement |
+| 2 | 1,4 s | 42 | |
+| 3 | 1,3 s | 44 | Balle roulante |
+| 4 | 1,2 s | 46 | |
+| 5 | 1,1 s | 48 | Tirs doubles |
+| 6 | 1,0 s | 50 | Balle rapide |
+| 7 | 0,9 s | 52 | |
+| 8 | 0,8 s | 54 | Grosse balle, légendaires possibles |
+| 9 | 0,7 s | 56 | |
+| 10 | 0,6 s | 58 | Salves de 3 |
+| 11 à 25 | 0,6 s | 58 (plafond) | Balle rebond en v12 |
+
+**Après la vague 10**, la cadence et la vitesse ne bougent plus : la difficulté monte par les types de balles et
+les tirs multiples, qui reviennent de plus en plus souvent (proportion à régler par Paul).
+
+### Adaptation au nombre de joueurs *(Prototype)*
+- Chaque joueur vivant en plus = **+25 % de tirs**.
+- Exemples : 4 joueurs = ×1,75 ; 8 joueurs = ×2,75 ; 12 joueurs = ×3,75.
+- Recalculé à chaque élimination : moins il reste de joueurs, moins il y a de tirs.
+- La vitesse des balles, elle, ne change pas avec le nombre de joueurs.
+- Plafond : **~20 balles en l'air** en même temps (fluidité sur mobile).
+
+### La mort subite *(Sortie)*
+Quand il ne reste qu'un joueur en multijoueur : cadence et vitesse repartent à la hausse **sans plafond**, pour qu'il
+tombe en 2 ou 3 vagues. Pas de mort subite en solo.
+
+---
+
+## 7. Progression
+
+### Les pièces
+Une seule monnaie, gagnée en jouant (et aussi achetable, voir section 9). Versées à chaque vague : rien n'est perdu
+si on quitte ou si le jeu plante.
+
+| Source | Pièces |
+|---|---|
+| Vague survécue | 10 |
+| Paliers vague 5 / 10 / 15 / 20 | +25 / +50 / +75 / +100 |
+| Vague 25 survécue | +500 |
+| Gagner la manche (multijoueur) | +50 |
+| Paliers de combo | 5 à 15, plafonné à 50 par manche |
+| Bonus Frôleur | 1 par frôlement, plafonné à 30 par manche |
+| Pronostic juste (en tribune) | +10 |
+
+Tirelire et Roi de l'arène multiplient le total. **Repère** : un joueur moyen (vague 8) gagne ~100-130 pièces par
+manche, soit ~1 000-1 500 pièces par heure.
+
+### Le niveau du joueur *(Sortie)*
+- XP gagnée seulement en jouant : 10 XP par vague survécue, 20 XP par manche jouée jusqu'au bout (même éliminé),
+  +50 au gagnant.
+- Niveau affiché à côté du pseudo (salle d'attente, classements).
+- Rythme : niveau 2 dès la 1re manche, niveau 10 en ~3 h, niveau 50 en ~50 h, maximum 100 au lancement.
+- Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
+- Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
+- Le niveau ne donne **aucun avantage en jeu**.
+
+### Le score et les records
+**Score d'une manche** (sans plafond, affiché au récap) :
+- 1 000 points par vague survécue
+- chaque figure validée = 10 × le combo en cours
+- à la vague 25 : 500 points par cœur restant
+- égalité parfaite : le premier arrivé passe devant
+
+| Classement | Contenu | Quand |
+|---|---|---|
+| Records perso | Meilleur score, plus gros combo, victoires, manches jouées | Sortie |
+| Serveur | Podium top 3 en salle d'attente + liste Roblox en haut à droite (Niveau, Victoires) | Sortie |
+| Mondial | Panneau en salle d'attente, top 100, « Meilleur score » et « Victoires », chacun en version semaine (remise à zéro le lundi) et tous les temps | Sortie |
+| Récompense | Top 10 de la semaine = étoile à côté du pseudo la semaine suivante | Sortie |
+
+*Prototype* = récap de fin de manche seulement. *Note pour Paul* : le classement mondial demande un type de
+sauvegarde spécial, à lui de choisir.
+
+### Succès et titres *(Sortie)*
+- ~15 succès au lancement, chacun = un badge Roblox visible sur le profil. 2-3 nouveaux à chaque mise à jour.
+- Certains succès donnent un **titre** : un texte sous le pseudo, un seul porté à la fois, choisi en salle
+  d'attente. **Jamais vendu.**
+- Liste : 1re manche, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
+  x20, toutes les figures en une manche ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50 et 100.
+- **Noms des titres à choisir avec Paul** : rigolos et à la mode chez les jeunes (exemple : « Aura farmer » pour
+  un joueur qui enchaîne les figures). Renommables en mise à jour.
+
+### Les raisons de revenir *(Sortie)*
+| Système | Détail |
+|---|---|
+| Cadeau de connexion (7 jours) | 100 / 150 / 200 / 250 / 300 / 400 pièces, jour 7 = cosmétique exclusif ou 1 000 pièces. Un jour raté = on reprend où on en était. Le cycle recommence ensuite |
+| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP |
+| Groupe Roblox du studio | Le rejoindre = +10 % de pièces à vie (sert aussi à envoyer nos annonces) |
+| Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP |
+
+*MAJ* : défis de la semaine, événements de saison.
+
+---
+
+## 8. Ce qui est sauvegardé
+
+> La méthode de sauvegarde est **choisie par Paul**. Cette section dit seulement **quoi** garder d'une session à
+> l'autre.
+
+### Ce qu'on garde
+| Donnée | Détail |
+|---|---|
+| Pièces | Versées à chaque vague survécue |
+| Niveau et XP | |
+| Cosmétiques | Ceux possédés + ceux équipés, par catégorie (traînée, figures, compteur de combo, aura, emotes, voix d'annonceur plus tard) |
+| Titre porté | Un seul |
+| Succès obtenus | Les badges Roblox sont gérés par Roblox, mais on garde aussi la liste chez nous (Paul tranche) |
+| Records perso | Meilleur score, plus gros combo, victoires, manches jouées |
+| Cadeau de connexion | Jour du cycle + date de la dernière récupération |
+| Défis du jour | Défis tirés, avancement, récupérés ou non |
+| Achats Robux | Offre de bienvenue déjà prise ou non, date de la 1re partie (pour la limite de 7 jours) |
+| Réglages | Volume du son et de la musique |
+
+### Ce qu'on ne garde jamais
+Bonus, vies, combo en cours, position dans l'arène : tout repart de zéro à chaque manche.
+
+### Règles importantes
+- **Rien de perdu** si on quitte ou si le jeu plante : les pièces sont versées vague par vague.
+- **Quitter en cours de manche** = pas d'XP de fin de manche ni de score.
+- La sauvegarde doit **accepter de nouveaux champs** sans casser celles des anciens joueurs (les mises à jour en
+  ajouteront).
+- *Prototype* : rien n'est sauvegardé. *Sortie* : tout.
+
+---
+
+## 9. Monétisation
+
+Toute la monétisation est prévue pour la **Sortie** : le prototype n'a ni boutique ni achat. Le code des achats est
+réservé à Paul.
+
+### Les règles de base
+- **Rien qui aide à gagner.** Tout ce qui s'achète est cosmétique ou accélère les gains de pièces.
+- **Jamais vendus** (ni en pièces ni en Robux) : titres, cosmétiques de niveau, badges.
+- Deux types d'achats Robux : **game passes** (achetés une fois, gardés pour toujours) et **produits de
+  développeur** (rachetables, comme les packs de pièces).
+- Pas de hasard payant au lancement.
+- **Repère prix** : 1 Robux coûte ~1 à 1,25 centime au joueur ; on touche ~0,24 centime net par Robux dépensé
+  (70 % × taux DevEx).
+
+### La boutique en pièces
+Catégories : traînées de dash (vedette), styles de figures, style du compteur de combo, auras, emotes. Au
+lancement, un catalogue fixe d'~20 objets. Piste : une aura dorée inspirée du bonus Roi de l'arène.
+
+| Rareté | Prix | Temps de jeu pour l'avoir |
+|---|---|---|
+| Commun | 500 | ~30 min |
+| Rare | 2 000 | ~1 h 30 |
+| Épique | 6 000 | ~4-5 h |
+| Légendaire | 15 000 | ~10-12 h |
+
+### Les packs de pièces *(produits de développeur)*
+Même monnaie que les pièces gagnées. Base : 10 pièces par Robux. Onglet « Pièces » de la boutique + suggestion
+quand il manque des pièces pour un achat.
+
+| Pack | Prix | Pièces | Bonus |
+|---|---|---|---|
+| Poignée | 49 R | 500 | |
+| Sac | 149 R | 1 650 | +10 % |
+| Coffre | 399 R | 4 800 | +20 %, étiquette « Populaire » |
+| Trésor | 799 R | 10 400 | +30 % |
+| Fortune | 1 499 R | 22 500 | +50 % |
+
+### Les game passes
+| Pass | Prix | Contenu |
+|---|---|---|
+| Pièces x2 | 299 R | Double les pièces gagnées (se cumule avec Tirelire). Tester 399 R plus tard, quand il y aura du monde |
+| VIP | 249 R | Tag doré, pseudo en couleur, traînée de dash exclusive, coin VIP décoré en salle d'attente |
+| Emotes de tribune | 99 R | Pack de 5 emotes (d'autres packs en mise à jour) |
+| Serveur privé | 100 R / mois | Pas un game pass : option Roblox activée, rangée ici pour avoir tous les achats au même endroit |
+
+- **XP x2 volontairement exclu** : ça dévaloriserait les cosmétiques de niveau.
+- **Positionnement** : milieu de marché au lancement (référence déc. 2026 : pass typique 150 R, VIP 225 R,
+  x2 149 R), prix relevés quand les joueurs arrivent. Un seul changement de prix à la fois, testé sur une semaine.
+  Le panier moyen se monte par les cosmétiques Robux, pas par des passes plus chers.
+
+### La Collection Robux
+- ~6 objets au lancement, **seulement en Robux** : effets de victoire (pendant le ralenti final), effets
+  d'éclatement (quand une balle touche), traînées de dash animées.
+- Prix : 99 / 199 / 399 / 599 R. Pack thème (ex. « Néon » : traînée + aura + effet de victoire) à ~799 R au lieu
+  de ~1 050.
+- Essai au miroir avant achat (avec un dash d'essai pour les traînées).
+- Différents, jamais meilleurs. Nouveaux objets à chaque mise à jour.
+
+### L'offre de bienvenue
+- **99 R** = 1 500 pièces + traînée exclusive « Première étoile » (introuvable ailleurs). Valeur ~350 R.
+- Une fois par compte, dans les **7 jours** suivant la 1re partie. Limite affichée honnêtement, sans compte à
+  rebours qui clignote.
+- Montrée **une seule fois** au récap de la 1re manche, ensuite seulement une icône en boutique.
+
+### Les revenus sans achat
+| Source | Fonctionnement |
+|---|---|
+| Creator Rewards (Roblox) | Roblox récompense les jeux où jouent chaque jour des joueurs qui dépensent (≥ 9,99 $). **Priorité business : faire revenir les joueurs chaque jour.** (Remplace l'ancien « revenu Premium », supprimé en juillet 2025) |
+| Cadeau Premium gratuit | Abonnés Roblox Premium : traînée exclusive « Premium » à la 1re connexion + 10 % de pièces + icône. Les autres voient « Exclusif abonnés Premium » |
+| Pubs vidéo récompensées | Au récap : pièces de la manche x2, 3 fois par jour, jamais forcées. Possibles seulement si jeu public, > 2 000 visiteurs/mois, questionnaire de maturité rempli, propriétaire 13+ vérifié par pièce d'identité, format natif Roblox. Roblox annonçait jusqu'à ~3 % des gains au début |
+| Panneaux de pub en salle d'attente | MAJ, discrets |
+
+### Plus tard (détail en section 10)
+Boutique du jour, caisse payante (quand ~50 cosmétiques, chances affichées, bloquée en Belgique), passe de saison
+(~399-499 R, voie gratuite + voie payante, rien à acheter palier par palier, quand le jeu tourne bien), objets de saison, voix d'annonceur alternatives.
+
+---
+
+## 10. Feuille de route
+
+### Étape 1 : le prototype
+Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
+
+- Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
+- Course, petit bond, dash simple (sans figures)
+- 8 canons avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de joueurs, plafond de
+  20 balles
+- Balles : normale, roulante ; tirs doubles
+- 3 vies, invincibilité 1,5 s, passage en tribune
+- Salle d'attente vide + compte à rebours 15 s + arrivée en cours de manche en tribune
+- Vagues de 30 s, « Prêt… Partez ! », « Vague N », pauses de 10 s
+- 3 cartes de bonus, choix auto : Pieds légers, Dash rapide, Tirelire, Vie en plus, Bouclier bulle
+- Pièces par vague (affichées, pas sauvegardées), vague 25 finale
+- Fin de manche + récap simple (vague + pièces) + retour en salle d'attente
+- Annonces écrites seulement
+
+**Tests à faire sur le prototype** : régler la courbe de difficulté et le +25 % par joueur, vérifier la fluidité sur
+mobile, regarder si les joueurs comprennent sans explication.
+
+### Étape 2 : la version de sortie
+Tout le reste du document : figures et combos, 17 bonus avec raretés et icônes, autres balles et salves, événements
+de sol, mort subite, tribune complète, salle d'attente complète, voix d'annonceur, sauvegarde, niveau, records et
+classements, succès et titres, raisons de revenir, boutique et monétisation.
+
+### Étape 3 : les mises à jour (toutes les 3-4 semaines)
+Chaque mise à jour = **1 nouveauté de jeu + 1 nouveauté boutique**.
+
+| MAJ | Nouveauté de jeu | Nouveauté boutique |
+|---|---|---|
+| MAJ 1 (~1 mois) | Nouvelle balle + nouvel événement de sol | Boutique du jour (4 objets qui tournent) |
+| MAJ 2 | Obstacles (piliers qui sortent du sol) | Objets Robux + pack d'emotes |
+| MAJ 3 | PNJ rouleau (en ligne droite) + nouvelle figure | Objets Robux |
+| MAJ 4 | Course sur les murs | 1er passe de saison (~6 semaines) |
+| MAJ 5 | Mode balle aux prisonniers (2e mode) | Objets du nouveau mode |
+
+- À chaque MAJ aussi : nouveaux objets Collection Robux, nouveau pack d'emotes, 2-3 nouveaux succès.
+- Selon les besoins : mini-jeux en tribune (si l'attente est trop longue), défis de la semaine, voix d'annonceur
+  alternatives, panneaux de pub.
+- Quand ~50 cosmétiques : caisse payante (chances affichées, bloquée en Belgique).
+- Fêtes : arène décorée + objets de saison limités.
+- **L'ordre est ajustable** selon les chiffres après la sortie.
+
+---
+
+## 11. Points à faire valider par Paul
+
+### Chiffres de réglage (à confirmer ou ajuster en test)
+| Point | Proposition | Section |
+|---|---|---|
+| Courbe de difficulté | −0,1 s entre deux tirs et +2 studs/s par vague, plafond à la vague 10 (0,6 s / 58 studs/s) | 6 |
+| Adaptation au nombre de joueurs | +25 % de tirs par joueur vivant en plus, plafond ~20 balles | 6 |
+| Après la vague 10 | Proportion de balles spéciales et de tirs multiples qui augmente | 6 |
+| Mort subite | Vitesse de remontée pour une chute en 2-3 vagues | 4, 6 |
+| Bonus Récupération | 20 s sans être touché pour récupérer un cœur | 5 |
+
+### Choix techniques (à lui de décider)
+| Point | Question | Section |
+|---|---|---|
+| Détection des touches | Méthode côté serveur pour savoir si une balle touche, et si une figure est validée | 3, 5 |
+| Shift lock | Shift sert au dash : désactiver le verrouillage de caméra de Roblox | 2 |
+| Dash à la manette | Bouton B proposé | 2 |
+| Sauvegarde | Méthode de sauvegarde des données joueur | 8 |
+| Classement mondial | Type de sauvegarde spécial à choisir | 7 |
+| Badges | Garder aussi la liste chez nous, ou demander à Roblox à chaque fois | 8 |
+| Achats | Code de tous les achats Robux | 9 |
+
+### À choisir ensemble (Gweny + Paul)
+| Point | Section |
+|---|---|
+| Noms des titres (rigolos, à la mode chez les jeunes, ex. « Aura farmer ») | 7 |
+| Annonces vocales : phrases, voix, langue (anglais ou plusieurs langues) | 4 |
+| Ambiance et style visuel (cartoon, néon, stade…) | 1 |
+| Nom définitif du jeu (« Dodge Arena » est un nom de travail) | 1 |
+| Jeux de référence (rubrique « Références ») | 1 |
