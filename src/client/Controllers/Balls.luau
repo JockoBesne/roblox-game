@@ -2,7 +2,7 @@
 -- Affiche les balles envoyées par le serveur (BallFired) : même trajectoire que le serveur (Shared.Util.Ballistics),
 -- à partir de l'heure de tir. Affichage seulement : c'est le serveur qui décide des touches.
 -- - BallPopped : la balle a touché un joueur, elle éclate.
--- - Sortie de l'arène : la balle disparaît (même règle que le serveur).
+-- - Bord de l'arène (expiresAt, calculé par le serveur) : la balle disparaît.
 -- - Fin de vague : toutes les balles éclatent.
 -- Modèles : ReplicatedStorage.Assets.BallNormal / BallRolling / BallBurst (issue #25), sinon sphères colorées.
 
@@ -15,7 +15,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-type Shown = { part: BasePart, data: Types.BallFired, center: Vector3, radius: number }
+type Shown = { part: BasePart, data: Types.BallFired }
 
 local Balls = {}
 
@@ -73,35 +73,33 @@ local function burst(position: Vector3)
 	Debris:AddItem(holder, 2)
 end
 
-local function remove(id: number, explode: boolean)
+local function remove(id: number, burstAt: Vector3?)
 	local ball = shown[id]
 	if not ball then
 		return
 	end
 	shown[id] = nil
-	if explode then
-		burst(ball.part.Position)
+	if burstAt then
+		burst(burstAt)
 	end
 	ball.part:Destroy()
 end
 
 local function onFired(data: Types.BallFired)
 	local part = makePart(data.kind)
-	local center, radius = Ballistics.arena()
 	part.Position = data.origin
 	part.Parent = folder
-	shown[data.id] = { part = part, data = data, center = center, radius = radius }
+	shown[data.id] = { part = part, data = data }
 end
 
 local function update()
 	local now = workspace:GetServerTimeNow()
 	for id, ball in shown do
 		local d = ball.data
-		local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now)
-		if Ballistics.isOut(position, d.direction, ball.center, ball.radius) then
-			remove(id, false)
+		if now >= d.expiresAt then
+			remove(id, nil)
 		else
-			ball.part.Position = position
+			ball.part.Position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now)
 		end
 	end
 end
@@ -113,13 +111,13 @@ function Balls.start()
 	folder = newFolder
 
 	Net.onClient("BallFired", onFired)
-	Net.onClient("BallPopped", function(id: number)
-		remove(id, true)
+	Net.onClient("BallPopped", function(id: number, position: Vector3)
+		remove(id, position)
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") ~= "Wave" then
-			for id in shown do
-				remove(id, true)
+			for id, ball in shown do
+				remove(id, ball.part.Position)
 			end
 		end
 	end)

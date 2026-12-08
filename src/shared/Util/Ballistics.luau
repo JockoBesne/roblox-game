@@ -12,11 +12,18 @@ function Ballistics.position(origin: Vector3, direction: Vector3, speed: number,
 	return origin + direction * (speed * (now - firedAt))
 end
 
--- Vrai si une balle centrée en `ball` touche un joueur dont la HumanoidRootPart est en `root`.
+-- Vrai si une balle allant de `from` à `to` pendant la dernière image touche un joueur dont la HumanoidRootPart est
+-- en `root` (on teste tout le trajet de l'image : une balle rapide ne traverse pas un joueur sans le toucher).
 -- Le corps est un cylindre vertical des pieds à la tête, de rayon BodyRadius. La tolérance réduit la zone de
 -- touche, en largeur comme en hauteur (une balle roulante se passe avec le petit bond de 3 studs).
-function Ballistics.hits(ball: Vector3, root: Vector3): boolean
+function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
 	local b = Config.Balls
+	local path = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
+	local length2 = path:Dot(path)
+	local t = if length2 > 0
+		then math.clamp(Vector3.new(root.X - from.X, 0, root.Z - from.Z):Dot(path) / length2, 0, 1)
+		else 0
+	local ball = from:Lerp(to, t)
 	local reach = b.Radius - b.HitTolerance
 	local horizontal = Vector3.new(ball.X - root.X, 0, ball.Z - root.Z).Magnitude
 	if horizontal >= reach + b.BodyRadius then
@@ -25,10 +32,12 @@ function Ballistics.hits(ball: Vector3, root: Vector3): boolean
 	return ball.Y + reach > root.Y - b.BodyBelow and ball.Y - reach < root.Y + b.BodyAbove
 end
 
--- Vrai quand la balle a quitté l'arène : au-delà du rayon et en s'éloignant du centre.
-function Ballistics.isOut(position: Vector3, direction: Vector3, center: Vector3, radius: number): boolean
-	local offset = Vector3.new(position.X - center.X, 0, position.Z - center.Z)
-	return offset.Magnitude > radius and offset:Dot(direction) > 0
+-- Distance que parcourt une balle (direction horizontale unitaire) avant de sortir du cercle de l'arène.
+function Ballistics.exitDistance(origin: Vector3, direction: Vector3, center: Vector3, radius: number): number
+	local offset = Vector3.new(origin.X - center.X, 0, origin.Z - center.Z)
+	local along = offset:Dot(direction)
+	local discriminant = along * along - offset:Dot(offset) + radius * radius
+	return if discriminant > 0 then math.max(0, -along + math.sqrt(discriminant)) else 0
 end
 
 -- Direction horizontale de `from` vers `to`, ou nil si les deux points sont l'un sur l'autre.

@@ -24,10 +24,11 @@ export type BallFired = {
 	origin: Vector3,
 	direction: Vector3, -- vecteur unitaire
 	speed: number, -- studs par seconde
-	firedAt: number,
+	firedAt: number, -- temps serveur
+	expiresAt: number, -- temps serveur où la balle sort de l'arène
 }
--- BallPopped(id: number, position: Vector3). Une balle qui sort de l'arène disparaît chez chaque client sans
--- message (même calcul que le serveur) ; toutes éclatent quand la vague se termine.
+-- BallPopped(id: number, position: Vector3). Une balle disparaît sans message à `expiresAt` (bord de l'arène,
+-- calculé par le serveur) ; toutes éclatent quand la vague se termine.
 export type BonusOffer = { ids: { string }, endsAt: number }
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).

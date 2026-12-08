@@ -22,14 +22,7 @@ local Round = require(script.Parent.Round)
 
 type Difficulty = { interval: number, speed: number, rollingChance: number, doubleShotChance: number }
 type Cannon = { muzzle: Vector3, light: BasePart? }
-type Ball = {
-	origin: Vector3,
-	direction: Vector3,
-	speed: number,
-	firedAt: number,
-	center: Vector3,
-	radius: number,
-}
+type Ball = { data: Types.BallFired, last: Vector3 }
 
 local TICK = 0.05
 
@@ -38,16 +31,27 @@ local Cannons = {}
 local balls: { [number]: Ball } = {}
 local ballCount = 0
 local nextId = 0
-local restColors: { [BasePart]: Color3 } = {} -- couleur des Light de canon hors avertissement
+local warning: { [BasePart]: Color3 } = {} -- Light de canon en cours d'avertissement → sa couleur au repos
 
 -- Difficulté de l'issue #12 si elle est là ; sinon les valeurs de la vague 1.
 -- ponytail: repli provisoire, à supprimer quand Shared.Util.Difficulty est fusionné.
 local function difficulty(wave: number, alive: number): Difficulty
 	local module = ReplicatedStorage.Shared.Util:FindFirstChild("Difficulty")
+	local d: { [string]: unknown } = {}
 	if module and module:IsA("ModuleScript") then
-		return (require :: any)(module).forWave(wave, alive)
+		d = (require :: any)(module).forWave(wave, alive)
 	end
-	return { interval = 1.5, speed = 40, rollingChance = 0, doubleShotChance = 0 }
+	-- Valeurs bornées : une erreur de réglage ne doit pas bloquer les canons ni en faire une mitrailleuse.
+	local function pick(name: string, default: number, low: number, high: number): number
+		local value = d[name]
+		return if typeof(value) == "number" and value == value then math.clamp(value, low, high) else default
+	end
+	return {
+		interval = pick("interval", 1.5, 0.2, 10),
+		speed = pick("speed", 40, 5, 200),
+		rollingChance = pick("rollingChance", 0, 0, 1),
+		doubleShotChance = pick("doubleShotChance", 0, 0, 1),
+	}
 end
 
 local function ballColor(kind: Types.BallKind): Color3
@@ -80,8 +84,7 @@ local function cannons(center: Vector3, radius: number): { Cannon }
 		local count = Config.Arena.CannonCount
 		for i = 1, count do
 			local angle = (i - 1) * 2 * math.pi / count
-			local offset = Vector3.new(math.cos(angle) * radius, Config.Balls.ChestHeight, math.sin(angle) * radius)
-			table.insert(list, { muzzle = center + offset })
+			table.insert(list, { muzzle = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius })
 		end
 	end
 	return list
@@ -111,12 +114,13 @@ end
 local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 	local light = cannon.light
 	if light then
-		restColors[light] = restColors[light] or light.Color -- couleur au repos, mémorisée une seule fois
+		warning[light] = light.Color
 		light.Color = ballColor(kind)
 	end
 	task.wait(Config.Balls.WarningTime)
 	if light then
-		light.Color = restColors[light]
+		light.Color = warning[light]
+		warning[light] = nil
 	end
 
 	local targets = playingPlayers()
@@ -128,10 +132,9 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		return
 	end
 	local center, radius = Ballistics.arena()
-	local origin = cannon.muzzle
-	if kind == "Rolling" then
-		origin = Vector3.new(origin.X, center.Y + Config.Balls.Radius, origin.Z)
-	end
+	-- Hauteur fixée par le code, quelle que soit celle du Muzzle : poitrine, ou au sol pour une balle roulante.
+	local height = if kind == "Rolling" then Config.Balls.Radius else Config.Balls.ChestHeight
+	local origin = Vector3.new(cannon.muzzle.X, center.Y + height, cannon.muzzle.Z)
 	local direction = Ballistics.aim(origin, root.Position)
 	if not direction then
 		return
@@ -140,16 +143,16 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 	nextId += 1
 	ballCount += 1
 	local firedAt = workspace:GetServerTimeNow()
-	balls[nextId] = {
+	local message: Types.BallFired = {
+		id = nextId,
+		kind = kind,
 		origin = origin,
 		direction = direction,
 		speed = speed,
 		firedAt = firedAt,
-		center = center,
-		radius = radius,
+		expiresAt = firedAt + Ballistics.exitDistance(origin, direction, center, radius) / speed,
 	}
-	local message: Types.BallFired =
-		{ id = nextId, kind = kind, origin = origin, direction = direction, speed = speed, firedAt = firedAt }
+	balls[nextId] = { data = message, last = origin }
 	Net.fireAllClients("BallFired", message)
 end
 
@@ -162,20 +165,28 @@ end
 
 -- Avance les balles et vérifie les touches.
 local function step()
+	if ballCount == 0 then
+		return
+	end
 	local now = workspace:GetServerTimeNow()
+	local players = playingPlayers()
+	local roots = table.create(#players)
+	for i, player in players do
+		roots[i] = (rootOf(player) :: BasePart).Position
+	end
 	for id, ball in balls do
-		local position = Ballistics.position(ball.origin, ball.direction, ball.speed, ball.firedAt, now)
-		if Ballistics.isOut(position, ball.direction, ball.center, ball.radius) then
-			removeBall(id)
-			continue
-		end
-		for _, player in Players:GetPlayers() do
-			local root = rootOf(player)
-			if root and Round.isPlaying(player) and Ballistics.hits(position, root.Position) and Lives.hit(player) then
+		local d = ball.data
+		local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, math.min(now, d.expiresAt))
+		for i, player in players do
+			if Ballistics.hits(ball.last, position, roots[i]) and Lives.hit(player) then
 				removeBall(id)
 				Net.fireAllClients("BallPopped", id, position)
 				break
 			end
+		end
+		ball.last = position
+		if now >= d.expiresAt then
+			removeBall(id)
 		end
 	end
 end
@@ -183,13 +194,19 @@ end
 local function fireOnce(state: { wave: number })
 	local center, radius = Ballistics.arena()
 	local list = cannons(center, radius)
-	local d = difficulty(state.wave, #playingPlayers())
+	local alive = #playingPlayers()
+	local d = difficulty(state.wave, alive)
+	if alive == 0 or ballCount >= Config.Balls.MaxInAir then
+		return d.interval -- pas d'avertissement pour un tir qui ne partirait pas
+	end
 	local shots = if math.random() < d.doubleShotChance and #list >= 2 then 2 else 1
 	local first = math.random(#list)
 	for i = 1, shots do
 		local cannon = list[(first + (i - 1) * (#list // 2) - 1) % #list + 1] -- 2e canon : en face du 1er
-		local kind: Types.BallKind = if math.random() < d.rollingChance then "Rolling" else "Normal"
-		task.spawn(shoot, cannon, kind, d.speed)
+		if not (cannon.light and warning[cannon.light]) then -- un canon déjà allumé ne se superpose pas
+			local kind: Types.BallKind = if math.random() < d.rollingChance then "Rolling" else "Normal"
+			task.spawn(shoot, cannon, kind, d.speed)
+		end
 	end
 	return d.interval
 end
