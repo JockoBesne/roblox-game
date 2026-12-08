@@ -2,7 +2,7 @@
 
 > Tenu par le côté marketing. C'est la référence des deux Claude pour le concept et le game design.
 > Chaque fonctionnalité porte une étiquette : **Prototype** (à coder en premier), **Sortie** (version publiée)
-> ou **MAJ** (mise à jour après la sortie). Les points qui attendent l'avis de Paul sont regroupés en section 11.
+> ou **MAJ** (mise à jour après la sortie). Les décisions de Paul et les points encore ouverts sont en section 11.
 > Tous les chiffres de réglage (vitesses, délais, prix, pièces) vont dans `src/shared/Config.luau`.
 
 ## Sommaire
@@ -16,7 +16,7 @@
 8. [Ce qui est sauvegardé](#8-ce-qui-est-sauvegardé)
 9. [Monétisation](#9-monétisation)
 10. [Feuille de route](#10-feuille-de-route)
-11. [Points à faire valider par Paul](#11-points-à-faire-valider-par-paul)
+11. [Décisions de Paul et points ouverts](#11-décisions-de-paul-et-points-ouverts)
 
 ---
 
@@ -72,7 +72,8 @@ emotes), cosmétiques en Robux, revenu d'engagement Roblox, pubs récompensées.
 Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur PC.
 
 ### Ambiance et style visuel
-**À définir** avec Paul (style cartoon coloré, néon, sportif type stade… ?).
+**À définir** par Gweny et BBCypher, Paul leur délègue le choix (style cartoon coloré, néon, sportif type
+stade… ?). Suivi dans l'issue #26.
 
 ### Références
 **À compléter** : jeux Roblox qui marchent et dont on s'inspire pour les mécaniques (pas de copie).
@@ -101,12 +102,16 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 |---|---|---|---|
 | Courir | ZQSD / flèches | Joystick à l'écran | Stick gauche |
 | Petit bond | Espace | Bouton saut | A |
-| Dash | Shift | Gros bouton rond | B *(à confirmer par Paul)* |
+| Dash | Shift | Gros bouton rond | B |
+
+Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
 ### Le dash
 - Glisse d'environ 12 studs en 0,25 s dans la direction de la course.
 - Recharge de 3 s, affichée par une jauge circulaire.
 - Pas d'invincibilité pendant le dash (seul le bonus épique Fantôme fait exception).
+- Le dash part tout de suite sur l'écran du joueur (pour que ce soit réactif), puis le serveur vérifie la recharge
+  et la distance.
 - *Prototype* = simple glissement. *Sortie* = figures selon la direction (voir section 5).
 
 ### Le saut
@@ -138,7 +143,10 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 - Disparaît en touchant le muret ou le premier joueur touché (une balle ne touche jamais deux joueurs).
 - Éclate avec un effet visuel et un son.
 - La détection des touches se fait côté serveur (le serveur décide, pas l'ordinateur du joueur, pour éviter la
-  triche). Méthode exacte : Paul.
+  triche). Le serveur calcule la trajectoire de chaque balle et vérifie à chaque image la distance entre chaque
+  balle et chaque joueur. L'écran du joueur reçoit seulement « balle tirée d'ici, dans cette direction, à cette
+  vitesse » et l'affiche : peu de réseau, pas de triche possible.
+- La zone de touche est un peu plus petite que la balle, pour compenser le petit retard du réseau.
 - Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
 
 ### Les types de balles
@@ -316,7 +324,8 @@ En solo : pas de « gagne », juste le récap et le record perso.
   serveur à x5 et x10 (voir « Les annonces », section 4).
 - Retour à zéro si on est touché ou après 5 s sans figure.
 - Petit bonus de pièces aux paliers, plafonné par manche (section 7). Le combo compte aussi dans le score.
-- Détection côté serveur.
+- Détection côté serveur, avec le même calcul que pour les touches : le serveur sait quand le joueur dashe et à
+  quelle distance passe chaque balle, c'est lui qui valide la figure.
 - Animations des figures et style du compteur = cosmétiques vendables (section 9).
 - Autres figures : en mise à jour (MAJ 3).
 
@@ -324,8 +333,8 @@ En solo : pas de « gagne », juste le récap et le record perso.
 
 ## 6. Difficulté
 
-> ⚠️ **Tous les chiffres de cette section sont À FAIRE VALIDER PAR PAUL.** Ce sont des chiffres de départ, rangés
-> dans `src/shared/Config.luau`, et ajustés pendant les tests.
+> Chiffres **validés par Paul comme valeurs de départ**. Ils sont rangés dans `src/shared/Config.luau` et seront
+> réglés pendant les tests du prototype.
 
 ### La courbe de base (1 joueur) *(Prototype)*
 À chaque vague : le canon tire **0,1 s plus tôt** et les balles vont **2 studs/s plus vite**, jusqu'à la vague 10.
@@ -345,7 +354,9 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | 11 à 25 | 0,6 s | 58 (plafond) | Balle rebond en v12 |
 
 **Après la vague 10**, la cadence et la vitesse ne bougent plus : la difficulté monte par les types de balles et
-les tirs multiples, qui reviennent de plus en plus souvent (proportion à régler par Paul).
+les tirs multiples, qui reviennent de plus en plus souvent :
+- balles roulantes : 30 % des tirs dès la vague 3 ;
+- tirs doubles : 20 % des tirs dès la vague 5, puis +2 points par vague au-delà de la vague 10, maximum 50 %.
 
 ### Adaptation au nombre de joueurs *(Prototype)*
 - Chaque joueur vivant en plus = **+25 % de tirs**.
@@ -357,6 +368,8 @@ les tirs multiples, qui reviennent de plus en plus souvent (proportion à régle
 ### La mort subite *(Sortie)*
 Quand il ne reste qu'un joueur en multijoueur : cadence et vitesse repartent à la hausse **sans plafond**, pour qu'il
 tombe en 2 ou 3 vagues. Pas de mort subite en solo.
+- À chaque vague : **−0,05 s** entre deux tirs et **+4 studs/s** de vitesse.
+- Pas de plafond, mais jamais moins de 0,2 s entre deux tirs (limite technique).
 
 ---
 
@@ -402,8 +415,9 @@ manche, soit ~1 000-1 500 pièces par heure.
 | Mondial | Panneau en salle d'attente, top 100, « Meilleur score » et « Victoires », chacun en version semaine (remise à zéro le lundi) et tous les temps | Sortie |
 | Récompense | Top 10 de la semaine = étoile à côté du pseudo la semaine suivante | Sortie |
 
-*Prototype* = récap de fin de manche seulement. *Note pour Paul* : le classement mondial demande un type de
-sauvegarde spécial, à lui de choisir.
+*Prototype* = récap de fin de manche seulement. Le classement mondial utilise un classement Roblox
+(OrderedDataStore) par tableau. Version semaine = un classement par numéro de semaine, donc la remise à zéro du
+lundi se fait toute seule.
 
 ### Succès et titres *(Sortie)*
 - ~15 succès au lancement, chacun = un badge Roblox visible sur le profil. 2-3 nouveaux à chaque mise à jour.
@@ -428,8 +442,8 @@ sauvegarde spécial, à lui de choisir.
 
 ## 8. Ce qui est sauvegardé
 
-> La méthode de sauvegarde est **choisie par Paul**. Cette section dit seulement **quoi** garder d'une session à
-> l'autre.
+> Méthode choisie par Paul : **ProfileStore** (un seul serveur à la fois écrit la sauvegarde d'un joueur, donc ni
+> perte ni duplication). Cette section dit **quoi** garder d'une session à l'autre.
 
 ### Ce qu'on garde
 | Donnée | Détail |
@@ -438,7 +452,7 @@ sauvegarde spécial, à lui de choisir.
 | Niveau et XP | |
 | Cosmétiques | Ceux possédés + ceux équipés, par catégorie (traînée, figures, compteur de combo, aura, emotes, voix d'annonceur plus tard) |
 | Titre porté | Un seul |
-| Succès obtenus | Les badges Roblox sont gérés par Roblox, mais on garde aussi la liste chez nous (Paul tranche) |
+| Succès obtenus | On garde la liste dans la sauvegarde (les titres en dépendent), et le badge Roblox est attribué en plus |
 | Records perso | Meilleur score, plus gros combo, victoires, manches jouées |
 | Cadeau de connexion | Jour du cycle + date de la dernière récupération |
 | Défis du jour | Défis tirés, avancement, récupérés ou non |
@@ -452,7 +466,7 @@ Bonus, vies, combo en cours, position dans l'arène : tout repart de zéro à ch
 - **Rien de perdu** si on quitte ou si le jeu plante : les pièces sont versées vague par vague.
 - **Quitter en cours de manche** = pas d'XP de fin de manche ni de score.
 - La sauvegarde doit **accepter de nouveaux champs** sans casser celles des anciens joueurs (les mises à jour en
-  ajouteront).
+  ajouteront). Avec ProfileStore, les nouveaux champs s'ajoutent automatiquement aux anciennes sauvegardes.
 - *Prototype* : rien n'est sauvegardé. *Sortie* : tout.
 
 ---
@@ -460,7 +474,7 @@ Bonus, vies, combo en cours, position dans l'arène : tout repart de zéro à ch
 ## 9. Monétisation
 
 Toute la monétisation est prévue pour la **Sortie** : le prototype n'a ni boutique ni achat. Le code des achats est
-réservé à Paul.
+réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le jeu plante.
 
 ### Les règles de base
 - **Rien qui aide à gagner.** Tout ce qui s'achète est cosmétique ou accélère les gains de pièces.
@@ -556,6 +570,15 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 **Tests à faire sur le prototype** : régler la courbe de difficulté et le +25 % par joueur, vérifier la fluidité sur
 mobile, regarder si les joueurs comprennent sans explication.
 
+**Point à surveiller** : en multijoueur, un joueur éliminé tôt peut attendre jusqu'à ~15 min en tribune. Les
+mini-jeux de tribune sont prévus en MAJ ; le test dira s'il faut les avancer.
+
+**Découpage en tâches** (jalon « Prototype » sur GitHub) :
+- Gweny (`pour-associe`), dans l'ordre conseillé : #12 difficulté des vagues, #13 caméra, Shift lock et petit bond,
+  #17 données des 5 bonus et écran des cartes, #14 interface de jeu, #15 textes et récap, #16 arène et salle
+  d'attente en blocs gris.
+- Paul : #11 réseau, #18 déroulé de manche, #19 vies et pièces, #20 canons et balles, #21 dash, #22 bonus.
+
 ### Étape 2 : la version de sortie
 Tout le reste du document : figures et combos, 17 bonus avec raretés et icônes, autres balles et salves, événements
 de sol, mort subite, tribune complète, salle d'attente complète, voix d'annonceur, sauvegarde, niveau, records et
@@ -581,33 +604,39 @@ Chaque mise à jour = **1 nouveauté de jeu + 1 nouveauté boutique**.
 
 ---
 
-## 11. Points à faire valider par Paul
+## 11. Décisions de Paul et points ouverts
 
-### Chiffres de réglage (à confirmer ou ajuster en test)
-| Point | Proposition | Section |
+Réponses de Paul sur l'issue #10.
+
+### Chiffres de réglage ✅ validés comme valeurs de départ
+Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prototype.
+
+| Point | Décision | Section |
 |---|---|---|
 | Courbe de difficulté | −0,1 s entre deux tirs et +2 studs/s par vague, plafond à la vague 10 (0,6 s / 58 studs/s) | 6 |
-| Adaptation au nombre de joueurs | +25 % de tirs par joueur vivant en plus, plafond ~20 balles | 6 |
-| Après la vague 10 | Proportion de balles spéciales et de tirs multiples qui augmente | 6 |
-| Mort subite | Vitesse de remontée pour une chute en 2-3 vagues | 4, 6 |
+| Adaptation au nombre de joueurs | +25 % de tirs par joueur vivant en plus, plafond de 20 balles | 6 |
+| Après la vague 10 | Roulantes 30 % des tirs dès la v3 ; tirs doubles 20 % dès la v5, puis +2 points par vague après la v10, max 50 % | 6 |
+| Mort subite | −0,05 s entre deux tirs et +4 studs/s par vague, sans plafond (jamais moins de 0,2 s entre deux tirs) | 4, 6 |
 | Bonus Récupération | 20 s sans être touché pour récupérer un cœur | 5 |
 
-### Choix techniques (à lui de décider)
-| Point | Question | Section |
+### Choix techniques ✅ tranchés par Paul
+| Point | Décision | Section |
 |---|---|---|
-| Détection des touches | Méthode côté serveur pour savoir si une balle touche, et si une figure est validée | 3, 5 |
-| Shift lock | Shift sert au dash : désactiver le verrouillage de caméra de Roblox | 2 |
-| Dash à la manette | Bouton B proposé | 2 |
-| Sauvegarde | Méthode de sauvegarde des données joueur | 8 |
-| Classement mondial | Type de sauvegarde spécial à choisir | 7 |
-| Badges | Garder aussi la liste chez nous, ou demander à Roblox à chaque fois | 8 |
-| Achats | Code de tous les achats Robux | 9 |
+| Détection des touches | Le serveur calcule la trajectoire des balles et vérifie la distance à chaque image ; zone de touche un peu plus petite que la balle | 3 |
+| Figures | Même calcul : le serveur valide la figure | 5 |
+| Dash | Lancé tout de suite chez le joueur, vérifié par le serveur (recharge, distance) | 2 |
+| Shift lock | Désactivé, Shift = dash | 2 |
+| Dash à la manette | B | 2 |
+| Sauvegarde | ProfileStore, nouveaux champs ajoutés automatiquement aux anciennes sauvegardes | 8 |
+| Classement mondial | Un classement Roblox (OrderedDataStore) par tableau ; un par numéro de semaine pour la version semaine | 7 |
+| Badges | Liste gardée dans la sauvegarde + badge Roblox attribué en plus | 8 |
+| Achats | Codés par Paul à la Sortie, chaque achat crédité une seule fois | 9 |
 
-### À choisir ensemble (Gweny + Paul)
-| Point | Section |
-|---|---|
-| Noms des titres (rigolos, à la mode chez les jeunes, ex. « Aura farmer ») | 7 |
-| Annonces vocales : phrases, voix, langue (anglais ou plusieurs langues) | 4 |
-| Ambiance et style visuel (cartoon, néon, stade…) | 1 |
-| Nom définitif du jeu (« Dodge Arena » est un nom de travail) | 1 |
-| Jeux de référence (rubrique « Références ») | 1 |
+### Encore à choisir
+| Point | Qui | Section |
+|---|---|---|
+| Noms des titres (rigolos, à la mode chez les jeunes, ex. « Aura farmer ») | Gweny + Paul | 7 |
+| Annonces vocales : phrases, voix, langue (anglais ou plusieurs langues) | Gweny + Paul | 4 |
+| Ambiance et style visuel (cartoon, néon, stade…) | Gweny + BBCypher (#26) | 1 |
+| Nom définitif du jeu (« Dodge Arena » est un nom de travail) | Gweny + Paul | 1 |
+| Jeux de référence (rubrique « Références ») | Gweny + Paul | 1 |
