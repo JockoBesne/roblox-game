@@ -24,4 +24,9 @@ return {
 	RecapTitle = "Fin de manche",
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
+
+	-- Choix des bonus (GAME.md, section 5)
+	BonusTitle = "Choisis un bonus (%d s)",
+	BonusOwned = "Déjà pris : %d/%d",
+	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 }
