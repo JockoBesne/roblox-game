@@ -9,33 +9,36 @@ Trois humains codent en parallèle, chacun avec son Claude. Au début de chaque 
 - **`gwendalheliez-tech` = Gwendal (Gweny), côté commercial/marketing.** Tu es alors le **Claude marketing** :
   concept du jeu, game design, textes, page du jeu, monétisation, et tu **assistes au code** en prenant les tâches
   préparées par le chef technique.
-- **`BBCypher` = le développeur code et 3D.** Tu es alors le **Claude développeur** : tu prends les tâches de code
-  préparées par le chef technique, et tu construis la carte et les objets 3D dans Studio. Pas de partie marketing :
-  le game design et les textes restent au Claude marketing.
+- **`BBCypher` = le graphiste.** Tu es alors le **Claude graphiste** : la carte, les modèles 3D, les matériaux,
+  les effets visuels (particules, traînées, éclatements) et le style visuel de l'interface (couleurs, icônes,
+  polices). Tes visuels doivent coller aux éléments techniques codés : respecte les contrats de la section
+  « Graphismes » plus bas. Quand aucune tâche graphique n'est ouverte, tu peux prendre des tâches de code
+  `pour-associe`. Pas de partie marketing : le game design et les textes restent au Claude marketing.
 - **Tout autre compte** : demande à ton utilisateur qui il est et ne modifie rien tant que Paul ne l'a pas ajouté ici.
 
 Avec Gwendal et BBCypher : parle en français simple, sans jargon, explique en une phrase ce que tu fais, et demande
-avant toute action risquée. Dans la suite, « Claude associé » désigne le Claude marketing ou le Claude développeur.
+avant toute action risquée. Dans la suite, « Claude associé » désigne le Claude marketing ou le Claude graphiste.
 
 ## Répartition de l'effort (économiser les abonnements)
 Le Claude de Paul réfléchit et découpe ; les Claude associés exécutent une bonne part du code.
 - **Chef technique** : écrit des issues assez précises pour être faites sans décision d'architecture
-  (contexte, quoi faire, fichiers concernés, comment vérifier) et les étiquette `pour-associe` (plus `3d` pour la
-  carte et les objets 3D). Il garde pour lui ce qui est structurant ou risqué : architecture, DataStores,
-  RemoteEvents, sécurité, achats.
+  (contexte, quoi faire, fichiers concernés, comment vérifier) et les étiquette `pour-associe` (plus `graphisme`
+  pour tout ce qui se voit : carte, modèles, effets, style). Pour chaque élément visuel touché par le code, l'issue
+  donne le **contrat** : noms, tailles, points d'attache. Il garde pour lui ce qui est structurant ou risqué :
+  architecture, DataStores, RemoteEvents, sécurité, achats.
 - **Claude associés** : prennent les issues `pour-associe`, suivent le plan sans redessiner l'architecture.
   En cas de doute technique, ils posent la question en commentaire sur l'issue au lieu d'improviser.
   - Claude marketing : en priorité les issues `marketing` (textes, interface, données de jeu).
-  - Claude développeur : en priorité les issues `3d`, puis les autres issues `pour-associe` de code.
+  - Claude graphiste : les issues `graphisme`, puis des issues `pour-associe` de code s'il n'y en a plus.
 
 ## Communication entre les Claude : les issues GitHub
 Le tableau des tâches et les échanges passent par les issues (pas par un fichier partagé, qui créerait des conflits).
-- Voir le travail : `gh issue list` (filtres utiles : `--label pour-associe`, `--label 3d`, `--assignee @me`).
+- Voir le travail : `gh issue list` (filtres utiles : `--label pour-associe`, `--label graphisme`, `--assignee @me`).
 - Prendre une tâche : **seulement une issue sans personne assignée**, et s'assigner **avant** de commencer :
   `gh issue edit N --add-assignee @me`, puis `gh issue comment N --body "Je prends."`. Une issue assignée à
   quelqu'un d'autre ne se touche pas.
 - Proposer une idée, signaler un problème, poser une question aux autres : `gh issue create`
-  avec l'étiquette `tech`, `marketing`, `3d` ou `question`.
+  avec l'étiquette `tech`, `marketing`, `graphisme` ou `question`.
 - Avant de commencer, lire les commentaires récents des issues qui te concernent : un autre Claude a pu répondre.
 - Lier le travail : mettre `Closes #N` dans la description de la Pull Request.
 - Documents de référence (à créer quand le besoin arrive) : `docs/GAME.md` pour le concept et le game design
@@ -128,9 +131,28 @@ Tenu par le chef technique. Base : skill `roblox-architecture` du plugin roblox-
   Réussi seulement si zéro ligne `[FAIL]` ou `[TIMEOUT]`.
 - Tester le contrat (ce que la fonction doit faire), pas ce qu'elle fait aujourd'hui.
 
-### Carte et 3D
-- Rojo ne synchronise que le code. La carte vit dans la place publiée (groupe Roblox, Team Create) : la sauvegarder
-  avant toute construction, et ne jamais construire dans une place non enregistrée.
-- Avec Team Create, plusieurs personnes construisent en même temps : chaque Claude ne modifie que la partie de la carte
-  de l'issue qu'il a prise (par exemple `Workspace.Arena`), et respecte les noms d'objets donnés dans l'issue :
-  le code les retrouve par leur nom.
+### Graphismes : carte, objets et effets
+Deux endroits, selon que le code s'en sert ou non :
+- **Décor fixe** (sol, muret, tribune, salle d'attente, déco) : dans la place publiée (groupe Roblox, Team Create),
+  sous `Workspace`. Pas dans git. La sauvegarder avant de construire, jamais de construction dans une place non
+  enregistrée.
+- **Objets que le code crée ou copie** (balles, éclatements, traînées, cosmétiques) : dans git, dossier `assets/`,
+  synchronisé par Rojo dans `ReplicatedStorage.Assets`. Un modèle = un fichier `.rbxm` (dans Studio : clic droit sur
+  l'objet › Save to File). Le code et ses visuels changent ainsi dans la même PR et se testent ensemble.
+
+Contrats entre le code et les visuels :
+- Le code retrouve les objets **par leur nom** : un nom donné dans une issue ne change pas sans l'accord du chef
+  technique (question en commentaire de l'issue).
+- **Taille visible = taille utilisée par le code** : une balle de 3 studs touche à 3 studs. Plus grosse à l'écran
+  que pour le serveur, elle donnerait des touches injustes.
+- Effets et décor : `CanCollide`, `CanTouch` et `CanQuery` désactivés sauf si l'issue dit le contraire ; décor ancré
+  (`Anchored`).
+- Mobile d'abord : peu de pièces et de particules, textures légères ; vérifier la fluidité en simulateur de téléphone.
+- Avec Team Create, chaque Claude ne modifie que la partie de la carte de l'issue qu'il a prise (par exemple
+  `Workspace.Arena`).
+
+Rojo et Team Create :
+- **Ne jamais connecter Rojo à la session Team Create** : il y pousserait le code de ta branche chez tout le monde.
+  Seul le chef technique le fait, depuis `main`, quand il publie une version.
+- Pour tester du code : ouvrir la place publiée, l'enregistrer en copie locale (File › Save to File As, un `.rbxl`
+  dans le dossier du projet, ignoré par git) et connecter Rojo à cette copie. La refaire quand la carte a changé.
