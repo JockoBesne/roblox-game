@@ -12,15 +12,27 @@ export type Bonus = {
 }
 
 local list: { Bonus } = {
-	{ id = "LightFeet", rarity = "Common", max = 3, name = "Pieds légers", description = "+10 % de vitesse" },
-	{ id = "FastDash", rarity = "Common", max = 3, name = "Dash rapide", description = "Recharge du dash −0,5 s" },
-	{ id = "PiggyBank", rarity = "Common", max = 3, name = "Tirelire", description = "+20 % de pièces" },
+	{ id = "LightFeet", rarity = "Common", max = 3, name = "Pieds légers", description = "Tu cours 10 % plus vite" },
+	{
+		id = "FastDash",
+		rarity = "Common",
+		max = 3,
+		name = "Dash rapide",
+		description = "Ton dash recharge 0,5 s plus vite",
+	},
+	{
+		id = "PiggyBank",
+		rarity = "Common",
+		max = 3,
+		name = "Tirelire",
+		description = "+20 % de pièces jusqu'à la fin de la manche",
+	},
 	{ id = "ExtraLife", rarity = "Rare", name = "Vie en plus", description = "+1 cœur (5 au maximum)" },
 	{
 		id = "BubbleShield",
 		rarity = "Rare",
 		name = "Bouclier bulle",
-		description = "Bloque 1 balle ; le reprendre le recharge",
+		description = "Une bulle bloque la prochaine balle",
 	},
 }
 
@@ -34,4 +46,11 @@ return {
 	byId = byId,
 	-- Chances d'une carte selon sa rareté, en %.
 	rarityWeights = { Common = 60, Rare = 28, Epic = 10, Legendary = 2 } :: { [Rarity]: number },
+	-- Couleur des cartes selon la rareté : gris clair, bleu, violet, doré (codes connus des joueurs).
+	rarityColors = {
+		Common = Color3.fromRGB(190, 196, 208),
+		Rare = Color3.fromRGB(60, 140, 255),
+		Epic = Color3.fromRGB(170, 80, 255),
+		Legendary = Color3.fromRGB(255, 195, 40),
+	} :: { [Rarity]: Color3 },
 }
