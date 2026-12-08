@@ -14,7 +14,8 @@ export type BallKind = "Normal" | "Rolling"
 --                                    EndsAt suffit, les autres attributs sont déjà à jour.
 --   Joueur, sur chaque Player :      Lives (number), MaxLives (number), Coins (number), Alive (boolean : joue la
 --                                    manche en cours sans être éliminé ; écrit par Round seul, les vies appellent
---                                    Round.eliminate)
+--                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
+--                                    l'invincibilité après une touche ; le client fait clignoter le personnage)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {

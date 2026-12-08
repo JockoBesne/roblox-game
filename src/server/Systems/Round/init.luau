@@ -102,6 +102,9 @@ local function publish()
 	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt) -- en dernier : change à chaque transition
 end
 
+-- Systèmes prévenus à chaque changement de phase, avant la publication des attributs (voir Round.onPhaseChanged).
+local listeners: { (previous: RoundRules.State, current: RoundRules.State) -> () } = {}
+
 local function apply(nextState: RoundRules.State)
 	if nextState == state then
 		return
@@ -110,6 +113,14 @@ local function apply(nextState: RoundRules.State)
 	state = nextState
 	if state.phase ~= previous.phase then
 		onPhaseChanged(previous) -- avant de publier : Alive est à jour quand les autres voient la phase
+		for _, listener in listeners do
+			local ok, err = pcall(function()
+				listener(previous, state)
+			end)
+			if not ok then
+				warn(`[Round] {err}`)
+			end
+		end
 	end
 	publish()
 end
@@ -170,6 +181,12 @@ end
 -- État en cours (gelé : lecture seule), pour les autres systèmes (canons, bonus…).
 function Round.getState(): RoundRules.State
 	return state
+end
+
+-- Appelle `listener(précédent, actuel)` à chaque changement de phase, tout de suite (avant la publication des
+-- attributs). À utiliser par les systèmes serveur plutôt que les attributs, qui arrivent en différé.
+function Round.onPhaseChanged(listener: (previous: RoundRules.State, current: RoundRules.State) -> ())
+	table.insert(listeners, listener)
 end
 
 -- Vrai si le joueur joue la manche en cours et n'est pas éliminé.
