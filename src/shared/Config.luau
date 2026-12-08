@@ -37,7 +37,7 @@ return {
 
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
-		Radius = 30, -- studs : les balles disparaissent au-delà
+		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor
 		CannonCount = 8, -- canons provisoires en cercle tant que la carte n'a pas Arena.Cannons
 	},
 

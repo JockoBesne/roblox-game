@@ -42,6 +42,15 @@ return function(t)
 		expect.equal(Ballistics.exitDistance(Vector3.new(40, 3, 0), Vector3.new(0, 0, 1), center, radius), 0)
 	end)
 
+	t.test("arène : centre et rayon lus sur le sol, rond ou carré", function()
+		-- cylindre couché de Studio : 1 d'épaisseur, 120 de diamètre, dessus à y = 0
+		local center, radius = Ballistics.fromFloor(Vector3.new(0, -0.5, 0), Vector3.new(1, 120, 120))
+		expect.near(center.Y, 0, 1e-6)
+		expect.equal(radius, 60)
+		local _, boxRadius = Ballistics.fromFloor(Vector3.new(10, 1, 5), Vector3.new(80, 2, 80))
+		expect.equal(boxRadius, 40)
+	end)
+
 	t.test("visée : horizontale et unitaire, nil si même point", function()
 		local d = Ballistics.aim(Vector3.new(30, 3, 0), Vector3.new(0, 8, 0))
 		expect.near(d.X, -1, 1e-6)

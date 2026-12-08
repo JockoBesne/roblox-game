@@ -46,14 +46,20 @@ function Ballistics.aim(from: Vector3, to: Vector3): Vector3?
 	return if flat.Magnitude > 1e-3 then flat.Unit else nil
 end
 
--- Centre de l'arène (au niveau du sol) et rayon. Sans carte : sol de la Baseplate (y = 0) à l'origine.
+-- Centre (dessus du sol) et rayon d'un sol plat rond ou carré, posé à plat : la plus petite dimension est
+-- l'épaisseur, la plus grande le diamètre. Marche pour le cylindre couché de Studio comme pour un bloc.
+function Ballistics.fromFloor(position: Vector3, size: Vector3): (Vector3, number)
+	local thickness = math.min(size.X, size.Y, size.Z)
+	return position + Vector3.new(0, thickness / 2, 0), math.max(size.X, size.Y, size.Z) / 2
+end
+
+-- Centre de l'arène (au niveau du sol) et rayon, lus sur Workspace.Arena.Floor : chaque arène a sa taille.
+-- Sans carte : sol de la Baseplate (y = 0) à l'origine, rayon Config.Arena.Radius.
 function Ballistics.arena(): (Vector3, number)
 	local arena = workspace:FindFirstChild("Arena")
 	local floor = arena and arena:FindFirstChild("Floor")
 	if floor and floor:IsA("BasePart") then
-		local size = floor.Size
-		local thickness = math.min(size.X, size.Y, size.Z) -- sol plat : la plus petite dimension est l'épaisseur
-		return floor.Position + Vector3.new(0, thickness / 2, 0), Config.Arena.Radius
+		return Ballistics.fromFloor(floor.Position, floor.Size)
 	end
 	return Vector3.zero, Config.Arena.Radius
 end
