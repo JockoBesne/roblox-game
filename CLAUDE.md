@@ -76,6 +76,8 @@ conflits, du travail en double ou un jeu qui casse quand les deux changements se
    les conflits, relancer `.\check.ps1`, repousser.
 7. **Fusion** — chaque Claude fusionne lui-même sa PR, uniquement quand la CI est verte :
    `gh pr checks N --watch` puis `gh pr merge N --squash --delete-branch`.
+   GitHub refuse la fusion si la branche n'intègre pas la dernière version de `main` : dans ce cas,
+   `gh pr update-branch N` (fusionne `main` dans la branche), puis de nouveau `gh pr checks N --watch` et la fusion.
    - Exception : si la PR touche à l'architecture, aux DataStores, aux RemoteEvents ou aux achats, le Claude marketing
      demande d'abord la relecture de Paul (`gh pr edit N --add-reviewer JockoBesne`) et attend son feu vert.
 8. Ne jamais modifier `setup.ps1`, `check.ps1`, `.githooks/`, `.github/` ni ce fichier sans que Paul le demande.
