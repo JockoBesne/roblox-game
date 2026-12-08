@@ -1,0 +1,27 @@
+--!strict
+-- Tous les textes affichés du jeu, rangés par clé : pour traduire plus tard, on ne touche qu'à ce fichier.
+-- Langue de sortie à décider avec Paul (issue #10) : français pour l'instant.
+-- Les textes avec %d attendent un nombre entier : string.format(Texts.Wave, 3) donne « Vague 3 ».
+return {
+	-- Début de manche (GAME.md, section 4)
+	Ready = "Prêt…",
+	Go = "Partez !",
+
+	-- Vagues et pauses
+	Wave = "Vague %d",
+	NewBall = "Nouvelle balle !",
+
+	-- Salle d'attente
+	NextRoundIn = "Manche dans %d s",
+
+	-- Éliminés
+	Eliminated = "Éliminé !",
+	Spectating = "Tu regardes depuis la tribune",
+	LastSurvivor = "Dernier survivant !",
+
+	-- Fin de manche
+	ArenaDefeated = "Arène vaincue !",
+	RecapTitle = "Fin de manche",
+	RecapWave = "Vague atteinte : %d",
+	RecapCoins = "Pièces gagnées : %d",
+}
