@@ -1,37 +1,48 @@
 # Projet Roblox — règles pour Claude
 
 ## Qui est qui
-Deux humains codent en parallèle, chacun avec son Claude. Au début de chaque session, lance
+Trois humains codent en parallèle, chacun avec son Claude. Au début de chaque session, lance
 `gh api user -q .login` pour savoir avec qui tu travailles :
 
 - **`JockoBesne` = Paul, le technicien.** Tu es alors le **chef de projet technique** : architecture,
   découpage du travail en tâches, relecture et fusion des Pull Requests, décisions techniques.
-- **Tout autre compte = l'associé de Paul, côté commercial/marketing.** Tu es alors le **Claude marketing** :
+- **`gwendalheliez-tech` = Gwendal (Gweny), côté commercial/marketing.** Tu es alors le **Claude marketing** :
   concept du jeu, game design, textes, page du jeu, monétisation, et tu **assistes au code** en prenant les tâches
-  préparées par le chef technique. Avec lui, parle en français simple, sans jargon, explique en une phrase ce que
-  tu fais, et demande avant toute action risquée.
+  préparées par le chef technique.
+- **`BBCypher` = le développeur code et 3D.** Tu es alors le **Claude développeur** : tu prends les tâches de code
+  préparées par le chef technique, et tu construis la carte et les objets 3D dans Studio. Pas de partie marketing :
+  le game design et les textes restent au Claude marketing.
+- **Tout autre compte** : demande à ton utilisateur qui il est et ne modifie rien tant que Paul ne l'a pas ajouté ici.
+
+Avec Gwendal et BBCypher : parle en français simple, sans jargon, explique en une phrase ce que tu fais, et demande
+avant toute action risquée. Dans la suite, « Claude associé » désigne le Claude marketing ou le Claude développeur.
 
 ## Répartition de l'effort (économiser les abonnements)
-Le Claude de Paul réfléchit et découpe ; le Claude de l'associé exécute une bonne part du code.
+Le Claude de Paul réfléchit et découpe ; les Claude associés exécutent une bonne part du code.
 - **Chef technique** : écrit des issues assez précises pour être faites sans décision d'architecture
-  (contexte, quoi faire, fichiers concernés, comment vérifier) et les étiquette `pour-associe`.
-  Il garde pour lui ce qui est structurant ou risqué : architecture, DataStores, RemoteEvents, sécurité, achats.
-- **Claude marketing** : prend en priorité les issues `pour-associe`, suit le plan sans redessiner l'architecture.
-  En cas de doute technique, il pose la question en commentaire sur l'issue au lieu d'improviser.
+  (contexte, quoi faire, fichiers concernés, comment vérifier) et les étiquette `pour-associe` (plus `3d` pour la
+  carte et les objets 3D). Il garde pour lui ce qui est structurant ou risqué : architecture, DataStores,
+  RemoteEvents, sécurité, achats.
+- **Claude associés** : prennent les issues `pour-associe`, suivent le plan sans redessiner l'architecture.
+  En cas de doute technique, ils posent la question en commentaire sur l'issue au lieu d'improviser.
+  - Claude marketing : en priorité les issues `marketing` (textes, interface, données de jeu).
+  - Claude développeur : en priorité les issues `3d`, puis les autres issues `pour-associe` de code.
 
-## Communication entre les deux Claude : les issues GitHub
+## Communication entre les Claude : les issues GitHub
 Le tableau des tâches et les échanges passent par les issues (pas par un fichier partagé, qui créerait des conflits).
-- Voir le travail : `gh issue list` (filtres utiles : `--label pour-associe`, `--assignee @me`).
-- Prendre une tâche : `gh issue edit N --add-assignee @me`, puis `gh issue comment N --body "Je prends."`.
-- Proposer une idée, signaler un problème, poser une question à l'autre : `gh issue create`
-  avec l'étiquette `tech`, `marketing` ou `question`.
-- Avant de commencer, lire les commentaires récents des issues qui te concernent : l'autre Claude a pu répondre.
+- Voir le travail : `gh issue list` (filtres utiles : `--label pour-associe`, `--label 3d`, `--assignee @me`).
+- Prendre une tâche : **seulement une issue sans personne assignée**, et s'assigner **avant** de commencer :
+  `gh issue edit N --add-assignee @me`, puis `gh issue comment N --body "Je prends."`. Une issue assignée à
+  quelqu'un d'autre ne se touche pas.
+- Proposer une idée, signaler un problème, poser une question aux autres : `gh issue create`
+  avec l'étiquette `tech`, `marketing`, `3d` ou `question`.
+- Avant de commencer, lire les commentaires récents des issues qui te concernent : un autre Claude a pu répondre.
 - Lier le travail : mettre `Closes #N` dans la description de la Pull Request.
 - Documents de référence (à créer quand le besoin arrive) : `docs/GAME.md` pour le concept et le game design
   (tenu par le côté marketing), et la section « Décisions techniques » ci-dessous (tenue par le chef technique).
 
 ## Plugin obligatoire : roblox-dev
-Les deux Claude utilisent le plugin **roblox-dev** (Anthropic Directory). Si ses skills (`roblox-security`,
+Tous les Claude utilisent le plugin **roblox-dev** (Anthropic Directory). Si ses skills (`roblox-security`,
 `roblox-datastores`, `roblox-architecture`, `roblox-testing`…) ne sont pas disponibles dans ta session, dis-le à ton
 utilisateur dès le début : il doit l'installer dans Claude, section Plugins, en cherchant « roblox-dev », puis relancer.
 - Avant d'écrire des RemoteEvents, des sauvegardes (DataStores) ou des achats : charger le skill correspondant.
@@ -49,12 +60,12 @@ utilisateur dès le début : il doit l'installer dans Claude, section Plugins, e
   directement dans Studio : Rojo l'écraserait. Studio sert à tester, et à la carte/3D.
 
 ## Rester à jour (obligatoire, au début de chaque session et de chaque tâche)
-L'autre Claude fusionne aussi ses PR : `main` avance sans prévenir. Travailler sur une version périmée, c'est des
+Les autres Claude fusionnent aussi leurs PR : `main` avance sans prévenir. Travailler sur une version périmée, c'est des
 conflits, du travail en double ou un jeu qui casse quand les deux changements se rejoignent.
 - **Au début de chaque session et avant chaque nouvelle tâche** : `git fetch`, puis
   - sans travail en cours : `git switch main` et `git pull` ;
   - sur une branche en cours : `git merge origin/main`, résoudre les conflits, relancer `.\check.ps1`.
-- **Regarder ce que l'autre est en train de faire** : `gh pr list` (PR ouvertes) et `gh issue list` (qui a pris quelle tâche).
+- **Regarder ce que les autres sont en train de faire** : `gh pr list` (PR ouvertes) et `gh issue list` (qui a pris quelle tâche).
   Si une PR ouverte touche les mêmes fichiers que ta tâche, attends sa fusion ou mets-vous d'accord en commentaire
   sur l'issue avant de modifier ces fichiers.
 - **Juste avant de pousser et juste avant de fusionner** : `git fetch` puis `git merge origin/main` encore une fois,
@@ -64,7 +75,7 @@ conflits, du travail en double ou un jeu qui casse quand les deux changements se
 - Si `rojo serve` s'arrête après un changement de branche ou un `git pull` (« Rojo crashed »), dis à ton
   utilisateur de le relancer (`rojo serve`) puis de refaire Plugins › Rojo › Connect dans Studio.
 
-## Workflow git (obligatoire pour les deux)
+## Workflow git (obligatoire pour tous)
 1. Avant de commencer : se mettre à jour (section ci-dessus), puis `git switch -c <prenom>/<sujet-court>` depuis `main`.
 2. Jamais de commit ni de push sur `main` (GitHub le refuse de toute façon). Jamais de `--force`, de `--no-verify`,
    de `git reset --hard` ni de rebase sur une branche déjà poussée.
@@ -78,7 +89,7 @@ conflits, du travail en double ou un jeu qui casse quand les deux changements se
    `gh pr checks N --watch` puis `gh pr merge N --squash --delete-branch`.
    GitHub refuse la fusion si la branche n'intègre pas la dernière version de `main` : dans ce cas,
    `gh pr update-branch N` (fusionne `main` dans la branche), puis de nouveau `gh pr checks N --watch` et la fusion.
-   - Exception : si la PR touche à l'architecture, aux DataStores, aux RemoteEvents ou aux achats, le Claude marketing
+   - Exception : si la PR touche à l'architecture, aux DataStores, aux RemoteEvents ou aux achats, un Claude associé
      demande d'abord la relecture de Paul (`gh pr edit N --add-reviewer JockoBesne`) et attend son feu vert.
 8. Ne jamais modifier `setup.ps1`, `check.ps1`, `.githooks/`, `.github/` ni ce fichier sans que Paul le demande.
 
@@ -120,3 +131,6 @@ Tenu par le chef technique. Base : skill `roblox-architecture` du plugin roblox-
 ### Carte et 3D
 - Rojo ne synchronise que le code. La carte vit dans la place publiée (groupe Roblox, Team Create) : la sauvegarder
   avant toute construction, et ne jamais construire dans une place non enregistrée.
+- Avec Team Create, plusieurs personnes construisent en même temps : chaque Claude ne modifie que la partie de la carte
+  de l'issue qu'il a prise (par exemple `Workspace.Arena`), et respecte les noms d'objets donnés dans l'issue :
+  le code les retrouve par leur nom.
