@@ -28,6 +28,8 @@ local function resetForRound(player: Player)
 	player:SetAttribute("MaxLives", Config.Lives.Start)
 	player:SetAttribute("Coins", 0)
 	player:SetAttribute("InvincibleUntil", 0)
+	player:SetAttribute("Shield", false)
+	player:SetAttribute("CoinMultiplier", 1)
 end
 
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
@@ -40,12 +42,14 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	elseif state.phase == "Lobby" then
 		for _, player in Players:GetPlayers() do
 			player:SetAttribute("Lives", 0) -- plus dans une manche
+			player:SetAttribute("Shield", false)
+			player:SetAttribute("CoinMultiplier", 1)
 		end
 	elseif previous.phase == "Wave" and (state.phase == "Pause" or (state.phase == "End" and state.won)) then
 		-- Vague survécue : seuls les joueurs encore en jeu sont payés.
-		local coins = LivesRules.coinsForWave(state.wave)
 		for _, player in Players:GetPlayers() do
 			if Round.isPlaying(player) then
+				local coins = LivesRules.coinsForWave(state.wave, number(player, "CoinMultiplier"))
 				player:SetAttribute("Coins", number(player, "Coins") + coins)
 			end
 		end
@@ -57,8 +61,17 @@ function Lives.hit(player: Player): boolean
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return false -- on ne perd de vie que pendant une vague
 	end
+	local now = workspace:GetServerTimeNow()
+	if now < number(player, "InvincibleUntil") then
+		return false
+	end
+	if player:GetAttribute("Shield") == true then
+		player:SetAttribute("Shield", false) -- Bouclier bulle : la balle éclate, pas de vie perdue…
+		player:SetAttribute("InvincibleUntil", now + Config.Lives.InvincibleTime) -- …ni à la balle suivante
+		return true
+	end
 	local counted, lives, invincibleUntil =
-		LivesRules.hit(number(player, "Lives"), number(player, "InvincibleUntil"), workspace:GetServerTimeNow())
+		LivesRules.hit(number(player, "Lives"), number(player, "InvincibleUntil"), now)
 	if not counted then
 		return false
 	end
@@ -69,6 +82,18 @@ function Lives.hit(player: Player): boolean
 		player:SetAttribute("InvincibleUntil", invincibleUntil)
 	end
 	return true
+end
+
+-- Bonus Vie en plus : +1 cœur, jamais au-dessus de Config.Lives.Max.
+function Lives.addLife(player: Player)
+	local lives = math.min(number(player, "Lives") + 1, Config.Lives.Max)
+	player:SetAttribute("Lives", lives)
+	player:SetAttribute("MaxLives", math.max(number(player, "MaxLives"), lives))
+end
+
+-- Bonus Bouclier bulle : bloque la prochaine balle (le reprendre le recharge).
+function Lives.giveShield(player: Player)
+	player:SetAttribute("Shield", true)
 end
 
 function Lives.init()
