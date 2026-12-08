@@ -4,6 +4,7 @@
 *.lock
 sourcemap.json
 roblox.yml
+globalTypes.d.luau
 
 # Réglages Claude perso
 .claude/settings.local.json

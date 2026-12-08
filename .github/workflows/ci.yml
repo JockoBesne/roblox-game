@@ -16,6 +16,11 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
       - run: rokit install --no-trust-check
-      - run: stylua --check src
-      - run: selene src
+      - run: stylua --check src tests
+      - run: selene src tests
       - run: rojo build -o build.rbxl
+      - name: Vérification des types (luau-lsp)
+        run: |
+          rojo sourcemap default.project.json -o sourcemap.json
+          curl -sfL https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau -o globalTypes.d.luau
+          luau-lsp analyze --sourcemap=sourcemap.json --definitions=@roblox=globalTypes.d.luau src tests

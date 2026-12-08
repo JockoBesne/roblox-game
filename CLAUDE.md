@@ -53,14 +53,51 @@ utilisateur dès le début : il doit l'installer dans Claude, section Plugins, e
 2. Jamais de commit ni de push sur `main` (GitHub le refuse de toute façon). Jamais de `--force`, de `--no-verify`,
    de `git reset --hard` ni de rebase sur une branche déjà poussée.
 3. Petits commits clairs, en français. Petites Pull Requests (un sujet = une PR) pour limiter les conflits.
-4. Avant de pousser, tout doit passer : `stylua src` (formate), `selene src` (lint), `rojo build -o build.rbxl`.
+4. Avant de pousser, `.\check.ps1` doit afficher « Tout est OK » (format, lint, build, vérification des types).
+   Si la logique a changé : lancer les tests unitaires dans Studio (voir « Tests » plus bas).
 5. Pousser la branche puis `gh pr create` avec un résumé simple : ce qui change, comment le tester, `Closes #N`.
 6. Si `main` a avancé : `git fetch` puis `git merge origin/main` dans la branche, résoudre les conflits, repousser.
 7. **Fusion** — chaque Claude fusionne lui-même sa PR, uniquement quand la CI est verte :
    `gh pr checks N --watch` puis `gh pr merge N --squash --delete-branch`.
    - Exception : si la PR touche à l'architecture, aux DataStores, aux RemoteEvents ou aux achats, le Claude marketing
      demande d'abord la relecture de Paul (`gh pr edit N --add-reviewer JockoBesne`) et attend son feu vert.
-8. Ne jamais modifier `setup.ps1`, `.githooks/`, `.github/` ni ce fichier sans que Paul le demande.
+8. Ne jamais modifier `setup.ps1`, `check.ps1`, `.githooks/`, `.github/` ni ce fichier sans que Paul le demande.
 
 ## Décisions techniques
-(Vide pour l'instant. Le chef technique note ici l'architecture, les conventions et les choix importants.)
+Tenu par le chef technique. Base : skill `roblox-architecture` du plugin roblox-dev.
+
+### Architecture
+- **Un seul Script et un seul LocalScript** : `src/server/init.server.luau` et `src/client/init.client.luau`.
+  Tout le reste est un ModuleScript.
+- Serveur : un module par système dans `src/server/Systems/` (créer le dossier au premier système).
+  Client : un module par sujet dans `src/client/Controllers/`.
+- Chaque module peut exposer `init()` (branchements, synchrone) et `start()` (logique longue).
+  `Shared/Bootstrap` appelle tous les `init()` puis tous les `start()`, par ordre alphabétique.
+- Où ranger quoi : état du jeu, validation, sauvegarde → `Systems/` ; affichage, effets, saisie → `Controllers/` ;
+  logique pure utilisée des deux côtés → `src/shared/Util/` ; réglages (prix, délais) → `src/shared/Config.luau`
+  (lisible par les joueurs : jamais de secret) ; types partagés → `src/shared/Types.luau`.
+- Communication entre modules : `require` explicite, jamais `_G`. Événements entre systèmes : un signal exposé
+  par le module, pas d'accès à l'intérieur d'un autre système.
+- Logique métier dans des modules **testables** : dépendances passées en argument (DataStore, temps, hasard),
+  pour pouvoir les remplacer par des faux dans les tests.
+
+### RemoteEvents (réservé au chef technique)
+- Le premier système qui en a besoin crée `src/shared/Remotes.luau` (liste unique des noms) et un petit module
+  `Net` : remotes créés par le serveur au démarrage, validation et limite de fréquence sur chaque handler
+  (skill `roblox-security`). Ensuite, ajouter un remote = une ligne dans la liste.
+
+### Sauvegardes (réservé au chef technique)
+- Données joueur via **ProfileStore** (verrou de session : pas de duplication ni de perte), skill `roblox-datastores`.
+- Achats Robux : `ProcessReceipt` idempotent (un même achat n'est jamais crédité deux fois).
+
+### Tests
+- Harnais du skill Roblox `rbx-unit-test` : `tests/` → `ServerStorage.UnitTest`.
+  Un cas par module testé : `tests/Cases/<Module>_Test.luau` (voir `Bootstrap_Test.luau` comme modèle).
+- Lancer : Play dans Studio (outil MCP `start_stop_play`), puis `execute_luau` côté **Server** :
+  `return require(game:GetService("ServerStorage").UnitTest.RunUnitTest)()`, puis lire la console.
+  Réussi seulement si zéro ligne `[FAIL]` ou `[TIMEOUT]`.
+- Tester le contrat (ce que la fonction doit faire), pas ce qu'elle fait aujourd'hui.
+
+### Carte et 3D
+- Rojo ne synchronise que le code. La carte vit dans la place publiée (groupe Roblox, Team Create) : la sauvegarder
+  avant toute construction, et ne jamais construire dans une place non enregistrée.
