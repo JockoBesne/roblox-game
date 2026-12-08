@@ -30,6 +30,13 @@ Le tableau des tâches et les échanges passent par les issues (pas par un fichi
 - Documents de référence (à créer quand le besoin arrive) : `docs/GAME.md` pour le concept et le game design
   (tenu par le côté marketing), et la section « Décisions techniques » ci-dessous (tenue par le chef technique).
 
+## Plugin obligatoire : roblox-dev
+Les deux Claude utilisent le plugin **roblox-dev** (Anthropic Directory). Si ses skills (`roblox-security`,
+`roblox-datastores`, `roblox-architecture`, `roblox-testing`…) ne sont pas disponibles dans ta session, dis-le à ton
+utilisateur dès le début : il doit l'installer dans Claude, section Plugins, en cherchant « roblox-dev », puis relancer.
+- Avant d'écrire des RemoteEvents, des sauvegardes (DataStores) ou des achats : charger le skill correspondant.
+- Avant d'ouvrir une PR : faire relire le code par l'agent `roblox-reviewer`.
+
 ## Stack
 - Jeu Roblox en **Luau**, synchronisé avec Roblox Studio par **Rojo** (`default.project.json`).
 - `src/server` → ServerScriptService, `src/client` → StarterPlayerScripts, `src/shared` → ReplicatedStorage.
