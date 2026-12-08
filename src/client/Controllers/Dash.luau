@@ -1,0 +1,106 @@
+--!strict
+-- Dash côté joueur (GAME.md, section 2) : Shift au clavier, B à la manette, gros bouton rond sur mobile.
+-- Le glissement part tout de suite (le client simule son propre personnage), puis Dash(direction) prévient le
+-- serveur, qui vérifie la recharge (Systems/Dash). Recharge lue dans l'attribut DashCooldown du joueur.
+-- Jauge : le HUD (issue #14) lira l'attribut DashReadyAt du joueur.
+
+local ContextActionService = game:GetService("ContextActionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+local ACTION = "Dash"
+
+local Dash = {}
+
+local player = Players.LocalPlayer
+local lastDashAt = -math.huge
+
+local BLOCKED: { [Enum.HumanoidStateType]: boolean } = {
+	[Enum.HumanoidStateType.Dead] = true,
+	[Enum.HumanoidStateType.Physics] = true,
+	[Enum.HumanoidStateType.PlatformStanding] = true,
+	[Enum.HumanoidStateType.Seated] = true,
+}
+
+-- Prêt si le serveur a fini la recharge (DashReadyAt, même horloge que lui : pas de refus dû au délai réseau),
+-- et pas de double appui avant que l'attribut n'arrive.
+local function ready(): boolean
+	local readyAt = player:GetAttribute("DashReadyAt")
+	if typeof(readyAt) == "number" and workspace:GetServerTimeNow() < readyAt then
+		return false
+	end
+	return os.clock() - lastDashAt >= Config.Dash.Duration * 2
+end
+
+local function dash()
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local attachment = root and root:FindFirstChild("RootAttachment")
+	if not (humanoid and root and root:IsA("BasePart") and attachment and attachment:IsA("Attachment")) then
+		return
+	end
+	if humanoid.Health <= 0 or humanoid.Sit or BLOCKED[humanoid:GetState()] or not ready() then
+		return
+	end
+
+	-- Direction de la course, ou devant soi à l'arrêt ; toujours horizontale.
+	local move = humanoid.MoveDirection
+	local flat = Vector3.new(move.X, 0, move.Z)
+	if flat.Magnitude < 0.1 then
+		local look = root.CFrame.LookVector
+		flat = Vector3.new(look.X, 0, look.Z)
+	end
+	if flat.Magnitude < 0.1 then
+		return
+	end
+	local direction = flat.Unit
+	lastDashAt = os.clock()
+
+	local push = Instance.new("LinearVelocity")
+	push.Attachment0 = attachment
+	push.RelativeTo = Enum.ActuatorRelativeTo.World
+	push.ForceLimitMode = Enum.ForceLimitMode.PerAxis
+	local force = root.AssemblyMass * 2000 -- assez pour la vitesse voulue en 1 ou 2 images, sans projeter le décor
+	push.MaxAxesForce = Vector3.new(force, 0, force) -- horizontal seulement : la gravité reste
+	push.VectorVelocity = direction * (Config.Dash.Distance / Config.Dash.Duration)
+	push.Parent = root
+	task.delay(Config.Dash.Duration, function()
+		push:Destroy()
+		-- Coupe l'élan restant : sinon, en l'air, le dash porterait bien plus loin que Distance.
+		local v = root.AssemblyLinearVelocity
+		root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+	end)
+
+	Net.fireServer("Dash", direction)
+end
+
+function Dash.start()
+	-- Priorité haute : passe avant le verrouillage de caméra de Roblox, qui utilise aussi Shift.
+	ContextActionService:BindActionAtPriority(
+		ACTION,
+		function(_, state)
+			if state == Enum.UserInputState.Begin then
+				dash()
+			end
+			return Enum.ContextActionResult.Sink
+		end,
+		true,
+		Enum.ContextActionPriority.High.Value,
+		Enum.KeyCode.LeftShift,
+		Enum.KeyCode.RightShift,
+		Enum.KeyCode.ButtonB
+	)
+	ContextActionService:SetTitle(ACTION, "Dash")
+	-- Mobile : gros bouton rond, au-dessus du bouton de saut.
+	ContextActionService:SetPosition(ACTION, UDim2.new(1, -150, 1, -190))
+	local button = ContextActionService:GetButton(ACTION)
+	if button then
+		button.Size = UDim2.fromOffset(90, 90)
+	end
+end
+
+return Dash
