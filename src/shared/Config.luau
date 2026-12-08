@@ -26,4 +26,20 @@ return {
 		PerWave = 10, -- par vague survécue
 		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
 	},
+
+	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
+	Difficulty = {
+		StartInterval = 1.5, -- secondes entre deux tirs en vague 1 (1 joueur)
+		IntervalStep = 0.1, -- tirs plus rapprochés à chaque vague
+		CapWave = 10, -- après cette vague, cadence et vitesse ne bougent plus
+		StartSpeed = 40, -- vitesse des balles en vague 1, en studs/s
+		SpeedStep = 2, -- vitesse en plus à chaque vague
+		ExtraShotsPerPlayer = 0.25, -- +25 % de tirs par joueur vivant en plus
+		RollingFromWave = 3,
+		RollingChance = 0.3,
+		DoubleShotFromWave = 5,
+		DoubleShotChance = 0.2,
+		DoubleShotStepAfterCap = 0.02, -- par vague au-delà de CapWave
+		DoubleShotMaxChance = 0.5,
+	},
 }
