@@ -11,6 +11,7 @@ function Update-SessionPath {
                 [Environment]::GetEnvironmentVariable("Path", "User") + ";" +
                 "$HOME\.rokit\bin;$HOME\.local\bin"
 }
+Update-SessionPath
 function Stop-Setup($msg) { Write-Host "`nECHEC : $msg" -ForegroundColor Red; exit 1 }
 function Write-Step($msg) { Write-Host "`n== $msg" -ForegroundColor Cyan }
 # Lance un installeur officiel dans un PowerShell separe (son eventuel "exit" ne coupe pas ce script)
@@ -46,8 +47,14 @@ if (-not (Test-Cmd rokit)) {
 rokit install --no-trust-check
 if ($LASTEXITCODE -ne 0) { Stop-Setup "rokit install" }
 Update-SessionPath
-rojo plugin install
-if ($LASTEXITCODE -ne 0) { Stop-Setup "installation du plugin Rojo dans Roblox Studio" }
+# Plugin Rojo pour Studio, pris dans la release officielle ("rojo plugin install" ne trouve pas les Studio recents)
+$rojoVersion = (rojo --version).Split(" ")[-1]
+$pluginDir = "$env:LOCALAPPDATA\Roblox\Plugins"
+New-Item -ItemType Directory -Force $pluginDir | Out-Null
+try {
+    Invoke-WebRequest "https://github.com/rojo-rbx/rojo/releases/download/v$rojoVersion/Rojo.rbxm" `
+        -OutFile "$pluginDir\RojoManagedPlugin.rbxm" -UseBasicParsing
+} catch { Stop-Setup "telechargement du plugin Rojo pour Roblox Studio" }
 
 Write-Step "Claude Code"
 if (-not (Test-Cmd claude)) {
