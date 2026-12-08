@@ -27,6 +27,27 @@ return {
 		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
 	},
 
+	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
+	Arena = {
+		Radius = 30, -- studs : les balles disparaissent au-delà
+		CannonCount = 8, -- canons provisoires en cercle tant que la carte n'a pas Arena.Cannons
+	},
+
+	-- Canons et balles (GAME.md, section 3). Distances en studs.
+	Balls = {
+		Radius = 1.5, -- balle de 3 studs : doit correspondre au modèle Assets.BallNormal
+		ChestHeight = 3, -- hauteur des balles normales au-dessus du sol
+		WarningTime = 0.5, -- le canon s'allume avant de tirer
+		MaxInAir = 20, -- plafond pour rester fluide sur mobile
+		-- Corps du joueur vu par le serveur : un segment vertical autour de la HumanoidRootPart.
+		BodyRadius = 1,
+		BodyBelow = 3, -- des pieds…
+		BodyAbove = 2, -- …jusqu'à la tête
+		HitTolerance = 0.5, -- zone de touche réduite d'autant pour compenser le décalage réseau
+		-- Couleurs par défaut, tant que Assets.BallNormal / BallRolling n'existent pas.
+		Colors = { Normal = Color3.fromRGB(255, 85, 85), Rolling = Color3.fromRGB(255, 200, 40) },
+	},
+
 	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
 	Difficulty = {
 		StartInterval = 1.5, -- secondes entre deux tirs en vague 1 (1 joueur)
