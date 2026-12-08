@@ -115,9 +115,20 @@ Tenu par le chef technique. Base : skill `roblox-architecture` du plugin roblox-
   pour pouvoir les remplacer par des faux dans les tests.
 
 ### RemoteEvents (réservé au chef technique)
-- Le premier système qui en a besoin crée `src/shared/Remotes.luau` (liste unique des noms) et un petit module
-  `Net` : remotes créés par le serveur au démarrage, validation et limite de fréquence sur chaque handler
-  (skill `roblox-security`). Ensuite, ajouter un remote = une ligne dans la liste.
+- `src/shared/Remotes.luau` : liste unique des remotes et de leur sens (`ToClient` / `ToServer`). Ajouter un remote =
+  une ligne ici + le type de son message dans `src/shared/Types.luau`.
+- `src/shared/Net.luau` : seul moyen d'utiliser un remote ; jamais de `Instance.new("RemoteEvent")` ailleurs.
+  - Serveur : `Net.on(nom, valider, handler, limite?)` pour écouter un client. `valider` reçoit les arguments bruts et
+    doit renvoyer exactement `true` (types, NaN, bornes : helpers dans `src/shared/Util/Check.luau`). Chaque joueur
+    est limité en fréquence (5/s, rafale de 10 par défaut). Le handler revérifie ensuite l'état du jeu
+    (le joueur est-il vivant, la carte fait-elle partie de celles proposées…).
+  - Serveur → clients : `Net.fireClient(nom, joueur, ...)`, `Net.fireAllClients(nom, ...)`.
+  - Client : `Net.onClient(nom, handler)`, `Net.fireServer(nom, ...)`. Le premier appel attend les remotes :
+    les appeler dans `start()`, jamais dans `init()`.
+- État durable (phase de la manche, vies, pièces) : **attributs** écrits par le serveur (liste dans `Types.luau`),
+  pas de remote. Ils arrivent tout seuls chez tous les joueurs, même ceux qui rejoignent en cours de manche.
+- Messages client → serveur : arguments simples (Vector3, string, number), jamais de table. Le client demande, le
+  serveur décide.
 
 ### Sauvegardes (réservé au chef technique)
 - Données joueur via **ProfileStore** (verrou de session : pas de duplication ni de perte), skill `roblox-datastores`.
