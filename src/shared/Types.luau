@@ -15,7 +15,10 @@ export type BallKind = "Normal" | "Rolling"
 --   Joueur, sur chaque Player :      Lives (number), MaxLives (number), Coins (number), Alive (boolean : joue la
 --                                    manche en cours sans être éliminé ; écrit par Round seul, les vies appellent
 --                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
---                                    l'invincibilité après une touche ; le client fait clignoter le personnage)
+--                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
+--                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
+--                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
+--                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {

@@ -6,9 +6,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local LivesRules = {}
 
--- Pièces pour avoir survécu à la vague `wave` : la base + le palier éventuel.
-function LivesRules.coinsForWave(wave: number): number
-	return Config.Coins.PerWave + (Config.Coins.Milestones[wave] or 0)
+-- Pièces pour avoir survécu à la vague `wave` : la base + le palier éventuel, × le multiplicateur (Tirelire).
+function LivesRules.coinsForWave(wave: number, multiplier: number?): number
+	local coins = (Config.Coins.PerWave + (Config.Coins.Milestones[wave] or 0)) * (multiplier or 1)
+	return math.floor(coins + 1e-6) -- 85 × 1,4 vaut 118,999… en calcul machine : on veut 119
 end
 
 -- Une touche à l'heure `now` : renvoie (touche comptée ?, vies restantes, fin d'invincibilité).
