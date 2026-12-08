@@ -1,0 +1,29 @@
+# Notre jeu Roblox
+
+## Installation (une seule fois)
+
+1. Accepte l'invitation GitHub reçue par mail, et installe [Roblox Studio](https://create.roblox.com/) si ce n'est pas fait.
+2. Ouvre **PowerShell** dans le dossier où tu veux le projet, colle cette ligne et appuie sur Entrée :
+
+```powershell
+winget install --id Git.Git -e; $env:Path += ";C:\Program Files\Git\cmd"; git clone https://github.com/OWNER/REPO.git; cd REPO; powershell -ExecutionPolicy Bypass -File setup.ps1
+```
+
+Une page GitHub s'ouvrira pour te connecter, et on te demandera ton prénom et ton email. C'est tout.
+
+## Tous les jours
+
+Dans le dossier du projet, deux terminaux PowerShell :
+
+```powershell
+rojo serve
+```
+
+puis dans Roblox Studio : **Plugins > Rojo > Connect**. Dans le second terminal :
+
+```powershell
+claude
+```
+
+et dis à Claude ce que tu veux ajouter au jeu. Il crée une branche et une **Pull Request** ; Paul la relit et la
+fusionne. Tu ne peux rien casser sur `main` : les pushs directs y sont bloqués.

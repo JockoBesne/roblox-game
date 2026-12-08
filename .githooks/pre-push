@@ -1,0 +1,16 @@
+#!/bin/sh
+# Garde-fou local : interdit le push direct sur main et le force-push.
+# Tout passe par une branche + Pull Request. (Contournable avec --no-verify, a reserver au technicien.)
+zero=0000000000000000000000000000000000000000
+while read -r local_ref local_sha remote_ref remote_sha; do
+	if [ "$remote_ref" = "refs/heads/main" ]; then
+		echo "BLOQUE : push direct sur main interdit. Cree une branche et ouvre une Pull Request." >&2
+		exit 1
+	fi
+	if [ "$remote_sha" != "$zero" ] && [ "$local_sha" != "$zero" ] &&
+		! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+		echo "BLOQUE : force-push interdit sur $remote_ref. Fais 'git pull' (merge) puis repousse." >&2
+		exit 1
+	fi
+done
+exit 0

@@ -1,0 +1,9 @@
+# Fichiers générés (le code source est dans src/)
+*.rbxl
+*.rbxlx
+*.lock
+sourcemap.json
+roblox.yml
+
+# Réglages Claude perso
+.claude/settings.local.json
