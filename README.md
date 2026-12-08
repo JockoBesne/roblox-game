@@ -9,7 +9,10 @@
 winget install --id Git.Git -e; $env:Path += ";C:\Program Files\Git\cmd"; git clone https://github.com/JockoBesne/roblox-game.git; cd roblox-game; powershell -ExecutionPolicy Bypass -File setup.ps1
 ```
 
-Une page GitHub s'ouvrira pour te connecter, et on te demandera ton prénom et ton email. C'est tout.
+Une page GitHub s'ouvrira pour te connecter, et on te demandera ton prénom et ton email.
+
+3. Dans Claude (application ou claude.ai), va dans la section **Plugins**, cherche **roblox-dev** et installe-le.
+   Il apprend à Claude les bonnes pratiques Roblox (sécurité, sauvegardes, tests).
 
 ## Tous les jours
 
