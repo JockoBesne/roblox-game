@@ -21,6 +21,14 @@ return {
 		InvincibleTime = 1.5, -- secondes d'invincibilité après une touche
 	},
 
+	-- Dash (GAME.md, section 2).
+	Dash = {
+		Distance = 12, -- studs
+		Duration = 0.25, -- secondes
+		Cooldown = 3, -- recharge de base ; le bonus Dash rapide la réduit (attribut DashCooldown du joueur)
+		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
+	},
+
 	-- Pièces gagnées pendant une manche (GAME.md, section 7). Prototype : rien n'est sauvegardé.
 	Coins = {
 		PerWave = 10, -- par vague survécue
