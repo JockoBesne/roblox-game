@@ -26,6 +26,8 @@ export type BallFired = {
 	speed: number, -- studs par seconde
 	firedAt: number,
 }
+-- BallPopped(id: number, position: Vector3). Une balle qui sort de l'arène disparaît chez chaque client sans
+-- message (même calcul que le serveur) ; toutes éclatent quand la vague se termine.
 export type BonusOffer = { ids: { string }, endsAt: number }
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
