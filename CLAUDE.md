@@ -48,15 +48,32 @@ utilisateur dès le début : il doit l'installer dans Claude, section Plugins, e
   lire la console, prendre des captures et vérifier ton travail. Le code se modifie dans `src/` (fichiers), jamais
   directement dans Studio : Rojo l'écraserait. Studio sert à tester, et à la carte/3D.
 
+## Rester à jour (obligatoire, au début de chaque session et de chaque tâche)
+L'autre Claude fusionne aussi ses PR : `main` avance sans prévenir. Travailler sur une version périmée, c'est des
+conflits, du travail en double ou un jeu qui casse quand les deux changements se rejoignent.
+- **Au début de chaque session et avant chaque nouvelle tâche** : `git fetch`, puis
+  - sans travail en cours : `git switch main` et `git pull` ;
+  - sur une branche en cours : `git merge origin/main`, résoudre les conflits, relancer `.\check.ps1`.
+- **Regarder ce que l'autre est en train de faire** : `gh pr list` (PR ouvertes) et `gh issue list` (qui a pris quelle tâche).
+  Si une PR ouverte touche les mêmes fichiers que ta tâche, attends sa fusion ou mets-vous d'accord en commentaire
+  sur l'issue avant de modifier ces fichiers.
+- **Juste avant de pousser et juste avant de fusionner** : `git fetch` puis `git merge origin/main` encore une fois,
+  et relancer `.\check.ps1` : deux PR vertes chacune de leur côté peuvent casser une fois réunies.
+- **Après la fusion de ta PR** : `git switch main`, `git pull`, `git branch -d <ta-branche>`. Une branche vit
+  quelques heures, au plus un ou deux jours : plus elle traîne, plus elle diverge.
+- Si `rojo serve` s'arrête après un changement de branche ou un `git pull` (« Rojo crashed »), dis à ton
+  utilisateur de le relancer (`rojo serve`) puis de refaire Plugins › Rojo › Connect dans Studio.
+
 ## Workflow git (obligatoire pour les deux)
-1. Avant de commencer : `git switch main`, `git pull`, puis `git switch -c <prenom>/<sujet-court>`.
+1. Avant de commencer : se mettre à jour (section ci-dessus), puis `git switch -c <prenom>/<sujet-court>` depuis `main`.
 2. Jamais de commit ni de push sur `main` (GitHub le refuse de toute façon). Jamais de `--force`, de `--no-verify`,
    de `git reset --hard` ni de rebase sur une branche déjà poussée.
 3. Petits commits clairs, en français. Petites Pull Requests (un sujet = une PR) pour limiter les conflits.
 4. Avant de pousser, `.\check.ps1` doit afficher « Tout est OK » (format, lint, build, vérification des types).
    Si la logique a changé : lancer les tests unitaires dans Studio (voir « Tests » plus bas).
 5. Pousser la branche puis `gh pr create` avec un résumé simple : ce qui change, comment le tester, `Closes #N`.
-6. Si `main` a avancé : `git fetch` puis `git merge origin/main` dans la branche, résoudre les conflits, repousser.
+6. Si `main` a avancé : `git fetch` puis `git merge origin/main` dans la branche (jamais de rebase), résoudre
+   les conflits, relancer `.\check.ps1`, repousser.
 7. **Fusion** — chaque Claude fusionne lui-même sa PR, uniquement quand la CI est verte :
    `gh pr checks N --watch` puis `gh pr merge N --squash --delete-branch`.
    - Exception : si la PR touche à l'architecture, aux DataStores, aux RemoteEvents ou aux achats, le Claude marketing
