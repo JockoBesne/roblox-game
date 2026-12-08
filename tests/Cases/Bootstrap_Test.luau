@@ -33,6 +33,19 @@ return function(t)
 		expect.deepEqual(log, { "A.init", "A.start" })
 	end)
 
+	-- Un module écrit avec « : » (function M:init()) reçoit bien self.
+	t.test("passe le module en self à init et start", function()
+		local M = { calls = 0 }
+		function M:init()
+			self.calls += 1
+		end
+		function M:start()
+			self.calls += 1
+		end
+		Bootstrap.start({ M }, runNow)
+		expect.equal(M.calls, 2)
+	end)
+
 	-- Un dossier absent (ex. pas encore de Systems/) ne démarre rien et ne plante pas.
 	t.test("dossier absent : rien à démarrer", function()
 		expect.deepEqual(Bootstrap.run(nil), {})

@@ -1,12 +1,13 @@
 --!strict
 -- Démarre tous les ModuleScripts d'un dossier en deux phases :
--- 1. init() de chaque module (synchrone : branchements, création des remotes)
+-- 1. init() de chaque module (synchrone : branchements, création des remotes). init() ne doit JAMAIS attendre
+--    (pas de WaitForChild, task.wait…) : il bloquerait le démarrage de tout le jeu.
 -- 2. start() de chaque module, une fois TOUS les init() terminés (boucles, logique longue)
 -- Les modules sont triés par nom pour un ordre identique à chaque lancement.
 
 export type Module = {
-	init: (() -> ())?,
-	start: (() -> ())?,
+	init: ((self: any) -> ())?,
+	start: ((self: any) -> ())?,
 }
 
 local Bootstrap = {}
@@ -16,7 +17,7 @@ local Bootstrap = {}
 function Bootstrap.start(modules: { Module }, spawn: ((() -> ()) -> ())?)
 	for _, module in modules do
 		if module.init then
-			module.init()
+			module.init(module) -- module passé en self : `function M:init()` marche aussi
 		end
 	end
 
@@ -24,8 +25,11 @@ function Bootstrap.start(modules: { Module }, spawn: ((() -> ()) -> ())?)
 		task.spawn(fn)
 	end
 	for _, module in modules do
-		if module.start then
-			runStart(module.start)
+		local start = module.start
+		if start then
+			runStart(function()
+				start(module)
+			end)
 		end
 	end
 end
@@ -49,7 +53,9 @@ function Bootstrap.run(folder: Instance?): { [string]: Module }
 
 	local modules: { Module } = {}
 	for _, moduleScript in scripts do
-		local module = (require :: any)(moduleScript) :: Module
+		local result = (require :: any)(moduleScript)
+		assert(type(result) == "table", `{moduleScript:GetFullName()} doit retourner une table`)
+		local module = result :: Module
 		loaded[moduleScript.Name] = module
 		table.insert(modules, module)
 	end
