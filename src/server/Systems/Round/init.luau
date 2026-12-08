@@ -2,8 +2,10 @@
 -- Déroulé d'une manche (GAME.md, section 4) : applique RoundRules au jeu.
 -- - Publie l'état dans les attributs de ReplicatedStorage (Phase, Wave, EndsAt) : voir Types.luau.
 -- - Au départ, les joueurs présents jouent la manche (attribut Alive = true) et vont sur Arena.SpawnPoints.
--- - Un joueur éliminé (Alive passe à false, écrit par le système des vies) ou arrivé en cours de manche va
+-- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de manche va
 --   en tribune (Arena.Tribune.TribuneSpawn). Retour à Lobby.LobbySpawn après le récap.
+-- Attention : le joueur contrôle la physique de son personnage. Les touches, bonus et récompenses vérifient
+-- Round.isPlaying(player) côté serveur, jamais « il est dans l'arène ».
 -- Sans arène dans la place (issue #16), la manche se déroule sans téléportation.
 
 local Players = game:GetService("Players")
@@ -93,58 +95,96 @@ local function onPhaseChanged(previous: RoundRules.State)
 	end
 end
 
+local function publish()
+	ReplicatedStorage:SetAttribute("Phase", state.phase)
+	ReplicatedStorage:SetAttribute("Wave", state.wave)
+	ReplicatedStorage:SetAttribute("Won", state.won)
+	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt) -- en dernier : change à chaque transition
+end
+
 local function apply(nextState: RoundRules.State)
 	if nextState == state then
 		return
 	end
 	local previous = state
 	state = nextState
-	ReplicatedStorage:SetAttribute("Wave", state.wave)
-	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt)
-	ReplicatedStorage:SetAttribute("Phase", state.phase) -- en dernier : Wave et EndsAt sont déjà à jour
 	if state.phase ~= previous.phase then
-		onPhaseChanged(previous)
+		onPhaseChanged(previous) -- avant de publier : Alive est à jour quand les autres voient la phase
 	end
+	publish()
 end
+
+local connections: { [Player]: { RBXScriptConnection } } = {}
 
 local function onPlayerAdded(player: Player)
 	player:SetAttribute("Alive", false) -- arrivé en cours de manche : spectateur jusqu'à la suivante
-	player.CharacterAdded:Connect(function(character)
-		-- Réapparition (chute, reset) pendant une manche : on le remet à sa place.
-		character:WaitForChild("HumanoidRootPart", 5)
-		task.defer(moveTo, player, placeFor(player))
-	end)
-	player:GetAttributeChangedSignal("Alive"):Connect(function()
-		if player:GetAttribute("Alive") == false and RoundRules.isRunning(state.phase) then
-			moveTo(player, placeFor(player)) -- éliminé : en tribune
+	connections[player] = {
+		player.CharacterAdded:Connect(function(character)
+			-- Réapparition (chute, reset) pendant une manche : on le remet à sa place, une fois le personnage
+			-- posé par Roblox.
+			if not character.Parent then
+				character.AncestryChanged:Wait()
+			end
+			character:WaitForChild("HumanoidRootPart", 5)
+			task.defer(function()
+				moveTo(player, placeFor(player))
+			end)
+		end),
+	}
+end
+
+local function onPlayerRemoving(player: Player)
+	spawnIndex[player] = nil
+	local list = connections[player]
+	if list then
+		for _, connection in list do
+			connection:Disconnect()
 		end
-	end)
+	end
+	connections[player] = nil
 end
 
 function Round.init()
-	ReplicatedStorage:SetAttribute("Wave", state.wave)
-	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt)
-	ReplicatedStorage:SetAttribute("Phase", state.phase)
+	publish()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end
-	Players.PlayerRemoving:Connect(function(player)
-		spawnIndex[player] = nil
-	end)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
 end
 
 function Round.start()
 	while true do
-		local counts = { players = #Players:GetPlayers(), alive = aliveCount() }
-		apply(RoundRules.step(state, workspace:GetServerTimeNow(), counts))
+		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
+		local ok, err = pcall(function()
+			local counts = { players = #Players:GetPlayers(), alive = aliveCount() }
+			apply(RoundRules.step(state, workspace:GetServerTimeNow(), counts))
+		end)
+		if not ok then
+			warn(`[Round] {err}`)
+		end
 		task.wait(TICK)
 	end
 end
 
--- Phase en cours, pour les autres systèmes (canons, bonus…).
+-- État en cours (gelé : lecture seule), pour les autres systèmes (canons, bonus…).
 function Round.getState(): RoundRules.State
 	return state
+end
+
+-- Vrai si le joueur joue la manche en cours et n'est pas éliminé.
+function Round.isPlaying(player: Player): boolean
+	return spawnIndex[player] ~= nil and player:GetAttribute("Alive") == true
+end
+
+-- Élimine un joueur (appelé par le système des vies à 0 vie) : il passe en tribune.
+-- Seul Round écrit l'attribut Alive.
+function Round.eliminate(player: Player)
+	if not Round.isPlaying(player) or not RoundRules.isRunning(state.phase) then
+		return
+	end
+	player:SetAttribute("Alive", false)
+	moveTo(player, placeFor(player))
 end
 
 return Round

@@ -8,11 +8,13 @@ export type BallKind = "Normal" | "Rolling"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
---   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), EndsAt (number ; math.huge = salle d'attente
---                                    sans joueur, pas de compte à rebours). Wave et EndsAt sont mis à jour AVANT
---                                    Phase : écouter Phase suffit.
+--   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
+--                                    EndsAt (number ; math.huge = salle d'attente sans joueur, pas de compte à
+--                                    rebours). EndsAt est écrit en dernier et change à chaque étape : écouter
+--                                    EndsAt suffit, les autres attributs sont déjà à jour.
 --   Joueur, sur chaque Player :      Lives (number), MaxLives (number), Coins (number), Alive (boolean : joue la
---                                    manche en cours ; Round le met à true au départ, Lives à false à 0 vie)
+--                                    manche en cours sans être éliminé ; écrit par Round seul, les vies appellent
+--                                    Round.eliminate)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {

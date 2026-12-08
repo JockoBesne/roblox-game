@@ -10,15 +10,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-export type State = { phase: Types.Phase, wave: number, endsAt: number }
+-- won : vrai seulement en End après la vague finale survécue (« Arène vaincue ! »).
+export type State = { phase: Types.Phase, wave: number, endsAt: number, won: boolean }
 export type Counts = { players: number, alive: number }
 
 local WAITING = math.huge -- endsAt d'une salle d'attente sans joueur : pas de compte à rebours
 
 local RoundRules = {}
 
-local function phase(name: Types.Phase, wave: number, endsAt: number): State
-	return { phase = name, wave = wave, endsAt = endsAt }
+-- États gelés : un autre système qui lit Round.getState() ne peut pas les modifier par erreur.
+local function phase(name: Types.Phase, wave: number, endsAt: number, won: boolean?): State
+	return table.freeze({ phase = name, wave = wave, endsAt = endsAt, won = won == true })
 end
 
 -- Salle d'attente vide, en attente du premier joueur.
@@ -57,7 +59,7 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 		return phase("Wave", state.wave, now + c.WaveDuration)
 	elseif state.phase == "Wave" then
 		if state.wave >= c.FinalWave then
-			return phase("End", state.wave, now + c.EndDuration)
+			return phase("End", state.wave, now + c.EndDuration, true)
 		end
 		return phase("Pause", state.wave, now + c.PauseDuration)
 	end

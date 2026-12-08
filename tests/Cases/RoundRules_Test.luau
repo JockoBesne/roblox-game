@@ -36,7 +36,7 @@ return function(t)
 	end)
 
 	t.test("enchaînement Starting → Intro 1 → Wave 1 → Pause → Intro 2", function()
-		local s = { phase = "Starting", wave = 0, endsAt = 10 }
+		local s = { phase = "Starting", wave = 0, endsAt = 10, won = false }
 		s = finish(s, 2)
 		expect.equal(s.phase, "Intro")
 		expect.equal(s.wave, 1)
@@ -52,22 +52,51 @@ return function(t)
 	end)
 
 	t.test("plus personne de vivant : fin de manche en gardant la vague atteinte", function()
-		local s = { phase = "Wave", wave = 7, endsAt = 50 }
+		local s = { phase = "Wave", wave = 7, endsAt = 50, won = false }
 		s = RoundRules.step(s, 40, counts(3, 0))
 		expect.equal(s.phase, "End")
 		expect.equal(s.wave, 7)
 		expect.equal(s.endsAt, 40 + c.EndDuration)
 	end)
 
-	t.test("vague finale survécue : fin de manche", function()
-		local s = { phase = "Wave", wave = c.FinalWave, endsAt = 50 }
+	t.test("vague finale survécue : fin de manche gagnée", function()
+		local s = { phase = "Wave", wave = c.FinalWave, endsAt = 50, won = false }
 		s = finish(s, 1)
 		expect.equal(s.phase, "End")
 		expect.equal(s.wave, c.FinalWave)
+		expect.truthy(s.won)
+	end)
+
+	t.test("tous éliminés à la vague finale : fin de manche perdue", function()
+		local s = RoundRules.step({ phase = "Wave", wave = c.FinalWave, endsAt = 50, won = false }, 49, counts(2, 0))
+		expect.equal(s.phase, "End")
+		expect.falsy(s.won)
+	end)
+
+	t.test("plus personne de vivant pendant la pause ou l'annonce : fin de manche", function()
+		expect.equal(
+			RoundRules.step({ phase = "Pause", wave = 3, endsAt = 50, won = false }, 45, counts(1, 0)).phase,
+			"End"
+		)
+		expect.equal(
+			RoundRules.step({ phase = "Intro", wave = 3, endsAt = 50, won = false }, 49, counts(1, 0)).phase,
+			"End"
+		)
+	end)
+
+	t.test("un joueur quitte la salle mais d'autres restent : le compte à rebours continue", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, counts(3, 0))
+		expect.equal(RoundRules.step(s, 105, counts(2, 0)), s)
+	end)
+
+	t.test("les états renvoyés sont en lecture seule", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, counts(1, 0))
+		expect.truthy(table.isfrozen(s))
+		expect.truthy(table.isfrozen(RoundRules.initial()))
 	end)
 
 	t.test("après le récap : retour en salle d'attente", function()
-		local s = { phase = "End", wave = 4, endsAt = 20 }
+		local s = { phase = "End", wave = 4, endsAt = 20, won = false }
 		expect.equal(RoundRules.step(s, 19, counts(1, 0)), s)
 		s = RoundRules.step(s, 20, counts(1, 0))
 		expect.equal(s.phase, "Lobby")
