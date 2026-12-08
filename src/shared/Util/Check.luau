@@ -1,0 +1,33 @@
+--!strict
+-- Vérifications des arguments reçus d'un client : tout est hostile par défaut (NaN, infini, mauvais type…).
+
+local Check = {}
+
+local function isFinite(n: number): boolean
+	return n == n and n > -math.huge and n < math.huge -- n == n est faux pour NaN
+end
+
+-- Vector3 aux composantes finies, de longueur au plus `maxMagnitude`.
+function Check.vector3(value: unknown, maxMagnitude: number): boolean
+	if typeof(value) ~= "Vector3" then
+		return false
+	end
+	local v = value :: Vector3
+	return isFinite(v.X) and isFinite(v.Y) and isFinite(v.Z) and v.Magnitude <= maxMagnitude
+end
+
+-- Direction envoyée par un client : vecteur fini de longueur proche de 1 (un vecteur nul donnerait NaN avec .Unit).
+-- Le serveur la renormalise quand même avant de s'en servir.
+function Check.direction(value: unknown): boolean
+	if not Check.vector3(value, 1.5) then
+		return false
+	end
+	return (value :: Vector3).Magnitude >= 0.5
+end
+
+-- Chaîne d'au plus `maxLength` octets.
+function Check.string(value: unknown, maxLength: number): boolean
+	return type(value) == "string" and #value <= maxLength
+end
+
+return Check
