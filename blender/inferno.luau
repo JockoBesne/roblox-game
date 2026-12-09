@@ -88,6 +88,12 @@ local function at(angle: number, radius: number, y: number): Vector3
 	return Vector3.new(center.X + math.cos(angle) * radius, y, center.Z + math.sin(angle) * radius)
 end
 
+-- Bord du cratère (rayon 150, décalé de 25 vers le vampire : OFF dans inferno.py), mesuré depuis le centre de l'arène.
+local function rimDist(angle: number): number
+	local b = 25 * math.sin(angle)
+	return b + math.sqrt(b * b - 25 * 25 + 150 * 150)
+end
+
 -- Repère d'un objet de Blender posé en pos et tourné vers target : le visage (-Y dans Blender) regarde target.
 local function facing(pos: Vector3, target: Vector3): CFrame
 	return CFrame.lookAt(pos, Vector3.new(target.X, pos.Y, target.Z)) * CFrame.Angles(0, math.pi, 0)
@@ -196,8 +202,8 @@ part(
 	Enum.PartType.Cylinder
 )
 part(
-	Vector3.new(2, 400, 400),
-	CFrame.new(center.X, LAVA_Y - 1, center.Z) * CYL,
+	Vector3.new(2, 310, 310),
+	CFrame.new(center.X, LAVA_Y - 1, center.Z + 25) * CYL, -- cratère décalé de 25 vers le vampire (OFF, inferno.py)
 	"D2501A",
 	Enum.Material.CrackedLava,
 	Enum.PartType.Cylinder
@@ -256,7 +262,7 @@ end
 -- Aiguilles de roche qui sortent de la lave.
 for i = 0, 7 do
 	local a = math.rad(i * 45 + rnd:NextNumber(5, 40))
-	local pos = at(a, rnd:NextNumber(100, 170), LAVA_Y)
+	local pos = at(a, rnd:NextNumber(100, rimDist(a) - 22), LAVA_Y)
 	if not nearLobby(pos) then
 		local s = group(facing(pos, mid), rnd:NextNumber(4, 7), { { "Spire", 0.03, -0.02, 3.37, 1.46, 1.35, 6.74 } })
 		if s.Spire then
@@ -335,7 +341,7 @@ part(Vector3.one * 2.4 * V, CFrame.new(point(vFrame, V, 0, -9.3, 33)), "C80A1E",
 
 -- Lune de sang géante derrière le vampire : ses ailes sombres se découpent dessus, vues du terrain et des gradins
 -- (centre calé entre la ligne de vue du milieu du terrain et celle des gradins d'en face). Elle sort de la lave.
-local moonPos = point(vFrame, 1, 0, 144, 121)
+local moonPos = point(vFrame, 1, 0, 175, 121)
 part(Vector3.one * 280, CFrame.new(moonPos), "8C1A0E", Enum.Material.Neon, Enum.PartType.Ball)
 part(Vector3.one * 350, CFrame.new(moonPos), "6A0C08", Enum.Material.Neon, Enum.PartType.Ball).Transparency = 0.85
 
@@ -354,12 +360,12 @@ for i = 1, 16 do
 	end
 end
 
--- Le grand volcan : l'arène et le vampire sont dans son cratère plein de lave. Crête de rochers déchiquetés, brèches
--- par où la lave déborde ; les coulées partent de l'île de l'arène et du vampire et dévalent 450 studs de pente.
-local DROP = 450
+-- Le grand volcan : l'arène et le vampire sont dans son cratère plein de lave. Crête basse et quelques rochers, brèches
+-- par où la lave déborde ; les coulées partent de l'île de l'arène et du vampire et dévalent 400 studs de pente.
+local DROP = 400
 local mount = group(CFrame.new(center.X, LAVA_Y, center.Z), 1, {
-	{ "Mountain", 0.0, 0.0, -215.2, 2000.0, 2000.0, 477.94 },
-	{ "MountainLava", -35.13, 0.0, -220.76, 1671.48, 1805.6, 460.29 },
+	{ "Mountain", 0.0, 0.0, -198.43, 2000.0, 2000.0, 412.94 },
+	{ "MountainLava", -35.05, 0.0, -197.85, 1669.6, 1805.6, 406.11 },
 })
 if mount.Mountain then
 	mount.Mountain.Material, mount.Mountain.CastShadow = Enum.Material.Basalt, false
@@ -371,7 +377,8 @@ if mount.MountainLava then
 end
 
 -- Un petit volcan dans la plaine, en contrebas, cratère qui fume ; trois jets de feu qui jaillissent de la lave.
-local vol = group(facing(at(math.rad(210), 820, LAVA_Y - DROP), mid), 4, {
+local VOL = 4.6
+local vol = group(facing(at(math.rad(210), 820, LAVA_Y - DROP), mid), VOL, {
 	{ "Volcano", 0.0, -0.08, 19.0, 100.0, 100.09, 38.0 },
 	{ "VolcanoLava", 2.91, 3.97, 20.68, 75.67, 91.6, 38.51 },
 })
@@ -382,7 +389,7 @@ if vol.VolcanoLava then
 	vol.VolcanoLava.Material, vol.VolcanoLava.CastShadow = Enum.Material.Neon, false
 	vol.VolcanoLava.Color = Color3.fromHex("FF5A14")
 end
-local crater = hidden(CFrame.new(at(math.rad(210), 820, LAVA_Y - DROP + 38 * 4)))
+local crater = hidden(CFrame.new(at(math.rad(210), 820, LAVA_Y - DROP + 38 * VOL)))
 particles(crater, {
 	Rate = 2,
 	Lifetime = NumberRange.new(12, 16),
@@ -395,7 +402,7 @@ particles(crater, {
 	LightInfluence = 1,
 })
 for _, a in { 40, 150, 330 } do
-	local jet = hidden(CFrame.new(at(math.rad(a), rnd:NextNumber(110, 150), LAVA_Y)))
+	local jet = hidden(CFrame.new(at(math.rad(a), rnd:NextNumber(95, rimDist(math.rad(a)) - 20), LAVA_Y)))
 	particles(jet, {
 		Rate = 25,
 		Lifetime = NumberRange.new(1.2, 1.8),

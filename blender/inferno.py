@@ -467,18 +467,28 @@ def volcano():
             finish("Inferno_VolcanoLava", lava, "FF5A14", recenter=False)]
 
 
-RIM, DROP, FOOT, EDGE = 195, 450, 800, 1000  # bord du cratère, hauteur du volcan, pied des pentes, bout de la plaine
+RIM, DROP, FOOT, EDGE = 150, 400, 800, 1000  # bord du cratère, hauteur du volcan, pied des pentes, bout de la plaine
+OFF = Vector((0, -25, 0))  # centre du cratère, décalé vers le vampire (Studio +Z) ; le pied reste centré sur l'arène
 RIVERS = [28, 162, 197, 232, 270, 310, 90]  # angles des coulées dans Studio (at()) ; la dernière part du vampire
 
 
 def mountain():
-    """Le volcan sous l'arène. Repère : centre de l'arène, z = 0 à la surface de la lave. Le cratère (rayon ~195)
+    """Le volcan sous l'arène. Repère : centre de l'arène, z = 0 à la surface de la lave. Le cratère (rayon ~150, décalé de OFF)
     est plein de lave : l'arène et le vampire sont dedans. Son bord est bas, pour que les gradins voient les
     pentes plonger de 450 studs jusqu'à la plaine. Les coulées (Neon) partent de l'île de l'arène et du vampire,
     traversent la lave, débordent par des encoches du bord et dévalent jusqu'en bas."""
     from mathutils.bvhtree import BVHTree
 
-    notches = [math.radians(-d) for d in RIVERS]  # Studio (x, z) = Blender (x, -y) : l'angle change de signe
+    def rim_dist(a0):  # distance, depuis le centre de l'arène, jusqu'au bord du cratère dans la direction a0
+        d = Vector((math.cos(a0), math.sin(a0), 0))
+        b = d.dot(OFF)
+        return b + math.sqrt(b * b - OFF.length_squared + RIM * RIM)
+
+    def rim_pt(a0):
+        d = Vector((math.cos(a0), math.sin(a0), 0)) * rim_dist(a0) - OFF
+        return math.atan2(d.y, d.x)
+
+    notches = [rim_pt(math.radians(-d)) for d in RIVERS]  # Studio (x, z) = Blender (x, -y) : l'angle change de signe
 
     def angdist(a, b):
         return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
@@ -488,8 +498,8 @@ def mountain():
 
     def lip(a):  # hauteur de la crête : rochers déchiquetés, brèches où la lave déborde, bas derrière le vampire
         c, si = math.cos(a), math.sin(a)
-        z = 4 + 22 * max(0.0, noise.noise(Vector((c * 3, si * 3, 3))) + 0.3)
-        z += 14 * max(0.0, noise.noise(Vector((c * 11, si * 11, 5))))
+        z = 1.5 + 20 * max(0.0, noise.noise(Vector((c * 3, si * 3, 3))) - 0.1)  # larges brèches basses : on voit les pentes
+        z += 12 * max(0.0, noise.noise(Vector((c * 11, si * 11, 5))) - 0.15)
         moon = angdist(a, math.radians(-90))  # la lune doit continuer à sortir de derrière le bord
         if moon < math.radians(40):
             z = min(z, 2.5 + 30 * max(0.0, moon - math.radians(28)))
@@ -514,8 +524,9 @@ def mountain():
         for t in (0.03, 0.07, 0.12, 0.18, 0.25, 0.33, 0.42, 0.52, 0.63, 0.75, 0.88, 1.0):
             prof.append((r0 + 12 + t * (FOOT - r0 - 12), flank(a, t)))
         prof += [(900, -DROP + 4 * noise.noise(Vector((c * 5, si * 5, 1)))), (EDGE, -DROP)]
-        for j, (r, z) in enumerate(prof):
-            rows[j].append(rock.verts.new(Vector((c * r, si * r, z))))
+        for j, (r, z) in enumerate(prof):  # le décalage du cratère s'efface en descendant : le pied reste centré
+            shift = OFF * min(1.0, max(0.0, (FOOT - r) / (FOOT - r0 - 12)))
+            rows[j].append(rock.verts.new(Vector((c * r, si * r, z)) + shift))
     for ra, rb in zip(rows, rows[1:]):
         for k in range(n):
             rock.faces.new((ra[k], ra[(k + 1) % n], rb[(k + 1) % n], rb[k]))
@@ -527,10 +538,10 @@ def mountain():
     tree = BVHTree.FromBMesh(rock)
 
     def ground(x, y):
-        a = math.atan2(y, x)
+        a = math.atan2(y - OFF.y, x - OFF.x)
         hit = tree.ray_cast(Vector((x, y, 100)), Vector((0, 0, -1)))[0]
         z = hit.z if hit else 0.0
-        return max(z, 0.0) if math.hypot(x, y) < rim_r(a) else z
+        return max(z, 0.0) if math.hypot(x - OFF.x, y - OFF.y) < rim_r(a) else z
 
     lava = bmesh.new()
 
@@ -544,22 +555,23 @@ def mountain():
         a0 = math.radians(-deg)
         out, side = Vector((math.cos(a0), math.sin(a0), 0)), Vector((-math.sin(a0), math.cos(a0), 0))
         start = 155 if deg == 90 else 86.5
+        rim = rim_dist(a0)
         rs, r = [], start
         while r < FOOT + 60:
             rs.append(r)
-            r += 3 if abs(r - RIM) < 30 else 10
+            r += 3 if abs(r - rim) < 30 else 10
         rs.append(FOOT + 60)
         edges = []
         for r in rs:
-            lat = 10 * (math.sin((r - RIM) * 0.025 + i * 1.7) - math.sin(i * 1.7))
-            w = 6 + 4 * min(1.0, max(0.0, (r - 120) / 75)) + 16 * min(1.0, max(0.0, (r - RIM) / (FOOT - RIM)))
+            lat = 10 * (math.sin((r - rim) * 0.025 + i * 1.7) - math.sin(i * 1.7))
+            w = 6 + 4 * min(1.0, max(0.0, (r - rim + 75) / 75)) + 16 * min(1.0, max(0.0, (r - rim) / (FOOT - rim)))
             if deg == 90:
                 w += 3
             c = out * r + side * lat
-            lift = 0.35 if r < RIM - 2 else 2.5
+            lift = 0.35 if r < rim - 2 else 2.5
             edges.append([Vector((q.x, q.y, ground(q.x, q.y) + lift)) for q in (c - side * w / 2, c + side * w / 2)])
         if deg != 90:  # cascade : la lave sort de la base de l'île de l'arène (rayon 84, 5 studs au-dessus)
-            c = out * 84.3 + side * 10 * (math.sin((84.3 - RIM) * 0.025 + i * 1.7) - math.sin(i * 1.7))
+            c = out * 84.3 + side * 10 * (math.sin((84.3 - rim) * 0.025 + i * 1.7) - math.sin(i * 1.7))
             edges.insert(0, [Vector((q.x, q.y, 4.6)) for q in (c - side * 3, c + side * 3)])
         for (l0, r0_), (l1, r1) in zip(edges, edges[1:]):
             quad([l0, r0_, r1, l1])
@@ -588,7 +600,8 @@ def preview_mountain(path):
         m.diffuse_color = srgb(color)
         o.data.materials.append(m)
 
-    stand("lake", 200, -1, 0, "B8401A")
+    stand("lake", RIM + 5, -1, 0, "B8401A")
+    bpy.context.object.location.y = OFF.y
     stand("island", 84, -35, 4.95, "2A2424")
     cam = bpy.data.objects.new("camm", bpy.data.cameras.new("camm"))
     scene.collection.objects.link(cam)
