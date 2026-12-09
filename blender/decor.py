@@ -1,4 +1,5 @@
-# Décor des arènes Forêt et Néon (issue #26). Génère blender/decor.fbx : maillages nommés <Theme>_<Objet>.
+# Décor des arènes Forêt, Néon et Gladiateur (issue #26). Génère blender/decor.fbx (Forêt, Néon) et
+# blender/gladiator.fbx (Gladiateur) : maillages nommés <Theme>_<Objet>.
 # Relancer : blender -b -P blender/decor.py            (aperçu en plus : ... -- --preview chemin.png)
 # Ensuite dans Studio : File › Import 3D de blender/decor.fbx, puis blender/decor.luau dans la barre de commande.
 # Règles : facettes plates (style low-poly, léger sur mobile), une couleur par maillage (la Color de la MeshPart),
@@ -14,7 +15,7 @@ from mathutils import Matrix, Vector, noise
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def finish(name: str, bm: bmesh.types.BMesh, color: str, recenter: bool = True) -> bpy.types.Object:
+def finish(name: str, bm: bmesh.types.BMesh, color: str, recenter: bool = True, uv: float = 0) -> bpy.types.Object:
     if recenter:
         lo_z = min(v.co.z for v in bm.verts)
         cx = sum(v.co.x for v in bm.verts) / len(bm.verts)
@@ -29,6 +30,16 @@ def finish(name: str, bm: bmesh.types.BMesh, color: str, recenter: bool = True) 
               "taille:", [round(b - a, 2) for a, b in zip(lo, hi)])
     for f in bm.faces:
         f.smooth = False
+    if uv:
+        # Coordonnées de texture par projection sur la face dominante : la matière Roblox (pierre, sable, tissu)
+        # se répète tous les `uv` studs au lieu d'être étirée.
+        layer = bm.loops.layers.uv.new()
+        for f in bm.faces:
+            f.normal_update()
+            ax = max(range(3), key=lambda i: abs(f.normal[i]))
+            i, j = [k for k in range(3) if k != ax]
+            for loop in f.loops:
+                loop[layer].uv = (loop.vert.co[i] / uv, loop.vert.co[j] / uv)
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -54,6 +65,11 @@ def blob(name: str, sub: int, amp: float, freq: float, squash: Vector, seed: flo
 def tube(name: str, path, radii, sides: int, color: str):
     """Tronc ou racine : anneaux de `sides` sommets le long de `path`, rayon `radii[i]`."""
     bm = bmesh.new()
+    tube_into(bm, path, radii, sides)
+    return finish(name, bm, color)
+
+
+def tube_into(bm, path, radii, sides: int, wobble: float = 0.12):
     rings = []
     for i, (p, r) in enumerate(zip(path, radii)):
         p = Vector(p)
@@ -63,7 +79,7 @@ def tube(name: str, path, radii, sides: int, color: str):
         ring = []
         for k in range(sides):
             a = math.tau * k / sides
-            wob = 1 + 0.12 * noise.noise(p * 0.8 + Vector((k, 0, 0)))
+            wob = 1 + wobble * noise.noise(p * 0.8 + Vector((k, 0, 0)))
             ring.append(bm.verts.new(p + (side * math.cos(a) + up * math.sin(a)) * r * wob))
         rings.append(ring)
     for a, b in zip(rings, rings[1:]):
@@ -72,7 +88,6 @@ def tube(name: str, path, radii, sides: int, color: str):
     bm.faces.new(list(reversed(rings[0])))
     bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return finish(name, bm, color)
 
 
 def tree_trunk():
@@ -172,6 +187,213 @@ def skyline():
     ]
 
 
+# --- Gladiateur : un Colisée autour de l'arène ------------------------------------------------------------------
+# Repère : centre de l'arène en (0, 0), z 0 = sol. Rayons en studs, comme dans Studio : terrain 60, muret 60-61,
+# tribune jouable 61-73.5 (dessus à 20). Tout ce qui fait le tour est un SECTEUR de 60° (10 travées de 6°) :
+# Studio en pose 6 copies tournées, le téléphone ne charge qu'un maillage. Secteur centré sur l'axe x.
+DEG = math.pi / 180
+RF, RB = 117.0, 114.0  # façade : devant des piliers, fond des arcades
+
+
+def ang(b: int, u: float) -> float:
+    """Angle du point à `u` studs (0-12) dans la travée `b` (0-9) du secteur."""
+    return (-30 + b * 6 + u / 12 * 6) * DEG
+
+
+def V(a: float, r: float, z: float) -> Vector:
+    return Vector((r * math.cos(a), r * math.sin(a), z))
+
+
+def out(a: float) -> Vector:
+    return Vector((math.cos(a), math.sin(a), 0))
+
+
+def tan(a: float) -> Vector:
+    return Vector((-math.sin(a), math.cos(a), 0))
+
+
+def face(bm, pts, toward: Vector):
+    f = bm.faces.new([bm.verts.new(p) for p in pts])
+    f.normal_update()
+    if f.normal.dot(toward) < 0:
+        f.normal_flip()
+
+
+def front(bm, b, u0, u1, r, z0, z1, sign=1):
+    """Face à `r` du centre, tournée vers l'extérieur (sign 1) ou vers l'arène (-1)."""
+    a0, a1 = ang(b, u0), ang(b, u1)
+    face(bm, [V(a0, r, z0), V(a1, r, z0), V(a1, r, z1), V(a0, r, z1)], out((a0 + a1) / 2) * sign)
+
+
+def side(bm, b, u, r0, r1, z0, z1, sign):
+    a = ang(b, u)
+    face(bm, [V(a, r0, z0), V(a, r1, z0), V(a, r1, z1), V(a, r0, z1)], tan(a) * sign)
+
+
+def flat(bm, b, u0, u1, r0, r1, z, sign):
+    a0, a1 = ang(b, u0), ang(b, u1)
+    face(bm, [V(a0, r0, z), V(a1, r0, z), V(a1, r1, z), V(a0, r1, z)], Vector((0, 0, sign)))
+
+
+def colosseum():
+    """Façade (3 étages d'arcades + attique et mâts), fond sombre des arcades, gradins hauts, velarium."""
+    wall, dark, cavea = bmesh.new(), bmesh.new(), bmesh.new()
+    sails = [bmesh.new(), bmesh.new()]
+    for b in range(10):
+        for t in range(3):
+            z0 = t * 18
+            # Pilier (à cheval sur deux travées) et sa colonne engagée.
+            front(wall, b, -1.5, 1.5, RF, z0, z0 + 15)
+            side(wall, b, -1.5, RF, RB, z0, z0 + 15, -1)
+            side(wall, b, 1.5, RF, RB, z0, z0 + 15, 1)
+            front(wall, b, -0.8, 0.8, RF + 0.7, z0, z0 + 14.2)
+            side(wall, b, -0.8, RF, RF + 0.7, z0, z0 + 14.2, -1)
+            side(wall, b, 0.8, RF, RF + 0.7, z0, z0 + 14.2, 1)
+            front(wall, b, -1.1, 1.1, RF + 1, z0 + 14.2, z0 + 15)
+            side(wall, b, -1.1, RF, RF + 1, z0 + 14.2, z0 + 15, -1)
+            side(wall, b, 1.1, RF, RF + 1, z0 + 14.2, z0 + 15, 1)
+            flat(wall, b, -1.1, 1.1, RF, RF + 1, z0 + 14.2, -1)
+            # Arc en plein cintre (6 segments) : écoinçon devant, intrados dessous.
+            arc = [(6 - 4.5 * math.cos(k * math.pi / 6), z0 + 9.5 + 4.5 * math.sin(k * math.pi / 6)) for k in range(7)]
+            for (ua, za), (ub, zb) in zip(arc, arc[1:]):
+                a, c = ang(b, ua), ang(b, ub)
+                face(wall, [V(a, RF, za), V(c, RF, zb), V(c, RF, z0 + 15), V(a, RF, z0 + 15)], out(a))
+                um, zm = (ua + ub) / 2, (za + zb) / 2
+                inward = tan(ang(b, um)) * (6 - um) + Vector((0, 0, z0 + 9.5 - zm))
+                face(wall, [V(a, RF, za), V(c, RF, zb), V(c, RB, zb), V(a, RB, za)], inward)
+            # Entablement et corniche.
+            front(wall, b, 0, 12, RF, z0 + 15, z0 + 17.3)
+            front(wall, b, 0, 12, RF + 0.9, z0 + 17.3, z0 + 18)
+            flat(wall, b, 0, 12, RF, RF + 0.9, z0 + 17.3, -1)
+            front(dark, b, 1.5, 10.5, RB, z0, z0 + 15)  # fond de l'arcade, dans l'ombre
+            flat(dark, b, 1.5, 10.5, RB, RF, z0 + 0.05, 1)  # sol de l'arcade
+        # Attique : pilastre, corniche, petite fenêtre une travée sur deux, face intérieure vue de l'arène, mât.
+        front(wall, b, 0, 12, RF, 54, 65)
+        front(wall, b, -0.7, 0.7, RF + 0.4, 54, 65)
+        side(wall, b, -0.7, RF, RF + 0.4, 54, 65, -1)
+        side(wall, b, 0.7, RF, RF + 0.4, 54, 65, 1)
+        front(wall, b, 0, 12, RF + 1, 65, 66.2)
+        flat(wall, b, 0, 12, RF, RF + 1, 65, -1)
+        front(wall, b, 0, 12, RB, 50, 66.2, -1)
+        flat(wall, b, 0, 12, RB, RF + 1, 66.2, 1)
+        if b % 2 == 0:
+            front(dark, b, 4.5, 7.5, RF + 0.03, 58, 61)
+        front(wall, b, 5.7, 6.3, 115.8, 66.2, 73)
+        front(wall, b, 5.7, 6.3, 115.2, 66.2, 73, -1)
+        side(wall, b, 5.7, 115.2, 115.8, 66.2, 73, -1)
+        side(wall, b, 6.3, 115.2, 115.8, 66.2, 73, 1)
+        flat(wall, b, 5.7, 6.3, 115.2, 115.8, 73, 1)
+        # Gradins décor derrière la tribune jouable : 10 rangs bas (marbre, vides : places des sénateurs),
+        # couloir et mur de podium, 10 rangs hauts (le public).
+        for i in range(10):
+            r, z = 74 + 1.8 * i, 20 + 1.2 * (i + 1)
+            front(cavea, b, 0, 12, r, z - 1.2, z, -1)
+            flat(cavea, b, 0, 12, r, r + 1.8, z, 1)
+        flat(cavea, b, 0, 12, 92, 94, 32, 1)
+        front(cavea, b, 0, 12, 94, 32, 36, -1)
+        if b % 2 == 1:
+            front(dark, b, 4.5, 7.5, 93.95, 32, 35, -1)  # vomitoire (sortie du public)
+        for i in range(10):
+            r, z = 94 + 2 * i, 36 + 1.8 * i
+            if i:
+                front(cavea, b, 0, 12, r, z - 1.8, z, -1)
+            flat(cavea, b, 0, 12, r, r + 2, z, 1)
+        # Velarium : une voile par travée, tendue du mât vers l'intérieur, crème et rouge en alternance.
+        bm = sails[b % 2]
+        pts = [(115.5 - s / 4 * 23.5, 72 - s / 4 * 10 - 1.5 * math.sin(math.pi * s / 4)) for s in range(5)]
+        for (ra, za), (rb, zb) in zip(pts, pts[1:]):
+            a0, a1 = ang(b, 0), ang(b, 12)
+            quad = [V(a0, ra, za), V(a1, ra, za), V(a1, rb, zb), V(a0, rb, zb)]
+            face(bm, quad, Vector((0, 0, 1)))
+            face(bm, quad, Vector((0, 0, -1)))
+    return [
+        finish("Gladiator_Facade", wall, "D9C7A0", recenter=False, uv=8),
+        finish("Gladiator_Shadow", dark, "3E3226", recenter=False),
+        finish("Gladiator_Cavea", cavea, "CDBB98", recenter=False, uv=8),
+        finish("Gladiator_VelariumCream", sails[0], "EDE3CC", recenter=False, uv=6),
+        finish("Gladiator_VelariumRed", sails[1], "9C2B22", recenter=False, uv=6),
+    ]
+
+
+def crowd():
+    """Le public des 10 rangs hauts : corps (3 couleurs de toges) et têtes, 4 maillages. Graine fixe."""
+    import random
+    rnd = random.Random(11)
+    bodies, heads = [bmesh.new(), bmesh.new(), bmesh.new()], bmesh.new()
+
+    def block(bm, a, hw, r0, r1, z0, z1):
+        # Devant (vers l'arène), côtés et dessus : le dos ne se voit jamais.
+        da = hw / r0
+        p = lambda aa, r, z: V(aa, r, z)  # noqa: E731
+        face(bm, [p(a - da, r0, z0), p(a + da, r0, z0), p(a + da, r0, z1), p(a - da, r0, z1)], -out(a))
+        face(bm, [p(a - da, r0, z0), p(a - da, r1, z0), p(a - da, r1, z1), p(a - da, r0, z1)], -tan(a))
+        face(bm, [p(a + da, r0, z0), p(a + da, r1, z0), p(a + da, r1, z1), p(a + da, r0, z1)], tan(a))
+        face(bm, [p(a - da, r0, z1), p(a + da, r0, z1), p(a + da, r1, z1), p(a - da, r1, z1)], Vector((0, 0, 1)))
+
+    count = 0
+    for i in range(10):
+        r, z = 94 + 2 * i + 0.5, 36 + 1.8 * i
+        slots = int(r * 60 * DEG / 1.9)
+        for s in range(slots):
+            if rnd.random() > 0.4:
+                continue
+            a = (-30 + (s + 0.5) * 60 / slots) * DEG + rnd.uniform(-0.15, 0.15) / r
+            h = rnd.uniform(2.3, 2.9)
+            block(bodies[rnd.randrange(3)], a, 0.65, r, r + 0.9, z, z + h)
+            block(heads, a, 0.42, r + 0.1, r + 0.85, z + h, z + h + 0.85)
+            count += 1
+    print("Public par secteur :", count)
+    return [
+        finish("Gladiator_CrowdWhite", bodies[0], "E3D7BF", recenter=False),
+        finish("Gladiator_CrowdRed", bodies[1], "9C2B22", recenter=False),
+        finish("Gladiator_CrowdBlue", bodies[2], "4E5F80", recenter=False),
+        finish("Gladiator_CrowdHeads", heads, "B9855A", recenter=False),
+    ]
+
+
+def brazier():
+    """Brasero de bronze sur trépied, 3.4 studs de haut."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.5, radius2=1.5, depth=0.9,
+                          matrix=Matrix.Translation((0, 0, 2.85)))
+    for k in range(3):
+        a = math.tau * k / 3
+        d = Vector((math.cos(a), math.sin(a), 0))
+        path = [d * 0.45 + Vector((0, 0, 2.5)), d * 0.8 + Vector((0, 0, 1.4)), d * 1.2 + Vector((0, 0, 0))]
+        tube_into(bm, [tuple(p) for p in path], [0.12, 0.12, 0.16], 4, wobble=0)
+    return finish("Gladiator_Brazier", bm, "8C5A2B")
+
+
+def scutum():
+    """Bouclier romain bombé, 4 × 5.4 studs, face avant vers -y (vers +Z dans Studio)."""
+    bm = bmesh.new()
+    xs = [-2 + 4 * k / 6 for k in range(7)]
+    bulge = lambda x: -0.6 * (1 - (x / 2) ** 2)  # noqa: E731
+    for xa, xb in zip(xs, xs[1:]):
+        for dy, sign in ((0, -1), (0.2, 1)):
+            q = [(xa, bulge(xa) + dy, 0), (xb, bulge(xb) + dy, 0), (xb, bulge(xb) + dy, 5.4), (xa, bulge(xa) + dy, 5.4)]
+            face(bm, q, Vector((0, sign, 0)))
+        for z, sign in ((0, -1), (5.4, 1)):
+            face(bm, [(xa, bulge(xa), z), (xb, bulge(xb), z), (xb, bulge(xb) + 0.2, z), (xa, bulge(xa) + 0.2, z)],
+                 Vector((0, 0, sign)))
+    for x, sign in ((-2, -1), (2, 1)):
+        face(bm, [(x, 0, 0), (x, 0.2, 0), (x, 0.2, 5.4), (x, 0, 5.4)], Vector((sign, 0, 0)))
+    return finish("Gladiator_Scutum", bm, "8E1F1A")
+
+
+def column():
+    """Colonne de marbre (loge de l'empereur) : 12 studs, base et chapiteau carrés."""
+    bm = bmesh.new()
+    box(bm, Vector((-0.8, -0.8, 0)), Vector((0.8, 0.8, 0.6)))
+    tube_into(bm, [(0, 0, 0.6), (0, 0, 6), (0, 0, 11.2)], [0.55, 0.52, 0.46], 12, wobble=0)
+    box(bm, Vector((-0.85, -0.85, 11.2)), Vector((0.85, 0.85, 12)))
+    return finish("Gladiator_Column", bm, "E8E0CC", uv=4)
+
+
+def gladiator():
+    return colosseum() + crowd() + [brazier(), scutum(), column()]
+
+
 def srgb(hexa: str):
     def lin(c):
         c /= 255
@@ -191,9 +413,17 @@ def main():
         neon_ring(),
     ]
     city = skyline()
-    bpy.ops.export_scene.fbx(filepath=os.path.join(HERE, "decor.fbx"), object_types={"MESH"},
-                             use_mesh_modifiers=False, bake_space_transform=True, path_mode="STRIP")
+    glad = gladiator()
+    # Deux fichiers : on n'importe dans une copie d'arène que les maillages de son thème.
+    for file, keep in (("decor.fbx", objs + city), ("gladiator.fbx", glad)):
+        for o in bpy.data.objects:
+            o.select_set(o in keep)
+        bpy.ops.export_scene.fbx(filepath=os.path.join(HERE, file), object_types={"MESH"}, use_selection=True,
+                                 use_mesh_modifiers=False, bake_space_transform=True, path_mode="STRIP")
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--preview-gladiator" in argv:
+        preview_gladiator(glad, argv[argv.index("--preview-gladiator") + 1])
+        return
     if "--preview" in argv:
         path = argv[argv.index("--preview") + 1]
         preview_city(city, path.replace(".png", "_ville.png"))
@@ -220,6 +450,43 @@ def preview_city(city, path):
     bpy.ops.render.render(write_still=True)
     for o in bpy.data.objects:
         o.hide_render = o in city or o is roof
+
+
+def preview_gladiator(glad, path):
+    """Les 6 secteurs tournés + tribune grise, vus depuis le terrain (pour vérifier sans Studio)."""
+    scene = bpy.context.scene
+    sectors = [o for o in glad if o.location.length == 0 and o.name.split("_")[1] not in ("Brazier", "Scutum", "Column")]
+    for o in sectors:
+        for k in range(1, 6):
+            c = o.copy()
+            c.rotation_euler = (0, 0, k * math.pi / 3)
+            scene.collection.objects.link(c)
+    for o in bpy.data.objects:
+        if o not in sectors and o.name.startswith(("Forest", "Neon", "Gladiator")) and o.data.users == 1:
+            o.hide_render = True
+    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=74, depth=0.2, location=(0, 0, -0.1))
+    cam = bpy.data.objects.new("camG", bpy.data.cameras.new("camG"))
+    cam.location = (0, -35, 5)
+    cam.rotation_euler = (math.radians(98), 0, 0)
+    cam.data.lens = 14
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+    scene.collection.objects.link(sun)
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.show_shadows = True
+    scene.display.shading.show_backface_culling = True  # comme Roblox
+    scene.render.resolution_x, scene.render.resolution_y = 1400, 800
+    scene.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    cam.location = (0, -200, 60)
+    cam.rotation_euler = (math.radians(78), 0, 0)
+    cam.data.lens = 22
+    scene.render.filepath = path.replace(".png", "_dehors.png")
+    bpy.ops.render.render(write_still=True)
 
 
 def preview(objs, path):

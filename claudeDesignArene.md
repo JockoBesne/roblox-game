@@ -72,7 +72,7 @@ repère du type (forme, traînée ou son) restent communs.
 | #25 | Balles et éclatement (`assets/BallNormal.rbxm`, `BallRolling.rbxm`, `BallBurst.rbxm`, 3 studs, 30 particules max) |
 | #16 | À fermer une fois l'arène validée par Paul dans la place partagée |
 
-**En cours (branche `bbcypher/decor-neon-foret`)** : arènes Forêt et Néon.
+**En cours (branche `bbcypher/decor-neon-foret`)** : arènes Forêt, Néon et Gladiateur.
 - Fait : `blender/decor.py` → `blender/decor.fbx` (Forest_TreeTrunk/TreeCrown/MushroomStem/MushroomCap/Rock/Root,
   Neon_Ring, Neon_City + Neon_CityCyan + Neon_CityViolet). Les 3 maillages de la ville sont dans le même repère
   (toit de l'arène = z 0 Blender) : leurs centres sont affichés par le script, à reprendre pour les placer dans Studio.
@@ -82,7 +82,14 @@ repère du type (forme, traînée ou son) restent communs.
 - Fait : copies locales `src/arenes/Neon.rbxl` (175 pièces de décor) et `src/arenes/Foret.rbxl` (213 pièces),
   habillées par `blender/decor.luau` (relançable ; `Foret.rbxl` est une copie de `Neon.rbxl`, les maillages sont
   déjà dans `ServerStorage.DecorSources`).
-- À faire : copier les deux arènes dans la place partagée quand Paul aura dit comment ranger 5 arènes (#26).
+- Gladiateur : **Colisée** autour de l'arène, fin d'après-midi dorée. `blender/decor.py` → `blender/gladiator.fbx`
+  (fichier à part pour n'importer que ce thème) : façade à 3 étages d'arcades + attique et mâts, gradins hauts,
+  public (3 couleurs de toges + têtes), velarium crème/rouge, tous en secteurs de 60° posés 6 fois ; plus brasero,
+  bouclier romain, colonne. Dans Studio : sable, muret de marbre à bandeau rouge, 2 portes, boucliers et braseros
+  sur le muret, loge de l'empereur à l'opposé de la salle d'attente, 12 bannières SPQR, pétales de roses.
+  Copie locale `src/arenes/Gladiateur.rbxl` (216 pièces, ~38 000 triangles de Colisée). L'import FBX agrandit les
+  objets (×17) : `decor.luau` les ramène à leur hauteur Blender (`fit`).
+- À faire : test au simulateur de téléphone ; copier les arènes dans la place partagée quand Paul aura dit comment ranger 5 arènes (#26).
 
 ## 8. Règles git rappelées
 - Jamais de commit sur `main` ; branches `design/<sujet>` ; commits en français ; `Closes #N` dans la PR.

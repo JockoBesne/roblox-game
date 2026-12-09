@@ -1,10 +1,11 @@
--- Habillage des arènes Forêt et Néon (issue #26). À coller dans la barre de commande de Studio (View › Command Bar).
+-- Habillage des arènes Forêt, Néon et Gladiateur (issue #26). À coller dans la barre de commande de Studio (View › Command Bar).
 -- 1. Ouvrir src/arenes/Sportif.rbxl, File › Save to File As : src/arenes/Foret.rbxl (ou Neon.rbxl).
--- 2. File › Import 3D de blender/decor.fbx (fabriqué par blender/decor.py), sans rien changer aux options.
+-- 2. File › Import 3D de blender/decor.fbx (Forêt, Néon) ou blender/gladiator.fbx (Gladiateur), fabriqués par
+--    blender/decor.py, sans rien changer aux options.
 -- 3. Mettre THEME ci-dessous, coller tout le script, Entrée. Relançable : il refait Arena.Decor à chaque fois.
 -- Ne touche pas aux objets du contrat (Floor, Wall, Cannons, SpawnPoints, Tribune, FieldBarrier) sauf leur couleur
 -- et leur matière, ni à la lampe des canons (colorée par le code), ni au Lobby.
-local THEME = "Neon" -- "Neon" ou "Forest"
+local THEME = "Gladiator" -- "Neon", "Forest" ou "Gladiator"
 
 local ServerStorage = game:GetService("ServerStorage")
 local Lighting = game:GetService("Lighting")
@@ -21,7 +22,8 @@ local sources = ServerStorage:FindFirstChild("DecorSources") or Instance.new("Fo
 sources.Name = "DecorSources"
 sources.Parent = ServerStorage
 for _, d in workspace:GetDescendants() do
-	if d:IsA("MeshPart") and (d.Name:match("^Forest_") or d.Name:match("^Neon_")) and not d:IsDescendantOf(arena) then
+	local themed = d.Name:match("^Forest_") or d.Name:match("^Neon_") or d.Name:match("^Gladiator_")
+	if d:IsA("MeshPart") and themed and not d:IsDescendantOf(arena) then
 		local old = sources:FindFirstChild(d.Name)
 		if old then
 			old:Destroy()
@@ -94,10 +96,10 @@ local function restyle(container: Instance, color: string, material: Enum.Materi
 end
 
 -- Bandes le long des segments (muret, gradins) : face avant = côté centre (-Z local).
-local function strip(seg: BasePart, y: number, height: number, front: boolean, color: string)
+local function strip(seg: BasePart, y: number, height: number, front: boolean, color: string): Part
 	local cf = seg.CFrame * CFrame.new(0, y, if front then -(seg.Size.Z / 2 + 0.05) else 0)
 	local depth = if front then 0.1 else seg.Size.Z + 0.1
-	part(Vector3.new(seg.Size.X + 0.05, height, depth), cf, color, Enum.Material.Neon)
+	return part(Vector3.new(seg.Size.X + 0.05, height, depth), cf, color, Enum.Material.Neon)
 end
 
 local function lighting(t: { [string]: any })
@@ -391,13 +393,256 @@ local function forest()
 	})
 end
 
+local function gladiator()
+	local SAND, STONE, MARBLE, RED, GOLD, PURPLE = "D9B77E", "C9B48E", "E6DDC8", "8E1F1A", "D4A537", "5B2A6E"
+	local GROUND = top - 0.3
+	local mid = Vector3.new(center.X, top, center.Z)
+	-- L'import FBX agrandit tout (cm → studs) : on ramène chaque objet à sa hauteur dans Blender.
+	local function fit(name: string, height: number): number
+		local src = sources:FindFirstChild(name) :: MeshPart?
+		return if src then height / src.MeshSize.Y else 1
+	end
+	-- Repère tourné vers l'arène à l'angle a : -Z (LookVector) vers le centre, X le long du muret.
+	local function facing(a: number, radius: number): CFrame
+		return CFrame.lookAt(at(a, radius, top).Position, mid)
+	end
+	local function fire(parent: BasePart, size: number, light: boolean)
+		local f = Instance.new("Fire")
+		f.Size = size
+		f.Heat = 6
+		f.Color = Color3.fromHex("FF8A2B")
+		f.SecondaryColor = Color3.fromHex("FFD36B")
+		f.Parent = parent
+		if light then
+			local l = Instance.new("PointLight")
+			l.Color = Color3.fromHex("FFA040")
+			l.Range = 22
+			l.Brightness = 1.4
+			l.Parent = parent
+		end
+	end
+	local function brazier(cf: CFrame, light: boolean)
+		local b = mesh("Gladiator_Brazier", fit("Gladiator_Brazier", 3.4), cf, nil, true)
+		if b then
+			b.Material = Enum.Material.Metal
+			local flame = part(Vector3.new(1, 1, 1), cf * CFrame.new(0, b.Size.Y - 0.2, 0), "000000", Enum.Material.SmoothPlastic)
+			flame.Transparency = 1
+			fire(flame, 3, light)
+		end
+	end
+
+	-- Le sable, avec quelques taches plus sombres (le sol reste lisible : les balles se voient bien dessus).
+	floor.Color, floor.Material, floor.Reflectance = Color3.fromHex(SAND), Enum.Material.Sand, 0
+	for _ = 1, 7 do
+		local d = rnd:NextNumber(8, 16)
+		local cf = at(rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(0, R - 2 - d / 2), top - 0.03)
+		part(Vector3.new(0.1, d, d), cf * CFrame.Angles(0, 0, math.rad(90)), "C9A46B", Enum.Material.Sand, Enum.PartType.Cylinder)
+	end
+	-- Muret de marbre : chaperon de pierre et bandeau rouge peint côté terrain.
+	restyle(arena.Wall, MARBLE, Enum.Material.Marble)
+	for _, seg in arena.Wall:GetChildren() do
+		part(
+			Vector3.new(seg.Size.X + 0.1, 0.6, seg.Size.Z + 0.8),
+			seg.CFrame * CFrame.new(0, seg.Size.Y / 2 + 0.3, 0),
+			STONE,
+			Enum.Material.Limestone
+		)
+		strip(seg, seg.Size.Y / 2 - 2.2, 1.4, true, RED).Material = Enum.Material.SmoothPlastic
+	end
+	restyle(arena.Tribune, STONE, Enum.Material.Limestone)
+	restyle(arena.Tribune.Seats, MARBLE, Enum.Material.Marble)
+	cannons("5A3D2B", Enum.Material.WoodPlanks, "A8742F", Enum.Material.Metal)
+	part(
+		Vector3.new(2, 240, 240),
+		CFrame.new(center.X, GROUND - 1, center.Z) * CFrame.Angles(0, 0, math.rad(90)),
+		"CFAE78",
+		Enum.Material.Sand,
+		Enum.PartType.Cylinder
+	)
+
+	-- Le Colisée : 6 secteurs de 60° par maillage. Centre et largeur affichés par decor.py (x, y, z Blender ;
+	-- Blender y = -Z Roblox, z = hauteur au-dessus du sol).
+	local sectors = {
+		{ "Gladiator_Facade", 107.99, -0.49, 36.5, 20.03, Enum.Material.Limestone, true },
+		{ "Gladiator_Shadow", 100.07, 0, 30.5, 33.85, Enum.Material.SmoothPlastic, false },
+		{ "Gladiator_Cavea", 89.04, 0, 36.1, 49.91, Enum.Material.Limestone, true },
+		{ "Gladiator_VelariumCream", 97.59, -5.39, 67, 35.83, Enum.Material.Fabric, true },
+		{ "Gladiator_VelariumRed", 97.59, 5.39, 67, 35.83, Enum.Material.Fabric, true },
+		{ "Gladiator_CrowdWhite", 99.05, 5.75, 45.48, 28.69, Enum.Material.Fabric, false },
+		{ "Gladiator_CrowdRed", 99.5, -0.76, 45.54, 27.81, Enum.Material.Fabric, false },
+		{ "Gladiator_CrowdBlue", 97.64, -0.61, 45.53, 31.21, Enum.Material.Fabric, false },
+		{ "Gladiator_CrowdHeads", 97.79, 0.51, 47.14, 31.11, Enum.Material.SmoothPlastic, false },
+	}
+	for _, s in sectors do
+		local name, x, y, z, width, material, shadow = table.unpack(s)
+		local src = sources:FindFirstChild(name) :: MeshPart?
+		if not src then
+			missing[name] = true
+			continue
+		end
+		for k = 0, 5 do
+			local cf = CFrame.new(center.X, top, center.Z) * CFrame.Angles(0, k * math.pi / 3, 0) * CFrame.new(x, z, -y)
+			local m = mesh(name, width / src.MeshSize.X, cf)
+			if m then
+				m.Material, m.CastShadow = material, shadow
+			end
+		end
+	end
+
+	-- Entre les canons (tous les 45°) : 2 portes de bois face à face, ailleurs 2 boucliers et un brasero.
+	for i = 0, 7 do
+		local a = math.rad(i * 45 + 22.5)
+		local g = facing(a, R)
+		if i % 4 == 0 then
+			part(Vector3.new(9, 9, 0.4), g * CFrame.new(0, 4.5, -0.2), "4A3020", Enum.Material.WoodPlanks)
+			for _, y in { 2.2, 6.8 } do
+				part(Vector3.new(9, 0.45, 0.2), g * CFrame.new(0, y, -0.5), "3A3633", Enum.Material.Metal)
+			end
+			for _, x in { -5.1, 5.1 } do
+				part(Vector3.new(1.2, 10.5, 0.9), g * CFrame.new(x, 5.25, -0.4), STONE, Enum.Material.Limestone)
+			end
+			part(Vector3.new(11.4, 1.5, 0.9), g * CFrame.new(0, 11.25, -0.4), STONE, Enum.Material.Limestone)
+		else
+			for _, x in { -5, 5 } do
+				local shield = mesh("Gladiator_Scutum", fit("Gladiator_Scutum", 5.4), g * CFrame.new(x, 3.5, -0.45) * CFrame.Angles(0, math.pi, 0), nil, true)
+				if shield then
+					shield.Material = Enum.Material.SmoothPlastic
+					part(Vector3.new(1.1, 1.1, 1.1), g * CFrame.new(x, 6.2, -1.05), GOLD, Enum.Material.Metal, Enum.PartType.Ball)
+				end
+			end
+			brazier(g * CFrame.new(0, 12.6, 0.5), i % 2 == 0)
+		end
+	end
+
+	-- Loge de l'empereur, à l'opposé de la salle d'attente : estrade, colonnes, toit, trône, deux braseros.
+	local box = facing(math.rad(90), 80.5)
+	part(Vector3.new(26, 10, 11), box * CFrame.new(0, 25, 0), MARBLE, Enum.Material.Marble)
+	part(Vector3.new(22, 5.6, 0.2), box * CFrame.new(0, 26.4, -5.6), RED, Enum.Material.Fabric)
+	for _, y in { 23.4, 29.4 } do
+		part(Vector3.new(22.4, 0.4, 0.3), box * CFrame.new(0, y, -5.65), GOLD, Enum.Material.Metal)
+	end
+	part(Vector3.new(26, 2.2, 0.8), box * CFrame.new(0, 31.1, -5.1), MARBLE, Enum.Material.Marble)
+	for _, x in { -11.5, 11.5 } do
+		for _, z in { -4, 4.2 } do
+			local c = mesh("Gladiator_Column", fit("Gladiator_Column", 12), box * CFrame.new(x, 30, z), nil, true)
+			if c then
+				c.Material = Enum.Material.Marble
+			end
+		end
+	end
+	part(Vector3.new(27, 1.2, 11.5), box * CFrame.new(0, 42.6, 0), MARBLE, Enum.Material.Marble)
+	part(Vector3.new(27.6, 0.6, 12.2), box * CFrame.new(0, 43.5, 0), PURPLE, Enum.Material.Fabric)
+	part(Vector3.new(27.2, 0.5, 0.3), box * CFrame.new(0, 41.8, -5.8), GOLD, Enum.Material.Metal)
+	part(Vector3.new(10, 10, 0.2), box * CFrame.new(0, 36, 5.4), PURPLE, Enum.Material.Fabric)
+	part(Vector3.new(3.6, 1.6, 3), box * CFrame.new(0, 30.8, 3), GOLD, Enum.Material.Metal)
+	part(Vector3.new(3.6, 5, 0.6), box * CFrame.new(0, 33.1, 4.3), GOLD, Enum.Material.Metal)
+	part(Vector3.new(3.2, 0.3, 2.6), box * CFrame.new(0, 31.75, 3), PURPLE, Enum.Material.Fabric)
+	for _, x in { -12, 12 } do
+		brazier(box * CFrame.new(x, 32.2, -4.6), true)
+	end
+
+	-- 12 bannières SPQR sur le haut des gradins, face à l'arène.
+	for i = 0, 11 do
+		local g = facing(math.rad(i * 30 + 15), 113.7)
+		local banner = part(Vector3.new(7, 11, 0.2), g * CFrame.new(0, 60.5, 0), RED, Enum.Material.Fabric)
+		part(Vector3.new(8, 0.4, 0.4), g * CFrame.new(0, 66.2, 0), GOLD, Enum.Material.Metal)
+		part(Vector3.new(7, 0.5, 0.3), g * CFrame.new(0, 54.8, 0), GOLD, Enum.Material.Metal)
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.PixelsPerStud = 20
+		gui.LightInfluence = 1
+		gui.Parent = banner
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 0.4)
+		label.Position = UDim2.fromScale(0, 0.3)
+		label.Text = "SPQR"
+		label.Font = Enum.Font.Bodoni
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromHex(GOLD)
+		label.Parent = gui
+	end
+
+	-- Pétales de roses qui tombent sur le terrain et poussière dorée dans la lumière (peu de particules : mobile).
+	local function emitter(size: Vector3, y: number, props: { [string]: any })
+		local zone = part(size, CFrame.new(center.X, top + y, center.Z), "000000", Enum.Material.SmoothPlastic)
+		zone.Transparency = 1
+		local e = Instance.new("ParticleEmitter")
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		for k, v in props do
+			(e :: any)[k] = v
+		end
+		e.Parent = zone
+	end
+	emitter(Vector3.new(100, 2, 100), 45, {
+		Rate = 4,
+		Lifetime = NumberRange.new(14, 18),
+		Speed = NumberRange.new(2.5, 3.5),
+		EmissionDirection = Enum.NormalId.Bottom,
+		SpreadAngle = Vector2.new(25, 25),
+		Size = NumberSequence.new(0.35),
+		Color = ColorSequence.new(Color3.fromHex("B0202A")),
+		Rotation = NumberRange.new(0, 360),
+		RotSpeed = NumberRange.new(-120, 120),
+	})
+	emitter(Vector3.new(110, 30, 110), 15, {
+		Rate = 6,
+		Lifetime = NumberRange.new(8, 10),
+		Speed = NumberRange.new(0.2, 0.5),
+		SpreadAngle = Vector2.new(180, 180),
+		Size = NumberSequence.new(0.15),
+		Color = ColorSequence.new(Color3.fromHex("FFE2A8")),
+		LightEmission = 0.6,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.4),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	})
+
+	-- Fin d'après-midi à Rome : soleil bas et doré, air poussiéreux, image un peu chaude (effet film).
+	local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
+	grade.Name = "ColorCorrection"
+	grade.TintColor = Color3.fromRGB(255, 238, 215)
+	grade.Contrast = 0.08
+	grade.Saturation = 0.05
+	grade.Parent = Lighting
+	lighting({
+		Lighting = {
+			ClockTime = 16.6,
+			GeographicLatitude = 41.9,
+			Brightness = 2.6,
+			Ambient = Color3.fromRGB(95, 75, 55),
+			OutdoorAmbient = Color3.fromRGB(150, 120, 90),
+			EnvironmentDiffuseScale = 0.6,
+			EnvironmentSpecularScale = 0.3,
+		},
+		Effects = {
+			Atmosphere = {
+				Density = 0.32,
+				Offset = 0.15,
+				Color = Color3.fromHex("E9C9A0"),
+				Decay = Color3.fromHex("B27A4E"),
+				Glare = 0.5,
+				Haze = 1.8,
+			},
+			Bloom = { Enabled = true, Intensity = 0.5, Size = 24, Threshold = 1.4 },
+			SunRays = { Enabled = true, Intensity = 0.1, Spread = 0.7 },
+			Sky = { StarCount = 0, CelestialBodiesShown = true },
+		},
+	})
+end
+
 arena:SetAttribute("Theme", THEME)
 if THEME == "Neon" then
 	neon()
 elseif THEME == "Forest" then
 	forest()
+elseif THEME == "Gladiator" then
+	gladiator()
 else
-	error("THEME doit valoir Neon ou Forest")
+	error("THEME doit valoir Neon, Forest ou Gladiator")
 end
 local count = 0
 for _, d in decor:GetDescendants() do
@@ -411,5 +656,5 @@ for name in missing do
 end
 print(("Arène %s habillée : %d pièces de décor."):format(THEME, count))
 if #names > 0 then
-	warn("Maillages introuvables (faire File › Import 3D de blender/decor.fbx) : " .. table.concat(names, ", "))
+	warn("Maillages introuvables (faire File › Import 3D de blender/decor.fbx ou gladiator.fbx) : " .. table.concat(names, ", "))
 end
