@@ -75,6 +75,14 @@ function Animations.stop(name: Name)
 	end
 end
 
+function Animations.isPlaying(name: Name): boolean
+	local t: AnimationTrack? = tracks[name]
+	if not t then
+		return false
+	end
+	return loadedFor == animator() and t.IsPlaying
+end
+
 local function phase(): unknown
 	return ReplicatedStorage:GetAttribute("Phase")
 end
