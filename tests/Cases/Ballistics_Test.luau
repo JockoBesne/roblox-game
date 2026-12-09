@@ -40,6 +40,24 @@ return function(t)
 		expect.near(Ballistics.exitDistance(Vector3.new(10, 3, 0), Vector3.new(1, 0, 0), center, radius), 20, 1e-6)
 		-- canon hors de l'arène qui la rate : sort tout de suite
 		expect.equal(Ballistics.exitDistance(Vector3.new(40, 3, 0), Vector3.new(0, 0, 1), center, radius), 0)
+		-- balle qui monte : même trajet vu de dessus (60 studs), donc un chemin plus long en 3D
+		local up = Vector3.new(-3, 1, 0).Unit
+		local distance = Ballistics.exitDistance(Vector3.new(30, 3, 0), up, center, radius)
+		local exit = Vector3.new(30, 3, 0) + up * distance
+		expect.near(exit.X, -30, 1e-4)
+		expect.near(exit.Y, 23, 1e-4)
+		-- tir vertical : ne sort jamais vu de dessus, on le coupe tout de suite
+		expect.equal(Ballistics.exitDistance(Vector3.new(0, 3, 0), Vector3.yAxis, center, radius), 0)
+	end)
+
+	t.test("touche : une balle visée sur un joueur en l'air passe au-dessus de lui une fois retombé", function()
+		local origin = Vector3.new(30, 3, 0)
+		local inAir = Vector3.new(0, 8, 0) -- HumanoidRootPart au sommet du saut
+		local d = Ballistics.aim(origin, inAir) :: Vector3
+		local from = origin + d * 25
+		local to = origin + d * 35
+		expect.truthy(Ballistics.hits(from, to, inAir)) -- toujours en l'air : touché
+		expect.falsy(Ballistics.hits(from, to, root)) -- retombé (debout) : la balle passe au-dessus
 	end)
 
 	t.test("arène : centre et rayon lus sur le sol, rond ou carré", function()
@@ -51,10 +69,16 @@ return function(t)
 		expect.equal(boxRadius, 40)
 	end)
 
-	t.test("visée : horizontale et unitaire, nil si même point", function()
-		local d = Ballistics.aim(Vector3.new(30, 3, 0), Vector3.new(0, 8, 0))
-		expect.near(d.X, -1, 1e-6)
-		expect.near(d.Y, 0, 1e-6)
+	t.test("visée : unitaire, hauteur comprise, nil si l'un au-dessus de l'autre", function()
+		local d = Ballistics.aim(Vector3.new(30, 3, 0), Vector3.new(0, 8, 0)) :: Vector3
+		expect.near(d.Magnitude, 1, 1e-6)
+		expect.truthy(d.X < 0 and d.Y > 0) -- vers le joueur, en montant
+		expect.near(d.Y / -d.X, 5 / 30, 1e-6)
+		local flat = Ballistics.aim(Vector3.new(30, 3, 0), Vector3.new(0, 3, 0)) :: Vector3
+		expect.near(flat.Y, 0, 1e-6)
 		expect.equal(Ballistics.aim(Vector3.new(1, 0, 1), Vector3.new(1, 5, 1)), nil)
+		-- joueur collé au canon : à plat, jamais presque vertical
+		local close = Ballistics.aim(Vector3.new(30, 3, 0), Vector3.new(30.01, 7.5, 0)) :: Vector3
+		expect.near(close.Y, 0, 1e-6)
 	end)
 end
