@@ -25,7 +25,8 @@ def finish(name: str, bm: bmesh.types.BMesh, color: str, recenter: bool = True) 
         # Studio place la MeshPart au centre de sa boîte : decor.luau a besoin de ce centre (axes Blender).
         lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
         hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
-        print(name, "centre:", [round((a + b) / 2, 2) for a, b in zip(lo, hi)])
+        print(name, "centre:", [round((a + b) / 2, 2) for a, b in zip(lo, hi)],
+              "taille:", [round(b - a, 2) for a, b in zip(lo, hi)])
     for f in bm.faces:
         f.smooth = False
     mesh = bpy.data.meshes.new(name)
@@ -126,6 +127,8 @@ def neon_ring():
 
 
 CITY_BOTTOM = -400.0  # bas des tours, noyé dans le brouillard
+# Salle d'attente (Roblox x -45..45, z -195..-125, sol à y 0) en axes Blender (y = -z), avec 30 studs de marge.
+LOBBY = (-75, 75, 95, 225)
 
 
 def box(bm, lo: Vector, hi: Vector):
@@ -138,7 +141,7 @@ def box(bm, lo: Vector, hi: Vector):
 def skyline():
     """Ville futuriste autour du gratte-ciel de l'arène : 3 maillages dans le même repère (toit = z 0).
     Neon_City (tours sombres), Neon_CityCyan et Neon_CityViolet (bandes de fenêtres, matière Neon).
-    Les tours vont par paires opposées (p et -p) : le milieu de chaque maillage est donc sur l'axe du gratte-ciel.
+    Les tours vont par paires opposées (p et -p), sauf celles qui traverseraient la salle d'attente.
     Moitié des toits sous l'arène (vus d'en haut depuis la tribune), moitié au-dessus (vus du terrain, par-dessus le muret)."""
     import random
     rnd = random.Random(7)
@@ -153,6 +156,8 @@ def skyline():
         for sign in (1, -1):
             c = Vector((math.cos(a), math.sin(a), 0)) * dist * sign
             lo, hi = Vector((c.x - w / 2, c.y - d / 2, CITY_BOTTOM)), Vector((c.x + w / 2, c.y + d / 2, top))
+            if top > -15 and hi.x > LOBBY[0] and lo.x < LOBBY[1] and hi.y > LOBBY[2] and lo.y < LOBBY[3]:
+                continue
             box(towers, lo, hi)
             if rnd.random() < 0.5:  # étage en retrait avec une flèche
                 box(towers, Vector((c.x - w / 4, c.y - d / 4, top)), Vector((c.x + w / 4, c.y + d / 4, top + 25)))
