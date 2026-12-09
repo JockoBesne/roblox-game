@@ -26,6 +26,9 @@ return {
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
 
+	-- Sauvegarde (message affiché quand le serveur renvoie le joueur)
+	DataLoadFailed = "Ta sauvegarde n'a pas pu être chargée. Reviens dans un instant !",
+
 	-- Choix des bonus (GAME.md, section 5)
 	BonusTitle = "Choisis un bonus (%d s)",
 	BonusOwned = "Déjà pris : %d/%d",
