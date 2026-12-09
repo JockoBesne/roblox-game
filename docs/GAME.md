@@ -72,8 +72,18 @@ emotes), cosmétiques en Robux, revenu d'engagement Roblox, pubs récompensées.
 Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur PC.
 
 ### Ambiance et style visuel
-**À définir** par Gweny et BBCypher, Paul leur délègue le choix (style cartoon coloré, néon, sportif type
-stade… ?). Suivi dans l'issue #26.
+**5 arènes, une par ambiance** (décidé entre Gweny, BBCypher et Paul, issue #26) :
+
+| Arène | Ambiance |
+|---|---|
+| Sport | Stade, terrain de sport |
+| Forêt | Forêt fantaisie |
+| Néon | Néo-futuriste, lumières néon |
+| Gladiateur | Arène antique |
+| Enfer | Lave, flammes, roche sombre |
+
+Les 5 arènes ont la même forme et les mêmes règles, seul le décor change (détail en section 2). À chaque manche,
+les joueurs votent pour l'arène en salle d'attente (section 4). Prototype : une seule arène en blocs gris.
 
 ### Références
 **À compléter** : jeux Roblox qui marchent et dont on s'inspire pour les mécaniques (pas de copie).
@@ -90,6 +100,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Muret | Tout autour, porte les 8 canons, fait disparaître les balles | Prototype |
 | Tribune | Autour de l'arène, accueille les éliminés et les joueurs arrivés en cours de manche | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Enfer) : même forme, même taille, mêmes canons, seul le décor change. Aucune arène n'est plus facile qu'une autre | Sortie |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -148,6 +159,9 @@ Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift se
   vitesse » et l'affiche : peu de réseau, pas de triche possible.
 - La zone de touche est un peu plus petite que la balle, pour compenser le petit retard du réseau.
 - Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
+- Chaque arène a ses propres balles, dans son ambiance *(Sortie)*. Ce qui ne change jamais : la taille (3 studs),
+  et chaque type de balle se reconnaît à autre chose que sa couleur (forme, traînée ou son), pour rester lisible
+  dans toutes les arènes et pour les joueurs daltoniens.
 
 ### Les types de balles
 Chaque type a sa couleur et son son. Une fenêtre « Nouvelle balle ! » de 2 s le présente pendant la pause qui
@@ -179,10 +193,14 @@ Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle ba
 - On peut y sauter, dasher et faire des emotes librement.
 - Compte à rebours de 15 s, la manche démarre dès qu'il y a 1 joueur.
 - Un joueur qui arrive pendant une manche va en tribune et entre à la manche suivante.
+- **Vote de l'arène** : pendant le compte à rebours, 2 arènes au hasard sont proposées et chaque joueur vote. La
+  plus votée l'emporte ; en cas d'égalité ou sans vote, tirage au sort entre les deux. Les votes nous disent aussi
+  quelles ambiances plaisent le plus (utile pour choisir les packs de cosmétiques).
 
 | Élément | Quand |
 |---|---|
 | Salle vide + compte à rebours + passage en tribune | Prototype |
+| Vote de l'arène | Sortie |
 | Boutique, tableau des records, miroir, podium top 3 du serveur, classement mondial | Sortie |
 
 ### Le début de manche
@@ -632,11 +650,16 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Badges | Liste gardée dans la sauvegarde + badge Roblox attribué en plus | 8 |
 | Achats | Codés par Paul à la Sortie, chaque achat crédité une seule fois | 9 |
 
+### Décidé ensemble ✅
+| Point | Décision | Section |
+|---|---|---|
+| Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Enfer), vote des joueurs à chaque manche (issue #26) | 1, 2, 4 |
+| Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
+
 ### Encore à choisir
 | Point | Qui | Section |
 |---|---|---|
 | Noms des titres (rigolos, à la mode chez les jeunes, ex. « Aura farmer ») | Gweny + Paul | 7 |
 | Annonces vocales : phrases, voix, langue (anglais ou plusieurs langues) | Gweny + Paul | 4 |
-| Ambiance et style visuel (cartoon, néon, stade…) | Gweny + BBCypher (#26) | 1 |
 | Nom définitif du jeu (« Dodge Arena » est un nom de travail) | Gweny + Paul | 1 |
 | Jeux de référence (rubrique « Références ») | Gweny + Paul | 1 |
