@@ -42,6 +42,27 @@ local list: { Bonus } = {
 		description = "+0,3 s d'invincibilité après une touche",
 	},
 	{
+		id = "LongBreath",
+		rarity = "Common",
+		max = 3,
+		name = "Souffle long",
+		description = "Ton combo tient 2 s de plus",
+	},
+	{
+		id = "Grazer",
+		rarity = "Common",
+		max = 3,
+		name = "Frôleur",
+		description = "+1 pièce quand une balle te frôle",
+	},
+	{
+		id = "Lynx",
+		rarity = "Rare",
+		max = 1,
+		name = "Œil de lynx",
+		description = "Les canons qui te visent s'allument plus tôt pour toi",
+	},
+	{
 		id = "DoubleJump",
 		rarity = "Rare",
 		max = 1,

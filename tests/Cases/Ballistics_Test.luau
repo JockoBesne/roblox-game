@@ -23,6 +23,11 @@ return function(t)
 		expect.falsy(Ballistics.hits(Vector3.new(2.5, 3, 0), Vector3.new(2.5, 3, 0), root))
 	end)
 
+	t.test("frôlement : la même balle est tout près avec la marge, pas une balle lointaine", function()
+		expect.truthy(Ballistics.hits(Vector3.new(2.5, 3, 0), Vector3.new(2.5, 3, 0), root, 2.5))
+		expect.falsy(Ballistics.hits(Vector3.new(8, 3, 0), Vector3.new(8, 3, 0), root, 2.5))
+	end)
+
 	t.test("pas de touche : balle roulante sautée (joueur en l'air)", function()
 		local jumping = Vector3.new(0, 6, 0) -- sommet du petit bond de 3 studs : pieds à 3
 		expect.falsy(Ballistics.hits(Vector3.new(0, 1.5, 0), Vector3.new(0, 1.5, 0), jumping))

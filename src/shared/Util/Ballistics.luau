@@ -16,7 +16,8 @@ end
 -- en `root` (on teste tout le trajet de l'image : une balle rapide ne traverse pas un joueur sans le toucher).
 -- Le corps est un cylindre vertical des pieds à la tête, de rayon BodyRadius. La tolérance réduit la zone de
 -- touche, en largeur comme en hauteur (le saut de 5 studs passe au-dessus d'une roulante ou d'une balle à la poitrine).
-function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
+-- `margin` agrandit la zone (frôlements : Config.Combo.NearMargin).
+function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3, margin: number?): boolean
 	local b = Config.Balls
 	local path = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 	local length2 = path:Dot(path)
@@ -24,7 +25,7 @@ function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
 		then math.clamp(Vector3.new(root.X - from.X, 0, root.Z - from.Z):Dot(path) / length2, 0, 1)
 		else 0
 	local ball = from:Lerp(to, t)
-	local reach = b.Radius - b.HitTolerance
+	local reach = b.Radius - b.HitTolerance + (margin or 0)
 	local horizontal = Vector3.new(ball.X - root.X, 0, ball.Z - root.Z).Magnitude
 	if horizontal >= reach + b.BodyRadius then
 		return false

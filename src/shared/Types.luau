@@ -18,7 +18,10 @@ export type BallKind = "Normal" | "Rolling"
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
 --                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
---                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche)
+--                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
+--                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
+--                                    effets des bonus (InvincibleBonus, AirJumps, Ghost, Phoenix, ArenaKing,
+--                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -33,6 +36,7 @@ export type BallFired = {
 -- BallPopped(id: number, position: Vector3). Une balle disparaît sans message à `expiresAt` (bord de l'arène,
 -- calculé par le serveur) ; toutes éclatent quand la vague se termine.
 export type BonusOffer = { ids: { string }, endsAt: number }
+-- CannonWarning(muzzle: Vector3, color: Color3) : un canon va tirer sur toi (bonus Œil de lynx), avant les autres.
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
 -- Dash(direction: Vector3)  -- valider avec Check.direction
