@@ -14,6 +14,7 @@
 -- Round.isPlaying(player) côté serveur, jamais « il est dans l'arène ».
 -- Sans arène dans la place (issue #16), la manche se déroule sans téléportation.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -69,6 +70,31 @@ local function moveTo(player: Player, target: BasePart?)
 	end
 end
 
+-- Ambiance de l'arène (dossier Ambiance du graphiste, #72) : ciel, Atmosphere et effets clonés dans Lighting
+-- (ceux en place sont retirés), réglages de Lighting en attributs du dossier.
+local function applyAmbiance(arena: Instance)
+	local ambiance = arena:FindFirstChild("Ambiance")
+	if not ambiance then
+		return
+	end
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("PostEffect") then
+			child:Destroy()
+		end
+	end
+	for _, child in ambiance:GetChildren() do
+		child:Clone().Parent = Lighting
+	end
+	for name, value in ambiance:GetAttributes() do
+		local ok = pcall(function()
+			(Lighting :: any)[name] = value
+		end)
+		if not ok then
+			warn(`[Round] réglage d'ambiance inconnu : {name}`)
+		end
+	end
+end
+
 -- Sort l'arène `theme` sous le nom Workspace.Arena et range celle qui y était.
 local function showArena(theme: string)
 	local store = ServerStorage:FindFirstChild("Arenas")
@@ -89,6 +115,7 @@ local function showArena(theme: string)
 	end
 	nextArena.Name = "Arena"
 	nextArena.Parent = workspace
+	applyAmbiance(nextArena)
 end
 
 -- Les joueurs montent vers le trou noir, au-dessus du centre de l'arène.
