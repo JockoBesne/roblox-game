@@ -204,12 +204,14 @@ local function open(offer: Types.BonusOffer)
 	screen.Name = "BonusCards"
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = 15 -- au-dessus du HUD, sous le récap et les annonces
-	screen.IgnoreGuiInset = true -- le voile couvre aussi la barre Roblox
 	gui = screen
 
+	-- Le voile remonte sous la barre Roblox ; les cartes, elles, restent en dessous.
+	local inset = GuiService:GetGuiInset().Y
 	local veil = Instance.new("Frame")
 	veil.Name = "Veil"
-	veil.Size = UDim2.fromScale(1, 1)
+	veil.Position = UDim2.fromOffset(0, -inset)
+	veil.Size = UDim2.new(1, 0, 1, inset)
 	veil.BackgroundColor3 = PANEL
 	veil.BackgroundTransparency = VEIL_TRANSPARENCY
 	veil.BorderSizePixel = 0
@@ -223,6 +225,7 @@ local function open(offer: Types.BonusOffer)
 	local smallScreen = workspace.CurrentCamera.ViewportSize.Y < 500
 	root.Size = if smallScreen then UDim2.fromScale(0.9, 0.78) else UDim2.fromScale(0.9, 0.62)
 	root.BackgroundTransparency = 1
+	root.ZIndex = 2 -- au-dessus du voile
 	root.Parent = screen
 
 	-- Titre et secondes restantes sur une seule ligne : « Choisis un bonus (7 s) ».
