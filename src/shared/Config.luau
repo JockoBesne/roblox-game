@@ -30,6 +30,19 @@ return {
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
 	},
 
+	-- Combos de style et frôlements (GAME.md, sections 5 et 7). Utilisé par Server.Systems.Combo.
+	-- Figure = une balle passe tout près (sans toucher) pendant un dash ou en l'air.
+	Combo = {
+		NearMargin = 2.5, -- « tout près » : la balle passe à moins de cette distance de la zone de touche
+		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 5)
+		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
+		Time = 5, -- le combo retombe à zéro après ces secondes sans figure
+		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
+		Milestones = { [5] = 5, [10] = 10, [15] = 15 } :: { [number]: number }, -- palier → pièces
+		MilestoneCap = 50, -- pièces de paliers au plus, par manche
+		GrazeCap = 30, -- bonus Frôleur : pièces au plus, par manche
+	},
+
 	Bonuses = {
 		LegendaryFromWave = 8, -- les légendaires ne sortent qu'à partir de cette vague
 	},
@@ -93,6 +106,7 @@ return {
 		HighHeight = 7.5,
 		HighChance = 0.3, -- part des balles normales tirées en l'air
 		WarningTime = 0.5, -- le canon s'allume avant de tirer
+		LynxTime = 0.2, -- bonus Œil de lynx : le canon s'allume d'abord pour sa cible seule, ce temps-là en plus
 		MaxInAir = 20, -- plafond pour rester fluide sur mobile
 		-- Corps du joueur vu par le serveur : un segment vertical autour de la HumanoidRootPart.
 		BodyRadius = 1,

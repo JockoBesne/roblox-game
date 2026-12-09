@@ -105,6 +105,15 @@ function Lives.addLife(player: Player)
 	player:SetAttribute("MaxLives", math.max(number(player, "MaxLives"), lives))
 end
 
+-- Pièces gagnées pendant une vague (combos, frôlements) : multipliées comme celles des vagues, versées tout de suite.
+function Lives.addCoins(player: Player, coins: number)
+	local total = math.floor(coins * math.max(1, number(player, "CoinMultiplier")) + 0.5)
+	if total > 0 then
+		player:SetAttribute("Coins", number(player, "Coins") + total)
+		PlayerData.addCoins(player, total)
+	end
+end
+
 -- Bonus Bouclier bulle : bloque la prochaine balle (le reprendre le recharge).
 function Lives.giveShield(player: Player)
 	player:SetAttribute("Shield", true)

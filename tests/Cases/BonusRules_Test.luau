@@ -32,7 +32,17 @@ return function(t)
 	end)
 
 	t.test("tirage : moins de cartes quand il reste moins de bonus possibles", function()
-		local all = { LightFeet = 3, FastDash = 3, PiggyBank = 3, Reflexes = 3, DoubleJump = 1, Ghost = 1 }
+		local all = {
+			LightFeet = 3,
+			FastDash = 3,
+			PiggyBank = 3,
+			Reflexes = 3,
+			LongBreath = 3,
+			Grazer = 3,
+			Lynx = 1,
+			DoubleJump = 1,
+			Ghost = 1,
+		}
 		local cards = BonusRules.draw(all, 5, 3, Random.new(4))
 		expect.equal(#cards, 1)
 		expect.equal(cards[1], "BubbleShield")

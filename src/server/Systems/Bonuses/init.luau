@@ -73,6 +73,10 @@ local function apply(player: Player, id: string)
 		player:SetAttribute("AirJumps", mine[id])
 	elseif id == "Ghost" then
 		player:SetAttribute("Ghost", true)
+	elseif id == "LongBreath" or id == "Grazer" then
+		player:SetAttribute(id, mine[id]) -- lus par Systems/Combo
+	elseif id == "Lynx" then
+		player:SetAttribute("Lynx", true) -- lu par Systems/Cannons
 	elseif id == "Phoenix" then
 		player:SetAttribute("Phoenix", true)
 	elseif id == "ExtraLife" then
@@ -93,6 +97,9 @@ local function reset(player: Player)
 	player:SetAttribute("Ghost", false)
 	player:SetAttribute("Phoenix", false)
 	player:SetAttribute("ArenaKing", false)
+	player:SetAttribute("LongBreath", 0)
+	player:SetAttribute("Grazer", 0)
+	player:SetAttribute("Lynx", false)
 	applySpeed(player)
 	publish(player)
 end
