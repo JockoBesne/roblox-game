@@ -68,10 +68,10 @@ local function makeHole(): Model
 	core.Material = Enum.Material.SmoothPlastic
 	local ring = Instance.new("Part")
 	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.5, SIZE * 1.6, SIZE * 1.6)
+	ring.Size = Vector3.new(0.2, SIZE * 1.3, SIZE * 1.3)
 	ring.Color = Color3.fromRGB(150, 70, 255)
 	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.3
+	ring.Transparency = 0.65
 	ring.CFrame = CFrame.Angles(0, 0, math.rad(90)) -- anneau à plat autour de la sphère
 	for _, part in { ring, core } do
 		part.Anchored = true

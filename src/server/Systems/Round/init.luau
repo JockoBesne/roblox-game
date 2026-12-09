@@ -65,10 +65,6 @@ end
 local function moveTo(player: Player, target: BasePart?)
 	local character = player.Character
 	if target and character then
-		local root = rootOf(player)
-		if root then
-			root.Anchored = false -- relâché s'il était aspiré par le trou noir
-		end
 		character:PivotTo(target.CFrame + LIFT)
 	end
 end
@@ -83,8 +79,13 @@ local function showArena(theme: string)
 	end
 	if current then
 		local name = current:GetAttribute("Theme")
-		current.Name = if typeof(name) == "string" then name else "Previous"
-		current.Parent = store
+		if typeof(name) == "string" and not store:FindFirstChild(name) then
+			current.Name = name
+			current.Parent = store
+		else
+			warn(`[Round] arène sans Theme ou déjà rangée ({name}) : retirée`)
+			current:Destroy()
+		end
 	end
 	nextArena.Name = "Arena"
 	nextArena.Parent = workspace
@@ -148,7 +149,15 @@ local function onPhaseChanged(previous: RoundRules.State)
 	elseif state.phase == "Reveal" then
 		showArena(Config.Arena.Order[state.arena])
 		for index, player in Players:GetPlayers() do
+			-- Posé encore figé, relâché un peu plus tard : le sol de la nouvelle arène a le temps d'arriver chez
+			-- le joueur (sinon il tombe à travers). Relâché même sans point de départ.
 			moveTo(player, spawnAt(index))
+			local root = rootOf(player)
+			task.delay(Config.Round.RevealDuration * 0.2, function()
+				if root and root.Parent then
+					root.Anchored = false
+				end
+			end)
 		end
 	elseif state.phase == "Lobby" and previous.phase ~= "Lobby" then
 		spawnIndex = {}
@@ -156,6 +165,10 @@ local function onPhaseChanged(previous: RoundRules.State)
 		local lobby = findPart("Lobby", "LobbySpawn")
 		for _, player in Players:GetPlayers() do
 			player:SetAttribute("Alive", false)
+			local root = rootOf(player)
+			if root then
+				root.Anchored = false -- parti du trou noir sans passer par Reveal
+			end
 			moveTo(player, lobby)
 		end
 	end
@@ -223,6 +236,7 @@ local function onPlayerRemoving(player: Player)
 end
 
 function Round.init()
+	showArena(Config.Arena.Order[1]) -- on commence toujours par la 1re arène, quelle que soit celle posée dans Workspace
 	publish()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do

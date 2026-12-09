@@ -325,8 +325,8 @@ end
 function Cannons.init()
 	prepareMap()
 	Round.onPhaseChanged(function(previous, current)
-		if current.phase == "Reveal" or current.phase == "Lobby" then
-			prepareMap() -- Round vient peut-être de changer d'arène
+		if current.phase == "Starting" then
+			prepareMap() -- Round a peut-être changé d'arène depuis la dernière manche (sans effet sinon)
 		end
 		if previous.phase == "Wave" then
 			table.clear(balls) -- fin de vague : les balles éclatent (les clients les retirent aussi)
