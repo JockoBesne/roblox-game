@@ -1,5 +1,5 @@
 # Arène Inferno : le seigneur vampire de lave (pose « 6-7 ») et le décor (têtes de mort, chauves-souris, zombies,
-# pics de basalte, volcan, fissures du sol). Génère blender/inferno.fbx : maillages nommés Inferno_<Objet>.
+# pics de basalte, volcan, fissures du sol, et le grand volcan dont l'arène occupe le cratère). Génère blender/inferno.fbx : maillages nommés Inferno_<Objet>.
 # Relancer : blender -b -P blender/inferno.py            (aperçu en plus : ... -- --preview chemin.png)
 # Ensuite dans Studio : File › Import 3D de blender/inferno.fbx, puis blender/inferno.luau dans la barre de commande.
 # Règles (comme decor.py) : facettes plates, une couleur par maillage (la Color de la MeshPart).
@@ -467,6 +467,147 @@ def volcano():
             finish("Inferno_VolcanoLava", lava, "FF5A14", recenter=False)]
 
 
+RIM, DROP, FOOT, EDGE = 195, 450, 800, 1000  # bord du cratère, hauteur du volcan, pied des pentes, bout de la plaine
+RIVERS = [28, 162, 197, 232, 270, 310, 90]  # angles des coulées dans Studio (at()) ; la dernière part du vampire
+
+
+def mountain():
+    """Le volcan sous l'arène. Repère : centre de l'arène, z = 0 à la surface de la lave. Le cratère (rayon ~195)
+    est plein de lave : l'arène et le vampire sont dedans. Son bord est bas, pour que les gradins voient les
+    pentes plonger de 450 studs jusqu'à la plaine. Les coulées (Neon) partent de l'île de l'arène et du vampire,
+    traversent la lave, débordent par des encoches du bord et dévalent jusqu'en bas."""
+    from mathutils.bvhtree import BVHTree
+
+    notches = [math.radians(-d) for d in RIVERS]  # Studio (x, z) = Blender (x, -y) : l'angle change de signe
+
+    def angdist(a, b):
+        return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+
+    def rim_r(a):
+        return RIM + 5 * noise.noise(Vector((math.cos(a) * 2, math.sin(a) * 2, 7)))
+
+    def lip(a):  # hauteur de la crête : rochers déchiquetés, brèches où la lave déborde, bas derrière le vampire
+        c, si = math.cos(a), math.sin(a)
+        z = 4 + 22 * max(0.0, noise.noise(Vector((c * 3, si * 3, 3))) + 0.3)
+        z += 14 * max(0.0, noise.noise(Vector((c * 11, si * 11, 5))))
+        moon = angdist(a, math.radians(-90))  # la lune doit continuer à sortir de derrière le bord
+        if moon < math.radians(40):
+            z = min(z, 2.5 + 30 * max(0.0, moon - math.radians(28)))
+        lobby = angdist(a, math.radians(90))  # la salle d'attente (Studio 270°) déborde sur la crête : bord bas
+        if lobby < math.radians(30):
+            z = min(z, 1.5 + 30 * max(0.0, lobby - math.radians(20)))
+        near = min(angdist(a, n) for n in notches)
+        return 0.8 + (z - 0.8) * min(1.0, near / math.radians(6))
+
+    def flank(a, t):  # t : 0 au bord, 1 au pied
+        gully = noise.noise(Vector((math.cos(a) * 9, math.sin(a) * 9, t * 2.5)))
+        return -DROP * (1 - (1 - t) ** 2) + 45 * math.sin(math.pi * t) * gully
+
+    rock = bmesh.new()
+    n = 96
+    rows = [[] for _ in range(18)]
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        c, si = math.cos(a), math.sin(a)
+        r0, z0 = rim_r(a), lip(a)
+        prof = [(r0 - 16, -12), (r0 - 6, 0.55 * z0), (r0, z0), (r0 + 12, max(0.5, 0.4 * z0))]
+        for t in (0.03, 0.07, 0.12, 0.18, 0.25, 0.33, 0.42, 0.52, 0.63, 0.75, 0.88, 1.0):
+            prof.append((r0 + 12 + t * (FOOT - r0 - 12), flank(a, t)))
+        prof += [(900, -DROP + 4 * noise.noise(Vector((c * 5, si * 5, 1)))), (EDGE, -DROP)]
+        for j, (r, z) in enumerate(prof):
+            rows[j].append(rock.verts.new(Vector((c * r, si * r, z))))
+    for ra, rb in zip(rows, rows[1:]):
+        for k in range(n):
+            rock.faces.new((ra[k], ra[(k + 1) % n], rb[(k + 1) % n], rb[k]))
+    rock.normal_update()
+    for f in rock.faces:
+        if f.normal.z < 0:
+            f.normal_flip()
+    rock.normal_update()
+    tree = BVHTree.FromBMesh(rock)
+
+    def ground(x, y):
+        a = math.atan2(y, x)
+        hit = tree.ray_cast(Vector((x, y, 100)), Vector((0, 0, -1)))[0]
+        z = hit.z if hit else 0.0
+        return max(z, 0.0) if math.hypot(x, y) < rim_r(a) else z
+
+    lava = bmesh.new()
+
+    def quad(p):
+        f = lava.faces.new([lava.verts.new(v) for v in p])
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+
+    for i, deg in enumerate(RIVERS):
+        a0 = math.radians(-deg)
+        out, side = Vector((math.cos(a0), math.sin(a0), 0)), Vector((-math.sin(a0), math.cos(a0), 0))
+        start = 155 if deg == 90 else 86.5
+        rs, r = [], start
+        while r < FOOT + 60:
+            rs.append(r)
+            r += 3 if abs(r - RIM) < 30 else 10
+        rs.append(FOOT + 60)
+        edges = []
+        for r in rs:
+            lat = 10 * (math.sin((r - RIM) * 0.025 + i * 1.7) - math.sin(i * 1.7))
+            w = 6 + 4 * min(1.0, max(0.0, (r - 120) / 75)) + 16 * min(1.0, max(0.0, (r - RIM) / (FOOT - RIM)))
+            if deg == 90:
+                w += 3
+            c = out * r + side * lat
+            lift = 0.35 if r < RIM - 2 else 2.5
+            edges.append([Vector((q.x, q.y, ground(q.x, q.y) + lift)) for q in (c - side * w / 2, c + side * w / 2)])
+        if deg != 90:  # cascade : la lave sort de la base de l'île de l'arène (rayon 84, 5 studs au-dessus)
+            c = out * 84.3 + side * 10 * (math.sin((84.3 - RIM) * 0.025 + i * 1.7) - math.sin(i * 1.7))
+            edges.insert(0, [Vector((q.x, q.y, 4.6)) for q in (c - side * 3, c + side * 3)])
+        for (l0, r0_), (l1, r1) in zip(edges, edges[1:]):
+            quad([l0, r0_, r1, l1])
+        end = (edges[-1][0] + edges[-1][1]) / 2
+        ring = [end + Vector((math.cos(2 * math.pi * k / 10) * 45, math.sin(2 * math.pi * k / 10) * 45, 0))
+                for k in range(10)]
+        f = lava.faces.new([lava.verts.new(Vector((q.x, q.y, ground(q.x, q.y) + 1.5))) for q in ring])
+        f.normal_update()
+        if f.normal.z < 0:
+            f.normal_flip()
+    return [finish("Inferno_Mountain", rock, "2A2020", recenter=False),
+            finish("Inferno_MountainLava", lava, "FF6A1A", recenter=False)]
+
+
+def preview_mountain(path):
+    """Vues du volcan pour vérifier : de loin, et depuis un gradin (l'arène est figurée par des cylindres)."""
+    scene = bpy.context.scene
+    for o in list(scene.objects):
+        o.hide_render = not o.name.startswith("Inferno_Mountain")
+
+    def stand(name, r, z0, z1, color):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=r, depth=z1 - z0, location=(0, 0, (z0 + z1) / 2))
+        o = bpy.context.object
+        o.name = name
+        m = bpy.data.materials.new(name)
+        m.diffuse_color = srgb(color)
+        o.data.materials.append(m)
+
+    stand("lake", 200, -1, 0, "B8401A")
+    stand("island", 84, -35, 4.95, "2A2424")
+    cam = bpy.data.objects.new("camm", bpy.data.cameras.new("camm"))
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.color_type = "MATERIAL"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.show_backface_culling = True
+    scene.render.resolution_x, scene.render.resolution_y = 1400, 800
+    for suffix, loc, target, lens in (("_loin", (1100, -1100, 500), (0, 0, -150), 35),
+                                      ("_gradin", (70, 0, 27), (-300, -60, -10), 20)):
+        cam.location = loc
+        cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens = lens
+        cam.data.clip_end = 5000
+        scene.render.filepath = path.replace(".png", suffix + ".png")
+        bpy.ops.render.render(write_still=True)
+
+
 def floor_cracks():
     """Fissures de lave dans le sol de l'arène (rayon 60) : bandes plates, discrètes pour que les balles ressortent."""
     import random
@@ -536,7 +677,9 @@ def preview(objs, path):
     # décor, alignés
     for o in objs:
         o.hide_render = o.name.startswith("Inferno_Vampire") or o.name in ("Inferno_Volcano", "Inferno_VolcanoLava",
-                                                                             "Inferno_FloorCracks")
+                                                                             "Inferno_FloorCracks",
+                                                                             "Inferno_Mountain",
+                                                                             "Inferno_MountainLava")
     x = 0.0
     for o in objs:
         if not o.hide_render and o.name not in ("Inferno_SkullHoles", "Inferno_ZombieCloth"):
@@ -557,13 +700,15 @@ def preview(objs, path):
 def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    objs = vampire() + skulls() + [bat()] + zombie() + [spire()] + volcano() + [floor_cracks()]
+    objs = vampire() + skulls() + [bat()] + zombie() + [spire()] + volcano() + [floor_cracks()] + mountain()
     for o in objs:
         o.select_set(True)
     bpy.ops.export_scene.fbx(filepath=os.path.join(HERE, "inferno.fbx"), object_types={"MESH"}, use_selection=True,
                              use_mesh_modifiers=False, bake_space_transform=True, path_mode="STRIP")
     if "--preview" in sys.argv:
         preview(objs, sys.argv[sys.argv.index("--preview") + 1])
+    if "--mountain" in sys.argv:
+        preview_mountain(sys.argv[sys.argv.index("--mountain") + 1])
 
 
 main()

@@ -1,5 +1,5 @@
--- Habillage de l'arène Inferno : mer de lave, vampire géant en pose « 6-7 », crânes, zombies, chauves-souris,
--- volcan, braises et cendres. À coller dans la barre de commande de Studio (View › Command Bar).
+-- Habillage de l'arène Inferno : cratère de volcan plein de lave, vampire géant en pose « 6-7 », crânes,
+-- zombies, chauves-souris, braises et cendres. À coller dans la barre de commande de Studio (View › Command Bar).
 -- 1. Ouvrir src/arenes/Inferno.rbxl (copie de Sportif.rbxl).
 -- 2. File › Import 3D de blender/inferno.fbx (fabriqué par blender/inferno.py), sans rien changer aux options.
 -- 3. Coller tout le script, Entrée. Relançable : il refait Arena.Decor à chaque fois.
@@ -187,7 +187,7 @@ for _, c in arena.Cannons:GetChildren() do
 	end
 end
 
--- L'île de basalte sous l'arène (son bord dépasse des gradins), et la mer de lave tout autour.
+-- L'île de basalte sous l'arène (son bord dépasse des gradins), et le lac de lave du cratère tout autour.
 part(
 	Vector3.new(40, 168, 168),
 	CFrame.new(center.X, top - 1.05 - 20, center.Z) * CYL,
@@ -196,7 +196,7 @@ part(
 	Enum.PartType.Cylinder
 )
 part(
-	Vector3.new(2, 900, 900),
+	Vector3.new(2, 400, 400),
 	CFrame.new(center.X, LAVA_Y - 1, center.Z) * CYL,
 	"D2501A",
 	Enum.Material.CrackedLava,
@@ -354,8 +354,24 @@ for i = 1, 16 do
 	end
 end
 
--- Le volcan au loin, cratère qui fume ; trois jets de feu qui jaillissent de la lave.
-local vol = group(facing(at(math.rad(210), 330, LAVA_Y - 4), mid), 4, {
+-- Le grand volcan : l'arène et le vampire sont dans son cratère plein de lave. Crête de rochers déchiquetés, brèches
+-- par où la lave déborde ; les coulées partent de l'île de l'arène et du vampire et dévalent 450 studs de pente.
+local DROP = 450
+local mount = group(CFrame.new(center.X, LAVA_Y, center.Z), 1, {
+	{ "Mountain", 0.0, 0.0, -215.2, 2000.0, 2000.0, 477.94 },
+	{ "MountainLava", -35.13, 0.0, -220.76, 1671.48, 1805.6, 460.29 },
+})
+if mount.Mountain then
+	mount.Mountain.Material, mount.Mountain.CastShadow = Enum.Material.Basalt, false
+	mount.Mountain.Color = Color3.fromHex("2A2020")
+end
+if mount.MountainLava then
+	mount.MountainLava.Material, mount.MountainLava.CastShadow = Enum.Material.Neon, false
+	mount.MountainLava.Color = Color3.fromHex("FF6A1A")
+end
+
+-- Un petit volcan dans la plaine, en contrebas, cratère qui fume ; trois jets de feu qui jaillissent de la lave.
+local vol = group(facing(at(math.rad(210), 820, LAVA_Y - DROP), mid), 4, {
 	{ "Volcano", 0.0, -0.08, 19.0, 100.0, 100.09, 38.0 },
 	{ "VolcanoLava", 2.91, 3.97, 20.68, 75.67, 91.6, 38.51 },
 })
@@ -366,7 +382,7 @@ if vol.VolcanoLava then
 	vol.VolcanoLava.Material, vol.VolcanoLava.CastShadow = Enum.Material.Neon, false
 	vol.VolcanoLava.Color = Color3.fromHex("FF5A14")
 end
-local crater = hidden(CFrame.new(at(math.rad(210), 330, LAVA_Y - 4 + 38 * 4)))
+local crater = hidden(CFrame.new(at(math.rad(210), 820, LAVA_Y - DROP + 38 * 4)))
 particles(crater, {
 	Rate = 2,
 	Lifetime = NumberRange.new(12, 16),
@@ -431,7 +447,8 @@ for i = 0, 3 do
 	l.Parent = hidden(CFrame.new(at(math.rad(i * 90 + 45), 28, top + 32)))
 end
 
--- Nuit rouge : ciel sans étoiles, brume rouge sombre, lueurs qui débordent (Bloom).
+-- Nuit rouge : ciel sans étoiles, brume rouge sombre, léger halo autour de la lave (Bloom discret : en mode joueur
+-- un Bloom fort fait tout baver).
 local grade = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
 grade.Name = "ColorCorrection"
 grade.TintColor = Color3.fromRGB(255, 225, 210)
@@ -441,7 +458,7 @@ grade.Parent = Lighting
 local settings: { [string]: any } = {
 	ClockTime = 0,
 	Brightness = 2,
-	ExposureCompensation = 0.4,
+	ExposureCompensation = 0.1,
 	Ambient = Color3.fromRGB(150, 85, 70),
 	OutdoorAmbient = Color3.fromRGB(170, 95, 75),
 	EnvironmentDiffuseScale = 0.6,
@@ -456,10 +473,10 @@ local effects: { [string]: { [string]: any } } = {
 		Offset = 0.1,
 		Color = Color3.fromHex("5A1A14"),
 		Decay = Color3.fromHex("2A0A08"),
-		Glare = 0.2,
+		Glare = 0,
 		Haze = 1,
 	},
-	Bloom = { Enabled = true, Intensity = 0.9, Size = 30, Threshold = 1.1 },
+	Bloom = { Enabled = true, Intensity = 0.3, Size = 16, Threshold = 1.8 },
 	SunRays = { Enabled = false },
 	Sky = { StarCount = 0, CelestialBodiesShown = false },
 }
