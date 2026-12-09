@@ -14,6 +14,9 @@ return {
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
+		RoundsPerArena = 5, -- manches enchaînées dans une arène avant la transition vers la suivante (#72)
+		TransitionDuration = 3, -- trou noir qui aspire les joueurs, puis écran noir
+		RevealDuration = 5, -- découverte de la nouvelle arène : on se balade, pas de tirs
 	},
 
 	-- Vies (GAME.md, section 5).
@@ -95,7 +98,10 @@ return {
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
-		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (1re arène : 4, puis +1 par arène).
+		-- Ordre des arènes (#72), en boucle. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
+		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
+		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
+		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.
 		CannonCount = 4,
 	},

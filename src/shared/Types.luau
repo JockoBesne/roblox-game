@@ -3,12 +3,13 @@
 -- Les heures (`endsAt`, `firedAt`) sont en temps serveur : workspace:GetServerTimeNow().
 
 -- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … → End (récap) → Lobby
-export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End"
+export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
 export type BallKind = "Normal" | "Rolling"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
 --   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
+--                                    Arena (number : rang de l'arène en cours dans Config.Arena.Order),
 --                                    EndsAt (number ; math.huge = salle d'attente sans joueur, pas de compte à
 --                                    rebours). EndsAt est écrit en dernier et change à chaque étape : écouter
 --                                    EndsAt suffit, les autres attributs sont déjà à jour.

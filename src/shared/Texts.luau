@@ -20,6 +20,15 @@ return {
 	Spectating = "Tu regardes depuis la tribune",
 	LastSurvivor = "Dernier survivant !",
 
+	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
+	ArenaNames = {
+		Sport = "Le Stade",
+		Forest = "La Forêt enchantée",
+		Neon = "Néon City",
+		Gladiator = "Le Colisée",
+		Inferno = "L'Inferno",
+	},
+
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
 	RecapTitle = "Fin de manche",
