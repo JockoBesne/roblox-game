@@ -1,11 +1,12 @@
--- Habillage des arènes Forêt, Néon et Gladiateur (issue #26). À coller dans la barre de commande de Studio (View › Command Bar).
+-- Habillage des arènes Forêt, Néon et Gladiateur (issue #26), et stade de nuit pour Sport. À coller dans la barre de commande de Studio (View › Command Bar).
 -- 1. Ouvrir src/arenes/Sportif.rbxl, File › Save to File As : src/arenes/Foret.rbxl (ou Neon.rbxl).
 -- 2. File › Import 3D de blender/decor.fbx (Forêt, Néon) ou blender/gladiator.fbx (Gladiateur), fabriqués par
 --    blender/decor.py, sans rien changer aux options.
 -- 3. Mettre THEME ci-dessous, coller tout le script, Entrée. Relançable : il refait Arena.Decor à chaque fois.
 -- Ne touche pas aux objets du contrat (Floor, Wall, Cannons, SpawnPoints, Tribune, FieldBarrier) sauf leur couleur
 -- et leur matière, ni à la lampe des canons (colorée par le code), ni au Lobby.
-local THEME = "Gladiator" -- "Neon", "Forest" ou "Gladiator"
+-- Sport : rien à importer, ouvrir src/arenes/Sportif.rbxl et lancer le script (il ne refait que les projecteurs).
+local THEME = "Gladiator" -- "Sport", "Neon", "Forest" ou "Gladiator"
 
 local ServerStorage = game:GetService("ServerStorage")
 local Lighting = game:GetService("Lighting")
@@ -36,13 +37,16 @@ for _, d in workspace:GetDescendants() do
 	end
 end
 
-local old = arena:FindFirstChild("Decor")
+-- Sport : la déco (lignes, tableau, mâts) est faite à la main ; seuls ses projecteurs sont refaits (Decor.Floodlights).
+local holder = if THEME == "Sport" then arena.Decor else arena
+local decorName = if THEME == "Sport" then "Floodlights" else "Decor"
+local old = holder:FindFirstChild(decorName)
 if old then
 	old:Destroy()
 end
 local decor = Instance.new("Model")
-decor.Name = "Decor"
-decor.Parent = arena
+decor.Name = decorName
+decor.Parent = holder
 
 local function setDeco(p: BasePart)
 	p.Anchored = true
@@ -84,6 +88,44 @@ local function mesh(name: string, k: number, cf: CFrame, color: string?, base: b
 	end
 	setDeco(m)
 	return m
+end
+
+-- Lumière dans p : SpotLight tournée vers face si angle, sinon PointLight. Roblox limite la portée à 60 studs.
+local function glow(p: BasePart, color: string, brightness: number, range: number, angle: number?, face: Enum.NormalId?)
+	local l: any = Instance.new(if angle then "SpotLight" else "PointLight")
+	if angle then
+		l.Angle = angle
+		l.Face = face or Enum.NormalId.Front
+	end
+	l.Color = Color3.fromHex(color)
+	l.Brightness = brightness
+	l.Range = range
+	l.Parent = p
+end
+
+-- Source de lumière invisible (sur le chemin d'un faisceau trop long pour la portée de 60 studs).
+local function emitter(cf: CFrame): Part
+	local p = part(Vector3.one, cf, "FFFFFF", Enum.Material.SmoothPlastic)
+	p.Transparency = 1
+	p.CastShadow = false
+	return p
+end
+
+-- Faisceau visible de a à b (Beam sans texture, qui s'efface vers b).
+local function beam(holder: BasePart, a: Vector3, b: Vector3, w0: number, w1: number, color: string, alpha: number)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent, a1.Parent = holder, holder
+	a0.WorldPosition, a1.WorldPosition = a, b
+	local bm = Instance.new("Beam")
+	bm.Attachment0, bm.Attachment1 = a0, a1
+	bm.Width0, bm.Width1 = w0, w1
+	bm.FaceCamera = true
+	bm.Segments = 1
+	bm.LightEmission = 1
+	bm.LightInfluence = 0
+	bm.Color = ColorSequence.new(Color3.fromHex(color))
+	bm.Transparency = NumberSequence.new(alpha, 1)
+	bm.Parent = holder
 end
 
 local function restyle(container: Instance, color: string, material: Enum.Material)
@@ -205,13 +247,39 @@ local function neon()
 		local a = math.rad(i * 90 + 22.5)
 		part(Vector3.new(1, 50, 1), at(a, 77, top + 25), "2A3042", Enum.Material.Metal)
 		local tip = part(Vector3.new(1.6, 1.6, 1.6), at(a, 77, top + 50.8), CYAN, Enum.Material.Neon)
-		local light = Instance.new("SpotLight")
-		light.Face = Enum.NormalId.Bottom
-		light.Angle = 70
-		light.Range = 60
-		light.Brightness = 1.5
-		light.Color = Color3.fromHex("9FD8FF")
-		light.Parent = tip
+		glow(tip, "9FD8FF", 1.5, 60, 70, Enum.NormalId.Bottom)
+	end
+	-- Terrain : 4 projecteurs invisibles au-dessus, presque blancs pour que les balles se voient bien.
+	for i = 0, 3 do
+		glow(
+			emitter(at(math.rad(i * 90 + 45), 28, top + 32)),
+			if i % 2 == 0 then "C8F4FF" else "DCC8FF",
+			2,
+			60,
+			110,
+			Enum.NormalId.Bottom
+		)
+	end
+	-- Lampadaires en haut de la tribune : mât fin, disque lumineux, cyan et violet en alternance.
+	for i = 0, 9 do
+		local a = math.rad(i * 36 + 18)
+		local color = if i % 2 == 0 then CYAN else VIOLET
+		part(Vector3.new(0.6, 10, 0.6), at(a, 72.2, top + 25), "2A3042", Enum.Material.Metal)
+		local disc = part(
+			Vector3.new(0.4, 3.2, 3.2),
+			at(a, 72.2, top + 30.2) * CFrame.Angles(0, 0, math.rad(90)),
+			color,
+			Enum.Material.Neon,
+			Enum.PartType.Cylinder
+		)
+		glow(disc, color, 1.5, 30)
+	end
+	-- Projecteurs de la ville qui balaient le ciel (faisceaux sans lumière réelle : légers sur mobile).
+	for i = 0, 5 do
+		local a = math.rad(i * 60 + 10)
+		local base = at(a, 150 + (i % 3) * 45, top - 30).Position
+		local sky = at(a + math.rad(25), 260, top + 380).Position
+		beam(emitter(CFrame.new(base)), base, sky, 5, 16, if i % 2 == 0 then CYAN else VIOLET, 0.55)
 	end
 	-- Anneaux holographiques au-dessus de l'arène.
 	local ring = sources:FindFirstChild("Neon_Ring")
@@ -437,7 +505,7 @@ local function forest()
 		end
 	end
 
-	-- Cristaux qui sortent du sol, violets ou bleus.
+	-- Cristaux qui sortent du sol, violets ou bleus (Neon seul, sans lumière : économie sur mobile).
 	local gems = { "8E5CFF", "3FB6E0" }
 	for i = 1, 12 do
 		local cf = spot(85, 240)
@@ -446,9 +514,6 @@ local function forest()
 			local c = mesh("Forest_Crystal", rnd:NextNumber(1.2, 2.6), cf * CFrame.new(0, -0.6, 0), color, true)
 			if c then
 				c.Material = Enum.Material.Neon
-				if i % 3 == 0 then
-					glow(c, color, 18)
-				end
 			end
 		end
 	end
@@ -949,15 +1014,80 @@ local function gladiator()
 	})
 end
 
+-- Stade de nuit. Les 4 mâts (Pole1..4) sont faits à la main : on refait leur tête (cadre et 6 lampes) et on ajoute
+-- la lumière. Une SpotLight porte à 60 studs au plus : sa source est posée sur le faisceau, à 35 % vers le
+-- centre, grand angle (160°) : tout le terrain est couvert. Une lumière au-dessus du centre complète.
+local function sport()
+	local WHITE = "F4F8FF"
+	local target = Vector3.new(center.X, top, center.Z)
+	for i = 1, 4 do
+		for _, name in { "LampHead", "Lamp" } do
+			local o = arena.Decor:FindFirstChild(name .. i)
+			if o then
+				o:Destroy()
+			end
+		end
+		local pole = arena.Decor:FindFirstChild("Pole" .. i) :: BasePart?
+		if pole then
+			local length = math.max(pole.Size.X, pole.Size.Y, pole.Size.Z)
+			local head = pole.Position + Vector3.new(0, length / 2 + 4, 0)
+			local cf = CFrame.lookAt(head, target)
+			part(Vector3.new(1.5, 4, 1.5), CFrame.new(head - Vector3.new(0, 2, 0)), "2B2D33", Enum.Material.Metal)
+			part(Vector3.new(13, 9, 1.2), cf, "2B2D33", Enum.Material.Metal)
+			for x = -1, 1 do
+				for y = -0.5, 0.5 do
+					part(Vector3.new(3.6, 3.6, 0.3), cf * CFrame.new(x * 4.1, y * 4.1, -0.7), WHITE, Enum.Material.Neon)
+				end
+			end
+			local src = emitter(CFrame.lookAt(head:Lerp(target, 0.35), target))
+			glow(src, WHITE, 3, 60, 160)
+			beam(src, head, target, 10, 40, WHITE, 0.88)
+		end
+	end
+	glow(emitter(CFrame.new(target + Vector3.new(0, 40, 0))), WHITE, 2, 60, 150, Enum.NormalId.Bottom)
+	-- Le tableau d'affichage reste lisible dans le noir.
+	local board = arena.Decor:FindFirstChild("Scoreboard")
+	local gui = board and board:FindFirstChildOfClass("SurfaceGui")
+	if gui then
+		gui.LightInfluence = 0
+		gui.Brightness = 1.5
+	end
+	lighting({
+		Lighting = {
+			ClockTime = 22,
+			Brightness = 1,
+			Ambient = Color3.fromRGB(35, 40, 60),
+			OutdoorAmbient = Color3.fromRGB(55, 65, 95),
+			EnvironmentDiffuseScale = 0.2,
+			EnvironmentSpecularScale = 0.5,
+		},
+		Effects = {
+			Atmosphere = {
+				Density = 0.3,
+				Offset = 0.05,
+				Color = Color3.fromHex("1E2740"),
+				Decay = Color3.fromHex("0B1020"),
+				Glare = 0,
+				Haze = 1.2,
+			},
+			Bloom = { Enabled = true, Intensity = 0.7, Size = 30, Threshold = 1.3 },
+			SunRays = { Enabled = false },
+			Sky = { StarCount = 3000, CelestialBodiesShown = true },
+		},
+	})
+end
+
 arena:SetAttribute("Theme", THEME)
-if THEME == "Neon" then
+if THEME == "Sport" then
+	sport()
+elseif THEME == "Neon" then
 	neon()
 elseif THEME == "Forest" then
 	forest()
 elseif THEME == "Gladiator" then
 	gladiator()
 else
-	error("THEME doit valoir Neon, Forest ou Gladiator")
+	error("THEME doit valoir Sport, Neon, Forest ou Gladiator")
 end
 local count = 0
 for _, d in decor:GetDescendants() do
