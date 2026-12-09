@@ -721,7 +721,7 @@ local function forest()
 
 	-- Lucioles dans les sous-bois autour de la tribune.
 	for _, a in { 20, 100, 160, 220, 340 } do
-		sparkles(zone(Vector3.new(70, 24, 70), at(math.rad(a), 110, GROUND + 12)), "E8FF7A", 4, 0.45, 1)
+		sparkles(zone(Vector3.new(70, 24, 70), at(math.rad(a), 110, GROUND + 12)), "E8FF7A", 2.8, 0.45, 1)
 	end
 
 	lighting({
