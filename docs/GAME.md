@@ -1,4 +1,4 @@
-# Le jeu : Dodge Arena (nom de travail)
+# Le jeu : Aura Dodge
 
 > Tenu par le côté marketing. C'est la référence des deux Claude pour le concept et le game design.
 > Chaque fonctionnalité porte une étiquette : **Prototype** (à coder en premier), **Sortie** (version publiée)
@@ -71,6 +71,41 @@ emotes), cosmétiques en Robux, revenu d'engagement Roblox, pubs récompensées.
 ### Public visé
 Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur PC.
 
+### Nom et page du jeu *(Sortie)*
+**Nom : Aura Dodge** (choisi le 2026-12-09, remplace le nom de travail « Dodge Arena »).
+- « Dodge » est le mot que tapent les joueurs de ce genre de jeu dans la recherche Roblox.
+- « Aura » est un mot très à la mode chez les jeunes et colle aux figures, aux combos et au style.
+- Court : lisible en entier sous une vignette sur mobile, facile à dire à un ami.
+- Vérifié dans la recherche Roblox le 2026-12-09 : aucun jeu actif ne porte ce nom. « Dodge or Die » était pris
+  (jeu actif d'environ 1 000 joueurs), « Arena Dodge » et « Survive the Cannons » libres mais moins distinctifs.
+
+**Titre affiché sur Roblox** : le nom + un emoji + un mot-clé entre crochets, qui change sans toucher au nom.
+
+| Période | Titre |
+|---|---|
+| 1re semaine après la sortie | Aura Dodge ⚡ [RELEASE] |
+| Ensuite, jusqu'à la 1re MAJ | Aura Dodge 🔥 [5 ARENAS] |
+| À chaque mise à jour | Aura Dodge 🔥 [UPDATE N] |
+
+**Description** (en anglais ; les 2 premières lignes sont les seules visibles sur mobile sans « voir plus ») :
+
+```
+🔥 Dodge the cannons. Build your aura. Be the last one standing!
+
+8 cannons. 25 waves. 3 lives. How long can you survive?
+
+⚡ DASH through cannonballs and pull off flips for huge combos
+🃏 PICK 1 of 3 power-ups between waves: every round is different
+🏟️ VOTE for your arena: Sport, Forest, Neon, Gladiator or Inferno
+👑 Be the LAST SURVIVOR and win the crown
+🎨 Unlock dash trails, auras and emotes to show off your style
+
+📱 Mobile, PC and console. Solo or up to 12 players!
+
+👍 Like and ⭐ favorite: new content every 3-4 weeks!
+🔔 Join our group for +10% coins!
+```
+
 ### Ambiance et style visuel
 **5 arènes, une par ambiance** (décidé entre Gweny, BBCypher et Paul, issue #26) :
 
@@ -80,7 +115,7 @@ Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur
 | Forêt | Forêt fantaisie |
 | Néon | Néo-futuriste, lumières néon |
 | Gladiateur | Arène antique |
-| Enfer | Lave, flammes, roche sombre |
+| Inferno | Lave, flammes, roche sombre |
 
 Les 5 arènes ont la même forme et les mêmes règles, seul le décor change (détail en section 2). À chaque manche,
 les joueurs votent pour l'arène en salle d'attente (section 4). Prototype : une seule arène en blocs gris.
@@ -100,7 +135,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Muret | Tout autour, porte les 8 canons, fait disparaître les balles | Prototype |
 | Tribune | Autour de l'arène, accueille les éliminés et les joueurs arrivés en cours de manche | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
-| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Enfer) : même forme, même taille, mêmes canons, seul le décor change. Aucune arène n'est plus facile qu'une autre | Sortie |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : même forme, même taille, mêmes canons, seul le décor change. Aucune arène n'est plus facile qu'une autre | Sortie |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -443,8 +478,27 @@ lundi se fait toute seule.
   d'attente. **Jamais vendu.**
 - Liste : 1re manche, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
   x20, toutes les figures en une manche ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50 et 100.
-- **Noms des titres à choisir avec Paul** : rigolos et à la mode chez les jeunes (exemple : « Aura farmer » pour
-  un joueur qui enchaîne les figures). Renommables en mise à jour.
+- **11 succès donnent un titre** (1 facile, 5 moyens, 5 rares). Les autres donnent seulement le badge.
+- Titres en **anglais** (comme la page du jeu), dans l'argot à la mode chez les jeunes. Ils font briller le joueur :
+  de l'humour, jamais de moquerie (sauf « NPC », le titre de départ, fait pour donner envie d'en changer).
+  On évite les mots à double sens que Roblox filtrerait. Renommables en mise à jour quand une expression passe
+  de mode.
+
+| Succès | Titre | Sens |
+|---|---|---|
+| 1re manche | NPC | Le personnage sans importance : on démarre en bas de l'échelle |
+| Vague 10 | Locked In | Concentré à fond |
+| Vague 20 | Built Different | D'un autre niveau |
+| Vague 25 | Final Boss | Celui qui a fini le jeu devient le boss |
+| 1 victoire | Main Character | Le personnage principal, le contraire de NPC |
+| 100 victoires | The GOAT | Le meilleur de tous les temps |
+| Niveau 100 | Infinite Aura | Le niveau maximum, l'aura sans fin |
+| Combo x20 | Aura Farmer | Il enchaîne les figures pour faire monter son aura |
+| Toutes les figures en une manche | Freestyle King | Le roi du style |
+| Vague 10 sans perdre de vie | Unbothered | Les boulets passent, il reste tranquille |
+| Renaître avec Phénix | Plot Armor | Le héros qui ne peut pas mourir parce que l'histoire a besoin de lui |
+
+Sans titre : vague 5, 1re figure, vague 15, 10 victoires, combo x10, niveau 50.
 
 ### Les raisons de revenir *(Sortie)*
 | Système | Détail |
@@ -653,13 +707,13 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 ### Décidé ensemble ✅
 | Point | Décision | Section |
 |---|---|---|
-| Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Enfer), vote des joueurs à chaque manche (issue #26) | 1, 2, 4 |
+| Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno), vote des joueurs à chaque manche (issue #26) | 1, 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
+| Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
+| Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 
 ### Encore à choisir
 | Point | Qui | Section |
 |---|---|---|
-| Noms des titres (rigolos, à la mode chez les jeunes, ex. « Aura farmer ») | Gweny + Paul | 7 |
 | Annonces vocales : phrases, voix, langue (anglais ou plusieurs langues) | Gweny + Paul | 4 |
-| Nom définitif du jeu (« Dodge Arena » est un nom de travail) | Gweny + Paul | 1 |
 | Jeux de référence (rubrique « Références ») | Gweny + Paul | 1 |
