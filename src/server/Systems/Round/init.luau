@@ -11,6 +11,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
 
 local TICK = 0.1 -- secondes entre deux vérifications
@@ -201,7 +202,24 @@ function Round.eliminate(player: Player)
 		return
 	end
 	player:SetAttribute("Alive", false)
-	moveTo(player, placeFor(player))
+	-- Le joueur reste figé sur place le temps de l'animation et de l'effet d'élimination (vus par tous),
+	-- puis part en tribune. Pendant ce délai il ne joue déjà plus : Alive est faux.
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.Anchored = true
+	end
+	-- Destination choisie maintenant : si c'était le dernier en vie, la manche sera déjà en End après le délai.
+	local tribune = placeFor(player)
+	task.delay(Config.Round.EliminationDelay, function()
+		if root and root:IsA("BasePart") then
+			root.Anchored = false
+		end
+		-- Toujours éliminé et toujours le même personnage : sinon un autre déplacement a déjà eu lieu.
+		if player.Parent and player:GetAttribute("Alive") == false and player.Character == character then
+			moveTo(player, tribune)
+		end
+	end)
 end
 
 return Round

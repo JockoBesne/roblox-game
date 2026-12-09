@@ -1,0 +1,25 @@
+--!strict
+-- Règles pures des combos et des frôlements (GAME.md, sections 5 et 7). Testé dans tests/Cases/ComboRules_Test.luau.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local ComboRules = {}
+
+-- Secondes pendant lesquelles le combo tient sans nouvelle figure (bonus Souffle long : +2 s par carte).
+function ComboRules.duration(longBreath: number): number
+	return Config.Combo.Time + Config.Combo.LongBreathTime * longBreath
+end
+
+-- Pièces d'un palier de combo atteint, sans dépasser le plafond de la manche (`paid` = déjà versé).
+function ComboRules.milestoneCoins(combo: number, paid: number): number
+	local coins = Config.Combo.Milestones[combo] or 0
+	return math.max(0, math.min(coins, Config.Combo.MilestoneCap - paid))
+end
+
+-- Pièces d'un frôlement avec `cards` cartes Frôleur (1 par carte), sans dépasser le plafond de la manche.
+function ComboRules.grazeCoins(cards: number, paid: number): number
+	return math.max(0, math.min(cards, Config.Combo.GrazeCap - paid))
+end
+
+return ComboRules

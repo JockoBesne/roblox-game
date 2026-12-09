@@ -32,7 +32,17 @@ return function(t)
 	end)
 
 	t.test("tirage : moins de cartes quand il reste moins de bonus possibles", function()
-		local all = { LightFeet = 3, FastDash = 3, PiggyBank = 3 }
+		local all = {
+			LightFeet = 3,
+			FastDash = 3,
+			PiggyBank = 3,
+			Reflexes = 3,
+			LongBreath = 3,
+			Grazer = 3,
+			Lynx = 1,
+			DoubleJump = 1,
+			Ghost = 1,
+		}
 		local cards = BonusRules.draw(all, 5, 3, Random.new(4))
 		expect.equal(#cards, 1)
 		expect.equal(cards[1], "BubbleShield")
@@ -49,9 +59,32 @@ return function(t)
 				rare += 1
 			end
 		end
-		-- 60 contre 28 : environ 68 % de communes (les raretés absentes du prototype ne comptent pas)
-		expect.truthy(common > 290 and common < 390)
+		-- 60 contre 28 + 10 (pas de légendaire sans vague) : environ 61 % de communes
+		expect.truthy(common > 250 and common < 370)
 		expect.truthy(rare > 110)
+	end)
+
+	t.test("légendaires : jamais avant la vague 8", function()
+		local rng = Random.new(6)
+		for _ = 1, 200 do
+			for _, id in BonusRules.draw({}, 3, 3, rng, 7) do
+				expect.truthy(BonusData.byId[id].rarity ~= "Legendary")
+			end
+		end
+	end)
+
+	t.test("légendaires : possibles dès la vague 8, une seule par manche", function()
+		local rng = Random.new(7)
+		local seen = false
+		for _ = 1, 300 do
+			for _, id in BonusRules.draw({}, 3, 3, rng, 8) do
+				seen = seen or BonusData.byId[id].rarity == "Legendary"
+			end
+			for _, id in BonusRules.draw({ Phoenix = 1 }, 3, 3, rng, 12) do
+				expect.truthy(BonusData.byId[id].rarity ~= "Legendary")
+			end
+		end
+		expect.truthy(seen)
 	end)
 
 	t.test("choix : seulement une carte de l'offre", function()

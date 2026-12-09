@@ -99,7 +99,7 @@ local function update()
 		if now >= d.expiresAt then
 			remove(id, nil)
 		else
-			ball.part.Position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now)
+			ball.part.Position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now, d.floorY)
 		end
 	end
 end
@@ -113,6 +113,23 @@ function Balls.start()
 	Net.onClient("BallFired", onFired)
 	Net.onClient("BallPopped", function(id: number, position: Vector3)
 		remove(id, position)
+	end)
+	-- Bonus Œil de lynx : un canon me vise, avant que tout le monde le voie s'allumer. Lueur sur sa bouche jusqu'au tir.
+	Net.onClient("CannonWarning", function(muzzle: Vector3, color: Color3)
+		local glow = Instance.new("Part")
+		glow.Name = "LynxWarning"
+		glow.Shape = Enum.PartType.Ball
+		glow.Size = Vector3.one * 4
+		glow.Material = Enum.Material.Neon
+		glow.Color = color
+		glow.Transparency = 0.3
+		glow.Anchored = true
+		glow.CanCollide = false
+		glow.CanTouch = false
+		glow.CanQuery = false
+		glow.Position = muzzle
+		glow.Parent = folder
+		Debris:AddItem(glow, Config.Balls.LynxTime + Config.Balls.WarningTime)
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") ~= "Wave" then
