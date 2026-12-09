@@ -83,6 +83,7 @@ local function onCharacter(character: Model)
 		elseif new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running then
 			airJumpsUsed = 0
 			leftGroundAt = 0
+			Animations.stop("Jump") -- au sol, la course reprend (Jump est au-dessus, en priorité Action)
 		end
 	end)
 end
