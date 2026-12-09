@@ -1,4 +1,4 @@
--- Arène sportive : le grand stade autour de la tribune (étage de gradins plein de spectateurs, bandeaux lumineux,
+-- Arène sportive : le grand stade autour de la tribune (étage de gradins plein de spectateurs,
 -- toit, couronne de projecteurs), pour que les joueurs en tribune ne voient plus le vide.
 -- À coller dans la barre de commande de Studio (View › Command Bar).
 -- 1. Ouvrir src/arenes/Sportif.rbxl.
@@ -23,7 +23,6 @@ local LOOK = {
 	SeatsRed = { "CD3232", Enum.Material.SmoothPlastic, true },
 	Metal = { "2B2D33", Enum.Material.Metal, true },
 	Roof = { "E8EAEE", Enum.Material.SmoothPlastic, true },
-	Ribbon = { "00C8FF", Enum.Material.Neon, false },
 	Lights = { "F4F8FF", Enum.Material.Neon, false },
 	Crowd1 = { "FF2E88", Enum.Material.SmoothPlastic, false },
 	Crowd2 = { "00C8FF", Enum.Material.SmoothPlastic, false },
@@ -43,7 +42,6 @@ local PIECES = {
 	{ "SeatsRed", 0.0, 0.0, 45.6, 229.723, 229.723, 31.2 },
 	{ "Metal", 0.0, 0.0, 39.6, 234.0, 234.0, 79.2 },
 	{ "Roof", 0.0, 0.0, 77.1, 234.0, 234.0, 4.2 },
-	{ "Ribbon", 0.0, 0.0, 47.0, 229.7, 229.7, 48.0 },
 	{ "Crowd1", 0.271, -0.07, 46.4, 227.969, 228.289, 32.8 },
 	{ "Crowd2", 1.215, -1.467, 46.4, 225.519, 225.624, 32.8 },
 	{ "Crowd3", -0.096, -0.534, 46.4, 224.361, 225.806, 32.8 },
@@ -122,8 +120,10 @@ end
 local floodlights = decorRoot:FindFirstChild("Floodlights")
 if floodlights then
 	for _, p in floodlights:GetChildren() do
-		if p:IsA("BasePart") and p.Position.Y > 35 then -- une pièce d'une tête (pas une cible de faisceau)
-			local a = math.atan2(p.Position.Z - center.Z, p.Position.X - center.X)
+		local flat = Vector3.new(p.Position.X - center.X, 0, p.Position.Z - center.Z)
+		-- une pièce d'une tête : en hauteur et loin du centre (pas la lumière centrale ni une source de faisceau)
+		if p:IsA("BasePart") and p.Position.Y > 35 and flat.Magnitude > 60 then
+			local a = math.atan2(flat.Z, flat.X)
 			local k = math.round((math.deg(a) - 22.5) / 90) % 4 + 1
 			local head = floodlights:FindFirstChild("Floodlight" .. k)
 			if not head then
@@ -134,6 +134,7 @@ if floodlights then
 			p.Parent = head
 		end
 	end
+	local heads = {}
 	for k = 1, 4 do
 		local head = floodlights:FindFirstChild("Floodlight" .. k) :: Model?
 		if head then
@@ -141,6 +142,17 @@ if floodlights then
 			head.WorldPivot = CFrame.new(cf.Position)
 			local a = math.rad(22.5 + (k - 1) * 90)
 			head:PivotTo(CFrame.new(center.X + math.cos(a) * 91, top + 69, center.Z + math.sin(a) * 91))
+			heads[k] = head:GetPivot().Position
+		end
+	end
+	-- Faisceaux : leur bout haut (resté à l'ancienne tête) suit la tête déplacée.
+	for _, att in floodlights:GetDescendants() do
+		if att:IsA("Attachment") and att.WorldPosition.Y > 35 then
+			local ang = math.deg(math.atan2(att.WorldPosition.Z - center.Z, att.WorldPosition.X - center.X))
+			local k = math.round((ang - 22.5) / 90) % 4 + 1
+			if heads[k] then
+				att.WorldPosition = heads[k]
+			end
 		end
 	end
 end

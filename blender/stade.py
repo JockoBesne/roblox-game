@@ -1,4 +1,4 @@
-# Arène sportive : le grand stade autour de la tribune (étage de gradins, bandeau lumineux, toit, projecteurs,
+# Arène sportive : le grand stade autour de la tribune (étage de gradins, toit, projecteurs,
 # spectateurs). Génère blender/stade.fbx : maillages nommés Stade_<Objet>.
 # Relancer : blender -b -P blender/stade.py            (aperçu en plus : ... -- --preview chemin.png)
 # Ensuite dans Studio : File › Import 3D de blender/stade.fbx, puis blender/stade.luau dans la barre de commande.
@@ -29,7 +29,6 @@ COLORS = {
     "SeatsRed": "CD3232",  # comme le muret
     "Metal": "2B2D33",  # comme les projecteurs
     "Roof": "E8EAEE",
-    "Ribbon": "00C8FF",
     "Lights": "F4F8FF",
     "Crowd1": "FF2E88",
     "Crowd2": "00C8FF",
@@ -81,7 +80,7 @@ def profile():
     """Coupe du stade, du terrain vers l'extérieur. La face visible est toujours du côté terrain / ciel du trait :
     marche vers l'extérieur → face vers le haut ; vers le haut → face vers le terrain ; vers le bas → vers l'extérieur."""
     p = [((72.5, 19.9), (76.5, 19.9), "Concrete")]  # coursive derrière la dernière rangée (sous les gradins existants)
-    p.append(((76.5, 19.9), (76.5, 31.0), "Metal"))  # façade de l'étage (porte le bandeau lumineux)
+    p.append(((76.5, 19.9), (76.5, 31.0), "Metal"))  # façade de l'étage
     p.append(((76.5, 31.0), (78.5, 31.0), "Metal"))  # rambarde
     p.append(((78.5, 31.0), (78.5, ROW_Z0), "Metal"))
     depth = (ROW_R1 - ROW_R0) / ROWS
@@ -111,17 +110,6 @@ def bowl():
             # ordre A, D, C, B : normale = Δr·haut − Δz·extérieur (voir profile)
             quad(bms[kind], [ring_pt(r1, z1, t0), ring_pt(r2, z2, t0), ring_pt(r2, z2, t1), ring_pt(r1, z1, t1)])
     return bms
-
-
-def ribbon():
-    """Bandeaux lumineux : sur la façade de l'étage (au-dessus de la tribune) et en haut du mur du fond."""
-    bm = bmesh.new()
-    dt = 2 * math.pi / SEG
-    for k in range(SEG):
-        t0, t1 = k * dt, (k + 1) * dt
-        for r, z0, z1 in ((76.35, 23.0, 28.0), (ROW_R1 - 0.15, 68.0, 71.0)):  # façade de l'étage, mur du fond
-            quad(bm, [ring_pt(r, z0, t0), ring_pt(r, z1, t0), ring_pt(r, z1, t1), ring_pt(r, z0, t1)])
-    return finish("Stade_Ribbon", bm)
 
 
 def box(bm, center: Vector, t: float, w: float, d: float, h: float, faces=("in", "out", "l", "r", "top", "bot")):
@@ -218,7 +206,6 @@ def main():
     lights(bms["Metal"])
     for k, bm in bms.items():
         finish("Stade_" + k, bm)
-    ribbon()
     crowd()
     objs = [o for o in bpy.data.objects if o.name.startswith("Stade_")]
     total = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
