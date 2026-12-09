@@ -1,7 +1,7 @@
 --!strict
 -- Valeurs partagées entre serveur et client. Une table par sujet : chacun ne modifie que la sienne.
 return {
-	GameName = "Notre Jeu",
+	GameName = "Aura Dodge",
 
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
