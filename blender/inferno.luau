@@ -336,8 +336,8 @@ part(Vector3.one * 2.4 * V, CFrame.new(point(vFrame, V, 0, -9.3, 33)), "C80A1E",
 -- Lune de sang géante derrière le vampire : ses ailes sombres se découpent dessus, vues du terrain et des gradins
 -- (centre calé entre la ligne de vue du milieu du terrain et celle des gradins d'en face). Elle sort de la lave.
 local moonPos = point(vFrame, 1, 0, 144, 121)
-part(Vector3.one * 280, CFrame.new(moonPos), "FF6A2A", Enum.Material.Neon, Enum.PartType.Ball)
-part(Vector3.one * 350, CFrame.new(moonPos), "FF2A10", Enum.Material.Neon, Enum.PartType.Ball).Transparency = 0.75
+part(Vector3.one * 280, CFrame.new(moonPos), "8C1A0E", Enum.Material.Neon, Enum.PartType.Ball)
+part(Vector3.one * 350, CFrame.new(moonPos), "6A0C08", Enum.Material.Neon, Enum.PartType.Ball).Transparency = 0.85
 
 -- Chauves-souris immobiles : en nuée autour de la tête du vampire, quelques-unes au-dessus de l'arène.
 local head = point(vFrame, V, 0, 0, 58)
