@@ -198,18 +198,26 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		return
 	end
 	local center, radius = Ballistics.arena()
-	-- Départ fixé par le code, quelle que soit la hauteur du Muzzle : la roulante au sol, les autres à la bouche du
-	-- canon (hauteur de poitrine). Cible (issue #59) :
-	-- - roulante : reste au sol, à plat ;
+	-- Départ fixé par le code, quelle que soit la hauteur du Muzzle : toutes à la bouche du canon (hauteur de
+	-- poitrine). Cible (issues #59 et #70) :
+	-- - roulante : tombe au sol en RollingDrop studs, puis roule à plat ;
 	-- - normale : là où est le joueur au moment du tir, hauteur comprise (sans anticiper) : sauter juste avant le tir
 	--   puis retomber la fait passer au-dessus de la tête ;
 	-- - en l'air (Balls.HighChance) : monte vers HighHeight au-dessus du joueur, pour toucher celui qui saute.
 	local b = Config.Balls
 	local aimAt = root.Position
 	local origin
+	local floorY: number? = nil
 	if kind == "Rolling" then
-		origin = Vector3.new(cannon.muzzle.X, center.Y + b.Radius, cannon.muzzle.Z)
-		aimAt = Vector3.new(aimAt.X, origin.Y, aimAt.Z)
+		-- Part de la bouche, touche le sol RollingDrop studs plus loin vers le joueur, puis roule à plat.
+		origin = Vector3.new(cannon.muzzle.X, center.Y + b.ChestHeight, cannon.muzzle.Z)
+		floorY = center.Y + b.Radius
+		local flat = Vector3.new(aimAt.X - origin.X, 0, aimAt.Z - origin.Z)
+		if flat.Magnitude < 1e-3 then
+			return
+		end
+		local landing = origin + flat.Unit * b.RollingDrop
+		aimAt = Vector3.new(landing.X, floorY :: number, landing.Z)
 	else
 		origin = Vector3.new(cannon.muzzle.X, center.Y + b.ChestHeight, cannon.muzzle.Z)
 		local lowest = if math.random() < b.HighChance then b.HighHeight else b.ChestHeight
@@ -231,6 +239,7 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		speed = speed,
 		firedAt = firedAt,
 		expiresAt = firedAt + Ballistics.exitDistance(origin, direction, center, radius) / speed,
+		floorY = floorY,
 	}
 	balls[nextId] = { data = message, last = origin, graze = {} }
 	Net.fireAllClients("BallFired", message)
@@ -260,7 +269,8 @@ local function step()
 	local floorY = Ballistics.arena().Y
 	for id, ball in balls do
 		local d = ball.data
-		local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, math.min(now, d.expiresAt))
+		local position =
+			Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, math.min(now, d.expiresAt), d.floorY)
 		for i, player in players do
 			-- Frôlement (Systems/Combo) : la balle passe tout près, puis s'éloigne sans avoir touché.
 			local graze = ball.graze[player]
