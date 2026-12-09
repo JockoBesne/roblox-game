@@ -13,6 +13,9 @@
     "ServerStorage": {
       "UnitTest": {
         "$path": "tests"
+      },
+      "Packages": {
+        "$path": "Packages"
       }
     },
     "ServerScriptService": {
