@@ -1,0 +1,46 @@
+--!strict
+-- Règles pures du contrôle des déplacements. Testé dans tests/Cases/MovementRules_Test.luau.
+--
+-- Vitesse : un budget de distance par joueur. À chaque vérification, il se remplit de (vitesse de marche × tolérance
+-- × temps) sans dépasser un plafond (CatchUpTime secondes de marche + marge), plus la distance d'un dash accepté par
+-- le serveur ; la distance parcourue est retirée. Triche seulement si le budget ne suffit pas. Un joueur figé par le
+-- lag accumule de quoi rattraper son retard, mais personne ne dépasse durablement vitesse × tolérance.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local MovementRules = {}
+
+-- Budget de départ (après une réapparition ou une téléportation par le serveur).
+function MovementRules.startBudget(): number
+	return Config.Movement.Margin
+end
+
+-- Une vérification : renvoie (déplacement possible ?, nouveau budget).
+function MovementRules.step(
+	budget: number,
+	moved: number,
+	dt: number,
+	walkSpeed: number,
+	dashed: boolean
+): (boolean, number)
+	local m = Config.Movement
+	local rate = walkSpeed * m.SpeedTolerance
+	local cap = rate * m.CatchUpTime + m.Margin
+	local filled = math.min(budget + rate * dt, cap) + (if dashed then Config.Dash.Distance else 0)
+	if moved > filled then
+		return false, filled
+	end
+	return true, filled - moved
+end
+
+-- Vrai si `position` (HumanoidRootPart) est dans l'arène : dans le cercle, ni sous le sol ni plus haut qu'un bond.
+function MovementRules.inside(position: Vector3, center: Vector3, radius: number): boolean
+	local flat = Vector3.new(position.X - center.X, 0, position.Z - center.Z).Magnitude
+	local height = position.Y - center.Y
+	return flat <= radius + Config.Movement.Margin
+		and height >= Config.Movement.MinHeight
+		and height <= Config.Movement.MaxHeight
+end
+
+return MovementRules
