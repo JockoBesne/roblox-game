@@ -79,8 +79,10 @@ repère du type (forme, traînée ou son) restent communs.
 - Néon : arène **au sommet d'un gratte-ciel** dans une ville futuriste de nuit (idée de BBCypher). Sol bleu nuit à
   lignes lumineuses, muret noir bordé de cyan, anneau flottant, brouillard bleuté.
 - Forêt : sol mousse, muret en rondins, racines sur le muret, arbres autour de la tribune, champignons turquoise.
-- À faire : copies locales `src/arenes/Foret.rbxl` et `Neon.rbxl` (depuis `Arene.rbxl`), Import 3D de `decor.fbx`
-  (à la main), habillage par `execute_luau`, puis script relançable `blender/decor.luau`.
+- Fait : copies locales `src/arenes/Neon.rbxl` (175 pièces de décor) et `src/arenes/Foret.rbxl` (213 pièces),
+  habillées par `blender/decor.luau` (relançable ; `Foret.rbxl` est une copie de `Neon.rbxl`, les maillages sont
+  déjà dans `ServerStorage.DecorSources`).
+- À faire : copier les deux arènes dans la place partagée quand Paul aura dit comment ranger 5 arènes (#26).
 
 ## 8. Règles git rappelées
 - Jamais de commit sur `main` ; branches `design/<sujet>` ; commits en français ; `Closes #N` dans la PR.
