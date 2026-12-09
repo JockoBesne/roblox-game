@@ -1,0 +1,357 @@
+--!strict
+-- Effets visuels sur les personnages, vus par tous (issue #62). Affichage seulement.
+-- - Dash : nuage de fumée au départ (style ninja), traînées (buste et mains), images fantômes, et pour son propre
+--   dash un coup de zoom de la caméra. Son propre dash part tout de suite (Controllers/Dash) ; celui des autres
+--   suit l'attribut DashingUntil écrit par le serveur.
+-- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
+-- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
+--   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
+-- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
+
+local Debris = game:GetService("Debris")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+-- Réglages visuels (le graphiste peut les ajuster ici).
+local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local DASH_COLOR = Color3.fromRGB(120, 220, 255)
+local GHOSTS = 3 -- images fantômes par dash
+local GHOST_EVERY = 0.06 -- secondes entre deux fantômes
+local GHOST_FADE = 0.35
+local FOV_KICK = 12 -- degrés ajoutés au champ de vision pendant son propre dash
+
+local CharacterFx = {}
+
+local player = Players.LocalPlayer
+local lastLocalDash = 0
+
+local function root(character: Model?): BasePart?
+	local part = character and character:FindFirstChild("HumanoidRootPart")
+	return if part and part:IsA("BasePart") then part else nil
+end
+
+-- Petite pièce invisible, ancrée, sans collision : support des particules et des formes d'effet.
+local function holder(position: Vector3, life: number): Part
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.Position = position
+	part.Parent = workspace
+	Debris:AddItem(part, life)
+	return part
+end
+
+type Burst = {
+	texture: string,
+	count: number,
+	color: ColorSequence,
+	size: NumberSequence,
+	life: NumberRange,
+	speed: NumberRange,
+	lightEmission: number?,
+	drag: number?,
+}
+
+local function burst(position: Vector3, b: Burst)
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = holder(position, b.life.Max + 0.5)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Enabled = false
+	emitter.Texture = b.texture
+	emitter.Color = b.color
+	emitter.Size = b.size
+	emitter.Lifetime = b.life
+	emitter.Speed = b.speed
+	emitter.SpreadAngle = Vector2.new(180, 180)
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.RotSpeed = NumberRange.new(-90, 90)
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.LightEmission = b.lightEmission or 0
+	emitter.Drag = b.drag or 4
+	emitter.Parent = attachment
+	emitter:Emit(b.count)
+end
+
+local function smoke(position: Vector3, count: number, scale: number)
+	burst(position, {
+		texture = SMOKE,
+		count = count,
+		color = ColorSequence.new(Color3.fromRGB(235, 235, 240), Color3.fromRGB(150, 150, 165)),
+		size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1.5 * scale),
+			NumberSequenceKeypoint.new(1, 4 * scale),
+		}),
+		life = NumberRange.new(0.35, 0.6),
+		speed = NumberRange.new(4 * scale, 9 * scale),
+	})
+end
+
+local function sparks(position: Vector3, count: number, color: Color3)
+	burst(position, {
+		texture = SPARK,
+		count = count,
+		color = ColorSequence.new(Color3.new(1, 1, 1), color),
+		size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 2.2),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
+		life = NumberRange.new(0.25, 0.45),
+		speed = NumberRange.new(14, 24),
+		lightEmission = 1,
+		drag = 6,
+	})
+end
+
+-- Sphère lumineuse qui grossit et s'efface : l'« onde de choc ».
+local function shockwave(position: Vector3, color: Color3, size: number, duration: number)
+	local ball = holder(position, duration + 0.1)
+	ball.Shape = Enum.PartType.Ball
+	ball.Material = Enum.Material.Neon
+	ball.Color = color
+	ball.Size = Vector3.one * 1
+	ball.Transparency = 0.35
+	TweenService:Create(
+		ball,
+		TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Size = Vector3.one * size, Transparency = 1 }
+	):Play()
+end
+
+-- Copie lumineuse et immobile du corps, qui s'efface.
+local function ghost(character: Model)
+	local model = Instance.new("Model")
+	model.Name = "DashGhost"
+	for _, part in character:GetChildren() do
+		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" and part.Transparency < 1 then
+			local copy = part:Clone()
+			copy:ClearAllChildren()
+			copy.Anchored = true
+			copy.CanCollide = false
+			copy.CanTouch = false
+			copy.CanQuery = false
+			copy.CastShadow = false
+			copy.Massless = true
+			copy.Material = Enum.Material.Neon
+			copy.Color = DASH_COLOR
+			copy.Transparency = 0.55
+			copy.Parent = model
+			TweenService:Create(copy, TweenInfo.new(GHOST_FADE), { Transparency = 1 }):Play()
+		end
+	end
+	model.Parent = workspace
+	Debris:AddItem(model, GHOST_FADE + 0.1)
+end
+
+-- Traînées créées une fois par personnage, allumées pendant le dash.
+local function trails(character: Model): { Trail }
+	local found: { Trail } = {}
+	for _, item in character:GetDescendants() do
+		if item:IsA("Trail") and item.Name == "DashTrail" then
+			table.insert(found, item)
+		end
+	end
+	if #found > 0 then
+		return found
+	end
+	local function make(partName: string, half: number, width: number, life: number)
+		local part = character:FindFirstChild(partName)
+		if not (part and part:IsA("BasePart")) then
+			return
+		end
+		local top = Instance.new("Attachment")
+		top.Name = "DashTrailTop"
+		top.Position = Vector3.new(0, half, 0)
+		top.Parent = part
+		local bottom = Instance.new("Attachment")
+		bottom.Name = "DashTrailBottom"
+		bottom.Position = Vector3.new(0, -half, 0)
+		bottom.Parent = part
+		local trail = Instance.new("Trail")
+		trail.Name = "DashTrail"
+		trail.Attachment0 = top
+		trail.Attachment1 = bottom
+		trail.Enabled = false
+		trail.Lifetime = life
+		trail.MinLength = 0.05
+		trail.LightEmission = 1
+		trail.Color = ColorSequence.new(Color3.new(1, 1, 1), DASH_COLOR)
+		trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.15),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		trail.WidthScale = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, width),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		trail.Parent = part
+		table.insert(found, trail)
+	end
+	make("UpperTorso", 0.9, 1, 0.3)
+	make("LeftHand", 0.15, 1, 0.22)
+	make("RightHand", 0.15, 1, 0.22)
+	return found
+end
+
+local fovTween: Tween? = nil
+local baseFov: number? = nil
+
+local function fovKick()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	-- Valeur de repos relue hors zoom : suit un réglage de la caméra changé entre deux dashs.
+	if not fovTween or fovTween.PlaybackState ~= Enum.PlaybackState.Playing then
+		baseFov = camera.FieldOfView
+	end
+	if fovTween then
+		fovTween:Cancel()
+	end
+	local base = baseFov or camera.FieldOfView
+	camera.FieldOfView = base + FOV_KICK
+	local tween = TweenService:Create(
+		camera,
+		TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ FieldOfView = base }
+	)
+	fovTween = tween
+	tween:Play()
+end
+
+-- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus).
+function CharacterFx.dash(character: Model, own: boolean)
+	local part = root(character)
+	if not part then
+		return
+	end
+	if own then
+		lastLocalDash = os.clock()
+		fovKick()
+	end
+	smoke(part.Position - Vector3.new(0, 1.5, 0), 10, 1)
+	local lit = trails(character)
+	for _, trail in lit do
+		trail.Enabled = true
+	end
+	task.spawn(function()
+		for _ = 1, GHOSTS do
+			if not character.Parent then
+				break
+			end
+			ghost(character)
+			task.wait(GHOST_EVERY)
+		end
+	end)
+	task.delay(Config.Dash.Duration + 0.05, function()
+		for _, trail in lit do
+			trail.Enabled = false
+		end
+	end)
+end
+
+local function chest(character: Model?): Vector3?
+	if not character then
+		return nil
+	end
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+	if torso and torso:IsA("BasePart") then
+		return torso.Position
+	end
+	local part = root(character)
+	return part and part.Position
+end
+
+local function onHit(target: Player)
+	local untilTime = target:GetAttribute("InvincibleUntil")
+	local at = chest(target.Character)
+	if typeof(untilTime) ~= "number" or untilTime <= workspace:GetServerTimeNow() or not at then
+		return
+	end
+	sparks(at, 16, Color3.fromRGB(255, 210, 80))
+	shockwave(at, Color3.new(1, 1, 1), 7, 0.25)
+end
+
+local function onEliminated(target: Player)
+	local character = target.Character
+	local at = chest(character)
+	if not (character and at) then
+		return
+	end
+	smoke(at, 24, 1.6)
+	sparks(at, 24, Color3.fromRGB(255, 230, 90))
+	shockwave(at, Color3.fromRGB(255, 70, 70), 12, 0.4)
+	-- Disparition dans un nuage de fumée au départ vers la tribune.
+	task.delay(math.max(Config.Round.EliminationDelay - 0.1, 0), function()
+		local last = chest(character)
+		if last and character.Parent then
+			smoke(last, 18, 1.3)
+		end
+	end)
+end
+
+local function watch(target: Player): { RBXScriptConnection }
+	local wasAlive = target:GetAttribute("Alive") == true
+	return {
+		target:GetAttributeChangedSignal("DashingUntil"):Connect(function()
+			local untilTime = target:GetAttribute("DashingUntil")
+			if typeof(untilTime) ~= "number" or untilTime <= workspace:GetServerTimeNow() then
+				return
+			end
+			-- Son propre dash a déjà ses effets (lancés à l'appui) : pas de doublon à la réponse du serveur.
+			if target == player and os.clock() - lastLocalDash < 1 then
+				return
+			end
+			local character = target.Character
+			if character then
+				CharacterFx.dash(character, false)
+			end
+		end),
+		target:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
+			onHit(target)
+		end),
+		target:GetAttributeChangedSignal("Alive"):Connect(function()
+			local alive = target:GetAttribute("Alive") == true
+			local phase = ReplicatedStorage:GetAttribute("Phase")
+			-- Fin de manche : Round remet Alive à false alors que la phase est encore End, pas d'effet.
+			if wasAlive and not alive and phase ~= "End" and phase ~= "Lobby" then
+				onEliminated(target)
+			end
+			wasAlive = alive
+		end),
+	}
+end
+
+local connections: { [Player]: { RBXScriptConnection } } = {}
+
+function CharacterFx.start()
+	local function add(target: Player)
+		connections[target] = watch(target)
+	end
+	Players.PlayerAdded:Connect(add)
+	Players.PlayerRemoving:Connect(function(target)
+		local list = connections[target]
+		if list then
+			for _, connection in list do
+				connection:Disconnect()
+			end
+		end
+		connections[target] = nil
+	end)
+	for _, target in Players:GetPlayers() do
+		add(target)
+	end
+end
+
+return CharacterFx

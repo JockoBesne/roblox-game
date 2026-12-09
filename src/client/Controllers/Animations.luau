@@ -3,8 +3,10 @@
 -- Jouées sur son propre personnage : Roblox les montre d'elles-mêmes aux autres joueurs, sans remote.
 -- Déclencheurs : Dash appelle Animations.play ; le reste suit les attributs écrits par le serveur (Types.luau).
 
+local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -38,6 +40,14 @@ local function track(name: Name): AnimationTrack?
 	end
 	local animation = Instance.new("Animation")
 	animation.AnimationId = Config.Animations[name].Id
+	-- Studio seulement : une animation pas encore publiée, rangée dans ReplicatedStorage.AnimationsAPublier
+	-- (copie locale de la place, hors git) sous le même nom, remplace celle de Config. Permet d'essayer une
+	-- animation avant de la publier.
+	local drafts = RunService:IsStudio() and ReplicatedStorage:FindFirstChild("AnimationsAPublier")
+	local draft = drafts and drafts:FindFirstChild(name)
+	if draft and draft:IsA("KeyframeSequence") then
+		animation.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(draft)
+	end
 	local ok, result = pcall(current.LoadAnimation, current, animation)
 	if not ok or typeof(result) ~= "Instance" or not result:IsA("AnimationTrack") then
 		warn(`[Animations] {name} : {tostring(result)}`)
