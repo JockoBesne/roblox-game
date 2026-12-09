@@ -225,35 +225,31 @@ for i = 0, 9 do
 	end
 end
 
--- Bord de l'île : zombies à moitié sortis du sol et piles de crânes, tournés vers l'arène (pas côté salle d'attente).
+-- Salle d'attente : rien de géant devant elle (on garde la vue sur l'arène).
 local lobbyCf, lobbySize = workspace.Lobby:GetBoundingBox()
 local function nearLobby(p: Vector3): boolean
 	local q = lobbyCf:PointToObjectSpace(p)
 	return math.abs(q.X) < lobbySize.X / 2 + 20 and math.abs(q.Z) < lobbySize.Z / 2 + 20
 end
-for i = 0, 13 do
-	local a = math.rad(i * 360 / 14 + rnd:NextNumber(-6, 6))
-	local pos = at(a, rnd:NextNumber(76.5, 81), top - 1.05)
+
+-- Zombies géants qui sortent de la lave derrière la tribune, bras tendu vers l'arène : assez grands pour dépasser
+-- la tribune, vus depuis le terrain et depuis les gradins d'en face. Pas devant le vampire (60° à 120°).
+for _, deg in { 12, 45, 145, 178, 215, 250, 292, 328 } do
+	local pos = at(math.rad(deg + rnd:NextNumber(-5, 5)), rnd:NextNumber(94, 104), LAVA_Y - 1)
 	if nearLobby(pos) then
 		continue
 	end
-	local frame = facing(pos, mid) * CFrame.Angles(0, math.rad(rnd:NextNumber(-25, 25)), 0)
-	if i % 3 == 2 then
-		group(frame, 1, {
-			{ "Skulls", 0.09, 0.7, 2.05, 6.19, 3.51, 4.1 },
-			{ "SkullHoles", 0.2, -0.38, 2.0, 4.35, 1.78, 2.83 },
-		})
-	else
-		local z = group(frame, rnd:NextNumber(1.3, 1.6), {
-			{ "ZombieSkin", 0.09, -1.3, 3.31, 4.63, 2.2, 6.78 },
-			{ "ZombieCloth", -0.0, -0.26, 1.8, 3.95, 2.0, 4.59 },
-		})
-		if z.ZombieSkin then
-			z.ZombieSkin.Material = Enum.Material.SmoothPlastic
-		end
-		if z.ZombieCloth then
-			z.ZombieCloth.Material = Enum.Material.Fabric
-		end
+	local frame = facing(pos, mid) * CFrame.Angles(0, math.rad(rnd:NextNumber(-20, 20)), 0)
+	local z = group(frame, rnd:NextNumber(6.5, 7.5), {
+		{ "ZombieSkin", 0.09, -1.3, 3.31, 4.63, 2.2, 6.78 },
+		{ "ZombieCloth", -0.0, -0.26, 1.8, 3.95, 2.0, 4.59 },
+	})
+	if z.ZombieSkin then
+		z.ZombieSkin.Material, z.ZombieSkin.CastShadow = Enum.Material.SmoothPlastic, false
+		z.ZombieSkin.Color = Color3.fromHex("8DB06E")
+	end
+	if z.ZombieCloth then
+		z.ZombieCloth.Material, z.ZombieCloth.CastShadow = Enum.Material.Fabric, false
 	end
 end
 
@@ -273,12 +269,14 @@ end
 local V = 1.6
 local vFrame = facing(at(math.rad(90), 138, LAVA_Y), mid)
 local v = group(vFrame, V, {
-	{ "VampireBody", 0.0, -0.53, 23.5, 50.62, 17.2, 53.0 },
-	{ "VampireHead", 0.0, -2.32, 52.52, 19.6, 15.53, 16.96 },
-	{ "VampireDark", 0.1, -0.26, 29.24, 33.79, 17.86, 64.48 },
-	{ "VampireEyes", -0.08, -7.4, 53.9, 7.08, 0.77, 1.24 },
-	{ "VampireFangs", 0.0, -6.7, 47.03, 3.5, 1.09, 2.86 },
-	{ "VampireHorns", 0.0, 2.1, 64.47, 22.18, 13.2, 14.05 },
+	{ "VampireBody", 0.0, -0.53, 22.5, 50.62, 17.2, 51.0 },
+	{ "VampireHead", 0.0, -2.27, 50.46, 24.8, 17.21, 19.08 },
+	{ "VampireDark", 0.1, -0.9, 28.77, 33.79, 19.14, 63.54 },
+	{ "VampireShade", -0.02, -7.24, 49.22, 9.68, 2.78, 8.99 },
+	{ "VampireEyes", -0.08, -7.97, 52.0, 8.07, 1.34, 1.7 },
+	{ "VampireFangs", 0.04, -6.92, 45.33, 4.61, 2.16, 3.46 },
+	{ "VampireVeins", 0.1, -8.9, 21.07, 11.56, 2.29, 20.25 },
+	{ "VampireHorns", 0.0, 0.96, 51.92, 51.0, 15.47, 40.76 },
 	{ "VampireCape", 0.0, 6.99, 34.4, 53.06, 15.22, 70.81 },
 	{ "VampireLining", 0.0, 6.91, 34.4, 52.36, 15.02, 70.81 },
 	{ "VampireWings", 0.0, 15.61, 44.0, 124.0, 8.78, 64.0 },
@@ -286,11 +284,13 @@ local v = group(vFrame, V, {
 	{ "VampireArmR", 26.55, -15.86, 23.46, 14.93, 26.05, 11.54 },
 })
 local looks = {
-	VampireBody = { "4A4048", Enum.Material.CrackedLava },
-	VampireHead = { "4A4048", Enum.Material.CrackedLava },
-	VampireArmL = { "4A4048", Enum.Material.CrackedLava },
-	VampireArmR = { "4A4048", Enum.Material.CrackedLava },
+	VampireBody = { "BDB5C2", Enum.Material.SmoothPlastic },
+	VampireHead = { "BDB5C2", Enum.Material.SmoothPlastic },
+	VampireArmL = { "BDB5C2", Enum.Material.SmoothPlastic },
+	VampireArmR = { "BDB5C2", Enum.Material.SmoothPlastic },
 	VampireDark = { "120A0E", Enum.Material.SmoothPlastic },
+	VampireShade = { "4A2238", Enum.Material.SmoothPlastic },
+	VampireVeins = { "FF5A14", Enum.Material.Neon },
 	VampireEyes = { "FF2020", Enum.Material.Neon },
 	VampireFangs = { "E8DFC8", Enum.Material.SmoothPlastic },
 	VampireHorns = { "2B2322", Enum.Material.Basalt },
@@ -310,6 +310,10 @@ if v.VampireEyes then
 	glow.Color, glow.Range, glow.Brightness = Color3.fromHex("FF2020"), 40, 3
 	glow.Parent = v.VampireEyes
 end
+-- Reflet orangé de la lave qui éclaire le visage par en dessous (sinon il est noyé dans la nuit).
+local under = Instance.new("PointLight")
+under.Color, under.Range, under.Brightness, under.Shadows = Color3.fromHex("FF8A3A"), 60, 2.5, false
+under.Parent = hidden(CFrame.new(point(vFrame, V, 0, -28, 36)))
 -- Coudes : point de pivot pour l'animation « 6-7 » à venir (les avant-bras montent et descendent).
 for _, side in { { "VampireArmL", -22, -5, 26 }, { "VampireArmR", 22, -5, 26 } } do
 	local arm = v[side[1]]
@@ -410,13 +414,13 @@ for _, z in { sky, ground } do
 	})
 end
 
--- Terrain éclairé par 4 lumières orangées au-dessus (les balles restent bien visibles).
+-- Terrain bien éclairé par 4 lumières orangées au-dessus (les balles restent bien visibles).
 for i = 0, 3 do
 	local l = Instance.new("SpotLight")
 	l.Face = Enum.NormalId.Bottom
 	l.Angle = 120
-	l.Range = 60
-	l.Brightness = 1.6
+	l.Range = 70
+	l.Brightness = 3
 	l.Color = Color3.fromHex("FFD2B0")
 	l.Parent = hidden(CFrame.new(at(math.rad(i * 90 + 45), 28, top + 32)))
 end
@@ -430,10 +434,11 @@ grade.Saturation = 0.1
 grade.Parent = Lighting
 local settings: { [string]: any } = {
 	ClockTime = 0,
-	Brightness = 1,
-	Ambient = Color3.fromRGB(90, 40, 35),
-	OutdoorAmbient = Color3.fromRGB(110, 50, 40),
-	EnvironmentDiffuseScale = 0.4,
+	Brightness = 2,
+	ExposureCompensation = 0.4,
+	Ambient = Color3.fromRGB(150, 85, 70),
+	OutdoorAmbient = Color3.fromRGB(170, 95, 75),
+	EnvironmentDiffuseScale = 0.6,
 	EnvironmentSpecularScale = 0.3,
 }
 for k, val in settings do
@@ -441,12 +446,12 @@ for k, val in settings do
 end
 local effects: { [string]: { [string]: any } } = {
 	Atmosphere = {
-		Density = 0.38,
+		Density = 0.3,
 		Offset = 0.1,
 		Color = Color3.fromHex("5A1A14"),
 		Decay = Color3.fromHex("2A0A08"),
 		Glare = 0.2,
-		Haze = 1.6,
+		Haze = 1,
 	},
 	Bloom = { Enabled = true, Intensity = 0.9, Size = 30, Threshold = 1.1 },
 	SunRays = { Enabled = false },
