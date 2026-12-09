@@ -3,13 +3,21 @@
 -- - Publie l'état dans les attributs de ReplicatedStorage (Phase, Wave, EndsAt) : voir Types.luau.
 -- - Au départ, les joueurs présents jouent la manche (attribut Alive = true) et vont sur Arena.SpawnPoints.
 -- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de manche va
---   en tribune (Arena.Tribune.TribuneSpawn). Retour à Lobby.LobbySpawn après le récap.
+--   en tribune (Arena.Tribune.TribuneSpawn). Les manches s'enchaînent sans salle d'attente (#72) ; Lobby.LobbySpawn
+--   seulement au début et quand tout le monde est parti.
+-- - Arènes (#72) : Models de ServerStorage.Arenas nommés par leur Theme (Config.Arena.Order). Celle en cours est
+--   sortie dans Workspace sous le nom « Arena » ; les autres systèmes la retrouvent par ce nom. Transition : le
+--   serveur aspire les joueurs vers le trou noir (le client affiche le trou noir et l'écran noir), puis en Reveal
+--   il change d'arène et pose tout le monde sur les points de départ. Une arène absente de ServerStorage.Arenas :
+--   on garde celle qui est sortie.
 -- Attention : le joueur contrôle la physique de son personnage. Les touches, bonus et récompenses vérifient
 -- Round.isPlaying(player) côté serveur, jamais « il est dans l'arène ».
 -- Sans arène dans la place (issue #16), la manche se déroule sans téléportation.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
@@ -48,22 +56,70 @@ local function arenaSpawns(): { BasePart }
 	return parts
 end
 
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
 local function moveTo(player: Player, target: BasePart?)
 	local character = player.Character
 	if target and character then
+		local root = rootOf(player)
+		if root then
+			root.Anchored = false -- relâché s'il était aspiré par le trou noir
+		end
 		character:PivotTo(target.CFrame + LIFT)
 	end
 end
 
+-- Sort l'arène `theme` sous le nom Workspace.Arena et range celle qui y était.
+local function showArena(theme: string)
+	local store = ServerStorage:FindFirstChild("Arenas")
+	local nextArena = store and store:FindFirstChild(theme)
+	local current = workspace:FindFirstChild("Arena")
+	if not (store and nextArena and nextArena:IsA("Model")) or nextArena == current then
+		return
+	end
+	if current then
+		local name = current:GetAttribute("Theme")
+		current.Name = if typeof(name) == "string" then name else "Previous"
+		current.Parent = store
+	end
+	nextArena.Name = "Arena"
+	nextArena.Parent = workspace
+end
+
+-- Les joueurs montent vers le trou noir, au-dessus du centre de l'arène.
+local function suckUp()
+	local floor = findPart("Arena", "Floor")
+	local hole = (if floor then floor.Position else Vector3.zero) + Vector3.new(0, Config.Arena.BlackHoleHeight, 0)
+	local info = TweenInfo.new(Config.Round.TransitionDuration * 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root then
+			root.Anchored = true
+			TweenService:Create(root, info, { CFrame = CFrame.new(hole) * root.CFrame.Rotation }):Play()
+		end
+	end
+end
+
+local function spawnAt(index: number): BasePart?
+	local spawns = arenaSpawns()
+	return if #spawns > 0 then spawns[(index - 1) % #spawns + 1] else nil
+end
+
 -- Où le joueur doit être maintenant (nil = là où Roblox le fait apparaître : la salle d'attente).
 local function placeFor(player: Player): BasePart?
-	if not RoundRules.isRunning(state.phase) then
+	if state.phase == "Lobby" then
 		return nil
 	end
 	local index = spawnIndex[player]
-	if index and player:GetAttribute("Alive") == true then
-		local spawns = arenaSpawns()
-		return if #spawns > 0 then spawns[(index - 1) % #spawns + 1] else nil
+	if index and player:GetAttribute("Alive") == true and RoundRules.isRunning(state.phase) then
+		return spawnAt(index)
+	end
+	if state.phase == "Reveal" then
+		return spawnAt(table.find(Players:GetPlayers(), player) or 1)
 	end
 	return findPart("Arena", "Tribune", "TribuneSpawn")
 end
@@ -86,8 +142,17 @@ local function onPhaseChanged(previous: RoundRules.State)
 			player:SetAttribute("Alive", true)
 			moveTo(player, placeFor(player))
 		end
-	elseif state.phase == "Lobby" and previous.phase == "End" then
+	elseif state.phase == "Transition" then
+		spawnIndex = {} -- plus personne ne joue : ni touche, ni contrôle des déplacements
+		suckUp()
+	elseif state.phase == "Reveal" then
+		showArena(Config.Arena.Order[state.arena])
+		for index, player in Players:GetPlayers() do
+			moveTo(player, spawnAt(index))
+		end
+	elseif state.phase == "Lobby" and previous.phase ~= "Lobby" then
 		spawnIndex = {}
+		showArena(Config.Arena.Order[1])
 		local lobby = findPart("Lobby", "LobbySpawn")
 		for _, player in Players:GetPlayers() do
 			player:SetAttribute("Alive", false)
@@ -100,6 +165,7 @@ local function publish()
 	ReplicatedStorage:SetAttribute("Phase", state.phase)
 	ReplicatedStorage:SetAttribute("Wave", state.wave)
 	ReplicatedStorage:SetAttribute("Won", state.won)
+	ReplicatedStorage:SetAttribute("Arena", state.arena)
 	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt) -- en dernier : change à chaque transition
 end
 

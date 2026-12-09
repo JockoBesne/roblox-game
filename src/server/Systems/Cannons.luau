@@ -71,7 +71,7 @@ local function angleOf(position: Vector3, center: Vector3): number
 	return math.atan2(position.Z - center.Z, position.X - center.X)
 end
 
--- Une fois au démarrage : canons de la carte triés par angle, on garde CannonCount canons, on enlève le reste,
+-- Au démarrage et à chaque changement d'arène : canons de la carte triés par angle, on garde CannonCount canons, on enlève le reste,
 -- et on coupe la collision de ceux qui restent.
 local function prepareMap()
 	local arena = workspace:FindFirstChild("Arena")
@@ -324,7 +324,10 @@ end
 
 function Cannons.init()
 	prepareMap()
-	Round.onPhaseChanged(function(previous)
+	Round.onPhaseChanged(function(previous, current)
+		if current.phase == "Reveal" or current.phase == "Lobby" then
+			prepareMap() -- Round vient peut-être de changer d'arène
+		end
 		if previous.phase == "Wave" then
 			table.clear(balls) -- fin de vague : les balles éclatent (les clients les retirent aussi)
 			ballCount = 0
