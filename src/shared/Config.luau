@@ -29,6 +29,16 @@ return {
 		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
 	},
 
+	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
+	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
+	Animations = {
+		Dash = { Id = "rbxassetid://112978874402185", Speed = 2.4 },
+		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.6 }, -- dash en l'air
+		Hit = { Id = "rbxassetid://88885668567636", Speed = 1.5 },
+		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 },
+		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
+	},
+
 	-- Contrôle des déplacements par le serveur (Systems/Movement). Généreux : le lag fait des positions en à-coups.
 	Movement = {
 		SampleInterval = 0.5, -- secondes entre deux vérifications

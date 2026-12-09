@@ -8,6 +8,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Animations = require(script.Parent.Animations)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -75,6 +76,7 @@ local function dash()
 		root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
 	end)
 
+	Animations.play(if humanoid.FloorMaterial == Enum.Material.Air then "AirFlip" else "Dash")
 	Net.fireServer("Dash", direction)
 end
 
