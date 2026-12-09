@@ -29,6 +29,22 @@ return {
 		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
 	},
 
+	-- Contrôle des déplacements par le serveur (Systems/Movement). Généreux : le lag fait des positions en à-coups.
+	Movement = {
+		SampleInterval = 0.5, -- secondes entre deux vérifications
+		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
+		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
+		MaxHeight = 12, -- studs au-dessus du sol (le bond monte la HumanoidRootPart à ~6)
+		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
+		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.
+		-- ponytail: un joueur immobile peut donc faire un bond unique de ~42 studs (16 × 1,5 × 1,5 + 6) ; sa vitesse
+		-- moyenne reste bornée. Pour aller plus loin : comparer aux positions intermédiaires envoyées par le client.
+		CatchUpTime = 1.5,
+		GraceTime = 1, -- secondes sans contrôle après une réapparition ou une téléportation par le serveur
+		StrikesBeforeLock = 3, -- fautes d'affilée avant de reprendre la main sur le personnage…
+		LockTime = 2, -- …pendant ce temps (le serveur le fige)
+	},
+
 	-- Pièces gagnées pendant une manche (GAME.md, section 7). Prototype : rien n'est sauvegardé.
 	Coins = {
 		PerWave = 10, -- par vague survécue
@@ -37,7 +53,7 @@ return {
 
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
-		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor
+		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
 		CannonCount = 8, -- canons provisoires en cercle tant que la carte n'a pas Arena.Cannons
 	},
 

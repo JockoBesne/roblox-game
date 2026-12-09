@@ -1,0 +1,53 @@
+-- Tests de Server.Systems.Movement.MovementRules : budget de distance et position dans l'arène.
+return function(t)
+	local MovementRules = require(game:GetService("ServerScriptService").Server.Systems.Movement.MovementRules)
+	local expect = t.expect
+
+	-- Joue une suite de vérifications de 0,5 s ; renvoie le nombre de refus.
+	local function run(moves, walkSpeed, dashes)
+		local budget, refused = MovementRules.startBudget(), 0
+		for i, moved in moves do
+			local ok
+			ok, budget = MovementRules.step(budget, moved, 0.5, walkSpeed, (dashes or {})[i] == true)
+			if not ok then
+				refused += 1
+			end
+		end
+		return refused
+	end
+
+	t.test("vitesse : la marche normale passe, longtemps", function()
+		expect.equal(run(table.create(40, 8), 16), 0)
+	end)
+
+	t.test("vitesse : Pieds légers ×3 passe aussi", function()
+		expect.equal(run(table.create(40, 10.4), 20.8), 0)
+	end)
+
+	t.test("vitesse : un dash passe seulement si le serveur l'a accepté", function()
+		expect.equal(run({ 8, 8, 20, 8 }, 16, { [3] = true }), 0)
+		expect.equal(run({ 8, 8, 20, 30, 8 }, 16), 1)
+	end)
+
+	t.test("vitesse : une téléportation est refusée", function()
+		expect.equal(run({ 8, 50 }, 16), 1)
+	end)
+
+	t.test("vitesse : figé 1,5 s par le lag puis rattrapage, pas de refus", function()
+		expect.equal(run({ 8, 0, 0, 0, 32, 8 }, 16), 0)
+	end)
+
+	t.test("vitesse : un tricheur à 2 fois la vitesse finit refusé", function()
+		expect.truthy(run(table.create(20, 16), 16) > 0)
+	end)
+
+	t.test("arène : dedans, au bord, dehors, trop haut, sous le sol", function()
+		local center, radius = Vector3.zero, 60
+		expect.truthy(MovementRules.inside(Vector3.new(30, 3, 0), center, radius))
+		expect.truthy(MovementRules.inside(Vector3.new(61, 3, 0), center, radius)) -- marge
+		expect.falsy(MovementRules.inside(Vector3.new(80, 3, 0), center, radius))
+		expect.truthy(MovementRules.inside(Vector3.new(0, 6.5, 0), center, radius)) -- sommet du bond
+		expect.falsy(MovementRules.inside(Vector3.new(0, 30, 0), center, radius)) -- vol
+		expect.falsy(MovementRules.inside(Vector3.new(0, -8, 0), center, radius)) -- sous le sol
+	end)
+end
