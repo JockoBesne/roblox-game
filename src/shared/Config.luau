@@ -21,6 +21,17 @@ return {
 		Start = 3, -- cœurs au début de chaque manche
 		Max = 5, -- plafond avec le bonus Vie en plus
 		InvincibleTime = 1.5, -- secondes d'invincibilité après une touche
+		ReflexesTime = 0.3, -- bonus Réflexes : secondes d'invincibilité en plus, par carte
+		PhoenixInvincibleTime = 3, -- bonus Phénix : invincibilité à la renaissance
+	},
+
+	Jump = {
+		DoubleJumpHeight = 3, -- bonus Double saut : 2e bond (le 1er fait CharacterJumpHeight = 5) ; voir Movement.MaxHeight
+		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
+	},
+
+	Bonuses = {
+		LegendaryFromWave = 8, -- les légendaires ne sortent qu'à partir de cette vague
 	},
 
 	-- Dash (GAME.md, section 2).
@@ -47,7 +58,8 @@ return {
 		SampleInterval = 0.5, -- secondes entre deux vérifications
 		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
 		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
-		MaxHeight = 12, -- studs au-dessus du sol (le saut de 5 monte la HumanoidRootPart à ~8)
+		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 5, + double saut 3 = ~11, + marge (décor, grands avatars)
+		MaxHeight = 14,
 		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
 		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.
 		-- ponytail: un joueur immobile peut donc faire un bond unique de ~51 studs (20 × 1,5 × 1,5 + 6 ≈ 51) ; sa vitesse

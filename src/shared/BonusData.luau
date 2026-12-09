@@ -1,5 +1,5 @@
 --!strict
--- Les bonus du prototype (GAME.md, section 5). Le serveur s'en sert pour le tirage et les effets, le client pour
+-- Les bonus (GAME.md, section 5). Le serveur s'en sert pour le tirage et les effets, le client pour
 -- afficher les cartes. Les `id` ne changent pas (ils passent par le réseau) ; noms et textes : côté marketing.
 
 export type Rarity = "Common" | "Rare" | "Epic" | "Legendary"
@@ -33,6 +33,42 @@ local list: { Bonus } = {
 		rarity = "Rare",
 		name = "Bouclier bulle",
 		description = "Une bulle bloque la prochaine balle",
+	},
+	{
+		id = "Reflexes",
+		rarity = "Common",
+		max = 3,
+		name = "Réflexes",
+		description = "+0,3 s d'invincibilité après une touche",
+	},
+	{
+		id = "DoubleJump",
+		rarity = "Rare",
+		max = 1,
+		name = "Double saut",
+		description = "Un 2e petit bond en plein saut",
+	},
+	{
+		id = "Ghost",
+		rarity = "Epic",
+		max = 1,
+		name = "Fantôme",
+		description = "Les balles te traversent pendant le dash",
+	},
+	-- Légendaires : à partir de la vague Config.Bonuses.LegendaryFromWave, une seule par joueur et par manche.
+	{
+		id = "Phoenix",
+		rarity = "Legendary",
+		max = 1,
+		name = "Phénix",
+		description = "Tu renais une fois avec 1 cœur",
+	},
+	{
+		id = "ArenaKing",
+		rarity = "Legendary",
+		max = 1,
+		name = "Roi de l'arène",
+		description = "Pièces ×2 et aura dorée",
 	},
 }
 

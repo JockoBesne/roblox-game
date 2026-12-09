@@ -6,6 +6,8 @@
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
+-- - Bonus : salto et nuage au double saut, fantômes violets avec Fantôme, renaissance du Phénix, aura dorée du Roi
+--   de l'arène, annonce à tout le serveur quand quelqu'un prend une légendaire.
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
 local Debris = game:GetService("Debris")
@@ -13,12 +15,17 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Announcer = require(script.Parent.Announcer)
+local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Texts = require(ReplicatedStorage.Shared.Texts)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local DASH_COLOR = Color3.fromRGB(120, 220, 255)
+local GHOST_COLOR = Color3.fromRGB(190, 120, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
+local GOLD = Color3.fromRGB(255, 200, 60)
 local GHOSTS = 3 -- images fantômes par dash
 local GHOST_EVERY = 0.06 -- secondes entre deux fantômes
 local GHOST_FADE = 0.35
@@ -130,7 +137,7 @@ local function shockwave(position: Vector3, color: Color3, size: number, duratio
 end
 
 -- Copie lumineuse et immobile du corps, qui s'efface.
-local function ghost(character: Model)
+local function ghost(character: Model, color: Color3)
 	local model = Instance.new("Model")
 	model.Name = "DashGhost"
 	for _, part in character:GetChildren() do
@@ -144,7 +151,7 @@ local function ghost(character: Model)
 			copy.CastShadow = false
 			copy.Massless = true
 			copy.Material = Enum.Material.Neon
-			copy.Color = DASH_COLOR
+			copy.Color = color
 			copy.Transparency = 0.55
 			copy.Parent = model
 			TweenService:Create(copy, TweenInfo.new(GHOST_FADE), { Transparency = 1 }):Play()
@@ -241,6 +248,8 @@ function CharacterFx.dash(character: Model, own: boolean)
 		fovKick()
 	end
 	smoke(part.Position - Vector3.new(0, 1.5, 0), 10, 1)
+	local owner = Players:GetPlayerFromCharacter(character)
+	local color = if owner and owner:GetAttribute("Ghost") == true then GHOST_COLOR else DASH_COLOR
 	local lit = trails(character)
 	for _, trail in lit do
 		trail.Enabled = true
@@ -250,7 +259,7 @@ function CharacterFx.dash(character: Model, own: boolean)
 			if not character.Parent then
 				break
 			end
-			ghost(character)
+			ghost(character, color)
 			task.wait(GHOST_EVERY)
 		end
 	end)
@@ -259,6 +268,14 @@ function CharacterFx.dash(character: Model, own: boolean)
 			trail.Enabled = false
 		end
 	end)
+end
+
+-- Double saut : petit nuage sous les pieds.
+function CharacterFx.airJump(character: Model)
+	local part = root(character)
+	if part then
+		smoke(part.Position - Vector3.new(0, 2.5, 0), 8, 0.8)
+	end
 end
 
 local function chest(character: Model?): Vector3?
@@ -273,7 +290,12 @@ local function chest(character: Model?): Vector3?
 	return part and part.Position
 end
 
+local rebornAt: { [Player]: number } = {}
+
 local function onHit(target: Player)
+	if os.clock() - (rebornAt[target] or 0) < 0.5 then
+		return -- renaissance du Phénix : elle a son propre effet
+	end
 	local untilTime = target:GetAttribute("InvincibleUntil")
 	local at = chest(target.Character)
 	if typeof(untilTime) ~= "number" or untilTime <= workspace:GetServerTimeNow() or not at then
@@ -301,9 +323,71 @@ local function onEliminated(target: Player)
 	end)
 end
 
+-- Phénix : renaissance en flammes dorées.
+local function onPhoenix(target: Player)
+	local at = chest(target.Character)
+	if at then
+		sparks(at, 30, Color3.fromRGB(255, 120, 30))
+		shockwave(at, GOLD, 14, 0.5)
+	end
+end
+
+-- Roi de l'arène : aura dorée tant que l'attribut ArenaKing est vrai (aussi après une réapparition).
+local function updateAura(target: Player)
+	local character = target.Character
+	local torso = character and character:FindFirstChild("UpperTorso")
+	if not (torso and torso:IsA("BasePart")) then
+		return
+	end
+	local aura = torso:FindFirstChild("KingAura")
+	local on = target:GetAttribute("ArenaKing") == true
+	if on and not aura then
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = "KingAura"
+		emitter.Texture = SPARK
+		emitter.Color = ColorSequence.new(GOLD)
+		emitter.LightEmission = 1
+		emitter.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.8),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		emitter.Lifetime = NumberRange.new(0.6, 1)
+		emitter.Rate = 12 -- mobile : reste léger
+		emitter.Speed = NumberRange.new(1, 3)
+		emitter.SpreadAngle = Vector2.new(180, 180)
+		emitter.Parent = torso
+	elseif not on and aura then
+		aura:Destroy()
+	end
+end
+
+local function announceLegendary(target: Player, attribute: string, id: string)
+	if target:GetAttribute(attribute) == true then
+		local bonus = BonusData.byId[id]
+		Announcer.show(string.format(Texts.LegendaryTaken, target.DisplayName, bonus and bonus.name or id))
+	end
+end
+
 local function watch(target: Player): { RBXScriptConnection }
 	local wasAlive = target:GetAttribute("Alive") == true
+	task.spawn(updateAura, target) -- arrivé en cours de manche : le roi a déjà son aura
 	return {
+		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
+			if target:GetAttribute("Phoenix") == true then
+				announceLegendary(target, "Phoenix", "Phoenix")
+			elseif target:GetAttribute("Lives") == 1 and target:GetAttribute("Alive") == true then
+				rebornAt[target] = os.clock()
+				onPhoenix(target) -- Phénix consommé en pleine manche : il vient de renaître
+			end
+		end),
+		target:GetAttributeChangedSignal("ArenaKing"):Connect(function()
+			announceLegendary(target, "ArenaKing", "ArenaKing")
+			updateAura(target)
+		end),
+		target.CharacterAdded:Connect(function(character)
+			character:WaitForChild("UpperTorso", 10)
+			updateAura(target)
+		end),
 		target:GetAttributeChangedSignal("DashingUntil"):Connect(function()
 			local untilTime = target:GetAttribute("DashingUntil")
 			if typeof(untilTime) ~= "number" or untilTime <= workspace:GetServerTimeNow() then
@@ -348,6 +432,7 @@ function CharacterFx.start()
 			end
 		end
 		connections[target] = nil
+		rebornAt[target] = nil
 	end)
 	for _, target in Players:GetPlayers() do
 		add(target)

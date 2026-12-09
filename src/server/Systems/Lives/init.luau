@@ -67,9 +67,14 @@ function Lives.hit(player: Player): boolean
 	if now < number(player, "InvincibleUntil") then
 		return false
 	end
+	-- Bonus Fantôme : les balles traversent pendant le dash (seule invincibilité de dash, GAME.md section 5).
+	if player:GetAttribute("Ghost") == true and now < number(player, "DashingUntil") then
+		return false
+	end
+	local extra = number(player, "InvincibleBonus") -- bonus Réflexes
 	if player:GetAttribute("Shield") == true then
 		player:SetAttribute("Shield", false) -- Bouclier bulle : la balle éclate, pas de vie perdue…
-		player:SetAttribute("InvincibleUntil", now + Config.Lives.InvincibleTime) -- …ni à la balle suivante
+		player:SetAttribute("InvincibleUntil", now + Config.Lives.InvincibleTime + extra) -- …ni à la balle suivante
 		return true
 	end
 	local counted, lives, invincibleUntil =
@@ -77,11 +82,18 @@ function Lives.hit(player: Player): boolean
 	if not counted then
 		return false
 	end
+	if lives <= 0 and player:GetAttribute("Phoenix") == true then
+		-- Bonus Phénix : renaît une fois avec 1 cœur, invincible un moment (le client montre la renaissance).
+		player:SetAttribute("Phoenix", false)
+		player:SetAttribute("Lives", 1)
+		player:SetAttribute("InvincibleUntil", now + Config.Lives.PhoenixInvincibleTime)
+		return true
+	end
 	player:SetAttribute("Lives", lives)
 	if lives <= 0 then
 		Round.eliminate(player)
 	else
-		player:SetAttribute("InvincibleUntil", invincibleUntil)
+		player:SetAttribute("InvincibleUntil", invincibleUntil + extra)
 	end
 	return true
 end

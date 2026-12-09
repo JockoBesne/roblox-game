@@ -1,0 +1,95 @@
+--!strict
+-- Saut côté joueur : bonus Double saut et enchaînement saut + dash (issue #59).
+-- - Double saut : attribut AirJumps du joueur (écrit par le serveur, Systems/Bonuses) = bonds en l'air permis
+--   avant de retoucher le sol. Le 2e bond fait Config.Jump.DoubleJumpHeight (plus court que le 1er), avec un salto.
+-- - Sauter pendant un dash : l'animation du dash laisse la place au salto, le saut part normalement.
+-- Le client simule son propre personnage : le contrôle des déplacements (Systems/Movement) borne la hauteur.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Animations = require(script.Parent.Animations)
+local CharacterFx = require(script.Parent.CharacterFx)
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Jump = {}
+
+local player = Players.LocalPlayer
+local airJumpsUsed = 0
+local leftGroundAt = 0
+local lastAirJumpAt = 0
+local lastRequestAt = 0
+
+local IN_AIR: { [Enum.HumanoidStateType]: boolean } = {
+	[Enum.HumanoidStateType.Jumping] = true,
+	[Enum.HumanoidStateType.Freefall] = true,
+}
+
+local function airJump()
+	-- JumpRequest se répète à chaque image tant que la touche (ou le bouton mobile) reste enfoncée : seul un nouvel
+	-- appui compte, sinon garder la touche enfoncée gâcherait le 2e bond tout de suite.
+	local gap = os.clock() - lastRequestAt
+	lastRequestAt = os.clock()
+	if gap < 0.1 then
+		return
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not (character and humanoid and root and root:IsA("BasePart")) or root.Anchored or humanoid.Health <= 0 then
+		return
+	end
+	local allowed = player:GetAttribute("AirJumps")
+	if typeof(allowed) ~= "number" or airJumpsUsed >= allowed or not IN_AIR[humanoid:GetState()] then
+		return
+	end
+	-- JumpRequest arrive en rafale quand la touche reste enfoncée : on attend d'avoir vraiment quitté le sol,
+	-- et un bond à la fois.
+	local now = os.clock()
+	if now - leftGroundAt < 0.08 or now - lastAirJumpAt < 0.25 then
+		return
+	end
+	airJumpsUsed += 1
+	lastAirJumpAt = now
+	local v = root.AssemblyLinearVelocity
+	local up = math.sqrt(2 * workspace.Gravity * Config.Jump.DoubleJumpHeight)
+	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
+	Animations.play("AirFlip")
+	CharacterFx.airJump(character)
+end
+
+local function onCharacter(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if not (humanoid and humanoid:IsA("Humanoid")) then
+		return
+	end
+	airJumpsUsed = 0
+	humanoid.StateChanged:Connect(function(_, new)
+		if new == Enum.HumanoidStateType.Jumping then
+			leftGroundAt = os.clock()
+			-- Saut pendant le dash : salto au lieu de garder la pose du dash.
+			if Animations.isPlaying("Dash") then
+				Animations.stop("Dash")
+				Animations.play("AirFlip")
+			end
+		elseif new == Enum.HumanoidStateType.Freefall then
+			if leftGroundAt == 0 then
+				leftGroundAt = os.clock() -- tombé d'un rebord, sans sauter
+			end
+		elseif new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running then
+			airJumpsUsed = 0
+			leftGroundAt = 0
+		end
+	end)
+end
+
+function Jump.start()
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+	UserInputService.JumpRequest:Connect(airJump)
+end
+
+return Jump

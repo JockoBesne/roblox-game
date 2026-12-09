@@ -31,6 +31,7 @@ return {
 
 	-- Choix des bonus (GAME.md, section 5)
 	BonusTitle = "Choisis un bonus (%d s)",
+	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 }
