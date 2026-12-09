@@ -11,6 +11,8 @@ return {
 		WaveDuration = 30,
 		PauseDuration = 10, -- choix du bonus
 		EndDuration = 8, -- récap de fin de manche
+		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
+		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
 	},
 
@@ -27,6 +29,17 @@ return {
 		Duration = 0.25, -- secondes
 		Cooldown = 3, -- recharge de base ; le bonus Dash rapide la réduit (attribut DashCooldown du joueur)
 		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
+	},
+
+	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
+	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
+	Animations = {
+		-- Dash : course ninja faite à la main (AnimationsAPublier.Dash, à publier) ; en attendant, l'ancienne.
+		Dash = { Id = "rbxassetid://112978874402185", Speed = 1 },
+		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.6 }, -- dash en l'air
+		Hit = { Id = "rbxassetid://88885668567636", Speed = 1.5 },
+		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 },
+		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 	},
 
 	-- Contrôle des déplacements par le serveur (Systems/Movement). Généreux : le lag fait des positions en à-coups.

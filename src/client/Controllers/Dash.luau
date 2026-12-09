@@ -8,6 +8,8 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Animations = require(script.Parent.Animations)
+local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -43,6 +45,9 @@ local function dash()
 	if not (humanoid and root and root:IsA("BasePart") and attachment and attachment:IsA("Attachment")) then
 		return
 	end
+	if root.Anchored then
+		return -- figé (élimination en cours)
+	end
 	if humanoid.Health <= 0 or humanoid.Sit or BLOCKED[humanoid:GetState()] or not ready() then
 		return
 	end
@@ -75,6 +80,8 @@ local function dash()
 		root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
 	end)
 
+	CharacterFx.dash(character, true)
+	Animations.play(if humanoid.FloorMaterial == Enum.Material.Air then "AirFlip" else "Dash")
 	Net.fireServer("Dash", direction)
 end
 

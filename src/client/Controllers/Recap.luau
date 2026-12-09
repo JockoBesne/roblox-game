@@ -1,7 +1,7 @@
 --!strict
 -- Récap de fin de manche (GAME.md, section 4, « La fin de manche » : au prototype, vague atteinte et pièces gagnées).
 -- Affichage seulement : c'est le serveur qui envoie le résultat.
---   Recap.show({ wave = 8, coins = 130 }) : affiche le panneau, qui se cache seul après 8 s.
+--   Recap.show({ wave = 8, coins = 130 }) : affiche le panneau après RecapDelay, qui se cache seul à EndDuration.
 --   Recap.hide()                          : le cache tout de suite.
 -- L'interface est créée à la première utilisation.
 
@@ -132,12 +132,17 @@ function Recap.show(result: Result)
 	view.wave.Text = string.format(Texts.RecapWave, toCount(result.wave))
 	view.coins.Text = string.format(Texts.RecapCoins, toCount(result.coins))
 
-	view.scale.Scale = 0.5
-	view.panel.Visible = true
-	playTween(TweenService:Create(view.scale, OPEN, { Scale = 1 }))
-
 	shownCount += 1
 	local myNumber = shownCount
+	-- Apparaît après RecapDelay : on voit d'abord la victoire ou l'élimination (animations et effets).
+	task.delay(Config.Round.RecapDelay, function()
+		if shownCount ~= myNumber then
+			return
+		end
+		view.scale.Scale = 0.5
+		view.panel.Visible = true
+		playTween(TweenService:Create(view.scale, OPEN, { Scale = 1 }))
+	end)
 	task.delay(Config.Round.EndDuration, function()
 		if shownCount == myNumber then
 			Recap.hide()
@@ -147,10 +152,10 @@ end
 
 function Recap.hide()
 	local view = ui
+	shownCount += 1 -- annule l'apparition et le minuteur en cours
 	if not view or not view.panel.Visible then
 		return
 	end
-	shownCount += 1 -- annule le minuteur en cours
 	local tween = TweenService:Create(view.scale, CLOSE, { Scale = 0 })
 	playTween(tween)
 	tween.Completed:Connect(function(state)
