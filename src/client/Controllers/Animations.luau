@@ -1,5 +1,5 @@
 --!strict
--- Animations du personnage du joueur (issue #62) : dash, salto en l'air, touché, élimination, victoire.
+-- Animations du personnage du joueur (issue #62) : dash, saut, salto en l'air, touché, élimination, victoire.
 -- Jouées sur son propre personnage : Roblox les montre d'elles-mêmes aux autres joueurs, sans remote.
 -- Déclencheurs : Dash appelle Animations.play ; le reste suit les attributs écrits par le serveur (Types.luau).
 
@@ -10,7 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Dash" | "AirFlip" | "Hit" | "Eliminated" | "Victory"
+export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory"
 
 local Animations = {}
 
@@ -47,6 +47,8 @@ local function track(name: Name): AnimationTrack?
 	local draft = drafts and drafts:FindFirstChild(name)
 	if draft and draft:IsA("KeyframeSequence") then
 		animation.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(draft)
+	elseif animation.AnimationId == "" then
+		return nil -- pas encore publiée : on garde l'animation de Roblox
 	end
 	local ok, result = pcall(current.LoadAnimation, current, animation)
 	if not ok or typeof(result) ~= "Instance" or not result:IsA("AnimationTrack") then
@@ -61,6 +63,9 @@ local function track(name: Name): AnimationTrack?
 end
 
 function Animations.play(name: Name)
+	if name ~= "Jump" then
+		Animations.stop("Jump") -- même priorité : les deux se mélangeraient (salto, touché en plein saut)
+	end
 	local t = track(name)
 	if t then
 		t:Play(0.05)

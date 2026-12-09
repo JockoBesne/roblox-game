@@ -1,8 +1,9 @@
 --!strict
 -- Saut côté joueur : bonus Double saut et enchaînement saut + dash (issue #59).
 -- - Double saut : attribut AirJumps du joueur (écrit par le serveur, Systems/Bonuses) = bonds en l'air permis
---   avant de retoucher le sol. Le 2e bond fait Config.Jump.DoubleJumpHeight (plus court que le 1er), avec un salto.
--- - Sauter pendant un dash : l'animation du dash laisse la place au salto, le saut part normalement.
+--   avant de retoucher le sol. Le 2e bond repart vers le haut de Config.Jump.DoubleJumpHeight
+--   (vitesse verticale remise à neuf, même en pleine chute), avec un salto.
+-- - Saut depuis le sol : animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
 -- Le client simule son propre personnage : le contrôle des déplacements (Systems/Movement) borne la hauteur.
 
 local Players = game:GetService("Players")
@@ -68,10 +69,12 @@ local function onCharacter(character: Model)
 	humanoid.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then
 			leftGroundAt = os.clock()
-			-- Saut pendant le dash : salto au lieu de garder la pose du dash.
+			-- Saut pendant le dash : salto au lieu de garder la pose du dash. Sinon, notre saut.
 			if Animations.isPlaying("Dash") then
 				Animations.stop("Dash")
 				Animations.play("AirFlip")
+			else
+				Animations.play("Jump")
 			end
 		elseif new == Enum.HumanoidStateType.Freefall then
 			if leftGroundAt == 0 then
