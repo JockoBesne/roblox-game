@@ -2,7 +2,7 @@
 
 > Note de passation pour une nouvelle conversation Claude. Elle résume ce qui est fait et ce qui reste.
 > À lire avec `CLAUDE.md` (règles du projet) et `docs/GAME.md` (concept ; section 1 pour les 5 arènes).
-> Mise à jour le 9 décembre 2026.
+> Mise à jour le 9 décembre 2026 (5 arènes dans la place partagée).
 
 ## 1. Qui tu es, avec qui tu parles
 - Compte GitHub : **`BBCypher`** → tu es le **Claude graphiste** (voir `CLAUDE.md`).
@@ -20,9 +20,10 @@
 ## 3. Où sont les choses
 | Quoi | Où |
 |---|---|
-| Place partagée (Team Create) | « L'emplacement de BBcypher2 », placeId `133692927792565`, sur le compte perso de BBCypher (gratuit, vu avec Paul ; le groupe viendra plus tard). Contient l'arène sportive et le bar. |
+| Place partagée (Team Create) | Expérience « Sportif Team Create All in One », placeId `133692927792565`, sur le compte perso de BBCypher (gratuit, vu avec Paul ; le groupe viendra plus tard). Version 25 du 9 décembre 2026 : les 5 arènes, le bar et l'éclairage de l'arène Sport (détail section 5). |
 | Copie locale arène grise | `src/arenes/Arene.rbxl` (ignoré par git) |
-| Copie locale arène sportive | `src/arenes/Sportif.rbxl` (ignoré par git) |
+| Copies locales des 5 arènes | `src/arenes/Sportif.rbxl`, `Foret.rbxl`, `Neon.rbxl`, `Gladiateur.rbxl`, `Inferno.rbxl` (ignorées par git) : pour se promener dedans, ServerStorage ne s'affiche pas dans la vue 3D |
+| Décors Blender | `blender/<arène>.py` → `.fbx` (File › Import 3D dans Studio), puis `blender/<arène>.luau` pour tout placer |
 | Maquette de l'interface | Figma « Interface du jeu (HUD) » : https://www.figma.com/design/alBKZxOeYazpIrXRYCPQpA |
 | Discussions | #16 (arène), #26 (ambiances, 5 arènes), #14 (interface), #25 (balles) |
 
@@ -52,10 +53,20 @@ Workspace
 Sportif (fait), forêt fantaisie, néo-futuriste néon, gladiateur, enfer. Même forme pour toutes (sol, muret, canons,
 tribune) ; seul l'habillage change. Chaque arène a ses propres balles (forme, couleurs), mais la **taille** et un
 repère du type (forme, traînée ou son) restent communs.
-- **En attente de Paul** : comment ranger 5 arènes (aujourd'hui le code ne connaît que `Workspace.Arena`) et les
-  balles par arène (`Assets/Arenas/<Nom>/…` ?). Question posée sur #26.
-- Méthode qui marche : une copie locale par arène (Save to File As depuis `Arene.rbxl`), habillage par scripts
-  `execute_luau` relançables, puis copie dans la place partagée.
+- **Les 5 arènes sont faites et copiées dans la place partagée** (version 25) :
+  - `Workspace.Arena` = arène **Sport** (Theme `Sport`, CannonCount 4) : celle qui est en jeu aujourd'hui.
+  - `ServerStorage.Arenas.Forest` (6 canons), `.Neon` (7), `.Gladiator` (8), `.Inferno` (10) : invisibles en jeu,
+    même structure que `Arena`, attributs `Theme` et `CannonCount`. Paul les branche pour #72 (enchaînement).
+  - Chaque arène porte un dossier **`Ambiance`** : son ciel, sa brume et ses effets (copies de Lighting) et ses
+    réglages de lumière en attributs (ClockTime, Brightness, FogColor…). Le Lighting de la place a reçu celui de
+    l'arène Sport ; quand le jeu change d'arène, le code doit appliquer son `Ambiance` à Lighting.
+  - Les dossiers `Workspace.Forest`, `.Neon`… (BallNormal, BallRolling, BallBurst) sont les **balles** par arène,
+    pas les arènes.
+- Méthode qui marche : une copie locale par arène, habillage par scripts relançables (`blender/*.luau`), puis
+  copie dans la place partagée : clic droit › Copy sur `Arena` dans la copie, clic droit › Paste Into sur
+  `ServerStorage.Arenas` dans la place partagée (Studio ne copie pas d'une fenêtre à l'autre par MCP).
+- Modifier une arène : le faire dans sa copie locale, puis la recopier dans la place partagée (une seule version
+  de travail par arène, sinon elles divergent).
 
 ## 6. L'interface (style « retransmission sportive », commun aux 5 arènes)
 - Maquette Figma (lien ci-dessus) : composants Tableau de vague (Normal/Urgent), Cœur (Plein/Vide), Compteur de
@@ -68,7 +79,8 @@ repère du type (forme, traînée ou son) restent communs.
 ## 7. Prochaines tâches graphiques
 | Issue | Sujet |
 |---|---|
-| #26 | Les 4 autres arènes ; captures à poster sur l'issue |
+| #26 | 5 arènes faites et dans la place partagée ; captures à poster sur l'issue, puis la fermer |
+| #72 | (Paul) enchaînement des arènes : brancher `ServerStorage.Arenas` et les dossiers `Ambiance` |
 | #25 | Balles et éclatement (`assets/BallNormal.rbxm`, `BallRolling.rbxm`, `BallBurst.rbxm`, 3 studs, 30 particules max) |
 | #16 | À fermer une fois l'arène validée par Paul dans la place partagée |
 
