@@ -87,8 +87,9 @@ return {
 	-- Canons et balles (GAME.md, section 3). Distances en studs.
 	Balls = {
 		Radius = 1.5, -- balle de 3 studs : doit correspondre au modèle Assets.BallNormal
-		ChestHeight = 3, -- hauteur des balles normales au-dessus du sol
-		-- Balles en l'air : au-dessus d'un joueur debout (tête à ~5), mais elles touchent celui qui saute.
+		ChestHeight = 3, -- départ des balles normales (bouche du canon), et hauteur visée au minimum
+		-- Balles en l'air : partent de la bouche et montent jusqu'à cette hauteur au-dessus du joueur (tête à ~5) :
+		-- elles touchent celui qui saute.
 		HighHeight = 7.5,
 		HighChance = 0.3, -- part des balles normales tirées en l'air
 		WarningTime = 0.5, -- le canon s'allume avant de tirer

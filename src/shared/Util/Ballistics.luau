@@ -32,18 +32,31 @@ function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
 	return ball.Y + reach > root.Y - b.BodyBelow and ball.Y - reach < root.Y + b.BodyAbove
 end
 
--- Distance que parcourt une balle (direction horizontale unitaire) avant de sortir du cercle de l'arène.
+-- Distance que parcourt une balle (direction unitaire, qui peut monter ou descendre) avant de sortir du cercle de
+-- l'arène vu de dessus. Une balle qui monte sort donc au-dessus du muret, puis disparaît.
 function Ballistics.exitDistance(origin: Vector3, direction: Vector3, center: Vector3, radius: number): number
 	local offset = Vector3.new(origin.X - center.X, 0, origin.Z - center.Z)
-	local along = offset:Dot(direction)
-	local discriminant = along * along - offset:Dot(offset) + radius * radius
-	return if discriminant > 0 then math.max(0, -along + math.sqrt(discriminant)) else 0
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	local a = flat:Dot(flat) -- < 1 si la balle monte ou descend : elle avance moins vite vue de dessus
+	if a < 1e-6 then
+		return 0
+	end
+	local along = offset:Dot(flat)
+	local discriminant = along * along - a * (offset:Dot(offset) - radius * radius)
+	return if discriminant > 0 then math.max(0, (-along + math.sqrt(discriminant)) / a) else 0
 end
 
--- Direction horizontale de `from` vers `to`, ou nil si les deux points sont l'un sur l'autre.
+-- Direction unitaire de `from` vers `to`, hauteur comprise (issue #59 : la balle vise là où est le joueur, même en
+-- l'air), ou nil si les deux points sont l'un au-dessus de l'autre. Pour une balle à plat, passer `to` à la hauteur
+-- de `from`. Cible collée au canon (moins de 2 studs) : à plat, sinon la balle partirait presque à la verticale et
+-- resterait en l'air des minutes.
 function Ballistics.aim(from: Vector3, to: Vector3): Vector3?
-	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
-	return if flat.Magnitude > 1e-3 then flat.Unit else nil
+	local offset = to - from
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	if flat.Magnitude <= 1e-3 then
+		return nil
+	end
+	return if flat.Magnitude < 2 then flat.Unit else offset.Unit
 end
 
 -- Centre (dessus du sol) et rayon d'un sol plat rond ou carré, posé à plat : la plus petite dimension est

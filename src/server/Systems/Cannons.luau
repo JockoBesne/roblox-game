@@ -10,7 +10,8 @@
 -- - Nombre de canons : attribut CannonCount de Workspace.Arena (4 par défaut, +1 par arène) ; s'il y a plus de canons
 --   sur la carte, on en garde ce nombre, répartis régulièrement, et on enlève les autres pendant la partie.
 -- - On passe à travers les canons (CanCollide coupé) : impossible de monter dessus pour échapper aux balles.
--- - Hauteur : roulante au sol ; normale à la poitrine, ou en l'air (Balls.HighChance) : elle touche qui saute.
+-- - Hauteur : roulante au sol ; les autres partent de la bouche du canon et visent le joueur hauteur comprise (issue
+--   #59), ou montent au-dessus de lui (Balls.HighChance) : elles touchent qui saute.
 -- Sans Workspace.Arena.Cannons (issue #16), canons provisoires invisibles en cercle autour du centre.
 
 local Players = game:GetService("Players")
@@ -174,13 +175,24 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		return
 	end
 	local center, radius = Ballistics.arena()
-	-- Hauteur fixée par le code, quelle que soit celle du Muzzle : au sol (roulante), poitrine ou en l'air.
-	local height = if kind == "Rolling"
-		then Config.Balls.Radius
-		elseif math.random() < Config.Balls.HighChance then Config.Balls.HighHeight
-		else Config.Balls.ChestHeight
-	local origin = Vector3.new(cannon.muzzle.X, center.Y + height, cannon.muzzle.Z)
-	local direction = Ballistics.aim(origin, root.Position)
+	-- Départ fixé par le code, quelle que soit la hauteur du Muzzle : la roulante au sol, les autres à la bouche du
+	-- canon (hauteur de poitrine). Cible (issue #59) :
+	-- - roulante : reste au sol, à plat ;
+	-- - normale : là où est le joueur au moment du tir, hauteur comprise (sans anticiper) : sauter juste avant le tir
+	--   puis retomber la fait passer au-dessus de la tête ;
+	-- - en l'air (Balls.HighChance) : monte vers HighHeight au-dessus du joueur, pour toucher celui qui saute.
+	local b = Config.Balls
+	local target = root.Position
+	local origin
+	if kind == "Rolling" then
+		origin = Vector3.new(cannon.muzzle.X, center.Y + b.Radius, cannon.muzzle.Z)
+		target = Vector3.new(target.X, origin.Y, target.Z)
+	else
+		origin = Vector3.new(cannon.muzzle.X, center.Y + b.ChestHeight, cannon.muzzle.Z)
+		local lowest = if math.random() < b.HighChance then b.HighHeight else b.ChestHeight
+		target = Vector3.new(target.X, math.max(target.Y, center.Y + lowest), target.Z)
+	end
+	local direction = Ballistics.aim(origin, target)
 	if not direction then
 		return
 	end
