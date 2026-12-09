@@ -13,6 +13,7 @@ return {
 
 	-- Salle d'attente
 	NextRoundIn = "Manche dans %d s",
+	WaitingForPlayers = "En attente de joueurs",
 
 	-- Éliminés
 	Eliminated = "Éliminé !",

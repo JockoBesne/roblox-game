@@ -1,0 +1,120 @@
+--!strict
+-- Relie l'état de la manche (attributs écrits par le serveur, voir Types.luau) aux écrans : HUD, Announcer, Recap.
+-- - Phase, Wave, Won, EndsAt sur ReplicatedStorage (EndsAt écrit en dernier : l'écouter suffit) ;
+-- - Lives, MaxLives, Coins, Alive, DashReadyAt, DashCooldown sur le joueur local.
+-- Un joueur qui arrive en cours de manche lit tout une fois au démarrage, sans rejouer les annonces passées.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Texts = require(ReplicatedStorage.Shared.Texts)
+local Announcer = require(script.Parent.Announcer)
+local HUD = require(script.Parent.HUD)
+local Recap = require(script.Parent.Recap)
+
+local RoundView = {}
+
+local player = Players.LocalPlayer
+local RUNNING = { Starting = true, Intro = true, Wave = true, Pause = true }
+local TIMED = { Wave = true, Pause = true }
+
+local lastPhase: string? = nil
+
+local function number(instance: Instance, name: string): number
+	local value = instance:GetAttribute(name)
+	return if typeof(value) == "number" and value == value then value else 0
+end
+
+local function phase(): string
+	local value = ReplicatedStorage:GetAttribute("Phase")
+	return if typeof(value) == "string" then value else "Lobby"
+end
+
+local function playing(): boolean
+	return player:GetAttribute("Alive") == true
+end
+
+-- Annonces de début d'étape (seulement quand la phase change devant le joueur).
+local function announce(current: string)
+	local wave = number(ReplicatedStorage, "Wave")
+	if current == "Starting" then
+		-- Les annonces ont leurs fondus : durées raccourcies pour finir avant l'étape suivante.
+		Announcer.show(Texts.Ready, Config.Round.StartingDuration * 0.4)
+		Announcer.show(Texts.Go, Config.Round.StartingDuration * 0.2)
+	elseif current == "Intro" then
+		Announcer.show(string.format(Texts.Wave, wave), Config.Round.IntroDuration * 0.6)
+	elseif current == "End" then
+		if ReplicatedStorage:GetAttribute("Won") == true then
+			Announcer.show(Texts.ArenaDefeated)
+		end
+		Recap.show({ wave = wave, coins = number(player, "Coins") })
+	elseif current == "Lobby" then
+		Recap.hide()
+	end
+end
+
+local function onRoundChanged()
+	local current = phase()
+	HUD.setVisible(RUNNING[current] == true)
+	HUD.setWave(math.max(1, number(ReplicatedStorage, "Wave"))) -- pas de « Vague 0 » pendant le départ
+	if lastPhase ~= nil and lastPhase ~= current then
+		announce(current)
+	end
+	lastPhase = current
+end
+
+local function onLivesChanged()
+	HUD.setLives(number(player, "Lives"), number(player, "MaxLives"))
+end
+
+local function onAliveChanged()
+	if not playing() and RUNNING[phase()] then
+		Announcer.show(Texts.Eliminated)
+	end
+end
+
+-- Minuteur, ligne d'état et jauge du dash : recalculés à chaque image depuis le temps serveur.
+local function onFrame()
+	local now = workspace:GetServerTimeNow()
+	local current = phase()
+	local endsAt = number(ReplicatedStorage, "EndsAt")
+	local left = endsAt - now
+
+	HUD.setTimer(if TIMED[current] then left else nil)
+
+	if current == "Lobby" then
+		Announcer.setStatus(
+			if endsAt == math.huge
+				then Texts.WaitingForPlayers
+				else string.format(Texts.NextRoundIn, math.max(0, math.ceil(left)))
+		)
+	elseif RUNNING[current] and not playing() then
+		Announcer.setStatus(Texts.Spectating)
+	else
+		Announcer.setStatus(nil)
+	end
+
+	local cooldown = number(player, "DashCooldown")
+	local readyIn = number(player, "DashReadyAt") - now
+	HUD.setDashCharge(if cooldown > 0 then 1 - readyIn / cooldown else 1)
+end
+
+function RoundView.start()
+	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
+	player:GetAttributeChangedSignal("Lives"):Connect(onLivesChanged)
+	player:GetAttributeChangedSignal("MaxLives"):Connect(onLivesChanged)
+	player:GetAttributeChangedSignal("Coins"):Connect(function()
+		HUD.setCoins(number(player, "Coins"))
+	end)
+	player:GetAttributeChangedSignal("Alive"):Connect(onAliveChanged)
+
+	-- Arrivée (éventuellement en cours de manche) : tout afficher une fois, sans annonce.
+	onRoundChanged()
+	onLivesChanged()
+	HUD.setCoins(number(player, "Coins"))
+	RunService.RenderStepped:Connect(onFrame)
+end
+
+return RoundView
