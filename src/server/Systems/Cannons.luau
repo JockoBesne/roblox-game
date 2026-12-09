@@ -7,7 +7,11 @@
 --   l'endroit où se trouve un joueur en jeu choisi au hasard.
 -- - Touche : distance balle ↔ joueur à chaque Heartbeat (Shared.Util.Ballistics) ; Lives.hit retire la vie. La balle
 --   éclate si la touche compte, sinon (invincible) elle continue.
--- Sans Workspace.Arena.Cannons (issue #16), 8 canons provisoires invisibles en cercle autour du centre.
+-- - Nombre de canons : attribut CannonCount de Workspace.Arena (4 par défaut, +1 par arène) ; s'il y a plus de canons
+--   sur la carte, on en garde ce nombre, répartis régulièrement, et on enlève les autres pendant la partie.
+-- - On passe à travers les canons (CanCollide coupé) : impossible de monter dessus pour échapper aux balles.
+-- - Hauteur : roulante au sol ; normale à la poitrine, ou en l'air (Balls.HighChance) : elle touche qui saute.
+-- Sans Workspace.Arena.Cannons (issue #16), canons provisoires invisibles en cercle autour du centre.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,6 +46,61 @@ local function ballColor(kind: Types.BallKind): Color3
 	return Config.Balls.Colors[kind]
 end
 
+local function cannonCount(): number
+	local arena = workspace:FindFirstChild("Arena")
+	local value = arena and arena:GetAttribute("CannonCount")
+	return if typeof(value) == "number" and value >= 1 then math.floor(value) else Config.Arena.CannonCount
+end
+
+-- Indices de `keep` éléments répartis régulièrement parmi `total` (tous si keep >= total).
+function Cannons.spread(total: number, keep: number): { number }
+	local picked = {}
+	for i = 0, math.min(keep, total) - 1 do
+		table.insert(picked, math.floor(i * total / math.min(keep, total)) + 1)
+	end
+	return picked
+end
+
+local function angleOf(position: Vector3, center: Vector3): number
+	return math.atan2(position.Z - center.Z, position.X - center.X)
+end
+
+-- Une fois au démarrage : canons de la carte triés par angle, on garde CannonCount canons, on enlève le reste,
+-- et on coupe la collision de ceux qui restent.
+local function prepareMap()
+	local arena = workspace:FindFirstChild("Arena")
+	local folder = arena and arena:FindFirstChild("Cannons")
+	if not folder then
+		return
+	end
+	local center = Ballistics.arena()
+	local models = {}
+	for _, model in folder:GetChildren() do
+		local muzzle = model:FindFirstChild("Muzzle")
+		if muzzle and muzzle:IsA("BasePart") then
+			table.insert(models, model)
+		end
+	end
+	table.sort(models, function(a, b)
+		return angleOf((a :: any).Muzzle.Position, center) < angleOf((b :: any).Muzzle.Position, center)
+	end)
+	local kept = {}
+	for _, index in Cannons.spread(#models, cannonCount()) do
+		kept[models[index]] = true
+	end
+	for _, model in models do
+		if not kept[model] then
+			model:Destroy()
+		else
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanCollide = false
+				end
+			end
+		end
+	end
+end
+
 -- Canons de la carte, ou canons provisoires en cercle.
 local function cannons(center: Vector3, radius: number): { Cannon }
 	local list: { Cannon } = {}
@@ -59,8 +118,12 @@ local function cannons(center: Vector3, radius: number): { Cannon }
 			end
 		end
 	end
+	-- Triés par angle : pour le tir double, « en face » est bien le canon opposé.
+	table.sort(list, function(a, b)
+		return angleOf(a.muzzle, center) < angleOf(b.muzzle, center)
+	end)
 	if #list == 0 then
-		local count = Config.Arena.CannonCount
+		local count = cannonCount()
 		for i = 1, count do
 			local angle = (i - 1) * 2 * math.pi / count
 			table.insert(list, { muzzle = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius })
@@ -111,8 +174,11 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		return
 	end
 	local center, radius = Ballistics.arena()
-	-- Hauteur fixée par le code, quelle que soit celle du Muzzle : poitrine, ou au sol pour une balle roulante.
-	local height = if kind == "Rolling" then Config.Balls.Radius else Config.Balls.ChestHeight
+	-- Hauteur fixée par le code, quelle que soit celle du Muzzle : au sol (roulante), poitrine ou en l'air.
+	local height = if kind == "Rolling"
+		then Config.Balls.Radius
+		elseif math.random() < Config.Balls.HighChance then Config.Balls.HighHeight
+		else Config.Balls.ChestHeight
 	local origin = Vector3.new(cannon.muzzle.X, center.Y + height, cannon.muzzle.Z)
 	local direction = Ballistics.aim(origin, root.Position)
 	if not direction then
@@ -191,6 +257,7 @@ local function fireOnce(state: { wave: number })
 end
 
 function Cannons.init()
+	prepareMap()
 	Round.onPhaseChanged(function(previous)
 		if previous.phase == "Wave" then
 			table.clear(balls) -- fin de vague : les balles éclatent (les clients les retirent aussi)

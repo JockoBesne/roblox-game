@@ -15,7 +15,7 @@ end
 -- Vrai si une balle allant de `from` à `to` pendant la dernière image touche un joueur dont la HumanoidRootPart est
 -- en `root` (on teste tout le trajet de l'image : une balle rapide ne traverse pas un joueur sans le toucher).
 -- Le corps est un cylindre vertical des pieds à la tête, de rayon BodyRadius. La tolérance réduit la zone de
--- touche, en largeur comme en hauteur (une balle roulante se passe avec le petit bond de 3 studs).
+-- touche, en largeur comme en hauteur (le saut de 5 studs passe au-dessus d'une roulante ou d'une balle à la poitrine).
 function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
 	local b = Config.Balls
 	local path = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
