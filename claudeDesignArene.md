@@ -72,6 +72,16 @@ repère du type (forme, traînée ou son) restent communs.
 | #25 | Balles et éclatement (`assets/BallNormal.rbxm`, `BallRolling.rbxm`, `BallBurst.rbxm`, 3 studs, 30 particules max) |
 | #16 | À fermer une fois l'arène validée par Paul dans la place partagée |
 
+**En cours (branche `bbcypher/decor-neon-foret`)** : arènes Forêt et Néon.
+- Fait : `blender/decor.py` → `blender/decor.fbx` (Forest_TreeTrunk/TreeCrown/MushroomStem/MushroomCap/Rock/Root,
+  Neon_Ring, Neon_City + Neon_CityCyan + Neon_CityViolet). Les 3 maillages de la ville sont dans le même repère
+  (toit de l'arène = z 0 Blender) : leurs centres sont affichés par le script, à reprendre pour les placer dans Studio.
+- Néon : arène **au sommet d'un gratte-ciel** dans une ville futuriste de nuit (idée de BBCypher). Sol bleu nuit à
+  lignes lumineuses, muret noir bordé de cyan, anneau flottant, brouillard bleuté.
+- Forêt : sol mousse, muret en rondins, racines sur le muret, arbres autour de la tribune, champignons turquoise.
+- À faire : copies locales `src/arenes/Foret.rbxl` et `Neon.rbxl` (depuis `Arene.rbxl`), Import 3D de `decor.fbx`
+  (à la main), habillage par `execute_luau`, puis script relançable `blender/decor.luau`.
+
 ## 8. Règles git rappelées
 - Jamais de commit sur `main` ; branches `design/<sujet>` ; commits en français ; `Closes #N` dans la PR.
 - `.\check.ps1` doit afficher « Tout est OK » avant de pousser ; relecture par l'agent `roblox-reviewer` avant la PR.
