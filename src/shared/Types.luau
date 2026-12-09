@@ -32,6 +32,7 @@ export type BallFired = {
 	speed: number, -- studs par seconde
 	firedAt: number, -- temps serveur
 	expiresAt: number, -- temps serveur où la balle sort de l'arène
+	floorY: number?, -- roulante : hauteur où elle touche le sol puis roule (voir Ballistics.position)
 }
 -- BallPopped(id: number, position: Vector3). Une balle disparaît sans message à `expiresAt` (bord de l'arène,
 -- calculé par le serveur) ; toutes éclatent quand la vague se termine.

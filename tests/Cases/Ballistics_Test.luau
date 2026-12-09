@@ -5,6 +5,15 @@ return function(t)
 
 	local root = Vector3.new(0, 3, 0) -- HumanoidRootPart d'un joueur debout sur un sol à y = 0
 
+	t.test("position : une roulante descend jusqu'au sol puis roule à plat", function()
+		local down = Vector3.new(6, -1.5, 0).Unit
+		local landing = Ballistics.position(Vector3.new(0, 3, 0), down, 40, 0, 0.1, 1.5)
+		local later = Ballistics.position(Vector3.new(0, 3, 0), down, 40, 0, 1, 1.5)
+		expect.near(landing.Y, 2, 0.1) -- encore en train de tomber
+		expect.near(later.Y, 1.5, 1e-6) -- posée au sol
+		expect.equal(later.X > landing.X, true) -- et elle avance toujours
+	end)
+
 	t.test("position : avance en ligne droite à la bonne vitesse", function()
 		local p = Ballistics.position(Vector3.new(0, 3, 0), Vector3.new(1, 0, 0), 40, 10, 10.5)
 		expect.near(p.X, 20, 1e-6)

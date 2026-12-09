@@ -99,7 +99,7 @@ local function update()
 		if now >= d.expiresAt then
 			remove(id, nil)
 		else
-			ball.part.Position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now)
+			ball.part.Position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now, d.floorY)
 		end
 	end
 end

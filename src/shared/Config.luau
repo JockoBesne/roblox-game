@@ -108,6 +108,7 @@ return {
 		-- elles touchent celui qui saute.
 		HighHeight = 7.5,
 		HighChance = 0.3, -- part des balles normales tirées en l'air
+		RollingDrop = 6, -- la roulante tombe de la bouche du canon et touche le sol à cette distance
 		WarningTime = 0.5, -- le canon s'allume avant de tirer
 		LynxTime = 0.2, -- bonus Œil de lynx : le canon s'allume d'abord pour sa cible seule, ce temps-là en plus
 		MaxInAir = 20, -- plafond pour rester fluide sur mobile

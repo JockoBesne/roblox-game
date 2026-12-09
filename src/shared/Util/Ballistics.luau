@@ -7,9 +7,18 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Ballistics = {}
 
--- Position d'une balle à l'heure `now` (temps serveur).
-function Ballistics.position(origin: Vector3, direction: Vector3, speed: number, firedAt: number, now: number): Vector3
-	return origin + direction * (speed * (now - firedAt))
+-- Position d'une balle à l'heure `now` (temps serveur). `floorY` (roulante) : la balle ne descend pas plus bas, elle
+-- roule alors à plat.
+function Ballistics.position(
+	origin: Vector3,
+	direction: Vector3,
+	speed: number,
+	firedAt: number,
+	now: number,
+	floorY: number?
+): Vector3
+	local p = origin + direction * (speed * (now - firedAt))
+	return if floorY and p.Y < floorY then Vector3.new(p.X, floorY, p.Z) else p
 end
 
 -- Vrai si une balle allant de `from` à `to` pendant la dernière image touche un joueur dont la HumanoidRootPart est
