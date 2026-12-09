@@ -26,7 +26,7 @@ return {
 	},
 
 	Jump = {
-		DoubleJumpHeight = 3, -- bonus Double saut : 2e bond (le 1er fait CharacterJumpHeight = 5) ; voir Movement.MaxHeight
+		DoubleJumpHeight = 5, -- bonus Double saut : 2e bond aussi haut que le 1er (CharacterJumpHeight) ; voir Movement.MaxHeight
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
 	},
 
@@ -57,12 +57,15 @@ return {
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
 	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
+	-- Jump, AirFlip, Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
+	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne, et rien pour Jump (Id vide).
 	Animations = {
 		-- Dash : course ninja faite à la main (AnimationsAPublier.Dash, à publier) ; en attendant, l'ancienne.
 		Dash = { Id = "rbxassetid://112978874402185", Speed = 1 },
-		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.6 }, -- dash en l'air
-		Hit = { Id = "rbxassetid://88885668567636", Speed = 1.5 },
-		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 },
+		Jump = { Id = "", Speed = 1 }, -- saut depuis le sol
+		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : double saut, dash en l'air
+		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
+		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 	},
 
@@ -71,8 +74,8 @@ return {
 		SampleInterval = 0.5, -- secondes entre deux vérifications
 		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
 		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
-		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 5, + double saut 3 = ~11, + marge (décor, grands avatars)
-		MaxHeight = 14,
+		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 5, + double saut 5 = ~13, + marge (décor, grands avatars)
+		MaxHeight = 17,
 		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
 		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.
 		-- ponytail: un joueur immobile peut donc faire un bond unique de ~51 studs (20 × 1,5 × 1,5 + 6 ≈ 51) ; sa vitesse

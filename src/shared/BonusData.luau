@@ -67,7 +67,7 @@ local list: { Bonus } = {
 		rarity = "Rare",
 		max = 1,
 		name = "Double saut",
-		description = "Un 2e petit bond en plein saut",
+		description = "Un 2e saut en plein saut",
 	},
 	{
 		id = "Ghost",
