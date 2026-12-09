@@ -4,7 +4,7 @@
 -- - Départ de manche : 3 vies et 0 pièce pour chaque joueur de la manche.
 -- - Lives.hit(player) (appelé par les canons) retire une vie, sauf pendant 1,5 s d'invincibilité ; à 0 vie,
 --   Round.eliminate(player).
--- - Fin de vague survécue : pièces versées aux joueurs encore en jeu (rien n'est sauvegardé au prototype).
+-- - Fin de vague survécue : pièces versées aux joueurs encore en jeu, et ajoutées à leur sauvegarde (PlayerData).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local LivesRules = require(script.LivesRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
@@ -51,6 +52,7 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			if Round.isPlaying(player) then
 				local coins = LivesRules.coinsForWave(state.wave, number(player, "CoinMultiplier"))
 				player:SetAttribute("Coins", number(player, "Coins") + coins)
+				PlayerData.addCoins(player, coins) -- versées à chaque vague : rien de perdu si le joueur quitte
 			end
 		end
 	end
