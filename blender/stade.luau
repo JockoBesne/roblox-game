@@ -120,9 +120,12 @@ end
 local floodlights = decorRoot:FindFirstChild("Floodlights")
 if floodlights then
 	for _, p in floodlights:GetChildren() do
+		if not p:IsA("BasePart") then
+			continue -- les têtes déjà rangées (Floodlight1…4) quand on relance
+		end
 		local flat = Vector3.new(p.Position.X - center.X, 0, p.Position.Z - center.Z)
 		-- une pièce d'une tête : en hauteur et loin du centre (pas la lumière centrale ni une source de faisceau)
-		if p:IsA("BasePart") and p.Position.Y > 35 and flat.Magnitude > 60 then
+		if p.Position.Y > top + 35 and flat.Magnitude > 60 then
 			local a = math.atan2(flat.Z, flat.X)
 			local k = math.round((math.deg(a) - 22.5) / 90) % 4 + 1
 			local head = floodlights:FindFirstChild("Floodlight" .. k)
@@ -147,8 +150,11 @@ if floodlights then
 	end
 	-- Faisceaux : leur bout haut (resté à l'ancienne tête) suit la tête déplacée.
 	for _, att in floodlights:GetDescendants() do
-		if att:IsA("Attachment") and att.WorldPosition.Y > 35 then
-			local ang = math.deg(math.atan2(att.WorldPosition.Z - center.Z, att.WorldPosition.X - center.X))
+		local w = att:IsA("Attachment") and att.WorldPosition
+		local flat = w and Vector3.new(w.X - center.X, 0, w.Z - center.Z)
+		-- seulement les attachments des sources de faisceau (pas ceux des têtes), en hauteur et loin du centre
+		if w and flat and att.Parent and att.Parent.Parent == floodlights and w.Y > top + 35 and flat.Magnitude > 60 then
+			local ang = math.deg(math.atan2(flat.Z, flat.X))
 			local k = math.round((ang - 22.5) / 90) % 4 + 1
 			if heads[k] then
 				att.WorldPosition = heads[k]
