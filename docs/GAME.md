@@ -478,8 +478,27 @@ lundi se fait toute seule.
   d'attente. **Jamais vendu.**
 - Liste : 1re manche, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
   x20, toutes les figures en une manche ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50 et 100.
-- **Noms des titres à choisir avec Paul** : rigolos et à la mode chez les jeunes (exemple : « Aura farmer » pour
-  un joueur qui enchaîne les figures). Renommables en mise à jour.
+- **11 succès donnent un titre** (1 facile, 5 moyens, 5 rares). Les autres donnent seulement le badge.
+- Titres en **anglais** (comme la page du jeu), dans l'argot à la mode chez les jeunes. Ils font briller le joueur :
+  de l'humour, jamais de moquerie (sauf « NPC », le titre de départ, fait pour donner envie d'en changer).
+  On évite les mots à double sens que Roblox filtrerait. Renommables en mise à jour quand une expression passe
+  de mode.
+
+| Succès | Titre | Sens |
+|---|---|---|
+| 1re manche | NPC | Le personnage sans importance : on démarre en bas de l'échelle |
+| Vague 10 | Locked In | Concentré à fond |
+| Vague 20 | Built Different | D'un autre niveau |
+| Vague 25 | Final Boss | Celui qui a fini le jeu devient le boss |
+| 1 victoire | Main Character | Le personnage principal, le contraire de NPC |
+| 100 victoires | The GOAT | Le meilleur de tous les temps |
+| Niveau 100 | Infinite Aura | Le niveau maximum, l'aura sans fin |
+| Combo x20 | Aura Farmer | Il enchaîne les figures pour faire monter son aura |
+| Toutes les figures en une manche | Freestyle King | Le roi du style |
+| Vague 10 sans perdre de vie | Unbothered | Les boulets passent, il reste tranquille |
+| Renaître avec Phénix | Plot Armor | Le héros qui ne peut pas mourir parce que l'histoire a besoin de lui |
+
+Sans titre : vague 5, 1re figure, vague 15, 10 victoires, combo x10, niveau 50.
 
 ### Les raisons de revenir *(Sortie)*
 | Système | Détail |
@@ -691,10 +710,10 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno), vote des joueurs à chaque manche (issue #26) | 1, 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
+| Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 
 ### Encore à choisir
 | Point | Qui | Section |
 |---|---|---|
-| Noms des titres (rigolos, à la mode chez les jeunes, ex. « Aura farmer ») | Gweny + Paul | 7 |
 | Annonces vocales : phrases, voix, langue (anglais ou plusieurs langues) | Gweny + Paul | 4 |
 | Jeux de référence (rubrique « Références ») | Gweny + Paul | 1 |
