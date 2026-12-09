@@ -34,10 +34,10 @@ return {
 		SampleInterval = 0.5, -- secondes entre deux vérifications
 		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
 		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
-		MaxHeight = 12, -- studs au-dessus du sol (le bond monte la HumanoidRootPart à ~6)
+		MaxHeight = 12, -- studs au-dessus du sol (le saut de 5 monte la HumanoidRootPart à ~8)
 		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
 		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.
-		-- ponytail: un joueur immobile peut donc faire un bond unique de ~42 studs (16 × 1,5 × 1,5 + 6) ; sa vitesse
+		-- ponytail: un joueur immobile peut donc faire un bond unique de ~51 studs (20 × 1,5 × 1,5 + 6 ≈ 51) ; sa vitesse
 		-- moyenne reste bornée. Pour aller plus loin : comparer aux positions intermédiaires envoyées par le client.
 		CatchUpTime = 1.5,
 		GraceTime = 1, -- secondes sans contrôle après une réapparition ou une téléportation par le serveur
@@ -54,13 +54,18 @@ return {
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
-		CannonCount = 8, -- canons provisoires en cercle tant que la carte n'a pas Arena.Cannons
+		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (1re arène : 4, puis +1 par arène).
+		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.
+		CannonCount = 4,
 	},
 
 	-- Canons et balles (GAME.md, section 3). Distances en studs.
 	Balls = {
 		Radius = 1.5, -- balle de 3 studs : doit correspondre au modèle Assets.BallNormal
 		ChestHeight = 3, -- hauteur des balles normales au-dessus du sol
+		-- Balles en l'air : au-dessus d'un joueur debout (tête à ~5), mais elles touchent celui qui saute.
+		HighHeight = 7.5,
+		HighChance = 0.3, -- part des balles normales tirées en l'air
 		WarningTime = 0.5, -- le canon s'allume avant de tirer
 		MaxInAir = 20, -- plafond pour rester fluide sur mobile
 		-- Corps du joueur vu par le serveur : un segment vertical autour de la HumanoidRootPart.
