@@ -122,6 +122,44 @@ def root_arch():
     return tube("Forest_Root", path, radii, 6, "4A3324")
 
 
+def crystal():
+    # Grappe de 5 cristaux hexagonaux à pointe, le grand au centre, les autres penchés vers l'extérieur.
+    bm = bmesh.new()
+    for lean, turn, h, r in [(0, 0, 6, 1.1), (25, 0, 4, 0.8), (30, 130, 3.5, 0.7), (20, 230, 4.5, 0.75),
+                             (35, 300, 2.8, 0.6)]:
+        la, ta = math.radians(lean), math.radians(turn)
+        d = Vector((math.sin(la) * math.cos(ta), math.sin(la) * math.sin(ta), math.cos(la)))
+        base = Vector((d.x, d.y, 0)) * 0.8 - d * 0.5
+        tube_into(bm, [base, base + d * h, base + d * (h + r * 1.6)], [r, r, 0.02], 6, wobble=0)
+    return finish("Forest_Crystal", bm, "B98CFF")
+
+
+def flower():
+    # Fleur à 5 pétales relevés en coupe, avec son cœur.
+    bm = bmesh.new()
+    for i in range(5):
+        m = (Matrix.Rotation(math.tau * i / 5, 4, "Z") @ Matrix.Translation((0.9, 0, 0.35))
+             @ Matrix.Rotation(math.radians(-35), 4, "Y") @ Matrix.Diagonal((1, 0.5, 0.12, 1)))
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1, matrix=m)
+    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.4, matrix=Matrix.Translation((0, 0, 0.3)))
+    return finish("Forest_Flower", bm, "FF7AD9")
+
+
+def island():
+    # Île flottante : dessus presque plat (l'herbe est posée dans Studio), dessous en pointe de roche.
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1)
+    for v in bm.verts:
+        d = v.co.normalized()
+        r = 1 + 0.35 * noise.noise(d * 2.2 + Vector((7, 0, 0)))
+        if d.z > 0:
+            v.co = Vector((d.x * 10 * r, d.y * 10 * r, d.z * 0.6))
+        else:
+            w = 10 * r * (1 + d.z * 0.5)
+            v.co = Vector((d.x * w, d.y * w, d.z * 12 * r))
+    return finish("Forest_Island", bm, "6B5A48")
+
+
 def neon_ring():
     # Anneau holographique qui flotte au-dessus de l'arène (Neon). 32 x 4 : léger.
     bm = bmesh.new()
@@ -235,6 +273,31 @@ def flat(bm, b, u0, u1, r0, r1, z, sign):
     face(bm, [V(a0, r0, z), V(a1, r0, z), V(a1, r1, z), V(a0, r1, z)], Vector((0, 0, sign)))
 
 
+RUIN = (3, 6)  # travées sans gradins hauts : la structure en arches reste apparente (symétrique : voir decor.luau)
+
+
+def arcade(bm, dark, b, r, depth, z0, z1, ops):
+    """Mur à `r` tourné vers l'arène, percé d'arches (ouvertures `ops` en unités de travée), fond sombre à r + depth."""
+    k = r * 0.5 * DEG  # studs par unité de travée
+    edges = [0] + [u for o in ops for u in o] + [12]
+    for ua, ub in zip(edges[0::2], edges[1::2]):
+        front(bm, b, ua, ub, r, z0, z1, -1)
+    for u0, u1 in ops:
+        hw, uc = (u1 - u0) / 2, (u0 + u1) / 2
+        spring = z1 - hw * k - 1.2
+        side(bm, b, u0, r, r + depth, z0, spring, 1)
+        side(bm, b, u1, r, r + depth, z0, spring, -1)
+        arc = [(uc - hw * math.cos(t * math.pi / 6), spring + hw * k * math.sin(t * math.pi / 6)) for t in range(7)]
+        for (ua, za), (ub, zb) in zip(arc, arc[1:]):
+            a, c = ang(b, ua), ang(b, ub)
+            face(bm, [V(a, r, za), V(c, r, zb), V(c, r, z1), V(a, r, z1)], -out(a))
+            um, zm = (ua + ub) / 2, (za + zb) / 2
+            face(bm, [V(a, r, za), V(c, r, zb), V(c, r + depth, zb), V(a, r + depth, za)],
+                 tan(ang(b, um)) * (uc - um) + Vector((0, 0, spring - zm)))
+        front(dark, b, u0, u1, r + depth - 0.05, z0, z1 - 1.2, -1)
+    flat(bm, b, 0, 12, r, r + depth, z1, 1)
+
+
 def colosseum():
     """Façade (3 étages d'arcades + attique et mâts), fond sombre des arcades, gradins hauts, velarium."""
     wall, dark, cavea = bmesh.new(), bmesh.new(), bmesh.new()
@@ -293,19 +356,29 @@ def colosseum():
         front(cavea, b, 0, 12, 94, 32, 36, -1)
         if b % 2 == 1:
             front(dark, b, 4.5, 7.5, 93.95, 32, 35, -1)  # vomitoire (sortie du public)
-        for i in range(10):
-            r, z = 94 + 2 * i, 36 + 1.8 * i
-            if i:
-                front(cavea, b, 0, 12, r, z - 1.8, z, -1)
-            flat(cavea, b, 0, 12, r, r + 2, z, 1)
+        if b in RUIN:
+            # Gradins effondrés : sol du couloir, mur à grande arche, mur du fond à deux arches, coupe des voisins.
+            flat(cavea, b, 0, 12, 94, RB, 36, 1)
+            arcade(cavea, dark, b, 104, 1, 36, 45, [(2, 10)])
+            arcade(cavea, dark, b, 112, RB - 112, 36, 50, [(1.5, 5.5), (6.5, 10.5)])
+            for i in range(1, 10):
+                r, z = 94 + 2 * i, 36 + 1.8 * i
+                side(cavea, b, 0, r, r + 2, 36, z, 1)
+                side(cavea, b, 12, r, r + 2, 36, z, -1)
+        else:
+            for i in range(10):
+                r, z = 94 + 2 * i, 36 + 1.8 * i
+                if i:
+                    front(cavea, b, 0, 12, r, z - 1.8, z, -1)
+                flat(cavea, b, 0, 12, r, r + 2, z, 1)
         # Velarium : une voile par travée, tendue du mât vers l'intérieur, crème et rouge en alternance.
         bm = sails[b % 2]
         pts = [(115.5 - s / 4 * 23.5, 72 - s / 4 * 10 - 1.5 * math.sin(math.pi * s / 4)) for s in range(5)]
         for (ra, za), (rb, zb) in zip(pts, pts[1:]):
             a0, a1 = ang(b, 0), ang(b, 12)
-            quad = [V(a0, ra, za), V(a1, ra, za), V(a1, rb, zb), V(a0, rb, zb)]
-            face(bm, quad, Vector((0, 0, 1)))
-            face(bm, quad, Vector((0, 0, -1)))
+            for dz, sign in ((0.25, 1), (0, -1)):  # deux faces écartées : Studio fusionne les faces confondues
+                face(bm, [V(a0, ra, za + dz), V(a1, ra, za + dz), V(a1, rb, zb + dz), V(a0, rb, zb + dz)],
+                     Vector((0, 0, sign)))
     return [
         finish("Gladiator_Facade", wall, "D9C7A0", recenter=False, uv=8),
         finish("Gladiator_Shadow", dark, "3E3226", recenter=False),
@@ -331,16 +404,24 @@ def crowd():
         face(bm, [p(a - da, r0, z1), p(a + da, r0, z1), p(a + da, r1, z1), p(a - da, r1, z1)], Vector((0, 0, 1)))
 
     count = 0
-    for i in range(10):
-        r, z = 94 + 2 * i + 0.5, 36 + 1.8 * i
-        slots = int(r * 60 * DEG / 1.9)
+    # Rangs hauts (le peuple, serré) puis rangs bas (sénateurs en blanc, plus clairsemés). Les rangs bas laissent
+    # libres les bords du secteur : la loge de l'empereur tombe sur la jonction de deux secteurs.
+    rows = [(94 + 2 * i + 0.5, 36 + 1.8 * i, 0.6, 30, None) for i in range(10)]
+    rows += [(74 + 1.8 * i + 0.4, 20 + 1.2 * (i + 1), 0.35, 22, 0) for i in range(10)]
+    for r, z, density, half, colour in rows:
+        slots = int(r * 2 * half * DEG / 1.9)
         for s in range(slots):
-            if rnd.random() > 0.4:
+            if rnd.random() > density:
                 continue
-            a = (-30 + (s + 0.5) * 60 / slots) * DEG + rnd.uniform(-0.15, 0.15) / r
-            h = rnd.uniform(2.3, 2.9)
-            block(bodies[rnd.randrange(3)], a, 0.65, r, r + 0.9, z, z + h)
-            block(heads, a, 0.42, r + 0.1, r + 0.85, z + h, z + h + 0.85)
+            deg = -half + (s + 0.5) * 2 * half / slots
+            edge = math.degrees(1 / r)  # demi-largeur du corps + décalage : personne ne déborde au-dessus des arches
+            if colour is None and {int((deg - edge + 30) // 6), int((deg + edge + 30) // 6)} & set(RUIN):
+                continue
+            a = deg * DEG + rnd.uniform(-0.15, 0.15) / r
+            h = rnd.uniform(2.4, 3)
+            pick = colour if colour is not None else rnd.randrange(3)
+            block(bodies[pick], a, 0.75, r, r + 1, z, z + h)
+            block(heads, a, 0.5, r + 0.1, r + 0.95, z + h, z + h + 1)
             count += 1
     print("Public par secteur :", count)
     return [
@@ -410,6 +491,9 @@ def main():
         mushroom_cap(),
         blob("Forest_Rock", 2, 0.3, 1.1, Vector((2.2, 1.8, 1.3)), 3.0, "7C7F74"),
         root_arch(),
+        crystal(),
+        flower(),
+        island(),
         neon_ring(),
     ]
     city = skyline()

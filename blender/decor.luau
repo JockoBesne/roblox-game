@@ -281,7 +281,7 @@ local function forest()
 	end
 	restyle(arena.Tribune, "6F736A", Enum.Material.Slate)
 	restyle(arena.Tribune.Seats, "8A6A45", Enum.Material.Wood)
-	cannons("5A3D2B", Enum.Material.Wood, "4A4D45", Enum.Material.Slate)
+	cannons("5A3D2B", Enum.Material.Wood, "8B5A2B", Enum.Material.Wood)
 
 	-- Sol de forêt autour de l'arène (la salle d'attente est posée dessus).
 	part(
@@ -301,22 +301,71 @@ local function forest()
 			mesh("Forest_Root", 14 / root.MeshSize.X, CFrame.fromMatrix(p, tangent, Vector3.yAxis), nil, true)
 		end
 	end
+	-- Endroits réservés aux pièces fantaisie : aucun arbre tiré au hasard dessus.
+	local GIANT = at(math.rad(90), 150, GROUND) -- en face de la salle d'attente
+	local PORTAL = at(math.rad(0), 112, GROUND)
+	local RING = at(math.rad(180), 118, GROUND)
+	local reserved = { { GIANT, 48 }, { PORTAL, 24 }, { RING, 18 } }
 	-- Arbres, rochers et champignons autour de la tribune. Positions tirées au hasard (graine fixe : même forêt à
 	-- chaque relance), jamais dans la salle d'attente.
 	local function spot(minR: number, maxR: number): CFrame?
 		for _ = 1, 20 do
 			local cf = at(rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(minR, maxR), GROUND)
-			if not nearLobby(cf) then
+			local free = not nearLobby(cf)
+			for _, r in reserved do
+				free = free and (cf.Position - r[1].Position).Magnitude > r[2]
+			end
+			if free then
 				return cf * CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)
 			end
 		end
 		return nil
 	end
+	local function glow(p: BasePart, color: string, range: number, brightness: number?)
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromHex(color)
+		light.Range = range
+		light.Brightness = brightness or 1
+		light.Parent = p
+	end
+	-- Étincelles qui flottent dans tout le volume de la pièce (lucioles, poussière de fée).
+	local function sparkles(p: BasePart, color: string, rate: number, size: number, speed: number)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(Color3.fromHex(color))
+		e.LightEmission = 1
+		e.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.5, size),
+			NumberSequenceKeypoint.new(1, 0),
+		})
+		e.Lifetime = NumberRange.new(4, 7)
+		e.Rate = rate
+		e.Speed = NumberRange.new(speed / 2, speed)
+		e.SpreadAngle = Vector2.new(180, 180)
+		e.RotSpeed = NumberRange.new(-40, 40)
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		e.Parent = p
+	end
+	local function zone(size: Vector3, cf: CFrame): Part
+		local z = part(size, cf, "FFFFFF", Enum.Material.SmoothPlastic)
+		z.Transparency = 1
+		z.CastShadow = false
+		return z
+	end
 	local crowns = { "3E7A3A", "356B33", "4C8A3F" }
-	local function mushroom(cf: CFrame, k: number)
+	local caps = { "2FD6C8", "B98CFF", "FF7AD9" } -- turquoise, lilas, rose
+	local function mushroom(cf: CFrame, k: number, color: string?)
 		local stem = mesh("Forest_MushroomStem", k, cf, nil, true)
 		if stem then
-			local cap = mesh("Forest_MushroomCap", k, cf * CFrame.new(0, stem.Size.Y - 0.3 * k, 0), nil, true)
+			local cap = mesh(
+				"Forest_MushroomCap",
+				k,
+				cf * CFrame.new(0, stem.Size.Y - 0.3 * k, 0),
+				color or caps[rnd:NextInteger(1, 3)],
+				true
+			)
 			if cap then
 				cap.Material = Enum.Material.Neon
 			end
@@ -324,22 +373,25 @@ local function forest()
 		end
 		return nil
 	end
+	local function tree(cf: CFrame, k: number)
+		local trunk = mesh("Forest_TreeTrunk", k, cf, nil, true)
+		if trunk then
+			local crown = sources:FindFirstChild("Forest_TreeCrown")
+			local h = crown and crown.MeshSize.Y * k * 1.1 or 0
+			mesh(
+				"Forest_TreeCrown",
+				k * 1.1,
+				cf * CFrame.new(0, trunk.Size.Y - h * 0.35, 0),
+				crowns[rnd:NextInteger(1, 3)],
+				true
+			)
+		end
+		return trunk
+	end
 	for i = 1, 46 do
 		local cf = spot(95, 300)
 		if cf then
-			local k = if i <= 14 then rnd:NextNumber(2.2, 2.8) else rnd:NextNumber(1.4, 2.4) -- les 14 premiers : grands
-			local trunk = mesh("Forest_TreeTrunk", k, cf, nil, true)
-			if trunk then
-				local crown = sources:FindFirstChild("Forest_TreeCrown")
-				local h = crown and crown.MeshSize.Y * k * 1.1 or 0
-				mesh(
-					"Forest_TreeCrown",
-					k * 1.1,
-					cf * CFrame.new(0, trunk.Size.Y - h * 0.35, 0),
-					crowns[rnd:NextInteger(1, 3)],
-					true
-				)
-			end
+			tree(cf, if i <= 14 then rnd:NextNumber(2.2, 2.8) else rnd:NextNumber(1.4, 2.4)) -- les 14 premiers : grands
 			if i % 3 == 0 then
 				for _ = 1, rnd:NextInteger(1, 3) do
 					mushroom(cf * CFrame.new(rnd:NextNumber(-8, 8), 0, rnd:NextNumber(5, 9)), rnd:NextNumber(0.8, 1.6))
@@ -353,25 +405,264 @@ local function forest()
 			mesh("Forest_Rock", rnd:NextNumber(1, 3), cf * CFrame.new(0, -0.4, 0), nil, true)
 		end
 	end
-	-- 4 champignons géants derrière la tribune, avec une lumière turquoise.
+	-- 4 champignons géants derrière la tribune, avec une lumière de leur couleur.
 	for i = 0, 3 do
 		local cf = at(math.rad(i * 90 + 45), 100, GROUND)
 		if not nearLobby(cf) then
-			local cap = mushroom(cf, 4.5)
+			local color = caps[i % 3 + 1]
+			local cap = mushroom(cf, 4.5, color)
 			if cap then
-				local light = Instance.new("PointLight")
-				light.Color = Color3.fromHex("2FD6C8")
-				light.Range = 24
-				light.Brightness = 1.2
-				light.Parent = cap
+				glow(cap, color, 24, 1.2)
 			end
 		end
 	end
 
+	-- Fleurs lumineuses semées dans les sous-bois.
+	local petals = { "FF7AD9", "FFD36E", "8FE3FF" }
+	for _ = 1, 30 do
+		local cf = spot(82, 200)
+		if cf then
+			local h = rnd:NextNumber(1.5, 3)
+			part(Vector3.new(0.25, h, 0.25), cf * CFrame.new(0, h / 2, 0), "4F7A35", Enum.Material.Grass)
+			local f = mesh(
+				"Forest_Flower",
+				rnd:NextNumber(0.9, 1.4),
+				cf * CFrame.new(0, h - 0.2, 0),
+				petals[rnd:NextInteger(1, 3)],
+				true
+			)
+			if f then
+				f.Material = Enum.Material.Neon
+			end
+		end
+	end
+
+	-- Cristaux qui sortent du sol, violets ou bleus.
+	local gems = { "8E5CFF", "3FB6E0" }
+	for i = 1, 12 do
+		local cf = spot(85, 240)
+		if cf then
+			local color = gems[i % 2 + 1]
+			local c = mesh("Forest_Crystal", rnd:NextNumber(1.2, 2.6), cf * CFrame.new(0, -0.6, 0), color, true)
+			if c then
+				c.Material = Enum.Material.Neon
+				if i % 3 == 0 then
+					glow(c, color, 18)
+				end
+			end
+		end
+	end
+	-- Cristaux qui flottent au-dessus de la tribune (pointe en bas, penchés).
+	for i = 0, 6 do
+		local a = math.rad(i * 45 + 10)
+		local cf = at(a, 92, top + rnd:NextNumber(50, 60))
+		if not nearLobby(cf) then
+			local color = gems[i % 2 + 1]
+			local c = mesh(
+				"Forest_Crystal",
+				1.3,
+				cf * CFrame.Angles(math.pi + rnd:NextNumber(-0.4, 0.4), rnd:NextNumber(0, 6), rnd:NextNumber(-0.4, 0.4)),
+				color
+			)
+			if c then
+				c.Material = Enum.Material.Neon
+				glow(c, color, 20, 1.5)
+			end
+			sparkles(zone(Vector3.new(6, 6, 6), cf), color, 2, 0.5, 0.6)
+		end
+	end
+
+	-- Lanternes suspendues sous les racines du muret.
+	for i = 0, 7 do
+		local a = math.rad(i * 45 + 22.5)
+		local cf = at(a, R + 0.5, top + 15.5)
+		part(Vector3.new(0.15, 2.4, 0.15), cf, "3A2A1E", Enum.Material.Wood)
+		glow(
+			part(
+				Vector3.new(1.4, 1.4, 1.4),
+				cf * CFrame.new(0, -1.8, 0),
+				"FFC857",
+				Enum.Material.Neon,
+				Enum.PartType.Ball
+			),
+			"FFC857",
+			12,
+			0.8
+		)
+	end
+
+	-- Arbre-maison géant : porte ronde et fenêtres éclairées, couronne de trois feuillages.
+	local face = CFrame.lookAt(GIANT.Position, Vector3.new(center.X, GROUND, center.Z))
+	local giant = mesh("Forest_TreeTrunk", 4.5, face, "4E3524", true)
+	if giant then
+		local crown = sources:FindFirstChild("Forest_TreeCrown")
+		local h = crown and crown.MeshSize.Y * 3.5 or 0
+		for _, c in { { 0, 0.42, 0, "3E7A3A" }, { -22, 0.62, 6, "4C8A3F" }, { 20, 0.58, -8, "356B33" } } do
+			mesh("Forest_TreeCrown", 3.5, face * CFrame.new(c[1], giant.Size.Y - h * c[2], c[3]), c[4], true)
+		end
+		-- La porte et les fenêtres se posent sur l'écorce : rayon lancé vers le tronc (forme exacte du maillage).
+		giant.CollisionFidelity = Enum.CollisionFidelity.PreciseConvexDecomposition
+		giant.CanQuery = true
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Include
+		params.FilterDescendantsInstances = { giant }
+		local function bark(y: number, turn: number): CFrame?
+			local dir = (face * CFrame.Angles(0, turn, 0)).LookVector
+			local from = Vector3.new(GIANT.X, GROUND + y, GIANT.Z) + dir * 60
+			local hit = workspace:Raycast(from, -dir * 60, params)
+			return hit and CFrame.lookAt(hit.Position, hit.Position + dir) -- face avant (-Z) vers l'extérieur
+		end
+		local door = bark(4.5, 0)
+		if door then
+			local lit = "FFB347"
+			part(Vector3.new(7.4, 7.6, 1), door * CFrame.new(0, -0.6, 0), "2E2016", Enum.Material.Wood)
+			part(
+				Vector3.new(1, 7.4, 7.4),
+				door * CFrame.new(0, 3, 0) * CFrame.Angles(0, math.pi / 2, 0),
+				"2E2016",
+				Enum.Material.Wood,
+				Enum.PartType.Cylinder
+			)
+			part(Vector3.new(6, 6.4, 1.2), door * CFrame.new(0, -1.2, 0), lit, Enum.Material.Neon)
+			glow(
+				part(
+					Vector3.new(1.2, 6, 6),
+					door * CFrame.new(0, 2, 0) * CFrame.Angles(0, math.pi / 2, 0),
+					lit,
+					Enum.Material.Neon,
+					Enum.PartType.Cylinder
+				),
+				lit,
+				20,
+				1.5
+			)
+			for _, x in { -5, 5 } do
+				glow(
+					part(
+						Vector3.new(1.2, 1.2, 1.2),
+						door * CFrame.new(x, 2.5, -1),
+						"FFC857",
+						Enum.Material.Neon,
+						Enum.PartType.Ball
+					),
+					"FFC857",
+					10
+				)
+			end
+		end
+		for _, w in { { 30, -0.5 }, { 52, 0.45 }, { 72, -0.15 } } do
+			local cf = bark(w[1], w[2])
+			if cf then
+				local disc = cf * CFrame.Angles(0, math.pi / 2, 0)
+				part(Vector3.new(1, 5, 5), disc, "2E2016", Enum.Material.Wood, Enum.PartType.Cylinder)
+				glow(
+					part(Vector3.new(1.2, 4, 4), disc, "FFD27A", Enum.Material.Neon, Enum.PartType.Cylinder),
+					"FFD27A",
+					14
+				)
+				part(Vector3.new(4, 0.35, 1.3), cf, "2E2016", Enum.Material.Wood)
+				part(Vector3.new(0.35, 4, 1.3), cf, "2E2016", Enum.Material.Wood)
+			end
+		end
+		giant.CanQuery = false
+		giant.CollisionFidelity = Enum.CollisionFidelity.Box
+		for i = -2, 2 do
+			mushroom(face * CFrame.new(i * 6 + rnd:NextNumber(-1, 1), 0, -18 + math.abs(i) * 3), rnd:NextNumber(1, 1.8))
+		end
+	end
+
+	-- Portail runique : deux pierres levées, un linteau, un voile violet qui scintille.
+	local gate = CFrame.lookAt(PORTAL.Position, Vector3.new(center.X, GROUND, center.Z))
+	for _, x in { -7.5, 7.5 } do
+		local stone = mesh("Forest_Rock", 1, gate, "6F7468")
+		if stone then
+			stone.Size = Vector3.new(4.5, 20, 4.5)
+			stone.CFrame = gate * CFrame.new(x, 9.5, 0)
+		end
+		for y = 4, 16, 4 do
+			part(Vector3.new(0.7, 1.8, 0.3), gate * CFrame.new(x, y, -2.3), "B98CFF", Enum.Material.Neon)
+		end
+	end
+	local lintel = mesh("Forest_Rock", 1, gate, "6F7468")
+	if lintel then
+		lintel.Size = Vector3.new(22, 4, 5.5)
+		lintel.CFrame = gate * CFrame.new(0, 20.5, 0)
+	end
+	local veil = part(
+		Vector3.new(0.4, 17, 10.5),
+		gate * CFrame.new(0, 9.5, 0) * CFrame.Angles(0, math.pi / 2, 0),
+		"9B6BFF",
+		Enum.Material.Neon,
+		Enum.PartType.Cylinder
+	)
+	veil.Transparency = 0.45
+	glow(veil, "9B6BFF", 26, 1.5)
+	sparkles(zone(Vector3.new(10, 16, 3), gate * CFrame.new(0, 9.5, 0)), "D8C2FF", 8, 0.6, 1)
+	for _, x in { -11, 11 } do
+		local c = mesh("Forest_Crystal", 1.6, gate * CFrame.new(x, -0.6, 1) * CFrame.Angles(0, x, 0), "8E5CFF", true)
+		if c then
+			c.Material = Enum.Material.Neon
+		end
+	end
+
+	-- Cercle de fées : champignons roses en rond, poussière dorée au milieu.
+	for i = 0, 9 do
+		local a = i * math.pi / 5
+		mushroom(
+			RING * CFrame.new(math.cos(a) * 9, 0, math.sin(a) * 9) * CFrame.Angles(0, -a, 0),
+			rnd:NextNumber(0.7, 1.1),
+			"FF7AD9"
+		)
+	end
+	local dust = zone(Vector3.new(14, 6, 14), RING * CFrame.new(0, 3, 0))
+	sparkles(dust, "FFE58A", 6, 0.5, 0.8)
+	glow(dust, "FF9AE6", 18, 1)
+
+	-- Îles flottantes au loin, avec un arbre, des champignons et parfois une cascade qui tombe dans le vide.
+	local islandSrc = sources:FindFirstChild("Forest_Island")
+	if not islandSrc then
+		missing["Forest_Island"] = true
+	end
+	for i, a in { 20, 60, 135, 200, 330 } do
+		local w = rnd:NextNumber(30, 44)
+		local cf = at(math.rad(a), rnd:NextNumber(190, 230), top + rnd:NextNumber(70, 110))
+			* CFrame.Angles(0, rnd:NextNumber(0, 6), 0)
+		if islandSrc then
+			local rock = mesh("Forest_Island", w / islandSrc.MeshSize.X, cf, nil, true)
+			if rock then
+				local surface = cf * CFrame.new(0, rock.Size.Y - 0.4, 0)
+				part(
+					Vector3.new(1, w * 0.85, w * 0.85),
+					surface * CFrame.Angles(0, 0, math.pi / 2),
+					"4F7A35",
+					Enum.Material.Grass,
+					Enum.PartType.Cylinder
+				)
+				tree(surface * CFrame.new(rnd:NextNumber(-3, 3), 0.5, rnd:NextNumber(-3, 3)), rnd:NextNumber(1.1, 1.5))
+				mushroom(surface * CFrame.new(w * 0.25, 0.5, -w * 0.1), 1.2)
+				if i % 2 == 1 then
+					local fall = part(
+						Vector3.new(3.5, 50, 0.6),
+						surface * CFrame.new(0, -25, w * 0.36),
+						"9FE8FF",
+						Enum.Material.Neon
+					)
+					fall.Transparency = 0.4
+					sparkles(zone(Vector3.new(4, 40, 2), fall.CFrame), "DFF8FF", 4, 0.8, 2)
+				end
+			end
+		end
+	end
+
+	-- Lucioles dans les sous-bois autour de la tribune.
+	for _, a in { 20, 100, 160, 220, 340 } do
+		sparkles(zone(Vector3.new(70, 24, 70), at(math.rad(a), 110, GROUND + 12)), "E8FF7A", 4, 0.45, 1)
+	end
+
 	lighting({
 		Lighting = {
-			ClockTime = 17.4,
-			Brightness = 2,
+			ClockTime = 17.8, -- un peu plus tard : les lumières fantaisie ressortent mieux
+			Brightness = 1.7,
 			Ambient = Color3.fromRGB(70, 80, 60),
 			OutdoorAmbient = Color3.fromRGB(110, 120, 90),
 			EnvironmentDiffuseScale = 0.5,
@@ -425,7 +716,8 @@ local function gladiator()
 		local b = mesh("Gladiator_Brazier", fit("Gladiator_Brazier", 3.4), cf, nil, true)
 		if b then
 			b.Material = Enum.Material.Metal
-			local flame = part(Vector3.new(1, 1, 1), cf * CFrame.new(0, b.Size.Y - 0.2, 0), "000000", Enum.Material.SmoothPlastic)
+			local flame =
+				part(Vector3.new(1, 1, 1), cf * CFrame.new(0, b.Size.Y - 0.2, 0), "000000", Enum.Material.SmoothPlastic)
 			flame.Transparency = 1
 			fire(flame, 3, light)
 		end
@@ -436,7 +728,13 @@ local function gladiator()
 	for _ = 1, 7 do
 		local d = rnd:NextNumber(8, 16)
 		local cf = at(rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(0, R - 2 - d / 2), top - 0.03)
-		part(Vector3.new(0.1, d, d), cf * CFrame.Angles(0, 0, math.rad(90)), "C9A46B", Enum.Material.Sand, Enum.PartType.Cylinder)
+		part(
+			Vector3.new(0.1, d, d),
+			cf * CFrame.Angles(0, 0, math.rad(90)),
+			"C9A46B",
+			Enum.Material.Sand,
+			Enum.PartType.Cylinder
+		)
 	end
 	-- Muret de marbre : chaperon de pierre et bandeau rouge peint côté terrain.
 	restyle(arena.Wall, MARBLE, Enum.Material.Marble)
@@ -461,17 +759,19 @@ local function gladiator()
 	)
 
 	-- Le Colisée : 6 secteurs de 60° par maillage. Centre et largeur affichés par decor.py (x, y, z Blender ;
-	-- Blender y = -Z Roblox, z = hauteur au-dessus du sol).
+	-- z = hauteur au-dessus du sol). L'import 3D de Studio retourne les maillages en miroir sur X (l'extérieur passe
+	-- à l'intérieur) : chaque secteur est donc tourné d'un demi-tour, ce qui le remet à l'endroit. Le centre reste en
+	-- (x, z, -y) : mesuré sur le public, qui n'est pas symétrique (sinon il déborde au-dessus des arches).
 	local sectors = {
 		{ "Gladiator_Facade", 107.99, -0.49, 36.5, 20.03, Enum.Material.Limestone, true },
 		{ "Gladiator_Shadow", 100.07, 0, 30.5, 33.85, Enum.Material.SmoothPlastic, false },
 		{ "Gladiator_Cavea", 89.04, 0, 36.1, 49.91, Enum.Material.Limestone, true },
-		{ "Gladiator_VelariumCream", 97.59, -5.39, 67, 35.83, Enum.Material.Fabric, true },
-		{ "Gladiator_VelariumRed", 97.59, 5.39, 67, 35.83, Enum.Material.Fabric, true },
-		{ "Gladiator_CrowdWhite", 99.05, 5.75, 45.48, 28.69, Enum.Material.Fabric, false },
-		{ "Gladiator_CrowdRed", 99.5, -0.76, 45.54, 27.81, Enum.Material.Fabric, false },
-		{ "Gladiator_CrowdBlue", 97.64, -0.61, 45.53, 31.21, Enum.Material.Fabric, false },
-		{ "Gladiator_CrowdHeads", 97.79, 0.51, 47.14, 31.11, Enum.Material.SmoothPlastic, false },
+		{ "Gladiator_VelariumCream", 97.59, -5.39, 67.12, 35.83, Enum.Material.Fabric, true },
+		{ "Gladiator_VelariumRed", 97.59, 5.39, 67.12, 35.83, Enum.Material.Fabric, true },
+		{ "Gladiator_CrowdWhite", 91.27, -0.11, 38.19, 44.46, Enum.Material.Fabric, false },
+		{ "Gladiator_CrowdRed", 97.52, -2.37, 45.55, 31.13, Enum.Material.Fabric, false },
+		{ "Gladiator_CrowdBlue", 97.21, 0.96, 45.56, 28.58, Enum.Material.Fabric, false },
+		{ "Gladiator_CrowdHeads", 91.34, 0.42, 39.9, 44.22, Enum.Material.SmoothPlastic, false },
 	}
 	for _, s in sectors do
 		local name, x, y, z, width, material, shadow = table.unpack(s)
@@ -481,7 +781,10 @@ local function gladiator()
 			continue
 		end
 		for k = 0, 5 do
-			local cf = CFrame.new(center.X, top, center.Z) * CFrame.Angles(0, k * math.pi / 3, 0) * CFrame.new(x, z, -y)
+			local cf = CFrame.new(center.X, top, center.Z)
+				* CFrame.Angles(0, k * math.pi / 3, 0)
+				* CFrame.new(x, z, -y)
+				* CFrame.Angles(0, math.pi, 0)
 			local m = mesh(name, width / src.MeshSize.X, cf)
 			if m then
 				m.Material, m.CastShadow = material, shadow
@@ -504,10 +807,22 @@ local function gladiator()
 			part(Vector3.new(11.4, 1.5, 0.9), g * CFrame.new(0, 11.25, -0.4), STONE, Enum.Material.Limestone)
 		else
 			for _, x in { -5, 5 } do
-				local shield = mesh("Gladiator_Scutum", fit("Gladiator_Scutum", 5.4), g * CFrame.new(x, 3.5, -0.45) * CFrame.Angles(0, math.pi, 0), nil, true)
+				local shield = mesh(
+					"Gladiator_Scutum",
+					fit("Gladiator_Scutum", 5.4),
+					g * CFrame.new(x, 3.5, -0.45) * CFrame.Angles(0, math.pi, 0),
+					nil,
+					true
+				)
 				if shield then
 					shield.Material = Enum.Material.SmoothPlastic
-					part(Vector3.new(1.1, 1.1, 1.1), g * CFrame.new(x, 6.2, -1.05), GOLD, Enum.Material.Metal, Enum.PartType.Ball)
+					part(
+						Vector3.new(1.1, 1.1, 1.1),
+						g * CFrame.new(x, 6.2, -1.05),
+						GOLD,
+						Enum.Material.Metal,
+						Enum.PartType.Ball
+					)
 				end
 			end
 			brazier(g * CFrame.new(0, 12.6, 0.5), i % 2 == 0)
@@ -620,12 +935,12 @@ local function gladiator()
 		},
 		Effects = {
 			Atmosphere = {
-				Density = 0.32,
+				Density = 0.2,
 				Offset = 0.15,
 				Color = Color3.fromHex("E9C9A0"),
 				Decay = Color3.fromHex("B27A4E"),
 				Glare = 0.5,
-				Haze = 1.8,
+				Haze = 0.8,
 			},
 			Bloom = { Enabled = true, Intensity = 0.5, Size = 24, Threshold = 1.4 },
 			SunRays = { Enabled = true, Intensity = 0.1, Spread = 0.7 },
@@ -656,5 +971,8 @@ for name in missing do
 end
 print(("Arène %s habillée : %d pièces de décor."):format(THEME, count))
 if #names > 0 then
-	warn("Maillages introuvables (faire File › Import 3D de blender/decor.fbx ou gladiator.fbx) : " .. table.concat(names, ", "))
+	warn(
+		"Maillages introuvables (faire File › Import 3D de blender/decor.fbx ou gladiator.fbx) : "
+			.. table.concat(names, ", ")
+	)
 end
