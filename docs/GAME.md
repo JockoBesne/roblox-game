@@ -31,7 +31,7 @@ Le jeu est né du mélange de deux idées : un jeu de sport façon balle aux pri
 vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les bonus du second.
 
 ### Le principe
-- 4 à 8 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
+- 4 à 10 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
   et avec un dash.
 - Chaque joueur a 3 vies. À 0, il passe en tribune comme spectateur.
 - Les vagues durent 30 s et deviennent de plus en plus difficiles : balles plus rapides, nouveaux types de balles,
@@ -117,8 +117,9 @@ Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur
 | Gladiateur | Arène antique |
 | Inferno | Lave, flammes, roche sombre |
 
-Les 5 arènes ont la même forme et les mêmes règles, seul le décor change (détail en section 2). À chaque manche,
-les joueurs votent pour l'arène en salle d'attente (section 4). Prototype : une seule arène en blocs gris.
+Les 5 arènes ont la même forme et les mêmes règles, seul le décor et le nombre de canons changent (détail en
+section 2). Les arènes s'enchaînent dans un ordre fixe, 5 manches chacune, avec un trou noir pour passer de l'une à
+l'autre (section 4, issue #72).
 
 ### Références
 **À compléter** : jeux Roblox qui marchent et dont on s'inspire pour les mécaniques (pas de copie).
@@ -132,10 +133,10 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Élément | Détail | Quand |
 |---|---|---|
 | Forme | Cercle plat d'environ 60 studs de diamètre | Prototype |
-| Muret | Tout autour, porte de 4 à 8 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
+| Muret | Tout autour, porte de 4 à 10 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
 | Tribune | Autour de l'arène, accueille les éliminés et les joueurs arrivés en cours de manche | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
-| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : une arène par manche, choisie au vote en salle d'attente. Même forme et même taille, mais le nombre de canons change : 4 dans Sport, puis un de plus par arène jusqu'à 8. Certaines manches sont donc plus faciles que d'autres | Sortie |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe Sport → Forêt → Néon → Gladiateur → Inferno, puis retour à Sport. 5 manches par arène. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 10) : chaque arène est plus dure que la précédente (issue #72) | Prototype |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -179,8 +180,11 @@ Vitesse de course : 20.
 ## 3. Canons et balles
 
 ### Les canons *(Prototype)*
-- 4 à 8 canons répartis sur le muret selon l'arène (4 dans Sport, puis un de plus par arène). Dans Sport, le jeu
-  garde 1 canon sur 2, tous les 90°.
+- 4 à 10 canons selon l'arène, répartis à égale distance sur le muret :
+
+  | Arène | Sport | Forêt | Néon | Gladiateur | Inferno |
+  |---|---|---|---|---|---|
+  | Canons | 4 | 6 | 7 | 8 | 10 |
 - À chaque tir, un canon au hasard vise un joueur vivant au hasard, à l'endroit où il se trouve au moment du tir
   (pas de visée qui anticipe).
 - Avertissement 0,5 s avant le tir : le canon s'allume (de la couleur du type de balle), pivote vers sa cible et
@@ -231,19 +235,31 @@ Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle ba
 ## 4. Déroulé d'une manche
 
 ### La salle d'attente
-- Lieu à côté de l'arène. On y arrive en rejoignant le jeu et on y revient après chaque manche.
+- Lieu à côté de l'arène. On y passe **seulement au début**, et quand tout le monde est parti.
 - On peut y sauter, dasher et faire des emotes librement.
 - Compte à rebours de 15 s, la manche démarre dès qu'il y a 1 joueur.
-- Un joueur qui arrive pendant une manche va en tribune et entre à la manche suivante.
-- **Vote de l'arène** : pendant le compte à rebours, 2 arènes au hasard sont proposées et chaque joueur vote. La
-  plus votée l'emporte ; en cas d'égalité ou sans vote, tirage au sort entre les deux. Les votes nous disent aussi
-  quelles ambiances plaisent le plus (utile pour choisir les packs de cosmétiques).
+- Ensuite, les manches s'enchaînent sans retour en salle d'attente : récap, puis tout le monde repart des points de
+  départ de l'arène (éliminés et nouveaux arrivants compris).
+- Un joueur qui arrive pendant une manche va en tribune et entre à la manche suivante, dans l'arène du moment.
+- **En discussion (issue #85)** : remplacer la salle d'attente par un **hub** (boutique, essai des skins), avec un
+  portail « PLAY NOW » pour lancer une partie et une galerie des 5 arènes, floutées tant qu'on ne les a pas
+  atteintes. Pas encore validé à trois.
 
 | Élément | Quand |
 |---|---|
 | Salle vide + compte à rebours + passage en tribune | Prototype |
-| Vote de l'arène | Sortie |
 | Boutique, tableau des records, miroir, podium top 3 du serveur, classement mondial | Sortie |
+
+### Le changement d'arène *(Prototype)*
+Toutes les 5 manches, on passe à l'arène suivante (ordre en section 2) :
+1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
+2. Pendant le noir, l'arène change.
+3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. Les joueurs se
+   baladent, pas de tirs.
+4. Compte à rebours, puis 5 nouvelles manches.
+
+Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel. Noms affichés et
+éventuelle musique de transition : à choisir.
 
 ### Le début de manche
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
@@ -417,6 +433,11 @@ En solo : pas de « gagne », juste le récap et le record perso.
 les tirs multiples, qui reviennent de plus en plus souvent :
 - balles roulantes : 30 % des tirs dès la vague 3 ;
 - tirs doubles : 20 % des tirs dès la vague 5, puis +2 points par vague au-delà de la vague 10, maximum 50 %.
+
+### D'une arène à l'autre *(Prototype)*
+En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 10 dans l'Inferno
+(section 2). Rythme : environ 30 min par arène (5 manches de ~6 min), donc ~2 h pour atteindre l'Inferno. À
+discuter après le Team Test (#51).
 
 ### Adaptation au nombre de joueurs *(Prototype)*
 - Chaque joueur vivant en plus = **+25 % de tirs**.
@@ -785,7 +806,7 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
 - Course, saut, dash simple (sans figures)
-- 4 à 8 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
+- 4 à 10 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
 - 3 vies, invincibilité 1,5 s, passage en tribune
@@ -864,10 +885,11 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 ### Décidé ensemble ✅
 | Point | Décision | Section |
 |---|---|---|
-| Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno), vote des joueurs à chaque manche (issue #26) | 1, 2, 4 |
+| Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) (issue #26) | 1, 2 |
+| Cycle des arènes | Ordre fixe, 5 manches par arène, trou noir entre deux arènes, salle d'attente seulement au début ; remplace le vote (issue #72) | 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
-| Canons, saut et balles en l'air | 4 à 8 canons selon l'arène, une arène par manche (au vote), saut de 5, vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
+| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 5, vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 
 ### Encore à choisir
