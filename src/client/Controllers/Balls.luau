@@ -99,9 +99,10 @@ local function update()
 		else
 			local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now, d.floorY)
 			if ball.spin then
-				-- Roule sans glisser : angle = distance parcourue / rayon, autour de l'axe (haut × direction).
+				-- Roule sans glisser : angle = distance parcourue au sol / rayon, autour de l'axe (haut × direction).
 				local axis = Vector3.new(d.direction.Z, 0, -d.direction.X) -- haut × direction
-				local angle = d.speed * math.max(0, now - d.firedAt) / Config.Balls.Radius
+				local angle = Vector3.new(position.X - d.origin.X, 0, position.Z - d.origin.Z).Magnitude
+					/ Config.Balls.Radius
 				ball.part.CFrame = if axis.Magnitude > 1e-3
 					then CFrame.new(position) * CFrame.fromAxisAngle(axis.Unit, angle) * ball.spin
 					else CFrame.new(position) * ball.spin
