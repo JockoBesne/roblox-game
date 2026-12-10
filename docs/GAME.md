@@ -167,7 +167,13 @@ Vitesse de course : 20.
 - Saut de 5 studs.
 - Sert à passer les balles qui roulent au sol (à partir de la vague ~3), pas celles qui arrivent à hauteur de poitrine.
 - Les balles en l'air passent au-dessus du joueur qui reste au sol : elles ne touchent que celui qui saute.
+- On peut sauter pendant un dash, et après un dash on garde sa vitesse de marche. *Prototype.*
+- Double saut : seulement avec la carte Double saut (section 5). *Prototype.*
 - Saut + dash en l'air = figure aérienne (rapporte plus au combo). *Sortie.*
+
+### Animations et effets *(Prototype)*
+- Dash « ninja » avec fumée et traînées, salto quand on dashe en l'air.
+- Étincelles quand on est touché, explosion à l'élimination, animation de victoire.
 
 ### Ce qu'on a volontairement retiré
 - Pas de poussée entre joueurs : ils se traversent.
@@ -192,7 +198,9 @@ Vitesse de course : 20.
 - Rythme : 1 tir toutes les 1,5 s au début, de plus en plus rapide avec les vagues (chiffres en section 6).
 
 ### Les balles
-- Sphère colorée d'environ 3 studs, tirée tout droit à hauteur de poitrine, sans gravité.
+- Sphère colorée d'environ 3 studs, tirée tout droit, sans gravité.
+- Les balles normales visent le joueur là où il est au moment du tir, au sol comme en l'air : sauter ne met pas à
+  l'abri. Elles ne changent pas de direction en vol. Les roulantes restent au sol.
 - 30 % des balles normales passent en l'air (à 7,5 studs) : elles ne touchent que le joueur qui saute.
 - Toutes les balles (normales, en l'air, roulantes) partent de la bouche du canon, puis montent ou descendent vers
   leur hauteur. Souhait de design (issue #59), la façon de le coder reste à décider par Paul.
@@ -215,7 +223,7 @@ précède son arrivée.
 
 | Balle | Apparaît à la vague | Comportement | Quand |
 |---|---|---|---|
-| Normale | 1 | Tout droit, à hauteur de poitrine | Prototype |
+| Normale | 1 | Tout droit, vise le joueur (au sol ou en l'air) | Prototype |
 | Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
 | Rapide | 6 | Plus petite, 50 % plus rapide | Sortie |
 | Grosse | 8 | Lente, environ 6 studs | Sortie |
@@ -224,7 +232,7 @@ précède son arrivée.
 ### Les tirs multiples
 | Tir | Dès la vague | Quand |
 |---|---|---|
-| Tir double (2 canons en même temps) | 5 | Prototype |
+| Tir double (2 canons face à face en même temps) | 5 | Prototype |
 | Salve de 3 balles en éventail | 10 | Sortie |
 
 ### Pour les mises à jour
@@ -282,8 +290,8 @@ Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le
 - Arène qui rétrécit.
 
 ### Les éliminés
-À 0 vie, le joueur passe en tribune jusqu'à la fin de la manche (pas de retour en jeu). Il garde les pièces déjà
-gagnées.
+À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune jusqu'à la fin
+de la manche (pas de retour en jeu). Il garde les pièces déjà gagnées.
 
 ### La tribune *(Sortie)*
 - Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
@@ -311,7 +319,7 @@ Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à l
 |---|---|---|
 | Touche finale | Ralenti de 2 s | Sortie |
 | Annonce | « [Pseudo] gagne ! » pour tout le serveur (pas en solo) | Sortie |
-| Récap (8 s) | Vague atteinte, pièces gagnées | Prototype |
+| Récap (8 s) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord la victoire ou l'élimination | Prototype |
 | Récap complet | + score, meilleur combo, « Nouveau record ! » | Sortie |
 | Classement | Ordre d'élimination, podium mis à jour, pronostics payés | Sortie |
 | Couronne | Le gagnant la porte en salle d'attente jusqu'à la manche suivante | Sortie |
@@ -329,11 +337,11 @@ En solo : pas de « gagne », juste le récap et le record perso.
 
 | Moment | Exemple d'annonce |
 |---|---|
-| Combo x5 | « En feu ! » |
-| Combo x10 | « Intouchable ! » |
-| Combo x15 | « Inarrêtable ! » |
-| Combo x20 | « Un joueur est LÉGENDAIRE ! » |
-| Un gros combo est cassé par une balle | « Combo brisé ! » |
+| Combo x5 | « X est en feu ! » ✅ écrit |
+| Combo x10 | « X est intouchable ! » ✅ écrit |
+| Combo x15 | « X est inarrêtable ! » ✅ écrit |
+| Combo x20 | « Un joueur est LÉGENDAIRE ! » (pas codé, à décider) |
+| Un combo de 5 ou plus est cassé | « Combo brisé ! » ✅ écrit |
 | Vague 10 sans perdre de vie | « Sans une égratignure ! » |
 | Un joueur tire un bonus légendaire | « Un roi est né ! » (Roi de l'arène), « Le phénix s'éveille ! » |
 | Phénix utilisé | « Il renaît de ses cendres ! » |
@@ -359,7 +367,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Chacun choisit pour soi, sans attendre les autres. Pas de choix au bout de 10 s = carte au hasard.
 - Les bonus durent toute la manche, se cumulent, et disparaissent à la fin.
 - Rien ne s'achète : pas de relance de cartes payante.
-- *Prototype* = 3 cartes, 10 s, choix auto, 5 bonus. *Sortie* = rareté par couleur, icônes des bonus au-dessus de
+- *Prototype* = 3 cartes, 10 s, choix auto, 13 bonus (✅ dans la liste). *Sortie* = rareté par couleur, icônes des bonus au-dessus de
   la tête.
 
 **Chances par carte** : commune 60 %, rare 28 %, épique 10 %, légendaire 2 %.
@@ -372,18 +380,19 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Dash long | Commune (×3 max) | Dash +3 studs | |
 | Tirelire | Commune (×3 max) | +20 % de pièces | ✅ |
 | Ressort | Commune (×3 max) | Bond +2 studs | |
-| Souffle long | Commune (×3 max) | Le combo tient 7 s au lieu de 5 | |
-| Réflexes | Commune (×3 max) | +0,3 s d'invincibilité après une touche | |
-| Frôleur | Commune (×3 max) | Pièces quand une balle frôle (plafonné) | |
+| Souffle long | Commune (×3 max) | Le combo tient 2 s de plus par carte | ✅ |
+| Réflexes | Commune (×3 max) | +0,3 s d'invincibilité après une touche | ✅ |
+| Frôleur | Commune (×3 max) | +1 pièce par carte quand une balle frôle, 30 pièces au plus par manche | ✅ |
 | Vie en plus | Rare | +1 cœur, jusqu'à 5, peut être repris | ✅ |
 | Bouclier bulle | Rare | Bloque 1 balle ; le reprendre le recharge | ✅ |
 | Double dash | Rare | 2 dashs avant la recharge | |
-| Œil de lynx | Rare | Les canons qui te visent s'allument 0,2 s plus tôt pour toi | |
+| Œil de lynx | Rare (1 max) | Le canon qui te vise s'allume 0,2 s plus tôt, pour toi seul | ✅ |
+| Double saut | Rare (1 max) | Un 2e saut de 5 studs en plein saut | ✅ |
 | Récupération | Épique | Un cœur perdu revient après 20 s sans être touché (jauge visible, repart à zéro si touché, jamais au-dessus du maximum) | |
-| Fantôme | Épique | Les balles te traversent pendant le dash | |
-| Phénix | Légendaire | Renaît une fois avec 1 cœur | |
+| Fantôme | Épique | Les balles te traversent pendant le dash | ✅ |
+| Phénix | Légendaire | Renaît une fois avec 1 cœur | ✅ |
 | Bouclier éternel | Légendaire | Bulle rechargée toutes les 20 s | |
-| Roi de l'arène | Légendaire | Pièces ×2 + aura dorée | |
+| Roi de l'arène | Légendaire | Pièces ×2 (cumul avec Tirelire) + aura dorée | ✅ (aura dorée : Sortie) |
 
 **Règles des légendaires** : à partir de la vague 8, 1 maximum par joueur et par manche, annonce à tout le serveur
 + effet doré.
@@ -391,15 +400,24 @@ En solo : pas de « gagne », juste le récap et le record perso.
 **Exceptions voulues** : Récupération est la seule exception à « pas de régénération », Fantôme la seule exception à
 « pas d'invincibilité pendant le dash ». C'est ce qui les rend épiques.
 
-### Les combos de style *(Sortie)*
-- **Figures** = variantes du dash selon la direction : avant = roulade plongée, côté = roue, arrière = salto
-  arrière. Saut + dash = figure aérienne (vaut plus). Sauter une balle roulante au dernier moment compte aussi.
-- Une figure ne compte que si une balle passe tout près pendant qu'on la fait.
+### Les combos de style
+**Déjà en jeu** *(Prototype)* :
+- Une **figure** = une balle passe tout près (moins de 2,5 studs) pendant un dash ou un saut, sans te toucher.
+  Sauter une balle roulante au dernier moment compte aussi.
+- « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
+  (voir « Les annonces », section 4).
+- Retour à zéro si on est touché, après 5 s sans figure, ou à la fin de la vague.
+- Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par manche (section 7).
+- Rester plus de 1,5 s en l'air ne compte pas (anti-triche).
+
+**Pour la sortie** *(Sortie)* :
+- Figures selon la direction du dash : avant = roulade plongée, côté = roue, arrière = salto arrière.
+- Saut + dash = figure aérienne, qui vaut plus.
 - La variété est récompensée : enchaîner des figures différentes rapporte plus que répéter la même.
-- « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, son de plus en plus aigu, annonce à tout le
-  serveur à x5 et x10 (voir « Les annonces », section 4).
-- Retour à zéro si on est touché ou après 5 s sans figure.
-- Petit bonus de pièces aux paliers, plafonné par manche (section 7). Le combo compte aussi dans le score.
+- Son de plus en plus aigu à chaque figure.
+- Le combo compte dans le score.
+
+**Dans les deux cas** :
 - Détection côté serveur, avec le même calcul que pour les touches : le serveur sait quand le joueur dashe et à
   quelle distance passe chaque balle, c'est lui qui valide la figure.
 - Animations des figures et style du compteur = cosmétiques vendables (section 9).
@@ -812,7 +830,9 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 - 3 vies, invincibilité 1,5 s, passage en tribune
 - Salle d'attente vide + compte à rebours 15 s + arrivée en cours de manche en tribune
 - Vagues de 30 s, « Prêt… Partez ! », « Vague N », pauses de 10 s
-- 3 cartes de bonus, choix auto : Pieds légers, Dash rapide, Tirelire, Vie en plus, Bouclier bulle
+- 3 cartes de bonus, choix auto, 13 bonus (liste en section 5)
+- Première version des combos (figure = frôlement pendant un dash ou un saut, paliers x5 / x10 / x15)
+- Animations et effets des personnages (dash, salto, touché, élimination, victoire)
 - Pièces par vague (affichées, pas sauvegardées), vague 25 finale
 - Fin de manche + récap simple (vague + pièces) + retour en salle d'attente
 - Annonces écrites seulement
