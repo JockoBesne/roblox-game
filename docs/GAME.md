@@ -109,13 +109,16 @@ Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur
 ### Ambiance et style visuel
 **5 arènes, une par ambiance** (décidé entre Gweny, BBCypher et Paul, issue #26) :
 
-| Arène | Ambiance |
-|---|---|
-| Sport | Stade, terrain de sport |
-| Forêt | Forêt fantaisie |
-| Néon | Néo-futuriste, lumières néon |
-| Gladiateur | Arène antique |
-| Inferno | Lave, flammes, roche sombre |
+| Arène | Nom affiché dans le jeu | Ambiance |
+|---|---|---|
+| Sport | The Stadium | Stade, terrain de sport |
+| Forêt | Enchanted Forest | Forêt fantaisie |
+| Néon | Neon City | Néo-futuriste, lumières néon |
+| Gladiateur | The Colosseum | Arène antique |
+| Inferno | Inferno | Lave, flammes, roche sombre |
+
+**Tout le jeu est en anglais** : noms des arènes, interface, annonces (comme la page du jeu, les titres et la
+boutique). Une traduction française pourra venir plus tard.
 
 Les 5 arènes ont la même forme et les mêmes règles, seul le décor et le nombre de canons changent (détail en
 section 2). Les arènes s'enchaînent dans un ordre fixe, 5 manches chacune, avec un trou noir pour passer de l'une à
@@ -141,6 +144,8 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 
 ### Caméra *(Prototype)*
 - 3e personne, un peu plus reculée et plus haute que celle de Roblox par défaut, rotation libre.
+- **Au départ, la caméra est en dézoom complet** (30 studs, le maximum). Dans une arène ronde, les balles viennent de
+  partout : de loin, on les voit arriver sans tourner la caméra sans arrêt. Le joueur peut rezoomer s'il le veut.
 - Vue à la première personne **bloquée** (zoom minimum).
 - Pourquoi : voir les balles arriver de tous les côtés et voir ses propres cosmétiques et figures.
 
@@ -249,14 +254,30 @@ Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle ba
 - Ensuite, les manches s'enchaînent sans retour en salle d'attente : récap, puis tout le monde repart des points de
   départ de l'arène (éliminés et nouveaux arrivants compris).
 - Un joueur qui arrive pendant une manche va en tribune et entre à la manche suivante, dans l'arène du moment.
-- **En discussion (issue #85)** : remplacer la salle d'attente par un **hub** (boutique, essai des skins), avec un
-  portail « PLAY NOW » pour lancer une partie et une galerie des 5 arènes, floutées tant qu'on ne les a pas
-  atteintes. Pas encore validé à trois.
+- **À venir** : la salle d'attente sera remplacée par un **hub** (voir juste après).
 
 | Élément | Quand |
 |---|---|
 | Salle vide + compte à rebours + passage en tribune | Prototype |
 | Boutique, tableau des records, miroir, podium top 3 du serveur, classement mondial | Sortie |
+
+### Le hub *(Sortie, issue #85)*
+Proposition de Paul, choix côté marketing validés par Gweny. Reste l'avis de BBCypher sur le décor.
+
+- **Le parcours** : hub (24 joueurs max) → file d'attente → groupe de 12 max téléporté dans un serveur de partie
+  privé → la Coupe complète (Sport → Inferno) → retour au hub.
+- **Portail « PLAY NOW »** dans le décor plutôt qu'un bouton : le joueur choisit quand il part, on ne le téléporte
+  jamais contre son gré.
+- **File d'attente de 20 s** : on continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à
+  l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
+  repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests.
+- **Boutique des skins** : le catalogue de la section 9, en pièces. **Pas d'essai gratuit** : chaque objet a un
+  **aperçu animé** dans la boutique, sur l'avatar du joueur.
+- **Galerie des 5 arènes** : floutées avec un « ? » tant qu'on ne les a pas atteintes ; chacune se débloque la
+  première fois qu'on y arrive (sauvegardé).
+- **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
+  arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.
+- **Classements dans le décor** : les panneaux mondiaux de la section 7 (semaine et tous les temps).
 
 ### Le changement d'arène *(Prototype)*
 Toutes les 5 manches, on passe à l'arène suivante (ordre en section 2) :
@@ -266,8 +287,12 @@ Toutes les 5 manches, on passe à l'arène suivante (ordre en section 2) :
    baladent, pas de tirs.
 4. Compte à rebours, puis 5 nouvelles manches.
 
-Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel. Noms affichés et
-éventuelle musique de transition : à choisir.
+Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
+
+**Le son** : un grondement grave qui monte pendant l'aspiration (comme un vent aspiré), un « whoosh » au passage au
+noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome to… Neon City! ». Pas de musique de
+transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
+Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
 ### Le début de manche
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
@@ -337,11 +362,11 @@ En solo : pas de « gagne », juste le récap et le record perso.
 
 | Moment | Exemple d'annonce |
 |---|---|
-| Combo x5 | « X est en feu ! » ✅ écrit |
-| Combo x10 | « X est intouchable ! » ✅ écrit |
-| Combo x15 | « X est inarrêtable ! » ✅ écrit |
-| Combo x20 | « Un joueur est LÉGENDAIRE ! » (pas codé, à décider) |
-| Un combo de 5 ou plus est cassé | « Combo brisé ! » ✅ écrit |
+| Combo x5 | « X is on fire! » ✅ écrit (en français, à traduire) |
+| Combo x10 | « X is untouchable! » ✅ écrit (en français, à traduire) |
+| Combo x15 | « X is unstoppable! » ✅ écrit (en français, à traduire) |
+| Combo x20 | « X is LEGENDARY! » : texte doré plus gros que les autres, entendu par tout le serveur (pas codé) |
+| Un combo de 5 ou plus est cassé | « Combo broken! » ✅ écrit (en français, à traduire) |
 | Vague 10 sans perdre de vie | « Sans une égratignure ! » |
 | Un joueur tire un bonus légendaire | « Un roi est né ! » (Roi de l'arène), « Le phénix s'éveille ! » |
 | Phénix utilisé | « Il renaît de ses cendres ! » |
@@ -351,7 +376,8 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Les annonces de série d'un joueur sont entendues par **tout le serveur**.
 - Pas plus d'une annonce toutes les ~2 s, sinon c'est la cacophonie à 12 joueurs.
 - *MAJ* : voix d'annonceur alternatives vendues en boutique.
-- Phrases, voix et langue : **à choisir avec Paul** (section 11).
+- Langue : **anglais**, comme tout le jeu. Les autres phrases du tableau seront traduites avec les textes du jeu.
+- Voix : **à choisir avec Paul** (section 11).
 
 ---
 
@@ -911,9 +937,15 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
 | Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 5, vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
+| Langue du jeu | Tout en anglais : arènes, interface, annonces ; traduction française plus tard | 1, 4 |
+| Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |
+| Son du trou noir | Grondement, whoosh, boom, puis « Welcome to… [arène] ! », pas de musique de transition | 4 |
+| Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
+| Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
+| Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », classements dans le décor | 4 |
 
 ### Encore à choisir
 | Point | Qui | Section |
 |---|---|---|
-| Annonces vocales : phrases, voix, langue (anglais ou plusieurs langues) | Gweny + Paul | 4 |
+| Annonces vocales : la voix (langue : anglais ✅) | Gweny + Paul | 4 |
 | Jeux de référence (rubrique « Références ») | Gweny + Paul | 1 |
