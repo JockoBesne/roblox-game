@@ -7,7 +7,12 @@
 --   l'endroit où se trouve un joueur en jeu choisi au hasard.
 -- - Touche : distance balle ↔ joueur à chaque Heartbeat (Shared.Util.Ballistics) ; Lives.hit retire la vie. La balle
 --   éclate si la touche compte, sinon (invincible) elle continue.
--- Sans Workspace.Arena.Cannons (issue #16), 8 canons provisoires invisibles en cercle autour du centre.
+-- - Nombre de canons : attribut CannonCount de Workspace.Arena (4 par défaut, +1 par arène) ; s'il y a plus de canons
+--   sur la carte, on en garde ce nombre, répartis régulièrement, et on enlève les autres pendant la partie.
+-- - On passe à travers les canons (CanCollide coupé) : impossible de monter dessus pour échapper aux balles.
+-- - Hauteur : roulante au sol ; les autres partent de la bouche du canon et visent le joueur hauteur comprise (issue
+--   #59), ou montent au-dessus de lui (Balls.HighChance) : elles touchent qui saute.
+-- Sans Workspace.Arena.Cannons (issue #16), canons provisoires invisibles en cercle autour du centre.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,11 +24,16 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulty = require(ReplicatedStorage.Shared.Util.Difficulty)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Combo = require(script.Parent.Combo)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 
 type Cannon = { muzzle: Vector3, light: BasePart? }
-type Ball = { data: Types.BallFired, last: Vector3 }
+-- graze : par joueur, "near" = la balle est tout près, "figure" = tout près pendant une figure du joueur,
+-- "touched" = elle l'a touché sans que ça compte (invincible, Fantôme) : on reteste la touche, jamais un frôlement,
+-- "done" = frôlement compté.
+type Graze = "near" | "figure" | "touched" | "done"
+type Ball = { data: Types.BallFired, last: Vector3, graze: { [Player]: Graze } }
 
 local TICK = 0.05
 
@@ -40,6 +50,61 @@ local function ballColor(kind: Types.BallKind): Color3
 		return template.Color
 	end
 	return Config.Balls.Colors[kind]
+end
+
+local function cannonCount(): number
+	local arena = workspace:FindFirstChild("Arena")
+	local value = arena and arena:GetAttribute("CannonCount")
+	return if typeof(value) == "number" and value >= 1 then math.floor(value) else Config.Arena.CannonCount
+end
+
+-- Indices de `keep` éléments répartis régulièrement parmi `total` (tous si keep >= total).
+function Cannons.spread(total: number, keep: number): { number }
+	local picked = {}
+	for i = 0, math.min(keep, total) - 1 do
+		table.insert(picked, math.floor(i * total / math.min(keep, total)) + 1)
+	end
+	return picked
+end
+
+local function angleOf(position: Vector3, center: Vector3): number
+	return math.atan2(position.Z - center.Z, position.X - center.X)
+end
+
+-- Au démarrage et à chaque changement d'arène : canons de la carte triés par angle, on garde CannonCount canons, on enlève le reste,
+-- et on coupe la collision de ceux qui restent.
+local function prepareMap()
+	local arena = workspace:FindFirstChild("Arena")
+	local folder = arena and arena:FindFirstChild("Cannons")
+	if not folder then
+		return
+	end
+	local center = Ballistics.arena()
+	local models = {}
+	for _, model in folder:GetChildren() do
+		local muzzle = model:FindFirstChild("Muzzle")
+		if muzzle and muzzle:IsA("BasePart") then
+			table.insert(models, model)
+		end
+	end
+	table.sort(models, function(a, b)
+		return angleOf((a :: any).Muzzle.Position, center) < angleOf((b :: any).Muzzle.Position, center)
+	end)
+	local kept = {}
+	for _, index in Cannons.spread(#models, cannonCount()) do
+		kept[models[index]] = true
+	end
+	for _, model in models do
+		if not kept[model] then
+			model:Destroy()
+		else
+			for _, part in model:GetDescendants() do
+				if part:IsA("BasePart") then
+					part.CanCollide = false
+				end
+			end
+		end
+	end
 end
 
 -- Canons de la carte, ou canons provisoires en cercle.
@@ -59,8 +124,12 @@ local function cannons(center: Vector3, radius: number): { Cannon }
 			end
 		end
 	end
+	-- Triés par angle : pour le tir double, « en face » est bien le canon opposé.
+	table.sort(list, function(a, b)
+		return angleOf(a.muzzle, center) < angleOf(b.muzzle, center)
+	end)
 	if #list == 0 then
-		local count = Config.Arena.CannonCount
+		local count = cannonCount()
 		for i = 1, count do
 			local angle = (i - 1) * 2 * math.pi / count
 			table.insert(list, { muzzle = center + Vector3.new(math.cos(angle), 0, math.sin(angle)) * radius })
@@ -89,11 +158,23 @@ local function inWave(): boolean
 	return Round.getState().phase == "Wave"
 end
 
--- Un tir complet : avertissement, puis départ de la balle vers la position du joueur à ce moment-là.
+-- Un tir complet : cible choisie, avertissement, puis départ de la balle vers la position de la cible à ce moment-là.
+-- Bonus Œil de lynx : la cible voit le canon s'allumer Balls.LynxTime plus tôt, pour elle seule (remote CannonWarning).
 local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
+	local targets = playingPlayers()
+	if #targets == 0 then
+		return
+	end
+	local target = targets[math.random(#targets)]
 	local light = cannon.light
 	if light then
-		warning[light] = light.Color
+		warning[light] = light.Color -- réservé dès maintenant : pas de 2e tir de ce canon pendant l'avertissement
+	end
+	if target:GetAttribute("Lynx") == true and ballCount < Config.Balls.MaxInAir then
+		Net.fireClient("CannonWarning", target, cannon.muzzle, ballColor(kind))
+		task.wait(Config.Balls.LynxTime)
+	end
+	if light then
 		light.Color = ballColor(kind)
 	end
 	task.wait(Config.Balls.WarningTime)
@@ -102,19 +183,47 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		warning[light] = nil
 	end
 
-	local targets = playingPlayers()
-	if not inWave() or #targets == 0 or ballCount >= Config.Balls.MaxInAir then
+	if not inWave() or ballCount >= Config.Balls.MaxInAir then
 		return
 	end
-	local root = rootOf(targets[math.random(#targets)])
+	if not (target.Parent and Round.isPlaying(target)) then -- cible éliminée ou partie entre-temps : une autre
+		targets = playingPlayers()
+		if #targets == 0 then
+			return
+		end
+		target = targets[math.random(#targets)]
+	end
+	local root = rootOf(target)
 	if not root then
 		return
 	end
 	local center, radius = Ballistics.arena()
-	-- Hauteur fixée par le code, quelle que soit celle du Muzzle : poitrine, ou au sol pour une balle roulante.
-	local height = if kind == "Rolling" then Config.Balls.Radius else Config.Balls.ChestHeight
-	local origin = Vector3.new(cannon.muzzle.X, center.Y + height, cannon.muzzle.Z)
-	local direction = Ballistics.aim(origin, root.Position)
+	-- Départ fixé par le code, quelle que soit la hauteur du Muzzle : toutes à la bouche du canon (hauteur de
+	-- poitrine). Cible (issues #59 et #70) :
+	-- - roulante : tombe au sol en RollingDrop studs, puis roule à plat ;
+	-- - normale : là où est le joueur au moment du tir, hauteur comprise (sans anticiper) : sauter juste avant le tir
+	--   puis retomber la fait passer au-dessus de la tête ;
+	-- - en l'air (Balls.HighChance) : monte vers HighHeight au-dessus du joueur, pour toucher celui qui saute.
+	local b = Config.Balls
+	local aimAt = root.Position
+	local origin
+	local floorY: number? = nil
+	if kind == "Rolling" then
+		-- Part de la bouche, touche le sol RollingDrop studs plus loin vers le joueur, puis roule à plat.
+		origin = Vector3.new(cannon.muzzle.X, center.Y + b.ChestHeight, cannon.muzzle.Z)
+		floorY = center.Y + b.Radius
+		local flat = Vector3.new(aimAt.X - origin.X, 0, aimAt.Z - origin.Z)
+		if flat.Magnitude < 1e-3 then
+			return
+		end
+		local landing = origin + flat.Unit * b.RollingDrop
+		aimAt = Vector3.new(landing.X, floorY :: number, landing.Z)
+	else
+		origin = Vector3.new(cannon.muzzle.X, center.Y + b.ChestHeight, cannon.muzzle.Z)
+		local lowest = if math.random() < b.HighChance then b.HighHeight else b.ChestHeight
+		aimAt = Vector3.new(aimAt.X, math.max(aimAt.Y, center.Y + lowest), aimAt.Z)
+	end
+	local direction = Ballistics.aim(origin, aimAt)
 	if not direction then
 		return
 	end
@@ -130,8 +239,9 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		speed = speed,
 		firedAt = firedAt,
 		expiresAt = firedAt + Ballistics.exitDistance(origin, direction, center, radius) / speed,
+		floorY = floorY,
 	}
-	balls[nextId] = { data = message, last = origin }
+	balls[nextId] = { data = message, last = origin, graze = {} }
 	Net.fireAllClients("BallFired", message)
 end
 
@@ -148,19 +258,41 @@ local function step()
 		return
 	end
 	local now = workspace:GetServerTimeNow()
-	local players = playingPlayers()
-	local roots = table.create(#players)
-	for i, player in players do
-		roots[i] = (rootOf(player) :: BasePart).Position
+	local players, roots = {}, {}
+	for _, player in playingPlayers() do
+		local root = rootOf(player)
+		if root then
+			table.insert(players, player)
+			table.insert(roots, root.Position)
+		end
 	end
+	local floorY = Ballistics.arena().Y
 	for id, ball in balls do
 		local d = ball.data
-		local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, math.min(now, d.expiresAt))
+		local position =
+			Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, math.min(now, d.expiresAt), d.floorY)
 		for i, player in players do
-			if Ballistics.hits(ball.last, position, roots[i]) and Lives.hit(player) then
-				removeBall(id)
-				Net.fireAllClients("BallPopped", id, position)
-				break
+			-- Frôlement (Systems/Combo) : la balle passe tout près, puis s'éloigne sans avoir touché.
+			local graze = ball.graze[player]
+			if graze == "done" then
+				continue
+			end
+			if Ballistics.hits(ball.last, position, roots[i]) then
+				ball.graze[player] = "touched"
+				if Lives.hit(player) then
+					Combo.reset(player)
+					removeBall(id)
+					Net.fireAllClients("BallPopped", id, position)
+					break
+				end
+			elseif graze == "touched" then
+				continue
+			elseif Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin) then
+				local figure = graze == "figure" or Combo.performing(player, roots[i].Y, floorY)
+				ball.graze[player] = if figure then "figure" else "near"
+			elseif graze ~= nil then
+				ball.graze[player] = "done"
+				Combo.graze(player, graze == "figure")
 			end
 		end
 		ball.last = position
@@ -191,7 +323,11 @@ local function fireOnce(state: { wave: number })
 end
 
 function Cannons.init()
-	Round.onPhaseChanged(function(previous)
+	prepareMap()
+	Round.onPhaseChanged(function(previous, current)
+		if current.phase == "Starting" then
+			prepareMap() -- Round a peut-être changé d'arène depuis la dernière manche (sans effet sinon)
+		end
 		if previous.phase == "Wave" then
 			table.clear(balls) -- fin de vague : les balles éclatent (les clients les retirent aussi)
 			ballCount = 0

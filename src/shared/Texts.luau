@@ -20,6 +20,15 @@ return {
 	Spectating = "Tu regardes depuis la tribune",
 	LastSurvivor = "Dernier survivant !",
 
+	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
+	ArenaNames = {
+		Sport = "Le Stade",
+		Forest = "La Forêt enchantée",
+		Neon = "Néon City",
+		Gladiator = "Le Colisée",
+		Inferno = "L'Inferno",
+	},
+
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
 	RecapTitle = "Fin de manche",
@@ -31,6 +40,12 @@ return {
 
 	-- Choix des bonus (GAME.md, section 5)
 	BonusTitle = "Choisis un bonus (%d s)",
+	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
+
+	-- Combos (GAME.md, section 4 « Les annonces »)
+	ComboCounter = "Combo x%d",
+	ComboStreaks = { [5] = "%s est en feu !", [10] = "%s est intouchable !", [15] = "%s est inarrêtable !" },
+	ComboBroken = "Combo brisé !",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 }

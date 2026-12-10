@@ -9,23 +9,36 @@ local BonusRules = {}
 
 export type Owned = { [string]: number } -- id → nombre de fois pris pendant la manche
 
--- Le joueur peut-il encore recevoir ce bonus ? (cumul max, et Vie en plus inutile à 5 cœurs)
-function BonusRules.eligible(bonus: BonusData.Bonus, owned: Owned, lives: number): boolean
+-- Le joueur peut-il encore recevoir ce bonus ? (cumul max, Vie en plus inutile à 5 cœurs, et légendaires :
+-- seulement à partir de la vague LegendaryFromWave, une seule par manche)
+function BonusRules.eligible(bonus: BonusData.Bonus, owned: Owned, lives: number, wave: number): boolean
 	if bonus.max and (owned[bonus.id] or 0) >= bonus.max then
 		return false
 	end
 	if bonus.id == "ExtraLife" and lives >= Config.Lives.Max then
 		return false
 	end
+	if bonus.rarity == "Legendary" then
+		if wave < Config.Bonuses.LegendaryFromWave then
+			return false
+		end
+		for id, n in owned do
+			local other = BonusData.byId[id]
+			if n > 0 and other and other.rarity == "Legendary" then
+				return false
+			end
+		end
+	end
 	return true
 end
 
 -- Tire jusqu'à `count` cartes différentes : d'abord la rareté (60/28/10/2, parmi les raretés qui ont encore un bonus
 -- possible), puis un bonus de cette rareté.
-function BonusRules.draw(owned: Owned, lives: number, count: number, rng: Random): { string }
+-- `wave` : vague qui vient de se terminer (0 si inconnue : pas de légendaire).
+function BonusRules.draw(owned: Owned, lives: number, count: number, rng: Random, wave: number?): { string }
 	local pool: { [BonusData.Rarity]: { string } } = {}
 	for _, bonus in BonusData.list do
-		if BonusRules.eligible(bonus, owned, lives) then
+		if BonusRules.eligible(bonus, owned, lives, wave or 0) then
 			local ids = pool[bonus.rarity] or {}
 			table.insert(ids, bonus.id)
 			pool[bonus.rarity] = ids

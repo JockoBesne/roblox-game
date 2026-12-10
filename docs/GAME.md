@@ -559,7 +559,7 @@ réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le j
 
 ### La boutique en pièces
 Catégories : traînées de dash (vedette), styles de figures, style du compteur de combo, auras, emotes. Au
-lancement, un catalogue fixe d'~20 objets. Piste : une aura dorée inspirée du bonus Roi de l'arène.
+lancement, un catalogue fixe de 30 objets (détail ci-dessous). Piste : une aura dorée inspirée du bonus Roi de l'arène.
 
 | Rareté | Prix | Temps de jeu pour l'avoir |
 |---|---|---|
@@ -567,6 +567,145 @@ lancement, un catalogue fixe d'~20 objets. Piste : une aura dorée inspirée du 
 | Rare | 2 000 | ~1 h 30 |
 | Épique | 6 000 | ~4-5 h |
 | Légendaire | 15 000 | ~10-12 h |
+
+#### Catalogue de lancement (issue #54)
+Style visuel : effets d'énergie inspirés des codes de l'anime (lignes de vitesse, images rémanentes, foudre,
+« réveil » de puissance), sans reprendre le nom ni l'effet d'une série existante. Noms en anglais, comme les titres.
+
+**30 objets au lancement, en pyramide** : beaucoup de communs (achat facile dès la 1re demi-heure), très peu de
+légendaires (elles ne valent que si elles sont rares).
+
+| Catégorie | Commun | Rare | Épique | Légendaire | Total |
+|---|---|---|---|---|---|
+| Traînées | 5 | 3 | 1 | 1 | 10 |
+| Auras | 2 | 2 | 1 | 1 | 6 |
+| Figures | 2 | 1 | 1 | 0 | 4 |
+| Compteurs | 1 | 1 | 1 | 0 | 3 |
+| Emotes | 5 | 2 | 0 | 0 | 7 |
+| **Total** | **15** | **9** | **4** | **2** | **30** |
+
+**Traînées de dash** (catégorie vedette, 10 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
+
+| Rareté | Moments couverts |
+|---|---|
+| Commun | Le trajet |
+| Rare | Le trajet + l'arrivée |
+| Épique | Le départ + le trajet + l'arrivée |
+| Légendaire | Tout, + un effet quand une balle frôle le joueur pendant son dash (esquive de justesse) |
+
+| Nom | Rareté | Prix | Le visuel |
+|---|---|---|---|
+| Ink Stroke | Commun | 500 | Un coup de pinceau d'encre noire, comme dans un manga, qui sèche puis disparaît |
+| Petal Storm | Commun | 500 | Une rafale de pétales de cerisier qui tourbillonnent derrière le joueur |
+| Static | Commun | 500 | Des arcs électriques bleus qui crépitent le long du trajet |
+| Flame Streak | Commun | 500 | Un trait de flammes orange qui s'éteint en petites braises |
+| Wind Rush | Commun | 500 | Des courants d'air blancs en spirale, comme autour d'un personnage qui court trop vite |
+| Phantom Step | Rare | 2 000 | Trois copies transparentes du joueur restent sur son trajet, puis se rejoignent en lui à l'arrivée |
+| Hero Landing | Rare | 2 000 | Des lignes de vitesse blanches, puis à l'arrivée une onde de choc ronde au sol et un nuage de poussière, comme un héros qui atterrit |
+| Ice Breaker | Rare | 2 000 | Une traînée de givre au sol, puis à l'arrivée des cristaux de glace jaillissent du sol et se brisent |
+| Thunder God | Épique | 6 000 | La foudre tombe au départ, le joueur devient un trait d'éclair, un anneau de tonnerre frappe le sol à l'arrivée |
+| Eclipse | Légendaire | 15 000 | Traînée d'énergie rouge et noire, onde de choc à l'arrivée. Sur une esquive de justesse : une fraction de seconde en noir et blanc, la balle détourée en rouge, comme une case de manga |
+
+- Mobile : Thunder God et Eclipse sont les plus lourdes, à vérifier sur téléphone (graphiste).
+- *À confirmer avec Paul* : l'effet noir et blanc d'Eclipse s'affiche seulement sur l'écran de celui qui dashe.
+
+**Auras** (6 objets). Une aura est toujours là autour du joueur ; la rareté se voit à la façon dont elle réagit au jeu :
+
+| Rareté | Réactions |
+|---|---|
+| Commun | Effet permanent, discret |
+| Rare | + s'embrase à chaque dash |
+| Épique | + grossit avec le combo |
+| Légendaire | + se transforme quand le joueur devient le dernier survivant |
+
+| Nom | Rareté | Prix | Le visuel |
+|---|---|---|---|
+| Spirit Glow | Commun | 500 | Une lueur bleu pâle qui ondule autour du corps, comme l'air au-dessus d'une route en plein été |
+| Ember Drift | Commun | 500 | Quelques braises orange flottent autour du joueur et montent doucement, comme au-dessus d'un feu de camp |
+| Battle Aura | Rare | 2 000 | Des flammes d'énergie violettes montent du sol autour des pieds et flambent d'un coup à chaque dash |
+| Frost Aura | Rare | 2 000 | Une brume glacée aux pieds avec de petits cristaux de givre ; à chaque dash, un éclat de givre jaillit autour du joueur |
+| Crimson Rage | Épique | 6 000 | Une vapeur d'énergie rouge s'échappe du corps et les yeux brillent, comme un guerrier en colère. Plus le combo monte, plus la vapeur est épaisse et rapide |
+| Divine Wrath | Légendaire | 15 000 | Toujours : halo blanc parcouru d'éclairs dorés, sol fissuré sous les pieds, morceaux de roche qui flottent autour des chevilles. Au dash : mur du son au départ (anneau d'air blanc et « boum »), sol arraché sur le trajet. Avec le combo : plus de roches et d'éclairs. Dernier survivant : la foudre tombe du ciel sur le joueur, le sol éclate en cratère, des ailes d'éclairs s'ouvrent dans son dos |
+
+- Ensembles assortis : Flame Streak + Ember Drift (feu), Ice Breaker + Frost Aura (glace).
+- Une aura ne doit jamais faire paraître le joueur plus gros qu'il n'est (sinon les touches semblent injustes) :
+  collée au corps, transparente, et ne cache jamais les balles. Les roches de Divine Wrath restent au ras du sol, ses
+  ailes n'apparaissent qu'au moment du dernier survivant.
+
+**Styles de figures** (4 objets). Un style change d'un coup les 4 figures (roulade, roue, salto arrière, figure
+aérienne, section 5) :
+
+| Rareté | Ce que le style apporte |
+|---|---|
+| Commun | De nouvelles animations |
+| Rare | + un son d'anime à chaque figure validée |
+| Épique | + une pose de héros à combo x10, visible par tout le serveur |
+
+| Nom | Rareté | Prix | Le visuel et le son |
+|---|---|---|---|
+| Shinobi | Commun | 500 | Figures rapides et basses façon ninja : roulade éclair, roue sans les mains, salto vrillé, réception accroupie une main au sol |
+| Free Runner | Commun | 500 | Figures façon parkour : roulade de réception, roue en appui sur une main, salto rapide, figure aérienne jambes repliées |
+| Martial Spirit | Rare | 2 000 | Figures d'arts martiaux : la roue finit en coup de pied retourné, le salto en coup de pied, la roulade en garde de combat. Son d'anime à chaque figure validée (coup dans le vide, sifflement de lame, téléportation éclair) |
+| Showstopper | Épique | 6 000 | Acrobaties exagérées : triple salto, roue en vrille, figure aérienne à deux tours. Sons d'anime, et à combo x10 une pose de héros avec flash, lignes de vitesse et son de montée de puissance |
+
+- Les animations ne changent jamais la durée de la figure ni la zone de touche du joueur : aucune ne doit donner
+  l'impression de passer sous une balle qui touche (sinon ce serait un avantage payant).
+- Sons : créés pour nous ou pris dans la bibliothèque libre de Roblox, jamais copiés d'un anime. Moins d'une
+  demi-seconde, surtout audibles près du joueur, et toujours moins forts que le son des balles.
+- Travail à prévoir : 16 animations (4 figures × 4 styles).
+
+**Compteurs de combo** (3 objets). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
+qu'il compte :
+
+| Rareté | Ce que le style apporte |
+|---|---|
+| Commun | Une nouvelle apparence |
+| Rare | + une animation à chaque palier |
+| Épique | + un son et des effets qui grandissent avec le combo |
+| Légendaire | + un moment visible par toute l'arène |
+
+| Nom | Rareté | Prix | Le visuel |
+|---|---|---|---|
+| Manga Panel | Commun | 500 | Le compteur dans une petite case de manga noir et blanc, chiffres tracés au pinceau, couleur du palier en contour de la case |
+| Neon Sign | Rare | 2 000 | Le compteur en tubes néon qui grésillent. À chaque palier, il clignote et change de couleur comme une enseigne qui s'allume |
+| Hype Meter | Épique | 6 000 | Lettres métalliques de jeu de combat, entourées de flammes qui grandissent avec le combo. À chaque palier, le chiffre explose et se reforme avec un son d'impact. À x20, « COMBO » devient « AURA » |
+
+- Le compteur reste lisible par tous : les couleurs des paliers se voient toujours, et il ne grossit pas au point de
+  cacher les balles.
+
+**Emotes** (7 objets). Utilisables en salle d'attente, en tribune et sur le podium, jamais pendant le jeu dans
+l'arène. Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
+
+| Rareté | Ce que l'emote apporte |
+|---|---|
+| Commun | Un geste |
+| Rare | + un son |
+| Épique | + un effet visuel autour du joueur |
+| Légendaire | + un effet sur le décor, visible par tous |
+
+| Nom | Rareté | Prix | Le geste |
+|---|---|---|---|
+| Peace Sign | Commun | 500 | Le V près de l'œil avec un clin d'œil, la pose photo des personnages d'anime |
+| Clap | Commun | 500 | Applaudit au-dessus de sa tête, pour encourager un joueur encore en vie |
+| Let's Go! | Commun | 500 | Poing serré qui monte et descend, comme un supporter qui pousse son équipe |
+| Stadium Wave | Commun | 500 | Les deux bras en l'air qui se balancent de gauche à droite, comme dans un stade |
+| Facepalm | Commun | 500 | La main sur le visage quand un joueur se fait toucher de justesse, pour rire sans se moquer |
+| Too Cool | Rare | 2 000 | Bras croisés, il tourne le dos et regarde par-dessus l'épaule avec un petit « hmph », comme le rival trop sûr de lui |
+| Hype Horn | Rare | 2 000 | Souffle dans une corne de supporter imaginaire, avec le son d'une trompette de stade |
+
+- Le game pass « Emotes de tribune » (section suivante) se distingue par ses accessoires : les emotes en pièces
+  n'en ont pas.
+
+#### Réservés aux mises à jour
+Chaque catégorie aura sa légendaire, mais sorties une par une : chaque mise à jour a ainsi son objet phare.
+
+| Quand | Objet | Catégorie | Rareté | Le visuel |
+|---|---|---|---|---|
+| MAJ 1 | Main Event | Compteur | Légendaire | Style écran de match télévisé (comme l'interface « retransmission sportive »). Clameur de foule de plus en plus forte à chaque palier. À x20 : « AURA x20 » en lettres géantes dans le ciel, feu d'artifice et foule en délire, 2 s, visible par tout le serveur. Les lettres restent haut et transparentes, sans cacher balles ni canons |
+| MAJ 2 | Clean Cut | Emote | Légendaire | Range lentement un sabre invisible dans son fourreau ; au « clic », une entaille lumineuse s'ouvre dans l'air derrière lui et éclate en pluie de pétales |
+| MAJ 3 | à inventer | Figures | Légendaire | |
+| Plus tard | Spirit Dragon | Traînée | Épique | Un dragon d'énergie bleu-vert jaillit au départ, suit le trajet et s'enroule autour du joueur à l'arrivée (lourd : à optimiser pour mobile) |
+| Plus tard | Power Up | Emote | Épique | Poings serrés, penché en avant, l'énergie monte autour de lui, ses vêtements flottent, le sol tremble légèrement, son de puissance qui monte |
 
 ### Les packs de pièces *(produits de développeur)*
 Même monnaie que les pièces gagnées. Base : 10 pièces par Robux. Onglet « Pièces » de la boutique + suggestion
@@ -585,9 +724,20 @@ quand il manque des pièces pour un achat.
 |---|---|---|
 | Pièces x2 | 299 R | Double les pièces gagnées (se cumule avec Tirelire). Tester 399 R plus tard, quand il y aura du monde |
 | VIP | 249 R | Tag doré, pseudo en couleur, traînée de dash exclusive, coin VIP décoré en salle d'attente |
-| Emotes de tribune | 99 R | Pack de 5 emotes (d'autres packs en mise à jour) |
+| Emotes de tribune | 149 R | Pack de 5 emotes de supporter avec accessoire (d'autres packs en mise à jour), détail ci-dessous |
 | Serveur privé | 100 R / mois | Pas un game pass : option Roblox activée, rangée ici pour avoir tous les achats au même endroit |
 
+- **Emotes de tribune** : en tribune et en salle d'attente seulement. 149 R plutôt que 99 R : à 10 pièces par Robux,
+  une emote commune vaut ~50 R, le pack ne doit pas faire de l'ombre aux emotes en pièces (le petit premier achat
+  à 99 R reste l'offre de bienvenue). Les confettis ne vont jamais dans l'arène (ils cacheraient les balles).
+
+  | Nom | Le geste |
+  |---|---|
+  | Flag Wave | Agite un grand drapeau aux couleurs de l'arène du moment |
+  | Megaphone | Crie dans un mégaphone, onde sonore visible et bruit de foule |
+  | Big Sign | Brandit une pancarte à texte fixe au choix : « AURA! », « GG », « LOCKED IN » (pas de texte libre, qu'il faudrait filtrer) |
+  | Drum Beat | Tape sur un tambour de supporter, rythme de stade |
+  | Confetti Cannon | Tire un petit canon à confettis, qui retombent dans la tribune |
 - **XP x2 volontairement exclu** : ça dévaloriserait les cosmétiques de niveau.
 - **Positionnement** : milieu de marché au lancement (référence déc. 2026 : pass typique 150 R, VIP 225 R,
   x2 149 R), prix relevés quand les joueurs arrivent. Un seul changement de prix à la fois, testé sur une semaine.

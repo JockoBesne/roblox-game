@@ -1,0 +1,128 @@
+--!strict
+-- Animations du personnage du joueur (issue #62) : dash, saut, salto en l'air, touché, élimination, victoire.
+-- Jouées sur son propre personnage : Roblox les montre d'elles-mêmes aux autres joueurs, sans remote.
+-- Déclencheurs : Dash appelle Animations.play ; le reste suit les attributs écrits par le serveur (Types.luau).
+
+local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory"
+
+local Animations = {}
+
+local player = Players.LocalPlayer
+-- Pistes chargées une fois par personnage (un Animator garde au plus 256 pistes).
+local tracks: { [string]: AnimationTrack } = {}
+local loadedFor: Animator? = nil
+
+local function animator(): Animator?
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid and humanoid:FindFirstChildOfClass("Animator")
+end
+
+local function track(name: Name): AnimationTrack?
+	local current = animator()
+	if not current then
+		return nil
+	end
+	if current ~= loadedFor then
+		tracks = {}
+		loadedFor = current
+	end
+	local existing = tracks[name]
+	if existing then
+		return existing
+	end
+	local animation = Instance.new("Animation")
+	animation.AnimationId = Config.Animations[name].Id
+	-- Studio seulement : une animation pas encore publiée, rangée dans ReplicatedStorage.AnimationsAPublier
+	-- (copie locale de la place, hors git) sous le même nom, remplace celle de Config. Permet d'essayer une
+	-- animation avant de la publier.
+	local drafts = RunService:IsStudio() and ReplicatedStorage:FindFirstChild("AnimationsAPublier")
+	local draft = drafts and drafts:FindFirstChild(name)
+	if draft and draft:IsA("KeyframeSequence") then
+		animation.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(draft)
+	elseif animation.AnimationId == "" then
+		return nil -- pas encore publiée : on garde l'animation de Roblox
+	end
+	local ok, result = pcall(current.LoadAnimation, current, animation)
+	if not ok or typeof(result) ~= "Instance" or not result:IsA("AnimationTrack") then
+		warn(`[Animations] {name} : {tostring(result)}`)
+		return nil
+	end
+	local loaded: AnimationTrack = result
+	loaded.Looped = false -- publiées en boucle par l'outil de génération : chaque geste ne se joue qu'une fois
+	loaded.Priority = Enum.AnimationPriority.Action
+	tracks[name] = loaded
+	return loaded
+end
+
+function Animations.play(name: Name)
+	if name ~= "Jump" then
+		Animations.stop("Jump") -- même priorité : les deux se mélangeraient (salto, touché en plein saut)
+	end
+	local t = track(name)
+	if t then
+		t:Play(0.05)
+		t:AdjustSpeed(Config.Animations[name].Speed)
+	end
+end
+
+function Animations.stop(name: Name)
+	local t = tracks[name]
+	if t and loadedFor == animator() then
+		t:Stop(0.2)
+	end
+end
+
+function Animations.isPlaying(name: Name): boolean
+	local t: AnimationTrack? = tracks[name]
+	if not t then
+		return false
+	end
+	return loadedFor == animator() and t.IsPlaying
+end
+
+local function phase(): unknown
+	return ReplicatedStorage:GetAttribute("Phase")
+end
+
+function Animations.start()
+	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (ou bouclier qui éclate).
+	player:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
+		local untilTime = player:GetAttribute("InvincibleUntil")
+		if typeof(untilTime) == "number" and untilTime > workspace:GetServerTimeNow() then
+			Animations.play("Hit")
+		end
+	end)
+
+	-- Éliminé : Alive passe à false pendant la manche. En fin de manche (retour au lobby), Round remet Alive à
+	-- false alors que la phase est encore End : pas d'animation.
+	local wasAlive = player:GetAttribute("Alive") == true
+	player:GetAttributeChangedSignal("Alive"):Connect(function()
+		local alive = player:GetAttribute("Alive") == true
+		local p = phase()
+		if wasAlive and not alive and p ~= "End" and p ~= "Lobby" then
+			Animations.stop("Hit")
+			Animations.play("Eliminated")
+		end
+		wasAlive = alive
+	end)
+
+	-- Victoire : fin de manche gagnée et encore en vie. EndsAt est publié en dernier, Phase et Won sont à jour.
+	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(function()
+		local p = phase()
+		if p == "End" and ReplicatedStorage:GetAttribute("Won") == true and player:GetAttribute("Alive") == true then
+			Animations.play("Victory")
+		elseif p ~= "End" then
+			Animations.stop("Victory")
+		end
+	end)
+end
+
+return Animations
