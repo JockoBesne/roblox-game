@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BallAssets = require(ReplicatedStorage.Shared.Util.BallAssets)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulty = require(ReplicatedStorage.Shared.Util.Difficulty)
@@ -44,8 +45,7 @@ local nextId = 0
 local warning: { [BasePart]: Color3 } = {} -- Light de canon en cours d'avertissement → sa couleur au repos
 
 local function ballColor(kind: Types.BallKind): Color3
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local template = assets and assets:FindFirstChild("Ball" .. kind)
+	local template = BallAssets.find("Ball" .. kind)
 	if template and template:IsA("BasePart") then
 		return template.Color
 	end
