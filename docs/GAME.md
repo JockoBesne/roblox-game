@@ -31,8 +31,8 @@ Le jeu est né du mélange de deux idées : un jeu de sport façon balle aux pri
 vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les bonus du second.
 
 ### Le principe
-- 8 canons sur le muret de l'arène tirent des balles sur les joueurs. On esquive en courant, en faisant des petits
-  bonds et avec un dash.
+- 4 à 8 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
+  et avec un dash.
 - Chaque joueur a 3 vies. À 0, il passe en tribune comme spectateur.
 - Les vagues durent 30 s et deviennent de plus en plus difficiles : balles plus rapides, nouveaux types de balles,
   tirs multiples.
@@ -132,10 +132,10 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Élément | Détail | Quand |
 |---|---|---|
 | Forme | Cercle plat d'environ 60 studs de diamètre | Prototype |
-| Muret | Tout autour, porte les 8 canons, fait disparaître les balles | Prototype |
+| Muret | Tout autour, porte de 4 à 8 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
 | Tribune | Autour de l'arène, accueille les éliminés et les joueurs arrivés en cours de manche | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
-| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : même forme, même taille, mêmes canons, seul le décor change. Aucune arène n'est plus facile qu'une autre | Sortie |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : une arène par manche, choisie au vote en salle d'attente. Même forme et même taille, mais le nombre de canons change : 4 dans Sport, puis un de plus par arène jusqu'à 8. Certaines manches sont donc plus faciles que d'autres | Sortie |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -147,7 +147,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Action | PC | Mobile | Manette |
 |---|---|---|---|
 | Courir | ZQSD / flèches | Joystick à l'écran | Stick gauche |
-| Petit bond | Espace | Bouton saut | A |
+| Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
@@ -160,9 +160,12 @@ Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift se
   et la distance.
 - *Prototype* = simple glissement. *Sortie* = figures selon la direction (voir section 5).
 
+Vitesse de course : 20.
+
 ### Le saut
-- Réduit à un petit bond d'environ 3 studs.
+- Saut de 5 studs.
 - Sert à passer les balles qui roulent au sol (à partir de la vague ~3), pas celles qui arrivent à hauteur de poitrine.
+- Les balles en l'air passent au-dessus du joueur qui reste au sol : elles ne touchent que celui qui saute.
 - Saut + dash en l'air = figure aérienne (rapporte plus au combo). *Sortie.*
 
 ### Ce qu'on a volontairement retiré
@@ -176,7 +179,8 @@ Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift se
 ## 3. Canons et balles
 
 ### Les canons *(Prototype)*
-- 8 canons répartis sur le muret.
+- 4 à 8 canons répartis sur le muret selon l'arène (4 dans Sport, puis un de plus par arène). Dans Sport, le jeu
+  garde 1 canon sur 2, tous les 90°.
 - À chaque tir, un canon au hasard vise un joueur vivant au hasard, à l'endroit où il se trouve au moment du tir
   (pas de visée qui anticipe).
 - Avertissement 0,5 s avant le tir : le canon s'allume (de la couleur du type de balle), pivote vers sa cible et
@@ -185,6 +189,9 @@ Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift se
 
 ### Les balles
 - Sphère colorée d'environ 3 studs, tirée tout droit à hauteur de poitrine, sans gravité.
+- 30 % des balles normales passent en l'air (à 7,5 studs) : elles ne touchent que le joueur qui saute.
+- Toutes les balles (normales, en l'air, roulantes) partent de la bouche du canon, puis montent ou descendent vers
+  leur hauteur. Souhait de design (issue #59), la façon de le coder reste à décider par Paul.
 - Vitesse de départ : environ 40 studs/s.
 - Disparaît en touchant le muret ou le premier joueur touché (une balle ne touche jamais deux joueurs).
 - Éclate avec un effet visuel et un son.
@@ -205,7 +212,7 @@ précède son arrivée.
 | Balle | Apparaît à la vague | Comportement | Quand |
 |---|---|---|---|
 | Normale | 1 | Tout droit, à hauteur de poitrine | Prototype |
-| Roulante | 3 | Roule au sol, se passe avec un petit bond | Prototype |
+| Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
 | Rapide | 6 | Plus petite, 50 % plus rapide | Sortie |
 | Grosse | 8 | Lente, environ 6 studs | Sortie |
 | Rebond | 12 | Rebondit une fois sur le muret | Sortie |
@@ -777,10 +784,10 @@ Boutique du jour, caisse payante (quand ~50 cosmétiques, chances affichées, bl
 Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
-- Course, petit bond, dash simple (sans figures)
-- 8 canons avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de joueurs, plafond de
-  20 balles
-- Balles : normale, roulante ; tirs doubles
+- Course, saut, dash simple (sans figures)
+- 4 à 8 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
+  joueurs, plafond de 20 balles
+- Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
 - 3 vies, invincibilité 1,5 s, passage en tribune
 - Salle d'attente vide + compte à rebours 15 s + arrivée en cours de manche en tribune
 - Vagues de 30 s, « Prêt… Partez ! », « Vague N », pauses de 10 s
@@ -860,6 +867,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno), vote des joueurs à chaque manche (issue #26) | 1, 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
+| Canons, saut et balles en l'air | 4 à 8 canons selon l'arène, une arène par manche (au vote), saut de 5, vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 
 ### Encore à choisir
