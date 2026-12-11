@@ -1,12 +1,12 @@
 --!strict
 -- Effets visuels sur les personnages, vus par tous (issue #62). Affichage seulement.
--- - Dash : nuage de fumée au départ (style ninja), traînées (buste et mains), images fantômes, et pour son propre
---   dash un coup de zoom de la caméra. Son propre dash part tout de suite (Controllers/Dash) ; celui des autres
+-- - Dash (« flash step », #90) : petit nuage de poussière au départ, une traînée blanche droite et nette, et pour
+--   son propre dash un coup de zoom de la caméra. Pas d'images fantômes : réservées au skin Phantom Step. Son propre dash part tout de suite (Controllers/Dash) ; celui des autres
 --   suit l'attribut DashingUntil écrit par le serveur.
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
--- - Bonus : salto et nuage au double saut, fantômes violets avec Fantôme, renaissance du Phénix, aura dorée du Roi
+-- - Bonus : salto et nuage au double saut, corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
 --   de l'arène, annonce à tout le serveur quand quelqu'un prend une légendaire.
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
@@ -23,12 +23,10 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
-local DASH_COLOR = Color3.fromRGB(120, 220, 255)
-local GHOST_COLOR = Color3.fromRGB(190, 120, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
+local DUST_COLOR = Color3.fromRGB(205, 195, 180) -- poussière du départ du dash
+local GHOST_COLOR = Color3.fromRGB(120, 200, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
+local GHOST_TRANSPARENCY = 0.5 -- corps translucide pendant le dash Fantôme
 local GOLD = Color3.fromRGB(255, 200, 60)
-local GHOSTS = 3 -- images fantômes par dash
-local GHOST_EVERY = 0.06 -- secondes entre deux fantômes
-local GHOST_FADE = 0.35
 local FOV_KICK = 12 -- degrés ajoutés au champ de vision pendant son propre dash
 
 local CharacterFx = {}
@@ -136,31 +134,6 @@ local function shockwave(position: Vector3, color: Color3, size: number, duratio
 	):Play()
 end
 
--- Copie lumineuse et immobile du corps, qui s'efface.
-local function ghost(character: Model, color: Color3)
-	local model = Instance.new("Model")
-	model.Name = "DashGhost"
-	for _, part in character:GetChildren() do
-		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" and part.Transparency < 1 then
-			local copy = part:Clone()
-			copy:ClearAllChildren()
-			copy.Anchored = true
-			copy.CanCollide = false
-			copy.CanTouch = false
-			copy.CanQuery = false
-			copy.CastShadow = false
-			copy.Massless = true
-			copy.Material = Enum.Material.Neon
-			copy.Color = color
-			copy.Transparency = 0.55
-			copy.Parent = model
-			TweenService:Create(copy, TweenInfo.new(GHOST_FADE), { Transparency = 1 }):Play()
-		end
-	end
-	model.Parent = workspace
-	Debris:AddItem(model, GHOST_FADE + 0.1)
-end
-
 -- Traînées créées une fois par personnage, allumées pendant le dash.
 local function trails(character: Model): { Trail }
 	local found: { Trail } = {}
@@ -193,7 +166,7 @@ local function trails(character: Model): { Trail }
 		trail.Lifetime = life
 		trail.MinLength = 0.05
 		trail.LightEmission = 1
-		trail.Color = ColorSequence.new(Color3.new(1, 1, 1), DASH_COLOR)
+		trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
 		trail.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.15),
 			NumberSequenceKeypoint.new(1, 1),
@@ -205,9 +178,7 @@ local function trails(character: Model): { Trail }
 		trail.Parent = part
 		table.insert(found, trail)
 	end
-	make("UpperTorso", 0.9, 1, 0.3)
-	make("LeftHand", 0.15, 1, 0.22)
-	make("RightHand", 0.15, 1, 0.22)
+	make("UpperTorso", 0.9, 1, 0.18)
 	return found
 end
 
@@ -247,25 +218,51 @@ function CharacterFx.dash(character: Model, own: boolean)
 		lastLocalDash = os.clock()
 		fovKick()
 	end
-	smoke(part.Position - Vector3.new(0, 1.5, 0), 10, 1)
+	burst(part.Position - Vector3.new(0, 2.5, 0), {
+		texture = SMOKE,
+		count = 5,
+		color = ColorSequence.new(DUST_COLOR),
+		size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(1, 2.5),
+		}),
+		life = NumberRange.new(0.3, 0.45),
+		speed = NumberRange.new(3, 6),
+	})
 	local owner = Players:GetPlayerFromCharacter(character)
-	local color = if owner and owner:GetAttribute("Ghost") == true then GHOST_COLOR else DASH_COLOR
+	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true
 	local lit = trails(character)
 	for _, trail in lit do
+		trail.Color = ColorSequence.new(if ghostly then GHOST_COLOR else Color3.new(1, 1, 1))
 		trail.Enabled = true
 	end
-	task.spawn(function()
-		for _ = 1, GHOSTS do
-			if not character.Parent then
-				break
+	-- Fantôme : corps translucide et bleuté le temps du dash (affichage local, chaque client le fait pour tous).
+	local glow: Highlight? = nil
+	local faded: { BasePart } = {}
+	if ghostly then
+		local h = Instance.new("Highlight")
+		h.FillColor = GHOST_COLOR
+		h.FillTransparency = 0.4
+		h.OutlineTransparency = 1
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = character
+		glow = h
+		for _, item in character:GetDescendants() do
+			if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
+				item.LocalTransparencyModifier = GHOST_TRANSPARENCY
+				table.insert(faded, item)
 			end
-			ghost(character, color)
-			task.wait(GHOST_EVERY)
 		end
-	end)
+	end
 	task.delay(Config.Dash.Duration + 0.05, function()
 		for _, trail in lit do
 			trail.Enabled = false
+		end
+		if glow then
+			glow:Destroy()
+		end
+		for _, item in faded do
+			item.LocalTransparencyModifier = 0
 		end
 	end)
 end
