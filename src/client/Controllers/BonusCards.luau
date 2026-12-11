@@ -3,6 +3,7 @@
 -- ChooseBonus. Le serveur décide : sans choix à temps, il prend une carte au hasard. L'écran se ferme au choix ou à
 -- la fin de la pause. Affichage seulement : couleur de rareté, compte à rebours, cumul déjà pris, petite animation.
 -- Les icônes des bonus viendront avec le graphiste (place prévue au-dessus du nom).
+-- Style « retransmission sportive » du HUD : Montserrat, panneaux « verre sombre », barre du temps orange.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -21,9 +22,22 @@ local FOCUS = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Ou
 local APPEAR_GAP = 0.08 -- les cartes arrivent l'une après l'autre
 local FOCUS_SCALE = 1.08 -- carte survolée ou sélectionnée à la manette
 
-local CARD_COLOR = Color3.fromRGB(20, 24, 40)
-local DARK_TEXT = Color3.fromRGB(20, 24, 40)
+local LOW_TIME = 3 -- secondes : titre et barre passent en rouge
+
+local MONTSERRAT = "rbxasset://fonts/families/Montserrat.json"
+local TITLE_FONT = Font.new(MONTSERRAT, Enum.FontWeight.Heavy, Enum.FontStyle.Italic) -- titre, nom du bonus
+local TAG_FONT = Font.new(MONTSERRAT, Enum.FontWeight.ExtraBold) -- rareté, cumul
+local TEXT_FONT = Font.new(MONTSERRAT, Enum.FontWeight.Medium) -- description
+
+-- Mêmes couleurs que le HUD (maquette Figma « Interface du jeu (HUD) »).
 local WHITE = Color3.new(1, 1, 1)
+local INK = Color3.fromRGB(10, 12, 20) -- contour des textes, texte sur bandeau clair
+local PANEL = Color3.fromRGB(11, 16, 32) -- « verre sombre »
+local SOFT_TEXT = Color3.fromRGB(205, 212, 228) -- description, un cran sous le nom
+local TRACK = Color3.fromRGB(60, 64, 88)
+local DANGER = Color3.fromRGB(255, 59, 78)
+local ACCENT = ColorSequence.new(Color3.fromRGB(255, 201, 60), Color3.fromRGB(255, 122, 26))
+local VEIL_TRANSPARENCY = 0.5 -- assombrit l'arène derrière les cartes
 
 local BonusCards = {}
 
@@ -60,12 +74,28 @@ local function ownedCounts(): { [string]: number }
 	return counts
 end
 
-local function makeLabel(parent: Instance, name: string, order: number, height: number, maxSize: number): TextLabel
+-- Contour sombre des textes : lisibles sur n'importe quelle arène.
+local function outline(label: TextLabel)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = INK
+	stroke.Thickness = 1.5
+	stroke.Transparency = 0.35
+	stroke.Parent = label
+end
+
+local function makeLabel(
+	parent: Instance,
+	name: string,
+	order: number,
+	height: number,
+	maxSize: number,
+	font: Font
+): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.LayoutOrder = order
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.FontFace = font
 	label.TextColor3 = WHITE
 	label.TextScaled = true
 	label.TextWrapped = true
@@ -85,10 +115,16 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	card.LayoutOrder = order
 	card.Text = ""
 	card.AutoButtonColor = false
-	card.BackgroundColor3 = CARD_COLOR
+	card.BackgroundColor3 = WHITE -- teinté par le dégradé : verre sombre qui prend la couleur de rareté en bas
+	card.BackgroundTransparency = 0.08
 	card.Size = UDim2.fromScale(0.3, 1)
 	card.ClipsDescendants = true
 	Instance.new("UICorner").Parent = card
+
+	local glass = Instance.new("UIGradient")
+	glass.Color = ColorSequence.new(PANEL, PANEL:Lerp(color, 0.3))
+	glass.Rotation = 90
+	glass.Parent = card
 
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio = 0.75 -- carte en hauteur, grande assez pour un doigt
@@ -97,7 +133,7 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	local border = Instance.new("UIStroke")
 	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	border.Color = color
-	border.Thickness = 4
+	border.Thickness = 3
 	border.Parent = card
 
 	local scale = Instance.new("UIScale")
@@ -110,14 +146,18 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	layout.Padding = UDim.new(0.03, 0)
 	layout.Parent = card
 
-	-- Bandeau de rareté en haut, couleur pleine.
-	local band = makeLabel(card, "Rarity", 1, 0.16, 28)
+	-- Bandeau de rareté en haut, couleur pleine éclaircie vers le haut.
+	local band = makeLabel(card, "Rarity", 1, 0.16, 28, TAG_FONT)
 	band.Size = UDim2.fromScale(1, 0.16)
 	band.BackgroundTransparency = 0
-	band.BackgroundColor3 = color
-	band.TextColor3 = if bonus.rarity == "Common" or bonus.rarity == "Legendary" then DARK_TEXT else WHITE
+	band.BackgroundColor3 = WHITE
+	band.TextColor3 = if bonus.rarity == "Common" or bonus.rarity == "Legendary" then INK else WHITE
 	band.Text = Texts.Rarity[bonus.rarity]
 	Instance.new("UICorner").Parent = band -- suit l'arrondi de la carte
+	local shine = Instance.new("UIGradient")
+	shine.Color = ColorSequence.new(color:Lerp(WHITE, 0.3), color)
+	shine.Rotation = 90
+	shine.Parent = band
 
 	-- Place réservée à l'icône (graphiste, plus tard) : garde le nom au même endroit sur toutes les cartes.
 	local iconSlot = Instance.new("Frame")
@@ -127,16 +167,17 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	iconSlot.Size = UDim2.fromScale(1, 0.12)
 	iconSlot.Parent = card
 
-	local name = makeLabel(card, "BonusName", 3, 0.2, 40)
+	local name = makeLabel(card, "BonusName", 3, 0.2, 40, TITLE_FONT)
 	name.Text = bonus.name
+	outline(name)
 
-	local description = makeLabel(card, "Description", 4, 0.3, 26)
-	description.Font = Enum.Font.Gotham
+	local description = makeLabel(card, "Description", 4, 0.3, 26, TEXT_FONT)
+	description.TextColor3 = SOFT_TEXT
 	description.Text = bonus.description
 
 	local max = bonus.max
 	if max and owned > 0 then
-		local stacks = makeLabel(card, "Owned", 5, 0.1, 20)
+		local stacks = makeLabel(card, "Owned", 5, 0.1, 20, TAG_FONT)
 		stacks.TextColor3 = color
 		stacks.Text = string.format(Texts.BonusOwned, owned, max)
 	end
@@ -165,6 +206,17 @@ local function open(offer: Types.BonusOffer)
 	screen.DisplayOrder = 15 -- au-dessus du HUD, sous le récap et les annonces
 	gui = screen
 
+	-- Le voile remonte sous la barre Roblox ; les cartes, elles, restent en dessous.
+	local inset = GuiService:GetGuiInset().Y
+	local veil = Instance.new("Frame")
+	veil.Name = "Veil"
+	veil.Position = UDim2.fromOffset(0, -inset)
+	veil.Size = UDim2.new(1, 0, 1, inset)
+	veil.BackgroundColor3 = PANEL
+	veil.BackgroundTransparency = VEIL_TRANSPARENCY
+	veil.BorderSizePixel = 0
+	veil.Parent = screen
+
 	local root = Instance.new("Frame")
 	root.Name = "Root"
 	root.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -173,13 +225,44 @@ local function open(offer: Types.BonusOffer)
 	local smallScreen = workspace.CurrentCamera.ViewportSize.Y < 500
 	root.Size = if smallScreen then UDim2.fromScale(0.9, 0.78) else UDim2.fromScale(0.9, 0.62)
 	root.BackgroundTransparency = 1
+	root.ZIndex = 2 -- au-dessus du voile
 	root.Parent = screen
 
 	-- Titre et secondes restantes sur une seule ligne : « Choisis un bonus (7 s) ».
-	local title = makeLabel(root, "Title", 0, 0.14, 48)
+	local title = makeLabel(root, "Title", 0, 0.12, 48, TITLE_FONT)
 	title.AnchorPoint = Vector2.new(0.5, 0)
 	title.Position = UDim2.fromScale(0.5, 0)
-	title.TextStrokeTransparency = 0.4
+	outline(title)
+
+	-- Barre du temps restant sous le titre, comme celle du minuteur du HUD.
+	local track = Instance.new("Frame")
+	track.Name = "TimeBar"
+	track.AnchorPoint = Vector2.new(0.5, 0)
+	track.Position = UDim2.fromScale(0.5, 0.135)
+	track.Size = UDim2.fromScale(0.36, 0.022)
+	track.BackgroundColor3 = TRACK
+	track.BorderSizePixel = 0
+	track.Parent = root
+	local trackCorner = Instance.new("UICorner")
+	trackCorner.CornerRadius = UDim.new(0.5, 0)
+	trackCorner.Parent = track
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = WHITE
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+	trackCorner:Clone().Parent = fill
+	local fillColor = Instance.new("UIGradient")
+	fillColor.Color = ACCENT
+	fillColor.Parent = fill
+	local total = offer.endsAt - workspace:GetServerTimeNow()
+	if total > 0 then -- la barre se vide jusqu'à la fin de la pause
+		TweenService:Create(fill, TweenInfo.new(total, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(0, 1) })
+			:Play()
+	else
+		fill.Size = UDim2.fromScale(0, 1)
+	end
 
 	local row = Instance.new("Frame")
 	row.Name = "Cards"
@@ -259,6 +342,10 @@ local function open(offer: Types.BonusOffer)
 				break
 			end
 			title.Text = string.format(Texts.BonusTitle, math.max(0, math.ceil(remaining)))
+			local urgent = remaining <= LOW_TIME
+			title.TextColor3 = if urgent then DANGER else WHITE
+			fillColor.Enabled = not urgent
+			fill.BackgroundColor3 = if urgent then DANGER else WHITE
 			task.wait(0.2)
 		end
 	end)
