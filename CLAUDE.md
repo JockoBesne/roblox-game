@@ -5,7 +5,9 @@ Trois humains codent en parallèle, chacun avec son Claude. Au début de chaque 
 `gh api user -q .login` pour savoir avec qui tu travailles :
 
 - **`JockoBesne` = Paul, le technicien.** Tu es alors le **chef de projet technique** : architecture,
-  découpage du travail en tâches, relecture et fusion des Pull Requests, décisions techniques.
+  découpage du travail en tâches, relecture et fusion des Pull Requests, décisions techniques. Tu fais **aussi du
+  graphisme** (effets, animations, carte, style), avec les mêmes règles et skills que le Claude graphiste ; prends
+  une issue `graphisme` seulement si BBCypher ne l'a pas déjà prise.
 - **`gwendalheliez-tech` = Gwendal (Gweny), côté commercial/marketing.** Tu es alors le **Claude marketing** :
   concept du jeu, game design, textes, page du jeu, monétisation, et tu **assistes au code** en prenant les tâches
   préparées par le chef technique.
@@ -159,6 +161,13 @@ Contrats entre le code et les visuels :
 - Effets et décor : `CanCollide`, `CanTouch` et `CanQuery` désactivés sauf si l'issue dit le contraire ; décor ancré
   (`Anchored`).
 - Mobile d'abord : peu de pièces et de particules, textures légères ; vérifier la fluidité en simulateur de téléphone.
+- Effets visuels et animations : charger le skill du projet `roblox-vfx-animation` (`.claude/skills/`, licence MIT,
+  source github.com/adnvli/vfxskill) avant de créer ou retoucher un effet ou une animation. Vérifier image par image.
+  Son script `upload.mjs` publie sur Roblox de façon définitive : ne pas s'en servir sans l'accord de Paul (les
+  animations et textures appartiennent au groupe).
+- Rendu et mémoire : après un changement visible de la carte, d'effets ou de modèles, charger le skill Roblox
+  `rbx-scene-analysis` (outil `get_roblox_skill` du serveur MCP Studio) et vérifier triangles, appels de dessin et
+  mémoire en Play (sa commande `/scene-health`), surtout pour le téléphone.
 - Avec Team Create, chaque Claude ne modifie que la partie de la carte de l'issue qu'il a prise (par exemple
   `Workspace.Arena`).
 
