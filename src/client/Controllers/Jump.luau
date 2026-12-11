@@ -1,7 +1,7 @@
 --!strict
--- Saut côté joueur : bonus Double saut et enchaînement saut + dash (issue #59).
--- - Double saut : attribut AirJumps du joueur (écrit par le serveur, Systems/Bonuses) = bonds en l'air permis
---   avant de retoucher le sol. Le 2e bond repart vers le haut de Config.Jump.DoubleJumpHeight
+-- Saut côté joueur : double saut pour tout le monde (#68) et enchaînement saut + dash (issue #59).
+-- - Double saut : Config.Jump.AirJumps = bonds en l'air permis avant de retoucher le sol.
+--   Le 2e bond repart vers le haut de Config.Jump.DoubleJumpHeight
 --   (vitesse verticale remise à neuf, même en pleine chute), avec un salto.
 -- - Saut depuis le sol : animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
 -- Le client simule son propre personnage : le contrôle des déplacements (Systems/Movement) borne la hauteur.
@@ -41,8 +41,7 @@ local function airJump()
 	if not (character and humanoid and root and root:IsA("BasePart")) or root.Anchored or humanoid.Health <= 0 then
 		return
 	end
-	local allowed = player:GetAttribute("AirJumps")
-	if typeof(allowed) ~= "number" or airJumpsUsed >= allowed or not IN_AIR[humanoid:GetState()] then
+	if airJumpsUsed >= Config.Jump.AirJumps or not IN_AIR[humanoid:GetState()] then
 		return
 	end
 	-- JumpRequest arrive en rafale quand la touche reste enfoncée : on attend d'avoir vraiment quitté le sol,

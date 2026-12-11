@@ -21,7 +21,7 @@ export type BallKind = "Normal" | "Rolling"
 --                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
---                                    effets des bonus (InvincibleBonus, AirJumps, Ghost, Phoenix, ArenaKing,
+--                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
 --                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)

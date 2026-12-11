@@ -29,7 +29,8 @@ return {
 	},
 
 	Jump = {
-		DoubleJumpHeight = 5, -- bonus Double saut : 2e bond aussi haut que le 1er (CharacterJumpHeight) ; voir Movement.MaxHeight
+		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
+		DoubleJumpHeight = 5, -- double saut : 2e bond aussi haut que le 1er (CharacterJumpHeight) ; voir Movement.MaxHeight
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
 	},
 
