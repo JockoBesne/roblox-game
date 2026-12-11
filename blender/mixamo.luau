@@ -2,26 +2,49 @@
 -- Construit une KeyframeSequence R15 à partir des données de blender/mixamo.py.
 -- Avant : coller le contenu du fichier produit par mixamo.py dans un StringValue
 -- ServerStorage.AnimationsFigures.<DATA> (sa propriété Value).
--- Réglages ci-dessous : ceux de la roue sautée validée (Cartwheel Mixamo, images 5 à 90 exportées).
--- Les numéros d'image (FIRST, LAST, marks, aerial) comptent les lignes des données : 1 = première image exportée.
-local DATA = "DonneesRoue"
-local OUTPUT = "RoueSautee"
-local FIRST, LAST = 7, 80 -- lignes gardées (on coupe l'attente au début et à la fin)
-local SCALE = 2.1 -- mètres Mixamo -> studs (hauteur des hanches du mannequin / celle de Mixamo)
--- repères lus par le script de test (effets) : nom, ligne
-local marks = { { "Saut", 29 }, { "Impact", 54 }, { "Releve", 70 } }
--- version sautée : nil pour garder le mouvement tel quel
-local aerial = {
-	lift = 1.2, -- studs de décollage au plus haut, en cloche entre les lignes l0 et l1
-	l0 = 25,
-	l1 = 59,
-	a0 = 24, -- bras : s'écartent de a0 à a1, restent écartés, reviennent de a2 à a3
-	a1 = 31,
-	a2 = 52,
-	a3 = 60,
-	armAngle = 70, -- écart des bras depuis le corps (90 = à l'horizontale)
-	elbow = 35, -- pli des coudes vers l'avant
+-- Choisir la figure à construire avec FIGURE ; chaque figure a ses réglages dans FIGURES.
+-- Les numéros d'image (first, last, marks, aerial) comptent les lignes des données : 1 = première image exportée.
+local FIGURE = "Salto"
+local FIGURES = {
+	-- roue sautée validée (Cartwheel Mixamo, images 5 à 90 exportées)
+	Roue = {
+		data = "DonneesRoue",
+		output = "RoueSautee",
+		first = 7, -- lignes gardées (on coupe l'attente au début et à la fin)
+		last = 80,
+		-- repères lus par le script de test (effets) : nom, ligne
+		marks = { { "Saut", 29 }, { "Impact", 54 }, { "Releve", 70 } },
+		-- version sautée : nil pour garder le mouvement tel quel
+		aerial = {
+			lift = 1.2, -- studs de décollage au plus haut, en cloche entre les lignes l0 et l1
+			l0 = 25,
+			l1 = 59,
+			-- free = true : entre l0 et l1, plus de recalage au sol (le corps tourne autour des hanches) ;
+			-- la hauteur passe en douceur de celle de l0 à celle de l1. Pour les figures sans appui au sol.
+			free = false,
+			a0 = 24, -- bras : s'écartent de a0 à a1, restent écartés, reviennent de a2 à a3 (nil : bras de Mixamo)
+			a1 = 31,
+			a2 = 52,
+			a3 = 60,
+			armAngle = 70, -- écart des bras depuis le corps (90 = à l'horizontale)
+			elbow = 35, -- pli des coudes vers l'avant
+		},
+	},
+	-- salto arrière (Backflip Mixamo, sur place, 66 images exportées)
+	Salto = {
+		data = "DonneesSalto",
+		output = "SaltoArriere",
+		first = 5,
+		last = 58,
+		marks = { { "Saut", 20 }, { "Retourne", 35 }, { "Atterrissage", 42 } },
+		aerial = { lift = 1.2, l0 = 21, l1 = 41, free = true },
+	},
 }
+local fig = FIGURES[FIGURE]
+local DATA, OUTPUT = fig.data, fig.output
+local FIRST, LAST = fig.first, fig.last
+local marks, aerial = fig.marks, fig.aerial
+local SCALE = 2.1 -- mètres Mixamo -> studs (hauteur des hanches du mannequin / celle de Mixamo)
 
 local folder = game.ServerStorage.AnimationsFigures
 local rig = workspace.MannequinFigures
@@ -118,6 +141,8 @@ local ks = Instance.new("KeyframeSequence")
 ks.Name = OUTPUT
 ks.Loop = false
 ks.Priority = Enum.AnimationPriority.Action
+-- 1er passage : la pose de chaque image et sa hauteur recalée au sol
+local frames = {}
 for i = FIRST, LAST do
 	local v = string.split(rows[i], ",")
 	for k, s in v do
@@ -135,7 +160,7 @@ for i = FIRST, LAST do
 	local clear = 0
 	if aerial then
 		clear = aerial.lift * bell(aerial.l0, aerial.l1, i)
-		local wa = plateau(aerial.a0, aerial.a1, aerial.a2, aerial.a3, i)
+		local wa = if aerial.a0 then plateau(aerial.a0, aerial.a1, aerial.a2, aerial.a3, i) else 0
 		if wa > 0 then
 			for _, side in { { "Left", -1 }, { "Right", 1 } } do
 				local up = R.UpperTorso * CFrame.Angles(0, 0, side[2] * math.rad(aerial.armAngle))
@@ -153,7 +178,23 @@ for i = FIRST, LAST do
 			then CFrame.new(v[1] * SCALE, 0, 0) * R.LowerTorso
 			else R[PARENT[part]]:Inverse() * R[part]
 	end
-	poseCF.LowerTorso = CFrame.new(0, groundRel + clear - lowest(poseCF), 0) * poseCF.LowerTorso
+	frames[i] = { pose = poseCF, ground = groundRel - lowest(poseCF), clear = clear }
+end
+
+-- en l'air (free) : la hauteur suit une ligne douce entre le décollage et l'atterrissage, sans recalage,
+-- mais jamais plus bas que le sol
+if aerial and aerial.free then
+	local g0, g1 = frames[aerial.l0].ground, frames[aerial.l1].ground
+	for i = aerial.l0 + 1, aerial.l1 - 1 do
+		local t = (i - aerial.l0) / (aerial.l1 - aerial.l0)
+		frames[i].ground = math.max(frames[i].ground, g0 + (g1 - g0) * t * t * (3 - 2 * t))
+	end
+end
+
+-- 2e passage : les images de l'animation
+for i = FIRST, LAST do
+	local poseCF = frames[i].pose
+	poseCF.LowerTorso = CFrame.new(0, frames[i].ground + frames[i].clear, 0) * poseCF.LowerTorso
 
 	local kf = Instance.new("Keyframe")
 	kf.Time = (i - FIRST) / 30
