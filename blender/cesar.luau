@@ -1,6 +1,7 @@
 -- César fait dans Blender (blender/cesar.py), qui danse le « scuba » dans la loge de l'empereur de l'arène Gladiateur,
 -- devant son trône, face à l'arène. À coller dans la barre de commande de Studio (View › Command Bar), dans la copie
--- de l'arène, après File › Import 3D de blender/cesar.fbx sans rien changer aux options. Relançable.
+-- de l'arène, après File › Import 3D de blender/cesar.fbx sans rien changer aux options. Relançable. S'il manque une
+-- pièce, il s'arrête avec un message avant de toucher à l'ancien César.
 -- Crée Arena.Decor.Cesar : une pièce par morceau et par couleur (Gladiator_Cesar<Morceau><Couleur>). Chaque pièce a
 -- l'attribut Dance (Legs, Body, Head ou Wave) ; les pivots de la danse sont des Attachments : Hips (dans BodyToga),
 -- Neck (HeadSkin), Elbow (WaveSkin). Le contrôleur client ScubaDance s'en sert. Décor seulement : aucune collision.
@@ -81,6 +82,11 @@ local function place(x: number, y: number, z: number): CFrame
 	return frame * CFrame.new(-x, z, y)
 end
 
+for _, m in ipairs(MEASURES) do -- les pièces seulement, pas les pivots
+	local srcName = "Gladiator_Cesar" .. m[1]
+	assert(sources:FindFirstChild(srcName), `Manque {srcName} : importer blender/cesar.fbx d'abord`)
+end
+
 local decor = arena.Decor
 local old = decor:FindFirstChild("Cesar")
 if old then
@@ -89,13 +95,9 @@ end
 local cesar = Instance.new("Model")
 cesar.Name = "Cesar"
 local parts = {}
-for _, m in ipairs(MEASURES) do -- les pièces seulement, pas les pivots
+for _, m in ipairs(MEASURES) do
 	local piece = m[1] :: string
-	local src = sources:FindFirstChild("Gladiator_Cesar" .. piece) :: MeshPart?
-	if not src then
-		warn("Manque Gladiator_Cesar" .. piece .. " : importer blender/cesar.fbx d'abord")
-		continue
-	end
+	local src = sources:FindFirstChild("Gladiator_Cesar" .. piece) :: MeshPart
 	local group, color = piece:match("^(%u%l+)(%u%a+)$")
 	local p = src:Clone()
 	p:ClearAllChildren()
@@ -114,13 +116,10 @@ for _, m in ipairs(MEASURES) do -- les pièces seulement, pas les pivots
 	parts[piece] = p
 end
 for name, piece in PIVOTS do
-	local p = parts[piece]
-	if p then
-		local a = Instance.new("Attachment")
-		a.Name = name
-		a.Parent = p -- d'abord accrochée à sa pièce : WorldCFrame dépend de la pièce
-		a.WorldCFrame = place(table.unpack(MEASURES[name]))
-	end
+	local a = Instance.new("Attachment")
+	a.Name = name
+	a.Parent = parts[piece] -- d'abord accrochée à sa pièce : WorldCFrame dépend de la pièce
+	a.WorldCFrame = place(table.unpack(MEASURES[name]))
 end
 cesar.WorldPivot = frame
 cesar.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- toutes les pièces arrivent ensemble
