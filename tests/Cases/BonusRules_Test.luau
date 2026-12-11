@@ -40,7 +40,6 @@ return function(t)
 			LongBreath = 3,
 			Grazer = 3,
 			Lynx = 1,
-			DoubleJump = 1,
 			Ghost = 1,
 		}
 		local cards = BonusRules.draw(all, 5, 3, Random.new(4))

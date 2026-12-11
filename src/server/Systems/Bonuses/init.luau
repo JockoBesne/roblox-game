@@ -4,7 +4,7 @@
 -- - ChooseBonus(id) : accepté pendant la pause, une seule fois, si l'id fait partie de l'offre du joueur.
 -- - Fin de pause sans choix : une des cartes au hasard.
 -- - Effets : Pieds légers (vitesse), Dash rapide (recharge), Tirelire (pièces), Vie en plus, Bouclier bulle,
---   Réflexes (InvincibleBonus), Double saut (AirJumps, le client fait le bond), Fantôme (Ghost), Phénix (Phoenix),
+--   Réflexes (InvincibleBonus), Fantôme (Ghost), Phénix (Phoenix),
 --   Roi de l'arène (ArenaKing, pièces ×2). Attributs lus par Lives et par les contrôleurs client.
 --   Tout est remis à zéro au départ de la manche suivante et au retour en salle d'attente.
 -- Attribut Bonuses sur chaque Player : JSON { id = cumul }, pour l'affichage.
@@ -69,8 +69,6 @@ local function apply(player: Player, id: string)
 		end
 	elseif id == "Reflexes" then
 		player:SetAttribute("InvincibleBonus", Config.Lives.ReflexesTime * mine[id])
-	elseif id == "DoubleJump" then
-		player:SetAttribute("AirJumps", mine[id])
 	elseif id == "Ghost" then
 		player:SetAttribute("Ghost", true)
 	elseif id == "LongBreath" or id == "Grazer" then
@@ -93,7 +91,6 @@ local function reset(player: Player)
 	offers[player] = nil
 	player:SetAttribute("DashCooldown", Config.Dash.Cooldown)
 	player:SetAttribute("InvincibleBonus", 0)
-	player:SetAttribute("AirJumps", 0)
 	player:SetAttribute("Ghost", false)
 	player:SetAttribute("Phoenix", false)
 	player:SetAttribute("ArenaKing", false)
