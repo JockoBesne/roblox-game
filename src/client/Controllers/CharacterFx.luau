@@ -6,7 +6,7 @@
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
--- - Bonus : fantômes violets avec Fantôme, renaissance du Phénix, aura dorée du Roi
+-- - Bonus : salto et nuage au double saut, fantômes violets avec Fantôme, renaissance du Phénix, aura dorée du Roi
 --   de l'arène, annonce à tout le serveur quand quelqu'un prend une légendaire.
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
