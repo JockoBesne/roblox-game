@@ -159,6 +159,10 @@ Contrats entre le code et les visuels :
 - Effets et décor : `CanCollide`, `CanTouch` et `CanQuery` désactivés sauf si l'issue dit le contraire ; décor ancré
   (`Anchored`).
 - Mobile d'abord : peu de pièces et de particules, textures légères ; vérifier la fluidité en simulateur de téléphone.
+- Effets visuels et animations : charger le skill du projet `roblox-vfx-animation` (`.claude/skills/`, licence MIT,
+  source github.com/adnvli/vfxskill) avant de créer ou retoucher un effet ou une animation. Vérifier image par image.
+  Son script `upload.mjs` publie sur Roblox de façon définitive : ne pas s'en servir sans l'accord de Paul (les
+  animations et textures appartiennent au groupe).
 - Avec Team Create, chaque Claude ne modifie que la partie de la carte de l'issue qu'il a prise (par exemple
   `Workspace.Arena`).
 
