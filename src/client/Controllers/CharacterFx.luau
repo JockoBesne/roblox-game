@@ -238,7 +238,7 @@ function CharacterFx.dash(character: Model, own: boolean)
 	end
 	-- Fantôme : corps translucide et bleuté le temps du dash (affichage local, chaque client le fait pour tous).
 	local glow: Highlight? = nil
-	local faded: { BasePart } = {}
+	local faded: { [BasePart]: number } = {} -- valeur d'avant : les scripts caméra la règlent pour son propre corps
 	if ghostly then
 		local h = Instance.new("Highlight")
 		h.FillColor = GHOST_COLOR
@@ -249,8 +249,8 @@ function CharacterFx.dash(character: Model, own: boolean)
 		glow = h
 		for _, item in character:GetDescendants() do
 			if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
-				item.LocalTransparencyModifier = GHOST_TRANSPARENCY
-				table.insert(faded, item)
+				faded[item] = item.LocalTransparencyModifier
+				item.LocalTransparencyModifier = math.max(item.LocalTransparencyModifier, GHOST_TRANSPARENCY)
 			end
 		end
 	end
@@ -261,8 +261,8 @@ function CharacterFx.dash(character: Model, own: boolean)
 		if glow then
 			glow:Destroy()
 		end
-		for _, item in faded do
-			item.LocalTransparencyModifier = 0
+		for item, before in faded do
+			item.LocalTransparencyModifier = before
 		end
 	end)
 end
