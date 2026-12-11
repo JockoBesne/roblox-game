@@ -8,6 +8,8 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Animations = require(script.Parent.Animations)
+local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -43,6 +45,9 @@ local function dash()
 	if not (humanoid and root and root:IsA("BasePart") and attachment and attachment:IsA("Attachment")) then
 		return
 	end
+	if root.Anchored then
+		return -- figé (élimination en cours)
+	end
 	if humanoid.Health <= 0 or humanoid.Sit or BLOCKED[humanoid:GetState()] or not ready() then
 		return
 	end
@@ -70,11 +75,19 @@ local function dash()
 	push.Parent = root
 	task.delay(Config.Dash.Duration, function()
 		push:Destroy()
-		-- Coupe l'élan restant : sinon, en l'air, le dash porterait bien plus loin que Distance.
+		-- Ramène l'élan à la vitesse de marche (pas à zéro) : en l'air, le dash ne porte pas plus loin que prévu,
+		-- mais saut + dash reste fluide au lieu de tomber comme une pierre.
 		local v = root.AssemblyLinearVelocity
-		root.AssemblyLinearVelocity = Vector3.new(0, v.Y, 0)
+		local after = Vector3.new(v.X, 0, v.Z)
+		local keep = humanoid.WalkSpeed * Config.Jump.AirMomentum
+		if after.Magnitude > keep then
+			after = after.Unit * keep
+		end
+		root.AssemblyLinearVelocity = Vector3.new(after.X, v.Y, after.Z)
 	end)
 
+	CharacterFx.dash(character, true)
+	Animations.play(if humanoid.FloorMaterial == Enum.Material.Air then "AirFlip" else "Dash")
 	Net.fireServer("Dash", direction)
 end
 

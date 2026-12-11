@@ -11,7 +11,12 @@ return {
 		WaveDuration = 30,
 		PauseDuration = 10, -- choix du bonus
 		EndDuration = 8, -- récap de fin de manche
+		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
+		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
+		RoundsPerArena = 5, -- manches enchaînées dans une arène avant la transition vers la suivante (#72)
+		TransitionDuration = 3, -- trou noir qui aspire les joueurs, puis écran noir
+		RevealDuration = 5, -- découverte de la nouvelle arène : on se balade, pas de tirs
 	},
 
 	-- Vies (GAME.md, section 5).
@@ -19,6 +24,31 @@ return {
 		Start = 3, -- cœurs au début de chaque manche
 		Max = 5, -- plafond avec le bonus Vie en plus
 		InvincibleTime = 1.5, -- secondes d'invincibilité après une touche
+		ReflexesTime = 0.3, -- bonus Réflexes : secondes d'invincibilité en plus, par carte
+		PhoenixInvincibleTime = 3, -- bonus Phénix : invincibilité à la renaissance
+	},
+
+	Jump = {
+		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
+		DoubleJumpHeight = 5, -- double saut : 2e bond aussi haut que le 1er (CharacterJumpHeight) ; voir Movement.MaxHeight
+		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
+	},
+
+	-- Combos de style et frôlements (GAME.md, sections 5 et 7). Utilisé par Server.Systems.Combo.
+	-- Figure = une balle passe tout près (sans toucher) pendant un dash ou en l'air.
+	Combo = {
+		NearMargin = 2.5, -- « tout près » : la balle passe à moins de cette distance de la zone de touche
+		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 5)
+		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
+		Time = 5, -- le combo retombe à zéro après ces secondes sans figure
+		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
+		Milestones = { [5] = 5, [10] = 10, [15] = 15 } :: { [number]: number }, -- palier → pièces
+		MilestoneCap = 50, -- pièces de paliers au plus, par manche
+		GrazeCap = 30, -- bonus Frôleur : pièces au plus, par manche
+	},
+
+	Bonuses = {
+		LegendaryFromWave = 8, -- les légendaires ne sortent qu'à partir de cette vague
 	},
 
 	-- Dash (GAME.md, section 2).
@@ -29,15 +59,30 @@ return {
 		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
 	},
 
+	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
+	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
+	-- Jump, AirFlip, Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
+	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne, et rien pour Jump (Id vide).
+	Animations = {
+		-- Dash : course ninja faite à la main (AnimationsAPublier.Dash, à publier) ; en attendant, l'ancienne.
+		Dash = { Id = "rbxassetid://112978874402185", Speed = 1 },
+		Jump = { Id = "", Speed = 1 }, -- saut depuis le sol
+		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : double saut, dash en l'air
+		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
+		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
+		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
+	},
+
 	-- Contrôle des déplacements par le serveur (Systems/Movement). Généreux : le lag fait des positions en à-coups.
 	Movement = {
 		SampleInterval = 0.5, -- secondes entre deux vérifications
 		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
 		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
-		MaxHeight = 12, -- studs au-dessus du sol (le bond monte la HumanoidRootPart à ~6)
+		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 5, + double saut 5 = ~13, + marge (décor, grands avatars)
+		MaxHeight = 17,
 		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
 		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.
-		-- ponytail: un joueur immobile peut donc faire un bond unique de ~42 studs (16 × 1,5 × 1,5 + 6) ; sa vitesse
+		-- ponytail: un joueur immobile peut donc faire un bond unique de ~51 studs (20 × 1,5 × 1,5 + 6 ≈ 51) ; sa vitesse
 		-- moyenne reste bornée. Pour aller plus loin : comparer aux positions intermédiaires envoyées par le client.
 		CatchUpTime = 1.5,
 		GraceTime = 1, -- secondes sans contrôle après une réapparition ou une téléportation par le serveur
@@ -54,14 +99,25 @@ return {
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
-		CannonCount = 8, -- canons provisoires en cercle tant que la carte n'a pas Arena.Cannons
+		-- Ordre des arènes (#72), en boucle. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
+		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
+		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
+		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
+		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.
+		CannonCount = 4,
 	},
 
 	-- Canons et balles (GAME.md, section 3). Distances en studs.
 	Balls = {
 		Radius = 1.5, -- balle de 3 studs : doit correspondre au modèle Assets.BallNormal
-		ChestHeight = 3, -- hauteur des balles normales au-dessus du sol
+		ChestHeight = 3, -- départ des balles normales (bouche du canon), et hauteur visée au minimum
+		-- Balles en l'air : partent de la bouche et montent jusqu'à cette hauteur au-dessus du joueur (tête à ~5) :
+		-- elles touchent celui qui saute.
+		HighHeight = 7.5,
+		HighChance = 0.3, -- part des balles normales tirées en l'air
+		RollingDrop = 6, -- la roulante tombe de la bouche du canon et touche le sol à cette distance
 		WarningTime = 0.5, -- le canon s'allume avant de tirer
+		LynxTime = 0.2, -- bonus Œil de lynx : le canon s'allume d'abord pour sa cible seule, ce temps-là en plus
 		MaxInAir = 20, -- plafond pour rester fluide sur mobile
 		-- Corps du joueur vu par le serveur : un segment vertical autour de la HumanoidRootPart.
 		BodyRadius = 1,

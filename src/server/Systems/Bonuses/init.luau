@@ -3,7 +3,9 @@
 -- - Début de pause : 3 cartes tirées pour chaque joueur en jeu (BonusRules.draw), envoyées par BonusOffer.
 -- - ChooseBonus(id) : accepté pendant la pause, une seule fois, si l'id fait partie de l'offre du joueur.
 -- - Fin de pause sans choix : une des cartes au hasard.
--- - Effets : Pieds légers (vitesse), Dash rapide (recharge), Tirelire (pièces), Vie en plus, Bouclier bulle.
+-- - Effets : Pieds légers (vitesse), Dash rapide (recharge), Tirelire (pièces), Vie en plus, Bouclier bulle,
+--   Réflexes (InvincibleBonus), Fantôme (Ghost), Phénix (Phoenix),
+--   Roi de l'arène (ArenaKing, pièces ×2). Attributs lus par Lives et par les contrôleurs client.
 --   Tout est remis à zéro au départ de la manche suivante et au retour en salle d'attente.
 -- Attribut Bonuses sur chaque Player : JSON { id = cumul }, pour l'affichage.
 
@@ -56,8 +58,25 @@ local function apply(player: Player, id: string)
 	elseif id == "FastDash" then
 		-- jamais sous 0,5 s : la limite du remote Dash (2/s) couperait des dashs
 		player:SetAttribute("DashCooldown", math.max(0.5, Config.Dash.Cooldown - 0.5 * mine[id]))
-	elseif id == "PiggyBank" then
-		player:SetAttribute("CoinMultiplier", 1 + 0.2 * mine[id])
+	elseif id == "PiggyBank" or id == "ArenaKing" then
+		-- Tirelire +20 % par carte, Roi de l'arène ×2 : les deux se multiplient.
+		player:SetAttribute(
+			"CoinMultiplier",
+			(1 + 0.2 * count(player, "PiggyBank")) * (if count(player, "ArenaKing") > 0 then 2 else 1)
+		)
+		if id == "ArenaKing" then
+			player:SetAttribute("ArenaKing", true) -- aura dorée et annonce, côté client
+		end
+	elseif id == "Reflexes" then
+		player:SetAttribute("InvincibleBonus", Config.Lives.ReflexesTime * mine[id])
+	elseif id == "Ghost" then
+		player:SetAttribute("Ghost", true)
+	elseif id == "LongBreath" or id == "Grazer" then
+		player:SetAttribute(id, mine[id]) -- lus par Systems/Combo
+	elseif id == "Lynx" then
+		player:SetAttribute("Lynx", true) -- lu par Systems/Cannons
+	elseif id == "Phoenix" then
+		player:SetAttribute("Phoenix", true)
 	elseif id == "ExtraLife" then
 		Lives.addLife(player)
 	elseif id == "BubbleShield" then
@@ -71,6 +90,13 @@ local function reset(player: Player)
 	owned[player] = nil
 	offers[player] = nil
 	player:SetAttribute("DashCooldown", Config.Dash.Cooldown)
+	player:SetAttribute("InvincibleBonus", 0)
+	player:SetAttribute("Ghost", false)
+	player:SetAttribute("Phoenix", false)
+	player:SetAttribute("ArenaKing", false)
+	player:SetAttribute("LongBreath", 0)
+	player:SetAttribute("Grazer", 0)
+	player:SetAttribute("Lynx", false)
 	applySpeed(player)
 	publish(player)
 end
@@ -84,8 +110,13 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 		for _, player in Players:GetPlayers() do
 			if Round.isPlaying(player) then
 				local lives = player:GetAttribute("Lives")
-				local ids =
-					BonusRules.draw(owned[player] or {}, if typeof(lives) == "number" then lives else 0, CARDS, rng)
+				local ids = BonusRules.draw(
+					owned[player] or {},
+					if typeof(lives) == "number" then lives else 0,
+					CARDS,
+					rng,
+					state.wave
+				)
 				if #ids > 0 then
 					offers[player] = ids
 					local offer: Types.BonusOffer = { ids = ids, endsAt = state.endsAt }
@@ -98,7 +129,9 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 		-- craindre : ses bonus seront effacés au départ suivant).
 		for player, ids in offers do
 			offers[player] = nil
-			apply(player, ids[rng:NextInteger(1, #ids)])
+			if player.Parent then -- parti pendant la pause : rien à donner (ni annonce de légendaire)
+				apply(player, ids[rng:NextInteger(1, #ids)])
+			end
 		end
 	end
 end
@@ -120,7 +153,7 @@ function Bonuses.init()
 		connections[player] = player.CharacterAdded:Connect(function()
 			applySpeed(player) -- Pieds légers survit à la réapparition
 		end)
-		publish(player)
+		reset(player) -- attributs des bonus présents dès l'arrivée
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do

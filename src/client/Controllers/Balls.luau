@@ -4,31 +4,28 @@
 -- - BallPopped : la balle a touché un joueur, elle éclate.
 -- - Bord de l'arène (expiresAt, calculé par le serveur) : la balle disparaît.
 -- - Fin de vague : toutes les balles éclatent.
--- Modèles : ReplicatedStorage.Assets.BallNormal / BallRolling / BallBurst (issue #25), sinon sphères colorées.
+-- Modèles : ceux de l'arène en cours (Shared.Util.BallAssets, contrat de #26), sinon sphères colorées.
+-- La roulante tourne sur elle-même dans le sens de la course (on voit ses rainures).
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BallAssets = require(ReplicatedStorage.Shared.Util.BallAssets)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-type Shown = { part: BasePart, data: Types.BallFired }
+type Shown = { part: BasePart, data: Types.BallFired, spin: CFrame? }
 
 local Balls = {}
 
 local shown: { [number]: Shown } = {}
 local folder: Folder? = nil
 
-local function asset(name: string): Instance?
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	return assets and assets:FindFirstChild(name)
-end
-
 local function makePart(kind: Types.BallKind): BasePart
-	local template = asset("Ball" .. kind)
+	local template = BallAssets.find("Ball" .. kind)
 	local part: BasePart
 	if template and template:IsA("BasePart") then
 		part = template:Clone()
@@ -49,7 +46,7 @@ local function makePart(kind: Types.BallKind): BasePart
 end
 
 local function burst(position: Vector3)
-	local template = asset("BallBurst")
+	local template = BallAssets.find("BallBurst")
 	if not (template and template:IsA("Attachment")) then
 		return
 	end
@@ -89,7 +86,8 @@ local function onFired(data: Types.BallFired)
 	local part = makePart(data.kind)
 	part.Position = data.origin
 	part.Parent = folder
-	shown[data.id] = { part = part, data = data }
+	-- Roulante : orientation de départ du modèle, gardée pour y ajouter la rotation.
+	shown[data.id] = { part = part, data = data, spin = if data.kind == "Rolling" then part.CFrame.Rotation else nil }
 end
 
 local function update()
@@ -99,7 +97,18 @@ local function update()
 		if now >= d.expiresAt then
 			remove(id, nil)
 		else
-			ball.part.Position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now)
+			local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now, d.floorY)
+			if ball.spin then
+				-- Roule sans glisser : angle = distance parcourue au sol / rayon, autour de l'axe (haut × direction).
+				local axis = Vector3.new(d.direction.Z, 0, -d.direction.X) -- haut × direction
+				local angle = Vector3.new(position.X - d.origin.X, 0, position.Z - d.origin.Z).Magnitude
+					/ Config.Balls.Radius
+				ball.part.CFrame = if axis.Magnitude > 1e-3
+					then CFrame.new(position) * CFrame.fromAxisAngle(axis.Unit, angle) * ball.spin
+					else CFrame.new(position) * ball.spin
+			else
+				ball.part.Position = position
+			end
 		end
 	end
 end
@@ -113,6 +122,23 @@ function Balls.start()
 	Net.onClient("BallFired", onFired)
 	Net.onClient("BallPopped", function(id: number, position: Vector3)
 		remove(id, position)
+	end)
+	-- Bonus Œil de lynx : un canon me vise, avant que tout le monde le voie s'allumer. Lueur sur sa bouche jusqu'au tir.
+	Net.onClient("CannonWarning", function(muzzle: Vector3, color: Color3)
+		local glow = Instance.new("Part")
+		glow.Name = "LynxWarning"
+		glow.Shape = Enum.PartType.Ball
+		glow.Size = Vector3.one * 4
+		glow.Material = Enum.Material.Neon
+		glow.Color = color
+		glow.Transparency = 0.3
+		glow.Anchored = true
+		glow.CanCollide = false
+		glow.CanTouch = false
+		glow.CanQuery = false
+		glow.Position = muzzle
+		glow.Parent = folder
+		Debris:AddItem(glow, Config.Balls.LynxTime + Config.Balls.WarningTime)
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") ~= "Wave" then

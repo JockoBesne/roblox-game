@@ -3,12 +3,13 @@
 -- Les heures (`endsAt`, `firedAt`) sont en temps serveur : workspace:GetServerTimeNow().
 
 -- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … → End (récap) → Lobby
-export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End"
+export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
 export type BallKind = "Normal" | "Rolling"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
 --   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
+--                                    Arena (number : rang de l'arène en cours dans Config.Arena.Order),
 --                                    EndsAt (number ; math.huge = salle d'attente sans joueur, pas de compte à
 --                                    rebours). EndsAt est écrit en dernier et change à chaque étape : écouter
 --                                    EndsAt suffit, les autres attributs sont déjà à jour.
@@ -18,7 +19,10 @@ export type BallKind = "Normal" | "Rolling"
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
 --                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
---                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche)
+--                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
+--                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
+--                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
+--                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -29,10 +33,12 @@ export type BallFired = {
 	speed: number, -- studs par seconde
 	firedAt: number, -- temps serveur
 	expiresAt: number, -- temps serveur où la balle sort de l'arène
+	floorY: number?, -- roulante : hauteur où elle touche le sol puis roule (voir Ballistics.position)
 }
 -- BallPopped(id: number, position: Vector3). Une balle disparaît sans message à `expiresAt` (bord de l'arène,
 -- calculé par le serveur) ; toutes éclatent quand la vague se termine.
 export type BonusOffer = { ids: { string }, endsAt: number }
+-- CannonWarning(muzzle: Vector3, color: Color3) : un canon va tirer sur toi (bonus Œil de lynx), avant les autres.
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
 -- Dash(direction: Vector3)  -- valider avec Check.direction

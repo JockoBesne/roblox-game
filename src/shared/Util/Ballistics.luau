@@ -7,16 +7,26 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Ballistics = {}
 
--- Position d'une balle à l'heure `now` (temps serveur).
-function Ballistics.position(origin: Vector3, direction: Vector3, speed: number, firedAt: number, now: number): Vector3
-	return origin + direction * (speed * (now - firedAt))
+-- Position d'une balle à l'heure `now` (temps serveur). `floorY` (roulante) : la balle ne descend pas plus bas, elle
+-- roule alors à plat.
+function Ballistics.position(
+	origin: Vector3,
+	direction: Vector3,
+	speed: number,
+	firedAt: number,
+	now: number,
+	floorY: number?
+): Vector3
+	local p = origin + direction * (speed * (now - firedAt))
+	return if floorY and p.Y < floorY then Vector3.new(p.X, floorY, p.Z) else p
 end
 
 -- Vrai si une balle allant de `from` à `to` pendant la dernière image touche un joueur dont la HumanoidRootPart est
 -- en `root` (on teste tout le trajet de l'image : une balle rapide ne traverse pas un joueur sans le toucher).
 -- Le corps est un cylindre vertical des pieds à la tête, de rayon BodyRadius. La tolérance réduit la zone de
--- touche, en largeur comme en hauteur (une balle roulante se passe avec le petit bond de 3 studs).
-function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
+-- touche, en largeur comme en hauteur (le saut de 5 studs passe au-dessus d'une roulante ou d'une balle à la poitrine).
+-- `margin` agrandit la zone (frôlements : Config.Combo.NearMargin).
+function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3, margin: number?): boolean
 	local b = Config.Balls
 	local path = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 	local length2 = path:Dot(path)
@@ -24,7 +34,7 @@ function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
 		then math.clamp(Vector3.new(root.X - from.X, 0, root.Z - from.Z):Dot(path) / length2, 0, 1)
 		else 0
 	local ball = from:Lerp(to, t)
-	local reach = b.Radius - b.HitTolerance
+	local reach = b.Radius - b.HitTolerance + (margin or 0)
 	local horizontal = Vector3.new(ball.X - root.X, 0, ball.Z - root.Z).Magnitude
 	if horizontal >= reach + b.BodyRadius then
 		return false
@@ -32,18 +42,31 @@ function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3): boolean
 	return ball.Y + reach > root.Y - b.BodyBelow and ball.Y - reach < root.Y + b.BodyAbove
 end
 
--- Distance que parcourt une balle (direction horizontale unitaire) avant de sortir du cercle de l'arène.
+-- Distance que parcourt une balle (direction unitaire, qui peut monter ou descendre) avant de sortir du cercle de
+-- l'arène vu de dessus. Une balle qui monte sort donc au-dessus du muret, puis disparaît.
 function Ballistics.exitDistance(origin: Vector3, direction: Vector3, center: Vector3, radius: number): number
 	local offset = Vector3.new(origin.X - center.X, 0, origin.Z - center.Z)
-	local along = offset:Dot(direction)
-	local discriminant = along * along - offset:Dot(offset) + radius * radius
-	return if discriminant > 0 then math.max(0, -along + math.sqrt(discriminant)) else 0
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	local a = flat:Dot(flat) -- < 1 si la balle monte ou descend : elle avance moins vite vue de dessus
+	if a < 1e-6 then
+		return 0
+	end
+	local along = offset:Dot(flat)
+	local discriminant = along * along - a * (offset:Dot(offset) - radius * radius)
+	return if discriminant > 0 then math.max(0, (-along + math.sqrt(discriminant)) / a) else 0
 end
 
--- Direction horizontale de `from` vers `to`, ou nil si les deux points sont l'un sur l'autre.
+-- Direction unitaire de `from` vers `to`, hauteur comprise (issue #59 : la balle vise là où est le joueur, même en
+-- l'air), ou nil si les deux points sont l'un au-dessus de l'autre. Pour une balle à plat, passer `to` à la hauteur
+-- de `from`. Cible collée au canon (moins de 2 studs) : à plat, sinon la balle partirait presque à la verticale et
+-- resterait en l'air des minutes.
 function Ballistics.aim(from: Vector3, to: Vector3): Vector3?
-	local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
-	return if flat.Magnitude > 1e-3 then flat.Unit else nil
+	local offset = to - from
+	local flat = Vector3.new(offset.X, 0, offset.Z)
+	if flat.Magnitude <= 1e-3 then
+		return nil
+	end
+	return if flat.Magnitude < 2 then flat.Unit else offset.Unit
 end
 
 -- Centre (dessus du sol) et rayon d'un sol plat rond ou carré, posé à plat : la plus petite dimension est

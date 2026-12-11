@@ -50,8 +50,9 @@ local function announce(current: string)
 			Announcer.show(Texts.ArenaDefeated)
 		end
 		Recap.show({ wave = wave, coins = number(player, "Coins") })
-	elseif current == "Lobby" then
-		Recap.hide()
+	end
+	if current ~= "End" then
+		Recap.hide() -- les manches s'enchaînent : le récap part dès l'étape suivante
 	end
 end
 

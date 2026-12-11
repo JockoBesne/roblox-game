@@ -29,7 +29,8 @@
         "CameraMaxZoomDistance": 30,
         "EnableMouseLockOption": false,
         "CharacterUseJumpPower": false,
-        "CharacterJumpHeight": 3
+        "CharacterJumpHeight": 5,
+        "CharacterWalkSpeed": 20
       },
       "StarterPlayerScripts": {
         "Client": {
