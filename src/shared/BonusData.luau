@@ -63,13 +63,6 @@ local list: { Bonus } = {
 		description = "Les canons qui te visent s'allument plus tôt pour toi",
 	},
 	{
-		id = "DoubleJump",
-		rarity = "Rare",
-		max = 1,
-		name = "Double saut",
-		description = "Un 2e saut en plein saut",
-	},
-	{
 		id = "Ghost",
 		rarity = "Epic",
 		max = 1,
