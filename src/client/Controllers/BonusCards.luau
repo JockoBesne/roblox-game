@@ -2,9 +2,10 @@
 -- Écran du choix de bonus (GAME.md, section 5) : 3 cartes pendant la pause, un clic, un doigt ou la manette envoie
 -- ChooseBonus. Le serveur décide : sans choix à temps, il prend une carte au hasard. L'écran se ferme au choix ou à
 -- la fin de la pause. Affichage seulement : couleur de rareté, compte à rebours, cumul déjà pris, petite animation.
--- Les icônes des bonus viendront avec le graphiste (place prévue au-dessus du nom).
+-- Chaque carte montre son dessin au-dessus du nom (ART plus bas ; sans dessin, la place reste vide).
 -- Style « retransmission sportive » du HUD : Montserrat, panneaux « verre sombre », barre du temps orange.
 
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -38,6 +39,22 @@ local TRACK = Color3.fromRGB(60, 64, 88)
 local DANGER = Color3.fromRGB(255, 59, 78)
 local ACCENT = ColorSequence.new(Color3.fromRGB(255, 201, 60), Color3.fromRGB(255, 122, 26))
 local VEIL_TRANSPARENCY = 0.5 -- assombrit l'arène derrière les cartes
+
+-- Dessins des cartes (maquette Figma « Cartes bonus », PNG 600×400 transparents), par id de bonus.
+local ART: { [string]: string } = {
+	LightFeet = "rbxassetid://109109931981664",
+	FastDash = "rbxassetid://87126105294292",
+	PiggyBank = "rbxassetid://90384045942710",
+	ExtraLife = "rbxassetid://121928872577890",
+	BubbleShield = "rbxassetid://140077983536775",
+	Reflexes = "rbxassetid://98060508977858",
+	LongBreath = "rbxassetid://121430786237727",
+	Grazer = "rbxassetid://139299694411440",
+	Lynx = "rbxassetid://121828407438805",
+	Ghost = "rbxassetid://89038347598469",
+	Phoenix = "rbxassetid://123682849494524",
+	ArenaKing = "rbxassetid://104091730079299",
+}
 
 local BonusCards = {}
 
@@ -143,7 +160,7 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0.03, 0)
+	layout.Padding = UDim.new(0.02, 0)
 	layout.Parent = card
 
 	-- Bandeau de rareté en haut, couleur pleine éclaircie vers le haut.
@@ -159,25 +176,27 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	shine.Rotation = 90
 	shine.Parent = band
 
-	-- Place réservée à l'icône (graphiste, plus tard) : garde le nom au même endroit sur toutes les cartes.
-	local iconSlot = Instance.new("Frame")
-	iconSlot.Name = "IconSlot"
-	iconSlot.LayoutOrder = 2
-	iconSlot.BackgroundTransparency = 1
-	iconSlot.Size = UDim2.fromScale(1, 0.12)
-	iconSlot.Parent = card
+	-- Dessin du bonus : même place sur toutes les cartes, pour garder le nom au même endroit.
+	local art = Instance.new("ImageLabel")
+	art.Name = "Art"
+	art.LayoutOrder = 2
+	art.BackgroundTransparency = 1
+	art.Image = ART[bonus.id] or ""
+	art.ScaleType = Enum.ScaleType.Fit
+	art.Size = UDim2.fromScale(1, 0.25)
+	art.Parent = card
 
-	local name = makeLabel(card, "BonusName", 3, 0.2, 40, TITLE_FONT)
+	local name = makeLabel(card, "BonusName", 3, 0.15, 40, TITLE_FONT)
 	name.Text = bonus.name
 	outline(name)
 
-	local description = makeLabel(card, "Description", 4, 0.3, 26, TEXT_FONT)
+	local description = makeLabel(card, "Description", 4, 0.27, 26, TEXT_FONT)
 	description.TextColor3 = SOFT_TEXT
 	description.Text = bonus.description
 
 	local max = bonus.max
 	if max and owned > 0 then
-		local stacks = makeLabel(card, "Owned", 5, 0.1, 20, TAG_FONT)
+		local stacks = makeLabel(card, "Owned", 5, 0.08, 20, TAG_FONT)
 		stacks.TextColor3 = color
 		stacks.Text = string.format(Texts.BonusOwned, owned, max)
 	end
@@ -352,6 +371,12 @@ local function open(offer: Types.BonusOffer)
 end
 
 function BonusCards.start()
+	-- Dessins chargés d'avance : ils sont là dès la première apparition des cartes.
+	local images = {}
+	for _, image in ART do
+		table.insert(images, image)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images)
 	Net.onClient("BonusOffer", open)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") ~= "Pause" then
