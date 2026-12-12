@@ -40,7 +40,7 @@ return {
 		NearMargin = 3.5, -- « tout près » (jeu casual, #107) : la balle passe à moins de cette distance de la zone de touche
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
-		Time = 7, -- le combo retombe à zéro après ces secondes sans figure
+		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
 		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
 		Milestones = { [5] = 5, [10] = 10, [15] = 15 } :: { [number]: number }, -- palier → pièces
 		MilestoneCap = 50, -- pièces de paliers au plus, par manche
