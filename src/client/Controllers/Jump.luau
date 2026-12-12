@@ -3,7 +3,7 @@
 -- - Double saut : Config.Jump.AirJumps = bonds en l'air permis avant de retoucher le sol.
 --   Le 2e bond repart vers le haut de Config.Jump.DoubleJumpHeight
 --   (vitesse verticale remise à neuf, même en pleine chute), avec un salto.
--- - Saut depuis le sol : animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
+-- - Saut depuis le sol : Config.Jump.Height studs, animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
 -- Le client simule son propre personnage : le contrôle des déplacements (Systems/Movement) borne la hauteur.
 
 local Players = game:GetService("Players")
@@ -64,6 +64,8 @@ local function onCharacter(character: Model)
 	if not (humanoid and humanoid:IsA("Humanoid")) then
 		return
 	end
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = Config.Jump.Height
 	airJumpsUsed = 0
 	humanoid.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then

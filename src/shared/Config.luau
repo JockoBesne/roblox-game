@@ -29,8 +29,9 @@ return {
 	},
 
 	Jump = {
+		Height = 6.5, -- saut depuis le sol, en studs (Roblox : 7,2 ; avant : 5). Voir Movement.MaxHeight
 		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
-		DoubleJumpHeight = 5, -- double saut : 2e bond aussi haut que le 1er (CharacterJumpHeight) ; voir Movement.MaxHeight
+		DoubleJumpHeight = 6.5, -- double saut : 2e bond aussi haut que le 1er ; voir Movement.MaxHeight
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
 	},
 
@@ -40,7 +41,7 @@ return {
 	Combo = {
 		NearMargin = 3.5, -- « tout près » au sol : la balle passe à moins de ça de la zone de touche
 		FigureMargin = 5, -- « tout près » en l'air ou en dash : la balle passe à moins de cette distance de la zone de touche
-		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 5)
+		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 6,5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
 		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
@@ -63,12 +64,15 @@ return {
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
 	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
-	-- Jump, AirFlip, Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
-	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne, et rien pour Jump (Id vide).
+	-- AirFlip, Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
+	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne.
 	Animations = {
 		-- Dash : course ninja faite à la main (AnimationsAPublier.Dash, à publier) ; en attendant, l'ancienne.
 		Dash = { Id = "rbxassetid://112978874402185", Speed = 1 },
-		Jump = { Id = "", Speed = 1 }, -- saut depuis le sol
+		-- Saut depuis le sol (Gwendal, #91) : 0,70 s jouée à 1,36 pour finir pile à la réception d'un saut de 6,5.
+		Jump = { Id = "rbxassetid://137116816423337", Speed = 1.36 },
+		-- Course (Gwendal, #91) : remplace la course de Roblox (script Animate), en boucle, calée sur WalkSpeed 16.
+		Run = { Id = "rbxassetid://95806154032681", Speed = 1 }, -- Speed non utilisé : Animate règle la course
 		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : double saut, dash en l'air
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
@@ -80,8 +84,8 @@ return {
 		SampleInterval = 0.5, -- secondes entre deux vérifications
 		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
 		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
-		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 5, + double saut 5 = ~13, + marge (décor, grands avatars)
-		MaxHeight = 17,
+		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 6,5, + double saut 6,5 = ~16, + marge (décor, grands avatars)
+		MaxHeight = 20,
 		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
 		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.
 		-- ponytail: un joueur immobile peut donc faire un bond unique de ~51 studs (20 × 1,5 × 1,5 + 6 ≈ 51) ; sa vitesse

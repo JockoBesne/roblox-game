@@ -1,5 +1,5 @@
 --!strict
--- Animations du personnage du joueur (issue #62) : dash, saut, salto en l'air, touché, élimination, victoire.
+-- Animations du personnage du joueur (issue #62) : course, dash, saut, salto en l'air, touché, élimination, victoire.
 -- Jouées sur son propre personnage : Roblox les montre d'elles-mêmes aux autres joueurs, sans remote.
 -- Déclencheurs : Dash appelle Animations.play ; le reste suit les attributs écrits par le serveur (Types.luau).
 
@@ -92,7 +92,27 @@ local function phase(): unknown
 	return ReplicatedStorage:GetAttribute("Phase")
 end
 
+-- Course (#91) : le script Animate de Roblox joue la course ; on remplace son animation « run ». Animate ne relit
+-- ses animations que quand un enfant est ajouté ou retiré : on ajoute la nouvelle, puis on retire l'ancienne.
+local function useRun(character: Model)
+	local animate = character:WaitForChild("Animate", 10)
+	local run = animate and animate:WaitForChild("run", 5)
+	local old = run and run:FindFirstChildOfClass("Animation")
+	if not (run and old) or old.AnimationId == Config.Animations.Run.Id then
+		return
+	end
+	local new = old:Clone()
+	new.AnimationId = Config.Animations.Run.Id
+	new.Parent = run
+	old:Destroy()
+end
+
 function Animations.start()
+	player.CharacterAdded:Connect(useRun)
+	if player.Character then
+		task.spawn(useRun, player.Character)
+	end
+
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (ou bouclier qui éclate).
 	player:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
 		local untilTime = player:GetAttribute("InvincibleUntil")
