@@ -52,8 +52,8 @@ vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les 
   des titres, je grimpe dans les classements, je reviens pour le cadeau de connexion et les défis du jour.
 
 ### Ce qui rend le jeu différent
-- **Facile à comprendre, dur à maîtriser** : un seul bouton en plus de la course (le dash), mais les figures et les
-  combos récompensent les bons joueurs.
+- **Facile à comprendre, dur à maîtriser** : courir, sauter et dasher suffisent pour jouer ; le bouton des figures
+  et les combos récompensent les bons joueurs.
 - **Chaque manche est différente** grâce au tirage des bonus.
 - **On s'amuse même éliminé** : en tribune, on lance des emotes, on vote pour le prochain événement de sol et on
   fait un pronostic sur le gagnant.
@@ -155,6 +155,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Courir | ZQSD / flèches | Joystick à l'écran | Stick gauche |
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
+| Figure | F | Bouton rond | Y |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -164,17 +165,26 @@ Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift se
 - Pas d'invincibilité pendant le dash (seul le bonus épique Fantôme fait exception).
 - Le dash part tout de suite sur l'écran du joueur (pour que ce soit réactif), puis le serveur vérifie la recharge
   et la distance.
-- *Prototype* = simple glissement. *Sortie* = figures selon la direction (voir section 5).
+- Simple glissement : les figures ont leur propre touche (voir « Les figures » ci-dessous).
 
 Vitesse de course : 20.
 
 ### Le saut
-- Saut de 5 studs.
+- Saut de 6,5 studs (passé de 5 à 6,5 dans l'issue #91 : le saut de 5 paraissait trop petit).
 - Sert à passer les balles qui roulent au sol (à partir de la vague ~3), pas celles qui arrivent à hauteur de poitrine.
 - Les balles en l'air passent au-dessus du joueur qui reste au sol : elles ne touchent que celui qui saute.
 - On peut sauter pendant un dash, et après un dash on garde sa vitesse de marche. *Prototype.*
 - Double saut : seulement avec la carte Double saut (section 5). *Prototype.*
-- Saut + dash en l'air = figure aérienne (rapporte plus au combo). *Sortie.*
+
+### Les figures *(Prototype)*
+- Une touche à part, en plus du dash (décision de l'issue #91) : le dash reste un glissement rapide, les figures
+  gardent toute leur durée et restent spectaculaires.
+- Au sol, la figure fait un saut normal et change selon la direction, par rapport à la caméra : avant = saut
+  par-dessus, côté = roue sautée, arrière = salto arrière. En l'air = pas d'air.
+- Une figure par seconde au plus. Un nouveau geste coupe celui en cours.
+- Style seulement : la figure ne donne ni vitesse ni protection. Elle aide au combo parce qu'on est en l'air
+  (zone « tout près » plus large, voir section 5).
+- Animations faites par Gwendal, publiées au nom du groupe.
 
 ### Animations et effets *(Prototype)*
 - Dash « ninja » avec fumée et traînées, salto quand on dashe en l'air.
@@ -439,7 +449,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Bouclier bulle | Rare | Bloque 1 balle ; le reprendre le recharge | ✅ |
 | Double dash | Rare | 2 dashs avant la recharge | |
 | Œil de lynx | Rare (1 max) | Le canon qui te vise s'allume 0,2 s plus tôt, pour toi seul | ✅ |
-| Double saut | Rare (1 max) | Un 2e saut de 5 studs en plein saut | ✅ |
+| Double saut | Rare (1 max) | Un 2e saut de 6,5 studs en plein saut | ✅ |
 | Récupération | Épique | Un cœur perdu revient après 20 s sans être touché (jauge visible, repart à zéro si touché, jamais au-dessus du maximum) | |
 | Fantôme | Épique | Les balles te traversent pendant le dash | ✅ |
 | Phénix | Légendaire | Renaît une fois avec 1 cœur | ✅ |
@@ -463,8 +473,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Rester plus de 1,5 s en l'air ne compte pas (anti-triche).
 
 **Pour la sortie** *(Sortie)* :
-- Figures selon la direction du dash : avant = roulade plongée, côté = roue, arrière = salto arrière.
-- Saut + dash = figure aérienne, qui vaut plus.
+- Les 4 figures sont en jeu dès le prototype, sur leur propre touche (section 2, « Les figures »).
 - La variété est récompensée : enchaîner des figures différentes rapporte plus que répéter la même.
 - Son de plus en plus aigu à chaque figure.
 - Le combo compte dans le score.
@@ -911,7 +920,7 @@ Boutique du jour, caisse payante (quand ~50 cosmétiques, chances affichées, bl
 Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
-- Course, saut, dash simple (sans figures)
+- Course, saut, dash simple, et les 4 figures sur leur propre touche (ajoutées en cours de route, issue #91)
 - 4 à 10 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
@@ -997,7 +1006,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Cycle des arènes | Ordre fixe, 5 manches par arène, trou noir entre deux arènes, salle d'attente seulement au début ; remplace le vote (issue #72) | 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
-| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 5, vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
+| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 | Langue du jeu | Tout en anglais : arènes, interface, annonces ; traduction française plus tard | 1, 4 |
 | Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |
