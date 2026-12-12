@@ -4,6 +4,9 @@
 -- Systems/Cannons ; en l'air ou en dash, la zone est plus large : Config.Combo.FigureMargin).
 -- Attributs écrits sur chaque Player : Combo (number), ComboUntil (number, temps serveur : le combo retombe à zéro
 -- après). Le client affiche « Combo xN » et les annonces.
+-- Hors vague (cartes, annonce, changement d'arène, manche suivante), le combo est en pause : il reste, et le délai
+-- repart à plein quand la vague suivante commence (#116). Il ne se perd que sur une touche, le délai écoulé en
+-- pleine vague, ou le retour à la salle d'attente.
 -- - Combo.graze(player) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande à
 --   Combo.performing si le joueur saute ou dashe, pour élargir la zone).
 -- - Combo.reset(player) : le joueur est touché.
@@ -89,9 +92,17 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	if state.phase == "Starting" or state.phase == "Lobby" then
 		table.clear(paid)
 	end
-	if state.phase == "Starting" or state.phase == "Lobby" or previous.phase == "Wave" then
+	if state.phase == "Lobby" then
 		for _, player in Players:GetPlayers() do
-			Combo.reset(player) -- le combo ne traverse pas la pause entre deux vagues
+			Combo.reset(player)
+		end
+	elseif state.phase == "Wave" and previous.phase ~= "Wave" then
+		-- Reprise après une pause : le délai repart à plein pour enchaîner la prochaine esquive.
+		local now = workspace:GetServerTimeNow()
+		for _, player in Players:GetPlayers() do
+			if number(player, "Combo") > 0 then
+				player:SetAttribute("ComboUntil", now + ComboRules.duration(number(player, "LongBreath")))
+			end
 		end
 	end
 end
@@ -113,8 +124,9 @@ function Combo.start()
 		task.wait(0.25)
 		local now = workspace:GetServerTimeNow()
 		local floorY = Ballistics.arena().Y
+		local wave = Round.getState().phase == "Wave" -- hors vague, le combo est en pause
 		for _, player in Players:GetPlayers() do
-			if number(player, "Combo") > 0 and now >= number(player, "ComboUntil") then
+			if wave and number(player, "Combo") > 0 and now >= number(player, "ComboUntil") then
 				Combo.reset(player)
 			end
 			local character = player.Character
