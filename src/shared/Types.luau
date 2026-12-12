@@ -20,6 +20,7 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
 --                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
 --                                    FigureUntil (number, temps serveur : fin de la figure ; voir Systems/Figures),
+--                                    LastTrickAt (number, temps serveur : dernière esquive en figure, Systems/Combo),
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
