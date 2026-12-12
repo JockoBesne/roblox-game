@@ -100,9 +100,12 @@ return function(t)
 		expect.truthy(other)
 	end)
 
-	t.test("joker : seules les épiques et légendaires sont des jokers", function()
+	t.test("joker : seules les épiques et légendaires sont des jokers, une fois par manche", function()
 		for _, bonus in BonusData.list do
 			expect.equal(BonusData.isJoker(bonus), bonus.rarity == "Epic" or bonus.rarity == "Legendary")
+			if BonusData.isJoker(bonus) then
+				expect.equal(bonus.max, 1) -- remplacée, elle ne doit pas revenir
+			end
 		end
 	end)
 

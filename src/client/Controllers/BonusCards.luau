@@ -234,6 +234,9 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 
 	local joker = Players.LocalPlayer:GetAttribute("Joker")
 	local held = if typeof(joker) == "string" then BonusData.byId[joker] else nil
+	if held and held.id == "Phoenix" and Players.LocalPlayer:GetAttribute("Phoenix") ~= true then
+		held = nil -- Phénix déjà consommé : l'emplacement est libre en pratique, rien à « remplacer »
+	end
 	local max = bonus.max
 	if BonusData.isJoker(bonus) and held and held.id ~= bonus.id then
 		local replaces = makeLabel(content, "Owned", 5, 0.08, 20, TAG_FONT)

@@ -94,6 +94,7 @@ end
 
 -- Règle des cumuls (décidée par Paul et Gwendal) : commune 2 fois, rare 1 fois. Épiques et légendaires sont des
 -- cartes « joker » : un seul emplacement, une nouvelle carte joker remplace l'ancienne (qui ne revient pas de la manche).
+-- Une nouvelle carte joker doit avoir max = 1 et son effet retiré dans removeJoker (Systems/Bonuses).
 local function isJoker(bonus: Bonus): boolean
 	return bonus.rarity == "Epic" or bonus.rarity == "Legendary"
 end
