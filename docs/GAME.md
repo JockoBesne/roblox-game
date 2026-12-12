@@ -310,6 +310,11 @@ noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome t
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 5 s de découverte de
+l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
+l'écran rougissent un instant. Une fois par passage dans l'Inferno (donc toutes les 5 manches), jamais pendant les
+tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
+
 ### Le début de manche
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
 2. « Prêt… Partez ! » en 3 s.
@@ -352,6 +357,11 @@ de la manche (pas de retour en jeu). Il garde les pièces déjà gagnées.
 - Pour tout le monde, solo compris. Si on la survit : « Arène vaincue ! », grosse récompense en pièces + titre.
 - Une manche dure donc au maximum ~17 min.
 - *Prototype* = la vague 25 met fin à la manche. *Sortie* = récompense et titre.
+- **Grand final dans l'Inferno : le vampire est vaincu** *(Sortie, issue #73)*. Quand un joueur survit à la
+  vague 25 de l'Inferno, pendant 3 à 4 s (le temps que les balles en l'air éclatent) : le vampire pousse un long cri
+  grave (impressionnant mais pas assourdissant), ses yeux clignotent de plus en plus vite puis s'éteignent d'un coup,
+  les boules de feu au-dessus de ses mains explosent en gerbe d'étincelles façon feu d'artifice, l'écran passe du
+  rouge au doré et le titre « Final Boss » s'affiche. Toujours pas d'image plein écran.
 
 ### La fin de manche
 Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à la vague 25).
@@ -995,6 +1005,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
 | Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
+| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, toutes les 5 manches, Prototype) + grand final « le vampire est vaincu » à la victoire de la vague 25 de l'Inferno (Sortie) ; jamais pendant les tirs | 4 |
 
 ### Encore à choisir
 | Point | Qui | Section |
