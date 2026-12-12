@@ -179,8 +179,8 @@ Vitesse de course : 20.
 ### Les figures *(Prototype)*
 - Une touche à part, en plus du dash (décision de l'issue #91) : le dash reste un glissement rapide, les figures
   gardent toute leur durée et restent spectaculaires.
-- 2 figures, au sol seulement. La figure fait un saut normal et change selon la direction, par rapport à la
-  caméra : vers l'avant, en reculant ou à l'arrêt = saut roulé (saut qui finit en roulade), sur les côtés = roue
+- 2 figures, au sol seulement. La figure fait un bond (hauteur d'un saut, ~18 studs devant, #120) et change
+  selon la direction, par rapport à la caméra : vers l'avant, en reculant ou à l'arrêt = saut roulé (saut qui finit en roulade), sur les côtés = roue
   sautée. En l'air, la touche ne fait rien.
 - Salto arrière retiré (#116) : le personnage regarde toujours où il va, l'animation rendait mal.
 - Une figure par seconde au plus. Un nouveau geste coupe celui en cours.
