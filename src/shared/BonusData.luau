@@ -6,52 +6,53 @@ export type Rarity = "Common" | "Rare" | "Epic" | "Legendary"
 export type Bonus = {
 	id: string,
 	rarity: Rarity,
-	max: number?, -- cumul maximum ; nil = sans limite
+	max: number?, -- cumul maximum par manche ; nil = sans limite
 	name: string,
 	description: string,
 }
 
 local list: { Bonus } = {
-	{ id = "LightFeet", rarity = "Common", max = 3, name = "Pieds légers", description = "Tu cours 10 % plus vite" },
+	{ id = "LightFeet", rarity = "Common", max = 2, name = "Pieds légers", description = "Tu cours 10 % plus vite" },
 	{
 		id = "FastDash",
 		rarity = "Common",
-		max = 3,
+		max = 2,
 		name = "Dash rapide",
 		description = "Ton dash recharge 0,5 s plus vite",
 	},
 	{
 		id = "PiggyBank",
 		rarity = "Common",
-		max = 3,
+		max = 2,
 		name = "Tirelire",
 		description = "+20 % de pièces jusqu'à la fin de la manche",
 	},
-	{ id = "ExtraLife", rarity = "Rare", name = "Vie en plus", description = "+1 cœur (5 au maximum)" },
+	{ id = "ExtraLife", rarity = "Rare", max = 1, name = "Vie en plus", description = "+1 cœur (5 au maximum)" },
 	{
 		id = "BubbleShield",
 		rarity = "Rare",
+		max = 1,
 		name = "Bouclier bulle",
 		description = "Une bulle bloque la prochaine balle",
 	},
 	{
 		id = "Reflexes",
 		rarity = "Common",
-		max = 3,
+		max = 2,
 		name = "Réflexes",
 		description = "+0,3 s d'invincibilité après une touche",
 	},
 	{
 		id = "LongBreath",
 		rarity = "Common",
-		max = 3,
+		max = 2,
 		name = "Souffle long",
 		description = "Ton combo tient 2 s de plus",
 	},
 	{
 		id = "Grazer",
 		rarity = "Common",
-		max = 3,
+		max = 2,
 		name = "Frôleur",
 		description = "+1 pièce quand une balle te frôle",
 	},
@@ -69,7 +70,7 @@ local list: { Bonus } = {
 		name = "Fantôme",
 		description = "Les balles te traversent pendant le dash",
 	},
-	-- Légendaires : à partir de la vague Config.Bonuses.LegendaryFromWave, une seule par joueur et par manche.
+	-- Légendaires : à partir de la vague Config.Bonuses.LegendaryFromWave.
 	{
 		id = "Phoenix",
 		rarity = "Legendary",
@@ -91,8 +92,16 @@ for _, bonus in list do
 	byId[bonus.id] = bonus
 end
 
+-- Règle des cumuls (décidée par Paul et Gwendal) : commune 2 fois, rare 1 fois. Épiques et légendaires sont des
+-- cartes « joker » : un seul emplacement, une nouvelle carte joker remplace l'ancienne (qui ne revient pas de la manche).
+-- Une nouvelle carte joker doit avoir max = 1 et son effet retiré dans removeJoker (Systems/Bonuses).
+local function isJoker(bonus: Bonus): boolean
+	return bonus.rarity == "Epic" or bonus.rarity == "Legendary"
+end
+
 return {
 	list = list,
+	isJoker = isJoker,
 	byId = byId,
 	-- Chances d'une carte selon sa rareté, en %.
 	rarityWeights = { Common = 60, Rare = 28, Epic = 10, Legendary = 2 } :: { [Rarity]: number },

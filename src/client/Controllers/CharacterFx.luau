@@ -372,7 +372,11 @@ local function watch(target: Player): { RBXScriptConnection }
 		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
 			if target:GetAttribute("Phoenix") == true then
 				announceLegendary(target, "Phoenix", "Phoenix")
-			elseif target:GetAttribute("Lives") == 1 and target:GetAttribute("Alive") == true then
+			elseif
+				target:GetAttribute("Joker") == "Phoenix" -- sinon : Phénix remplacé par une autre carte joker
+				and target:GetAttribute("Lives") == 1
+				and target:GetAttribute("Alive") == true
+			then
 				rebornAt[target] = os.clock()
 				onPhoenix(target) -- Phénix consommé en pleine manche : il vient de renaître
 			end
