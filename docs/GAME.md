@@ -761,7 +761,7 @@ section 2) :
   l'impression de passer sous une balle qui touche (sinon ce serait un avantage payant).
 - Sons : créés pour nous ou pris dans la bibliothèque libre de Roblox, jamais copiés d'un anime. Moins d'une
   demi-seconde, surtout audibles près du joueur, et toujours moins forts que le son des balles.
-- Travail à prévoir : 16 animations (4 figures × 4 styles).
+- Travail à prévoir : 8 animations (2 figures × 4 styles).
 
 **Compteurs de combo** (3 objets). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
 qu'il compte :
