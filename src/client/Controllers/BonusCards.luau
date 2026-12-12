@@ -40,20 +40,37 @@ local DANGER = Color3.fromRGB(255, 59, 78)
 local ACCENT = ColorSequence.new(Color3.fromRGB(255, 201, 60), Color3.fromRGB(255, 122, 26))
 local VEIL_TRANSPARENCY = 0.5 -- assombrit l'arène derrière les cartes
 
--- Dessins des cartes (maquette Figma « Cartes bonus », PNG 600×400 transparents), par id de bonus.
+-- Dessins des cartes (visuel « cartes-bonus-illustrees.pdf », PNG 600×400 à bords adoucis), par id de bonus.
+-- Publiés par Paul : les anciens, sur le compte personnel du graphiste, ne s'affichaient pas dans la place du groupe.
+-- Les cartes pas encore codées (#65 et idées) ont déjà leur dessin : il servira quand elles arriveront.
 local ART: { [string]: string } = {
-	LightFeet = "rbxassetid://109109931981664",
-	FastDash = "rbxassetid://87126105294292",
-	PiggyBank = "rbxassetid://90384045942710",
-	ExtraLife = "rbxassetid://121928872577890",
-	BubbleShield = "rbxassetid://140077983536775",
-	Reflexes = "rbxassetid://98060508977858",
-	LongBreath = "rbxassetid://121430786237727",
-	Grazer = "rbxassetid://139299694411440",
-	Lynx = "rbxassetid://121828407438805",
-	Ghost = "rbxassetid://89038347598469",
-	Phoenix = "rbxassetid://123682849494524",
-	ArenaKing = "rbxassetid://104091730079299",
+	LightFeet = "rbxassetid://80489939590180",
+	FastDash = "rbxassetid://94890605402591",
+	PiggyBank = "rbxassetid://135732074531644",
+	Reflexes = "rbxassetid://108169229089877",
+	LongBreath = "rbxassetid://74194600753446",
+	Grazer = "rbxassetid://114290958735532",
+	ExtraLife = "rbxassetid://82165272390508",
+	BubbleShield = "rbxassetid://135024328343767",
+	Lynx = "rbxassetid://111606376661180",
+	Ghost = "rbxassetid://90075369301563",
+	Phoenix = "rbxassetid://126598106476362",
+	ArenaKing = "rbxassetid://126654251945668",
+	-- Prévues (#65)
+	LongDash = "rbxassetid://114287691541072",
+	Spring = "rbxassetid://140639938714984",
+	DoubleDash = "rbxassetid://120664048098423",
+	Recovery = "rbxassetid://97189220588471",
+	EternalShield = "rbxassetid://92183844455860",
+	-- Idées à valider
+	Adrenaline = "rbxassetid://71104711116315",
+	StyleMagnet = "rbxassetid://89595930518782",
+	Gravity = "rbxassetid://116707705334050",
+	Momentum = "rbxassetid://115890842857560",
+	Pact = "rbxassetid://106525416946939",
+	Shockwave = "rbxassetid://88124942777802",
+	Decoy = "rbxassetid://76337584264797",
+	BlackHole = "rbxassetid://93854323175402",
 }
 
 local BonusCards = {}
@@ -423,8 +440,10 @@ end
 function BonusCards.start()
 	-- Dessins chargés d'avance : ils sont là dès la première apparition des cartes.
 	local images = {}
-	for _, image in ART do
-		table.insert(images, image)
+	for id, image in ART do
+		if BonusData.byId[id] then -- seulement les cartes du jeu
+			table.insert(images, image)
+		end
 	end
 	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images)
 	Net.onClient("BonusOffer", open)
