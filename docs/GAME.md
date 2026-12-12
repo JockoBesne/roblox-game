@@ -630,7 +630,7 @@ réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le j
   (70 % × taux DevEx).
 
 ### La boutique en pièces
-Catégories : traînées de dash (vedette), styles de figures, style du compteur de combo, auras, emotes. Au
+Catégories : traînées de dash (vedette), styles de figures, style du compteur de combo, auras, emotes (+ skins de projectiles à la MAJ 1). Au
 lancement, un catalogue fixe de 30 objets (détail ci-dessous). Piste : une aura dorée inspirée du bonus Roi de l'arène.
 
 | Rareté | Prix | Temps de jeu pour l'avoir |
@@ -778,6 +778,42 @@ Chaque catégorie aura sa légendaire, mais sorties une par une : chaque mise à
 | MAJ 3 | à inventer | Figures | Légendaire | |
 | Plus tard | Spirit Dragon | Traînée | Épique | Un dragon d'énergie bleu-vert jaillit au départ, suit le trajet et s'enroule autour du joueur à l'arrivée (lourd : à optimiser pour mobile) |
 | Plus tard | Power Up | Emote | Épique | Poings serrés, penché en avant, l'énergie monte autour de lui, ses vêtements flottent, le sol tremble légèrement, son de puissance qui monte |
+
+#### Skins de projectiles *(MAJ 1, issue #100)*
+Nouvelle catégorie « Projectiles », gardée pour la MAJ 1 : une catégorie entière est une meilleure annonce de mise à
+jour qu'un seul objet, et le lancement est déjà chargé. Démo existante chez Paul (Fireball et Kunai).
+
+**Qui voit le skin : seulement l'acheteur, sur son écran.** Les types de balles servent déjà de code de lecture
+(section 3) : si les autres voyaient des balles différentes, ils les prendraient pour des balles spéciales. Sur
+l'écran de l'acheteur, **toutes** les balles prennent son skin, pas seulement celles qui le visent.
+
+**Le skin garde le type de chaque balle lisible :**
+- **Il prend la couleur du type de balle.** Avec Fireball par exemple, les normales restent des boules de feu de la
+  couleur des normales, les roulantes de la couleur des roulantes, etc. Le joueur reconnaît le type d'un coup d'œil.
+- Le son du type et sa taille (rapide plus petite, grosse plus grosse) ne changent pas : le type se reconnaît aussi
+  sans la couleur (joueurs daltoniens).
+- Toujours un halo de la taille de la zone de touche (3 studs), pas de fumée qui traîne : même pour l'acheteur, un
+  skin ne rend jamais une balle plus dure à voir.
+
+| Rareté | Ce que le skin change |
+|---|---|
+| Commun | Le projectile en vol |
+| Rare | + un effet quand il touche ou éclate |
+| Épique | + les roulantes changent aussi (modèle qui roule) |
+
+| Nom | Rareté | Prix | Le visuel |
+|---|---|---|---|
+| Spirit Orb | Commun | 500 | Sphère d'énergie lumineuse avec une petite traînée, comme une boule de ki |
+| Snowball | Commun | 500 | Boule de neige qui laisse quelques flocons, à sortir avec une MAJ d'hiver |
+| Kunai | Rare | 2 000 | Lame en losange à arête lumineuse, toujours pointée dans le sens du tir. En touchant : étincelles d'acier et petit anneau de choc. Les roulantes restent des balles |
+| Fireball | Épique | 6 000 | Boule de feu avec traînée et braises. En touchant : éclair, flammes projetées, braises. Les roulantes deviennent aussi des boules de feu |
+
+- **Prix en pièces**, même grille que le reste de la boutique. La Collection Robux garde les effets de victoire et
+  d'éclatement, pour ne pas faire doublon.
+- **Aperçu animé, sans essai gratuit** : dans le stand boutique du hub (#85), un petit canon de démo tire le
+  projectile vers le mannequin, qui l'esquive. Comme personne d'autre ne voit le skin en partie, cette vitrine est
+  le seul endroit où on le montre.
+- Téléphone : jusqu'à 20 tirs en l'air, peu de particules, chaque skin vérifié à l'analyse de scène (graphiste).
 
 ### Les packs de pièces *(produits de développeur)*
 Même monnaie que les pièces gagnées. Base : 10 pièces par Robux. Onglet « Pièces » de la boutique + suggestion
