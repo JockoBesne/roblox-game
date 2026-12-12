@@ -29,10 +29,11 @@ local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 
 type Cannon = { muzzle: Vector3, light: BasePart? }
--- graze : par joueur, "near" = la balle est tout près, "figure" = tout près pendant une figure du joueur,
+-- graze : par joueur, "near" = la balle est tout près, "figure" = tout près pendant un saut ou un dash du joueur,
+-- "trick" = tout près pendant une figure (touche V, compte double),
 -- "touched" = elle l'a touché sans que ça compte (invincible, Fantôme) : on reteste la touche, jamais un frôlement,
 -- "done" = frôlement compté.
-type Graze = "near" | "figure" | "touched" | "done"
+type Graze = "near" | "figure" | "trick" | "touched" | "done"
 type Ball = { data: Types.BallFired, last: Vector3, graze: { [Player]: Graze } }
 
 local TICK = 0.05
@@ -274,7 +275,9 @@ local function step()
 		for i, player in players do
 			-- Frôlement (Systems/Combo) : la balle passe tout près, puis s'éloigne sans avoir touché.
 			local graze = ball.graze[player]
-			if Ballistics.hits(ball.last, position, roots[i]) then
+			-- Figure en l'air : corps plus petit (replié), les balles passent plus facilement à côté.
+			local trick = Combo.trick(player, roots[i].Y, floorY)
+			if Ballistics.hits(ball.last, position, roots[i], nil, if trick then Config.Figures.Body else nil) then
 				ball.graze[player] = "touched"
 				if Lives.hit(player) then
 					Combo.reset(player)
@@ -285,16 +288,18 @@ local function step()
 			elseif graze == "touched" or graze == "done" then
 				continue -- frôlement déjà compté (ou perdu) : la balle peut encore toucher, plus rien d'autre
 			elseif Ballistics.hits(ball.last, position, roots[i], Config.Combo.FigureMargin) then
-				-- Esquive : au sol il faut passer à NearMargin ; en sautant ou en dashant, FigureMargin suffit.
-				local figure = graze == "figure" or Combo.performing(player, roots[i].Y, floorY)
-				if figure then
+				-- Esquive : au sol il faut passer à NearMargin ; en sautant ou en dashant, FigureMargin suffit ; pendant
+				-- une figure (touche V), elle compte double.
+				if graze == "trick" or trick then
+					ball.graze[player] = "trick"
+				elseif graze == "figure" or Combo.performing(player, roots[i].Y, floorY) then
 					ball.graze[player] = "figure"
 				elseif graze == nil and Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin) then
 					ball.graze[player] = "near"
 				end
 			elseif graze ~= nil then
 				ball.graze[player] = "done"
-				Combo.graze(player)
+				Combo.graze(player, if graze == "trick" then Config.Combo.TrickPoints else 1)
 			end
 		end
 		ball.last = position
