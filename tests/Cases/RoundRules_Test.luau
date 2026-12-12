@@ -14,6 +14,16 @@ return function(t)
 		return RoundRules.step(state, state.endsAt, counts(players, players))
 	end
 
+	t.test("tout le monde a choisi sa carte : la pause finit plus tôt, jamais plus tard", function()
+		local pause = table.freeze({ phase = "Pause", wave = 3, endsAt = 50, won = false, round = 1, arena = 1 })
+		local s = RoundRules.shortenPause(pause, 40, 1.5)
+		expect.equal(s.endsAt, 41.5)
+		expect.equal(s.phase, "Pause")
+		expect.equal(RoundRules.shortenPause(pause, 49, 1.5), pause) -- déjà presque finie : inchangée
+		local wave = table.freeze({ phase = "Wave", wave = 3, endsAt = 50, won = false, round = 1, arena = 1 })
+		expect.equal(RoundRules.shortenPause(wave, 40, 1.5), wave) -- hors pause : rien
+	end)
+
 	t.test("salle vide : pas de compte à rebours", function()
 		local s = RoundRules.initial()
 		expect.equal(RoundRules.step(s, 1000, counts(0, 0)), s)
