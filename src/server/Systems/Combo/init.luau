@@ -94,6 +94,9 @@ function Combo.graze(player: Player, points: number)
 	local previous = number(player, "Combo")
 	local combo = previous + points
 	player:SetAttribute("ComboUntil", now + ComboRules.duration(number(player, "LongBreath")))
+	if points >= Config.Combo.TrickPoints then
+		player:SetAttribute("LastTrickAt", now) -- avant Combo : le client affiche « FIGURE ×2 ! »
+	end
 	player:SetAttribute("Combo", combo) -- après ComboUntil : le client lit les deux quand Combo change
 	local coins = ComboRules.milestoneCoins(previous, combo, mine.milestones)
 	mine.milestones += coins

@@ -14,6 +14,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
+local Sounds = require(script.Parent.Sounds)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local Combo = {}
@@ -27,6 +29,7 @@ local GROW_CAP = 25 -- …jusqu'à ce combo
 local WARN = 2 -- secondes restantes où la barre clignote
 local MILESTONES = { [5] = true, [10] = true, [15] = true, [20] = true }
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
+local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace « COMBO »
 
 type Tier = { top: Color3, middle: Color3, bottom: Color3 }
 local COOL: Tier = {
@@ -197,8 +200,26 @@ local function viewOf(player: Player): View?
 	return made
 end
 
--- `step` : points gagnés d'un coup (0 = simple remise à jour, sans saut).
-local function show(player: Player, step: number, previous: number)
+local figureShownAt: { [Player]: number } = {}
+
+-- « FIGURE ×2 ! » à la place de « COMBO » un court instant.
+local function flashFigure(player: Player, view: View)
+	local label = view.pop:FindFirstChild("Label")
+	if not (label and label:IsA("TextLabel")) then
+		return
+	end
+	local shownAt = os.clock()
+	figureShownAt[player] = shownAt
+	label.Text = Texts.ComboFigure
+	task.delay(FIGURE_SHOWN, function()
+		if figureShownAt[player] == shownAt then
+			label.Text = Texts.ComboLabel
+		end
+	end)
+end
+
+-- `step` : points gagnés d'un coup (0 = simple remise à jour, sans saut). `trick` : esquive en figure (×2).
+local function show(player: Player, step: number, previous: number, trick: boolean?)
 	local combo = number(player, "Combo")
 	local view = if combo > 0 then viewOf(player) else views[player]
 	if not view then
@@ -249,6 +270,18 @@ local function show(player: Player, step: number, previous: number)
 		if milestone and combo >= BIG then
 			view.flames:Emit(25)
 		end
+		if trick then
+			flashFigure(player, view)
+		end
+		if player == Players.LocalPlayer then
+			if milestone then
+				Sounds.play("Milestone")
+			elseif trick then
+				Sounds.play("Figure")
+			else
+				Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
+			end
+		end
 	end
 end
 
@@ -280,6 +313,7 @@ local announced: { [Player]: number } = {} -- plus haut palier déjà annoncé p
 
 local function watch(player: Player)
 	local previous = number(player, "Combo")
+	local lastTrick = number(player, "LastTrickAt")
 	player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("Head", 5)
 		show(player, 0, previous) -- réapparition : le compteur revient sur la nouvelle tête
@@ -318,7 +352,11 @@ local function watch(player: Player)
 				Announcer.show(Texts.ComboBroken)
 			end
 		end
-		show(player, combo - previous, previous)
+		-- Esquive en figure : le serveur publie LastTrickAt juste avant Combo.
+		local trickAt = number(player, "LastTrickAt")
+		local trick = combo > previous and trickAt > lastTrick
+		lastTrick = trickAt
+		show(player, combo - previous, previous, trick)
 		previous = combo
 	end)
 end
@@ -332,6 +370,7 @@ function Combo.start()
 	Players.PlayerRemoving:Connect(function(player)
 		announced[player] = nil
 		views[player] = nil
+		figureShownAt[player] = nil
 	end)
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do

@@ -47,6 +47,7 @@ return {
 	-- Combos (GAME.md, section 4 « Les annonces »)
 	ComboLabel = "COMBO", -- compteur au-dessus de la tête, façon casino (#107)
 	ComboMultiplier = "x%d",
+	ComboFigure = "FIGURE ×2 !", -- remplace « COMBO » un instant après une esquive en figure
 	ComboStreaks = { [5] = "%s est en feu !", [10] = "%s est intouchable !", [15] = "%s est inarrêtable !" },
 	ComboBroken = "Combo brisé !",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },

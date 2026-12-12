@@ -69,6 +69,18 @@ return {
 		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
 	},
 
+	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
+	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
+	Sounds = {
+		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- esquive ; plus aigu avec le combo
+		GrazeRise = 0.02, -- vitesse en plus par point de combo…
+		GrazeRiseCap = 20, -- …jusqu'à ce combo
+		Figure = { Id = "rbxassetid://9126076030", Volume = 0.8, Speed = 1 }, -- esquive en figure (×2)
+		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
+		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
+		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
+	},
+
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
 	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
 	-- AirFlip, Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
