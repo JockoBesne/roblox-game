@@ -254,6 +254,10 @@ local function tick()
 	local now = workspace:GetServerTimeNow()
 	local shine = (os.clock() * 0.8) % 2 - 1
 	for player, view in views do
+		if not player.Parent then
+			views[player] = nil
+			continue
+		end
 		if not view.gui.Enabled then
 			continue
 		end
@@ -265,20 +269,13 @@ local function tick()
 		for _, gradient in view.gradients do
 			gradient.Offset = Vector2.new(0, shine * 0.15)
 		end
-		if not player.Parent then
-			views[player] = nil
-		end
 	end
 end
 
+local announced: { [Player]: number } = {} -- plus haut palier déjà annoncé par joueur dans la manche
+
 local function watch(player: Player)
 	local previous = number(player, "Combo")
-	local announced = 0 -- plus haut palier déjà annoncé pour ce joueur dans la manche
-	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
-		if ReplicatedStorage:GetAttribute("Phase") == "Starting" then
-			announced = 0
-		end
-	end)
 	player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("Head", 5)
 		show(player, 0, previous) -- réapparition : le compteur revient sur la nouvelle tête
@@ -296,14 +293,15 @@ local function watch(player: Player)
 			end
 			-- Plus haut palier franchi (deux figures dans la même image peuvent sauter le palier exact).
 			for milestone, streak in Texts.ComboStreaks do
-				if milestone > announced and milestone > previous and milestone <= combo then
-					announced = milestone
+				if milestone > (announced[player] or 0) and milestone > previous and milestone <= combo then
+					announced[player] = milestone
 					Announcer.show(string.format(streak, player.DisplayName))
 				end
 			end
 		elseif combo == 0 and previous >= BIG and player == Players.LocalPlayer then
-			-- Remis à zéro bien avant la fin du délai : c'est une touche, pas le temps écoulé.
-			if workspace:GetServerTimeNow() < endsAt - 0.3 then
+			-- Remis à zéro bien avant la fin du délai, en pleine vague : c'est une touche (pas le temps
+			-- écoulé, ni la fin de vague qui remet aussi les combos à zéro).
+			if ReplicatedStorage:GetAttribute("Phase") == "Wave" and workspace:GetServerTimeNow() < endsAt - 0.3 then
 				Announcer.show(Texts.ComboBroken)
 			end
 		end
@@ -313,6 +311,15 @@ local function watch(player: Player)
 end
 
 function Combo.start()
+	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
+		if ReplicatedStorage:GetAttribute("Phase") == "Starting" then
+			table.clear(announced)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		announced[player] = nil
+		views[player] = nil
+	end)
 	Players.PlayerAdded:Connect(watch)
 	for _, player in Players:GetPlayers() do
 		watch(player)
