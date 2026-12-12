@@ -73,7 +73,7 @@ function Combo.performing(player: Player, rootY: number, floorY: number): boolea
 	return airborne(player, rootY, floorY) and (since == nil or now - since < Config.Combo.MaxAirTime)
 end
 
--- Vrai si le joueur fait une figure (touche V, Systems/Figures) et est vraiment en l'air : balles testées sur le
+-- Vrai si le joueur fait une figure (clic gauche ou E, Systems/Figures) et est vraiment en l'air : balles testées sur le
 -- corps de l'animation (Figures.pose) et esquives qui comptent double.
 function Combo.trick(player: Player, rootY: number, floorY: number): boolean
 	local now = workspace:GetServerTimeNow()
@@ -112,7 +112,7 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	if state.phase == "Starting" or state.phase == "Lobby" then
 		table.clear(paid)
 	end
-	if state.phase == "Lobby" then
+	if state.phase == "Starting" or state.phase == "Lobby" then -- nouvelle Coupe : combo à zéro
 		for _, player in Players:GetPlayers() do
 			Combo.reset(player)
 		end

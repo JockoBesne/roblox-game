@@ -31,7 +31,7 @@ local Round = require(script.Parent.Round)
 
 type Cannon = { muzzle: Vector3, light: BasePart? }
 -- graze : par joueur, "near" = la balle est tout près, "figure" = tout près pendant un saut ou un dash du joueur,
--- "trick" = tout près pendant une figure (touche V, compte double),
+-- "trick" = tout près pendant une figure (clic gauche ou E, compte double),
 -- "touched" = elle l'a touché sans que ça compte (invincible, Fantôme) : on reteste la touche, jamais un frôlement,
 -- "done" = frôlement compté.
 type Graze = "near" | "figure" | "trick" | "touched" | "done"
@@ -303,7 +303,7 @@ local function step()
 				)
 			then
 				-- Esquive : au sol il faut passer à NearMargin ; en sautant, FigureMargin suffit ; en dash ou pendant
-				-- une figure (touche V), FarMargin, et la figure compte double.
+				-- une figure (clic gauche ou E), FarMargin, et la figure compte double.
 				if graze == "trick" or trick then
 					ball.graze[player] = "trick"
 				elseif graze == "figure" or Combo.performing(player, roots[i].Y, floorY) then
@@ -346,8 +346,8 @@ end
 function Cannons.init()
 	prepareMap()
 	Round.onPhaseChanged(function(previous, current)
-		if current.phase == "Starting" then
-			prepareMap() -- Round a peut-être changé d'arène depuis la dernière manche (sans effet sinon)
+		if current.phase == "Starting" or current.phase == "Reveal" then
+			prepareMap() -- Round a peut-être changé d'arène (sans effet sinon)
 		end
 		if previous.phase == "Wave" then
 			table.clear(balls) -- fin de vague : les balles éclatent (les clients les retirent aussi)
