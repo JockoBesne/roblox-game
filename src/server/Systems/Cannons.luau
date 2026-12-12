@@ -274,9 +274,6 @@ local function step()
 		for i, player in players do
 			-- Frôlement (Systems/Combo) : la balle passe tout près, puis s'éloigne sans avoir touché.
 			local graze = ball.graze[player]
-			if graze == "done" then
-				continue
-			end
 			if Ballistics.hits(ball.last, position, roots[i]) then
 				ball.graze[player] = "touched"
 				if Lives.hit(player) then
@@ -285,8 +282,8 @@ local function step()
 					Net.fireAllClients("BallPopped", id, position)
 					break
 				end
-			elseif graze == "touched" then
-				continue
+			elseif graze == "touched" or graze == "done" then
+				continue -- frôlement déjà compté (ou perdu) : la balle peut encore toucher, plus rien d'autre
 			elseif Ballistics.hits(ball.last, position, roots[i], Config.Combo.FigureMargin) then
 				-- Esquive : au sol il faut passer à NearMargin ; en sautant ou en dashant, FigureMargin suffit.
 				local figure = graze == "figure" or Combo.performing(player, roots[i].Y, floorY)
