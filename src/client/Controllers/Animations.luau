@@ -10,10 +10,10 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Figure = "JumpOverCourt" | "RoueSautee" | "SaltoArriere" | "PasDAir"
+export type Figure = "JumpOverCourt" | "RoueSautee" | "PasDAir"
 export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory" | Figure
 
-local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "SaltoArriere", "PasDAir" }
+local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "PasDAir" }
 
 local Animations = {}
 

@@ -181,14 +181,17 @@ local function viewOf(player: Player): View?
 	})
 	flames.Parent = anchor
 
+	-- Réapparition : le délai continue (ancien affichage), sinon on le relit sur le joueur.
+	local old = views[player]
+	local endsAt = if old then old.endsAt else number(player, "ComboUntil")
 	local made: View = {
 		gui = gui,
 		pop = pop,
 		gradients = gradients,
 		fill = fill,
 		flames = flames,
-		startAt = 0,
-		endsAt = 0,
+		startAt = if old then old.startAt else workspace:GetServerTimeNow(),
+		endsAt = endsAt,
 	}
 	views[player] = made
 	return made
@@ -253,6 +256,7 @@ end
 local function tick()
 	local now = workspace:GetServerTimeNow()
 	local shine = (os.clock() * 0.8) % 2 - 1
+	local paused = ReplicatedStorage:GetAttribute("Phase") ~= "Wave" -- hors vague, le combo attend : barre pleine
 	for player, view in views do
 		if not player.Parent then
 			views[player] = nil
@@ -262,9 +266,9 @@ local function tick()
 			continue
 		end
 		local total = math.max(view.endsAt - view.startAt, 0.01)
-		local left = math.max(view.endsAt - now, 0)
+		local left = if paused then total else math.max(view.endsAt - now, 0)
 		view.fill.Size = UDim2.fromScale(left / total, 1)
-		local blink = left < WARN and math.floor(os.clock() * 8) % 2 == 0
+		local blink = not paused and left < WARN and math.floor(os.clock() * 8) % 2 == 0
 		view.fill.BackgroundTransparency = if blink then 0.7 else 0
 		for _, gradient in view.gradients do
 			gradient.Offset = Vector2.new(0, shine * 0.15)
@@ -279,6 +283,15 @@ local function watch(player: Player)
 	player.CharacterAdded:Connect(function(character)
 		character:WaitForChild("Head", 5)
 		show(player, 0, previous) -- réapparition : le compteur revient sur la nouvelle tête
+	end)
+	-- Le délai repart à plein à la reprise d'une vague, sans que Combo change.
+	player:GetAttributeChangedSignal("ComboUntil"):Connect(function()
+		local view = views[player]
+		local endsAt = number(player, "ComboUntil")
+		if view and endsAt > view.endsAt then
+			view.startAt = workspace:GetServerTimeNow()
+			view.endsAt = endsAt
+		end
 	end)
 	player:GetAttributeChangedSignal("Combo"):Connect(function()
 		local combo = number(player, "Combo")
@@ -300,7 +313,7 @@ local function watch(player: Player)
 			end
 		elseif combo == 0 and previous >= BIG and player == Players.LocalPlayer then
 			-- Remis à zéro bien avant la fin du délai, en pleine vague : c'est une touche (pas le temps
-			-- écoulé, ni la fin de vague qui remet aussi les combos à zéro).
+			-- écoulé, ni le retour à la salle d'attente).
 			if ReplicatedStorage:GetAttribute("Phase") == "Wave" and workspace:GetServerTimeNow() < endsAt - 0.3 then
 				Announcer.show(Texts.ComboBroken)
 			end
