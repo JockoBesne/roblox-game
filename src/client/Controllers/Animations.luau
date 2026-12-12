@@ -10,7 +10,10 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory"
+export type Figure = "JumpOverCourt" | "RoueSautee" | "SaltoArriere" | "PasDAir"
+export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory" | Figure
+
+local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "SaltoArriere", "PasDAir" }
 
 local Animations = {}
 
@@ -62,15 +65,34 @@ local function track(name: Name): AnimationTrack?
 	return loaded
 end
 
-function Animations.play(name: Name)
-	if name ~= "Jump" then
-		Animations.stop("Jump") -- même priorité : les deux se mélangeraient (salto, touché en plein saut)
+-- `duration` : si donnée, la vitesse est réglée pour que l'animation dure ce temps-là (figures : jusqu'à la réception).
+function Animations.play(name: Name, duration: number?)
+	if name ~= "Jump" and loadedFor == animator() then
+		-- Même priorité (Action) : deux gestes se mélangeraient (salto en pleine figure, touché en plein saut).
+		for other, t in tracks do
+			if other ~= name and t.IsPlaying then
+				t:Stop(0.1)
+			end
+		end
 	end
 	local t = track(name)
 	if t then
 		t:Play(0.05)
-		t:AdjustSpeed(Config.Animations[name].Speed)
+		local speed = Config.Animations[name].Speed
+		if duration and t.Length > 0 then
+			speed = math.clamp(t.Length / duration, 0.7, 3)
+		end
+		t:AdjustSpeed(speed)
 	end
+end
+
+function Animations.figurePlaying(): boolean
+	for _, name: Name in FIGURES do
+		if Animations.isPlaying(name) then
+			return true
+		end
+	end
+	return false
 end
 
 function Animations.stop(name: Name)

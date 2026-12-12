@@ -77,6 +77,19 @@ return {
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
+		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
+		-- Au sol, la vitesse est recalculée pour finir à la réception du saut ; Speed sert si la durée est inconnue.
+		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
+		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
+		SaltoArriere = { Id = "rbxassetid://109532169184498", Speed = 1 }, -- vers l'arrière
+		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- en l'air
+	},
+
+	-- Figures (#91) : F au clavier, Y à la manette, bouton rond sur mobile. Style seulement : au sol, la figure est
+	-- un saut normal avec son animation ; en l'air, juste l'animation. Le combo compte déjà large en l'air (#107).
+	Figures = {
+		Cooldown = 1, -- secondes entre deux figures
+		Landing = 0.25, -- secondes de réception au sol après le saut : la figure finit là
 	},
 
 	-- Contrôle des déplacements par le serveur (Systems/Movement). Généreux : le lag fait des positions en à-coups.

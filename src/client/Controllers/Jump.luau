@@ -74,7 +74,7 @@ local function onCharacter(character: Model)
 			if Animations.isPlaying("Dash") then
 				Animations.stop("Dash")
 				Animations.play("AirFlip")
-			else
+			elseif not Animations.figurePlaying() then
 				Animations.play("Jump")
 			end
 		elseif new == Enum.HumanoidStateType.Freefall then
