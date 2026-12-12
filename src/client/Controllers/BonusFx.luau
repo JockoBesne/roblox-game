@@ -67,13 +67,16 @@ local function updateSpeed(target: Player, character: Model)
 	local count = stacks(target, "LightFeet")
 	local trail = part:FindFirstChild("SpeedTrail")
 	if count == 0 then
-		if trail then
-			trail:Destroy()
+		-- Le personnage n'est pas recréé entre les manches : tout retirer (l'émetteur part avec SpeedA).
+		for _, name in { "SpeedTrail", "SpeedA", "SpeedB" } do
+			local found = part:FindFirstChild(name)
+			if found then
+				found:Destroy()
+			end
 		end
 		return
 	end
 	if not (trail and trail:IsA("Trail")) then
-		local feet = -(humanoid.HipHeight + part.Size.Y / 2) + 0.15
 		local a0 = Instance.new("Attachment")
 		a0.Name = "SpeedA"
 		a0.Parent = part
@@ -96,7 +99,6 @@ local function updateSpeed(target: Player, character: Model)
 		new.WidthScale = NumberSequence.new(1, 0.2)
 		new.Parent = part
 		trail = new
-		a0:SetAttribute("Feet", feet)
 		-- Particules de vitesse sous les pieds, allumées seulement pendant la course.
 		local dust = Instance.new("ParticleEmitter")
 		dust.Name = "SpeedSparks"
@@ -114,15 +116,19 @@ local function updateSpeed(target: Player, character: Model)
 		dust.SpreadAngle = Vector2.new(70, 70)
 		dust.EmissionDirection = Enum.NormalId.Top
 		dust.Parent = a0
-		humanoid.Running:Connect(function(speed)
+		local running: RBXScriptConnection
+		running = humanoid.Running:Connect(function(speed)
+			if not dust.Parent then
+				running:Disconnect() -- carte perdue : émetteur détruit
+				return
+			end
 			dust.Enabled = speed > 2
 		end)
 	end
 	local a0 = part:FindFirstChild("SpeedA") :: Attachment?
 	local a1 = part:FindFirstChild("SpeedB") :: Attachment?
 	if a0 and a1 then
-		local feet = a0:GetAttribute("Feet")
-		local y = if typeof(feet) == "number" then feet else -2.85
+		local y = -(humanoid.HipHeight + part.Size.Y / 2) + 0.15 -- au ras du sol, recalculé (avatar chargé tard)
 		local half = if count >= 2 then 0.9 else 0.55 -- 2 cartes : ruban plus large et plus d'étincelles
 		local dust = a0:FindFirstChild("SpeedSparks")
 		if dust and dust:IsA("ParticleEmitter") then
@@ -169,10 +175,7 @@ local function updateBubble(target: Player, character: Model, popped: boolean)
 		weld.Part1 = new
 		weld.Parent = new
 		new.Parent = workspace
-		bubbles[target] = new
-		character.Destroying:Once(function()
-			new:Destroy()
-		end)
+		bubbles[target] = new -- détruite à la réapparition (plus haut) ou au départ du joueur
 		TweenService:Create(
 			new,
 			TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
@@ -203,10 +206,6 @@ end
 
 -- Carte joker : contour du personnage à la couleur de la carte, et un émetteur lent selon la carte.
 local function updateJoker(target: Player, character: Model)
-	local body = torso(character)
-	if not body then
-		return
-	end
 	local joker = target:GetAttribute("Joker")
 	local active = if typeof(joker) == "string" and target:GetAttribute(joker) == true then joker else ""
 	local outline = JOKER_OUTLINE[active]
@@ -226,6 +225,10 @@ local function updateJoker(target: Player, character: Model)
 		highlight:Destroy()
 	end
 
+	local body = torso(character)
+	if not body then
+		return
+	end
 	if active == "Ghost" then
 		emitter("GhostWisps", body, {
 			Texture = SMOKE,
