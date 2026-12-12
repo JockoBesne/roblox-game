@@ -1,5 +1,5 @@
 --!strict
--- Figures de style (#91), en plus du dash : F au clavier, Y à la manette, bouton rond sur mobile.
+-- Figures de style (#91), en plus du dash : V au clavier, Y à la manette, bouton rond sur mobile.
 -- Au sol : un saut normal (Config.Jump.Height) avec l'animation de la direction où l'on va, par rapport à la caméra :
 -- devant = JumpOverCourt, derrière = SaltoArriere, sur le côté = RoueSautee, à l'arrêt = JumpOverCourt.
 -- En l'air : PasDAir, sans élan en plus. Style seulement : aucun remote, le saut reste un saut normal pour le
@@ -63,7 +63,7 @@ function Figures.start()
 			figure()
 		end
 		return Enum.ContextActionResult.Sink
-	end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonY)
+	end, true, Enum.KeyCode.V, Enum.KeyCode.ButtonY)
 	ContextActionService:SetTitle(ACTION, "Figure")
 	-- Mobile : à gauche du bouton de dash.
 	ContextActionService:SetPosition(ACTION, UDim2.new(1, -250, 1, -150))
