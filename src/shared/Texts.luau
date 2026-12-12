@@ -42,9 +42,11 @@ return {
 	BonusTitle = "Choisis un bonus (%d s)",
 	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
+	BonusReplaces = "Remplace : %s", -- carte joker (épique, légendaire) qui prendrait la place de celle qu'on a
 
 	-- Combos (GAME.md, section 4 « Les annonces »)
-	ComboCounter = "Combo x%d",
+	ComboLabel = "COMBO", -- compteur au-dessus de la tête, façon casino (#107)
+	ComboMultiplier = "x%d",
 	ComboStreaks = { [5] = "%s est en feu !", [10] = "%s est intouchable !", [15] = "%s est inarrêtable !" },
 	ComboBroken = "Combo brisé !",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },

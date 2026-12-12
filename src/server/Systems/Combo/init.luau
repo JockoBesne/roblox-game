@@ -1,11 +1,14 @@
 --!strict
--- Combos de style et frôlements (GAME.md, sections 5 et 7). Première version : la figure, c'est une balle qui passe
--- tout près sans toucher pendant un dash ou en l'air (le serveur le voit avec le même calcul que les touches, dans
--- Systems/Cannons). Pas encore de figures selon la direction ni de bonus de variété.
+-- Combos et frôlements (GAME.md, sections 5 et 7). Chaque esquive compte (#107) : une balle qui passe tout près sans
+-- toucher, au sol, en sautant ou en dashant (le serveur le voit avec le même calcul que les touches, dans
+-- Systems/Cannons ; en l'air ou en dash, la zone est plus large : Config.Combo.FigureMargin).
 -- Attributs écrits sur chaque Player : Combo (number), ComboUntil (number, temps serveur : le combo retombe à zéro
 -- après). Le client affiche « Combo xN » et les annonces.
--- - Combo.graze(player, figure) : une balle vient de frôler le joueur (appelé par Cannons, qui demande à
---   Combo.performing si le joueur faisait une figure pendant que la balle passait).
+-- Hors vague (cartes, annonce, changement d'arène, manche suivante), le combo est en pause : il reste, et le délai
+-- repart à plein quand la vague suivante commence (#116). Il ne se perd que sur une touche, le délai écoulé en
+-- pleine vague, ou le retour à la salle d'attente.
+-- - Combo.graze(player) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande à
+--   Combo.performing si le joueur saute ou dashe, pour élargir la zone).
 -- - Combo.reset(player) : le joueur est touché.
 -- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements.
 
@@ -64,8 +67,8 @@ function Combo.performing(player: Player, rootY: number, floorY: number): boolea
 	return airborne(player, rootY, floorY) and (since == nil or now - since < Config.Combo.MaxAirTime)
 end
 
--- Une balle vient de frôler le joueur ; `figure` : il faisait une figure pendant qu'elle passait (Combo.performing).
-function Combo.graze(player: Player, figure: boolean)
+-- Une balle vient de frôler le joueur sans le toucher : +1 au combo.
+function Combo.graze(player: Player)
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return
 	end
@@ -75,9 +78,6 @@ function Combo.graze(player: Player, figure: boolean)
 		local coins = ComboRules.grazeCoins(grazer, mine.grazes)
 		mine.grazes += coins
 		Lives.addCoins(player, coins)
-	end
-	if not figure then
-		return
 	end
 	local now = workspace:GetServerTimeNow()
 	local combo = number(player, "Combo") + 1
@@ -92,9 +92,17 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	if state.phase == "Starting" or state.phase == "Lobby" then
 		table.clear(paid)
 	end
-	if state.phase == "Starting" or state.phase == "Lobby" or previous.phase == "Wave" then
+	if state.phase == "Lobby" then
 		for _, player in Players:GetPlayers() do
-			Combo.reset(player) -- le combo ne traverse pas la pause entre deux vagues
+			Combo.reset(player)
+		end
+	elseif state.phase == "Wave" and previous.phase ~= "Wave" then
+		-- Reprise après une pause : le délai repart à plein pour enchaîner la prochaine esquive.
+		local now = workspace:GetServerTimeNow()
+		for _, player in Players:GetPlayers() do
+			if number(player, "Combo") > 0 then
+				player:SetAttribute("ComboUntil", now + ComboRules.duration(number(player, "LongBreath")))
+			end
 		end
 	end
 end
@@ -116,8 +124,9 @@ function Combo.start()
 		task.wait(0.25)
 		local now = workspace:GetServerTimeNow()
 		local floorY = Ballistics.arena().Y
+		local wave = Round.getState().phase == "Wave" -- hors vague, le combo est en pause
 		for _, player in Players:GetPlayers() do
-			if number(player, "Combo") > 0 and now >= number(player, "ComboUntil") then
+			if wave and number(player, "Combo") > 0 and now >= number(player, "ComboUntil") then
 				Combo.reset(player)
 			end
 			local character = player.Character

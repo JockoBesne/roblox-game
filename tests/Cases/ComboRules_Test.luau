@@ -3,10 +3,10 @@ return function(t)
 	local ComboRules = require(game:GetService("ServerScriptService").Server.Systems.Combo.ComboRules)
 	local expect = t.expect
 
-	t.test("durée : 5 s, +2 s par carte Souffle long", function()
-		expect.equal(ComboRules.duration(0), 5)
-		expect.equal(ComboRules.duration(1), 7)
-		expect.equal(ComboRules.duration(3), 11)
+	t.test("durée : 8 s, +2 s par carte Souffle long", function()
+		expect.equal(ComboRules.duration(0), 8)
+		expect.equal(ComboRules.duration(1), 10)
+		expect.equal(ComboRules.duration(3), 14)
 	end)
 
 	t.test("paliers : 5, 10 et 15 pièces, rien entre deux paliers", function()
