@@ -40,7 +40,7 @@ local player = Players.LocalPlayer
 local folder: Folder? = nil
 local figureById: { [string]: Figure } = {}
 local active: { [Model]: () -> () } = {} -- figure en cours par personnage : la fonction qui l'arrête
-local lastStart: { [Model]: number } = {}
+local lastStart: { [Model]: { [string]: number } } = {}
 local otherGhosts = 0 -- autres joueurs qui ont des images rémanentes en ce moment
 
 -- Numéro seul : « rbxassetid://123 » et « http://www.roblox.com/asset/?id=123 » désignent la même animation.
@@ -324,10 +324,13 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 	-- Une seule figure à la fois par personnage, et pas plus souvent que le délai entre deux figures : un tricheur qui
 	-- lancerait les animations en boucle ne peut pas faire ramer les autres joueurs.
 	local now = os.clock()
-	if now - (lastStart[character] or -math.huge) < Config.Figures.Cooldown * 0.8 then
+	-- Par figure : le dash en l'air (PasDAir) s'enchaîne naturellement juste après un bond.
+	local starts = lastStart[character] or {}
+	lastStart[character] = starts
+	if now - (starts[figure] or -math.huge) < Config.Figures.Cooldown * 0.8 then
 		return
 	end
-	lastStart[character] = now
+	starts[figure] = now
 	local previous = active[character]
 	if previous then
 		previous()
