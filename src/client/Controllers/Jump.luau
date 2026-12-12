@@ -53,6 +53,11 @@ local function airJump()
 	end
 	airJumpsUsed += 1
 	lastAirJumpAt = now
+	-- Double saut pendant le flottement du dash en l'air : gravité normale, sinon il monterait 2,5 fois plus haut.
+	local lift = root:FindFirstChild("AirDashLift")
+	if lift then
+		lift:Destroy()
+	end
 	local v = root.AssemblyLinearVelocity
 	local up = math.sqrt(2 * workspace.Gravity * Config.Jump.DoubleJumpHeight)
 	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)

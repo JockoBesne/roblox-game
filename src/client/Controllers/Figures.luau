@@ -53,6 +53,10 @@ local function leap(character: Model, direction: Vector3, up: number, duration: 
 	if stopLeap then
 		stopLeap()
 	end
+	local dashLift = root:FindFirstChild("AirDashLift") -- posé juste après un dash en l'air : pas deux portances
+	if dashLift then
+		dashLift:Destroy()
+	end
 
 	local push = Instance.new("LinearVelocity")
 	push.Attachment0 = attachment
@@ -144,6 +148,8 @@ local function figure()
 		if timing then
 			local speed = (timing.Impact - timing.Takeoff) / air
 			Animations.play(name, speed, math.max(timing.Takeoff - 0.05, 0))
+			-- Au sol, la fin (se relever) passe plus vite : la figure ne traîne pas.
+			task.delay(air, Animations.setSpeed, name, Config.Figures.RecoverySpeed)
 		end
 	end
 end

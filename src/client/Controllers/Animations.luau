@@ -86,6 +86,14 @@ function Animations.play(name: Name, speed: number?, from: number?)
 	end
 end
 
+-- Change la vitesse d'une animation en cours (sans la relancer).
+function Animations.setSpeed(name: Name, speed: number)
+	local t = tracks[name]
+	if t and t.IsPlaying and loadedFor == animator() then
+		t:AdjustSpeed(speed)
+	end
+end
+
 function Animations.figurePlaying(): boolean
 	for _, name: Name in FIGURES do
 		if Animations.isPlaying(name) then
