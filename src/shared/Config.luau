@@ -35,12 +35,14 @@ return {
 	},
 
 	-- Combos de style et frôlements (GAME.md, sections 5 et 7). Utilisé par Server.Systems.Combo.
-	-- Figure = une balle passe tout près (sans toucher) pendant un dash ou en l'air.
+	-- Esquive = une balle passe tout près sans toucher, au sol, en sautant ou en dashant : +1 au combo (#107).
+	-- En l'air ou en dash (« figure »), la zone compte plus large : sauter et dasher aident à enchaîner.
 	Combo = {
-		NearMargin = 2.5, -- « tout près » : la balle passe à moins de cette distance de la zone de touche
+		NearMargin = 3.5, -- « tout près » au sol : la balle passe à moins de ça de la zone de touche
+		FigureMargin = 5, -- « tout près » en l'air ou en dash : la balle passe à moins de cette distance de la zone de touche
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
-		Time = 5, -- le combo retombe à zéro après ces secondes sans figure
+		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
 		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
 		Milestones = { [5] = 5, [10] = 10, [15] = 15 } :: { [number]: number }, -- palier → pièces
 		MilestoneCap = 50, -- pièces de paliers au plus, par manche
@@ -130,11 +132,11 @@ return {
 
 	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
 	Difficulty = {
-		StartInterval = 1.5, -- secondes entre deux tirs en vague 1 (1 joueur)
+		StartInterval = 1.8, -- secondes entre deux tirs en vague 1 (1 joueur)
 		IntervalStep = 0.1, -- tirs plus rapprochés à chaque vague
 		CapWave = 10, -- après cette vague, cadence et vitesse ne bougent plus
 		StartSpeed = 40, -- vitesse des balles en vague 1, en studs/s
-		SpeedStep = 2, -- vitesse en plus à chaque vague
+		SpeedStep = 1.5, -- vitesse en plus à chaque vague
 		ExtraShotsPerPlayer = 0.25, -- +25 % de tirs par joueur vivant en plus
 		RollingFromWave = 3,
 		RollingChance = 0.3,
