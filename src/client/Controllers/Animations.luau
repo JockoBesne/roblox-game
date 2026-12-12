@@ -65,8 +65,9 @@ local function track(name: Name): AnimationTrack?
 	return loaded
 end
 
--- `duration` : si donnée, la vitesse est réglée pour que l'animation dure ce temps-là (figures : jusqu'à la réception).
-function Animations.play(name: Name, duration: number?)
+-- `speed` : remplace la vitesse de Config ; `from` : démarre l'animation à ce moment (secondes), par exemple juste
+-- avant le repère de saut d'une figure.
+function Animations.play(name: Name, speed: number?, from: number?)
 	if name ~= "Jump" and loadedFor == animator() then
 		-- Même priorité (Action) : deux gestes se mélangeraient (salto en pleine figure, touché en plein saut).
 		for other, t in tracks do
@@ -78,11 +79,10 @@ function Animations.play(name: Name, duration: number?)
 	local t = track(name)
 	if t then
 		t:Play(0.05)
-		local speed = Config.Animations[name].Speed
-		if duration and t.Length > 0 then
-			speed = math.clamp(t.Length / duration, 0.7, 3)
+		if from then
+			t.TimePosition = from
 		end
-		t:AdjustSpeed(speed)
+		t:AdjustSpeed(speed or Config.Animations[name].Speed)
 	end
 end
 
@@ -129,10 +129,23 @@ local function useRun(character: Model)
 	old:Destroy()
 end
 
+-- Figures et dash en l'air démarrent en cours d'animation (TimePosition) : Roblox l'ignore tant que l'animation n'est
+-- pas téléchargée. On les charge donc dès l'arrivée du personnage, pas à la première touche.
+local function preload(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:WaitForChild("Animator", 10) and player.Character == character then
+		track("JumpOverCourt")
+		track("RoueSautee")
+		track("PasDAir")
+	end
+end
+
 function Animations.start()
 	player.CharacterAdded:Connect(useRun)
+	player.CharacterAdded:Connect(preload)
 	if player.Character then
 		task.spawn(useRun, player.Character)
+		task.spawn(preload, player.Character)
 	end
 
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (ou bouclier qui éclate).

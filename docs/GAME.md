@@ -155,7 +155,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Courir | ZQSD / flèches | Joystick à l'écran | Stick gauche |
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
-| Figure | F | Bouton rond | Y |
+| Figure | V | Bouton rond | Y |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -179,15 +179,17 @@ Vitesse de course : 20.
 ### Les figures *(Prototype)*
 - Une touche à part, en plus du dash (décision de l'issue #91) : le dash reste un glissement rapide, les figures
   gardent toute leur durée et restent spectaculaires.
-- Au sol, la figure fait un saut normal et change selon la direction, par rapport à la caméra : avant = saut
-  par-dessus, côté = roue sautée, arrière = salto arrière. En l'air = pas d'air.
+- 2 figures, au sol seulement. La figure fait un bond (hauteur d'un saut, ~18 studs devant, #120) et change
+  selon la direction, par rapport à la caméra : vers l'avant, en reculant ou à l'arrêt = saut roulé (saut qui finit en roulade), sur les côtés = roue
+  sautée. En l'air, la touche ne fait rien.
+- Salto arrière retiré (#116) : le personnage regarde toujours où il va, l'animation rendait mal.
 - Une figure par seconde au plus. Un nouveau geste coupe celui en cours.
 - Style seulement : la figure ne donne ni vitesse ni protection. Elle aide au combo parce qu'on est en l'air
   (zone « tout près » plus large, voir section 5).
 - Animations faites par Gwendal, publiées au nom du groupe.
 
 ### Animations et effets *(Prototype)*
-- Dash « ninja » avec fumée et traînées, salto quand on dashe en l'air.
+- Dash « ninja » avec fumée et traînées. Dash en l'air = pas d'air (Gwendal, #91). Double saut = salto.
 - Étincelles quand on est touché, explosion à l'élimination, animation de victoire.
 
 ### Ce qu'on a volontairement retiré
@@ -473,7 +475,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Rester plus de 1,5 s en l'air ne compte pas (anti-triche).
 
 **Pour la sortie** *(Sortie)* :
-- Les 4 figures sont en jeu dès le prototype, sur leur propre touche (section 2, « Les figures »).
+- Les 2 figures sont en jeu dès le prototype, sur leur propre touche (section 2, « Les figures »).
 - La variété est récompensée : enchaîner des figures différentes rapporte plus que répéter la même.
 - Son de plus en plus aigu à chaque figure.
 - Le combo compte dans le score.
@@ -739,8 +741,8 @@ légendaires (elles ne valent que si elles sont rares).
   collée au corps, transparente, et ne cache jamais les balles. Les roches de Divine Wrath restent au ras du sol, ses
   ailes n'apparaissent qu'au moment du dernier survivant.
 
-**Styles de figures** (4 objets). Un style change d'un coup les 4 figures (roulade, roue, salto arrière, figure
-aérienne, section 5) :
+**Styles de figures** (4 objets). Un style change d'un coup les 2 figures (saut roulé, roue sautée,
+section 2) :
 
 | Rareté | Ce que le style apporte |
 |---|---|
@@ -750,16 +752,16 @@ aérienne, section 5) :
 
 | Nom | Rareté | Prix | Le visuel et le son |
 |---|---|---|---|
-| Shinobi | Commun | 500 | Figures rapides et basses façon ninja : roulade éclair, roue sans les mains, salto vrillé, réception accroupie une main au sol |
-| Free Runner | Commun | 500 | Figures façon parkour : roulade de réception, roue en appui sur une main, salto rapide, figure aérienne jambes repliées |
-| Martial Spirit | Rare | 2 000 | Figures d'arts martiaux : la roue finit en coup de pied retourné, le salto en coup de pied, la roulade en garde de combat. Son d'anime à chaque figure validée (coup dans le vide, sifflement de lame, téléportation éclair) |
-| Showstopper | Épique | 6 000 | Acrobaties exagérées : triple salto, roue en vrille, figure aérienne à deux tours. Sons d'anime, et à combo x10 une pose de héros avec flash, lignes de vitesse et son de montée de puissance |
+| Shinobi | Commun | 500 | Figures rapides et basses façon ninja : saut roulé en vrille basse avec réception accroupie une main au sol, roue sans les mains |
+| Free Runner | Commun | 500 | Figures façon parkour : saut roulé avec roulade de réception parkour, roue en appui sur une main |
+| Martial Spirit | Rare | 2 000 | Figures d'arts martiaux : la roue finit en coup de pied retourné, le saut roulé en coup de pied sauté puis garde de combat. Son d'anime à chaque figure validée (coup dans le vide, sifflement de lame, téléportation éclair) |
+| Showstopper | Épique | 6 000 | Acrobaties exagérées : saut roulé en triple vrille, roue en vrille. Sons d'anime, et à combo x10 une pose de héros avec flash, lignes de vitesse et son de montée de puissance |
 
 - Les animations ne changent jamais la durée de la figure ni la zone de touche du joueur : aucune ne doit donner
   l'impression de passer sous une balle qui touche (sinon ce serait un avantage payant).
 - Sons : créés pour nous ou pris dans la bibliothèque libre de Roblox, jamais copiés d'un anime. Moins d'une
   demi-seconde, surtout audibles près du joueur, et toujours moins forts que le son des balles.
-- Travail à prévoir : 16 animations (4 figures × 4 styles).
+- Travail à prévoir : 8 animations (2 figures × 4 styles).
 
 **Compteurs de combo** (3 objets). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
 qu'il compte :
@@ -920,7 +922,7 @@ Boutique du jour, caisse payante (quand ~50 cosmétiques, chances affichées, bl
 Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
-- Course, saut, dash simple, et les 4 figures sur leur propre touche (ajoutées en cours de route, issue #91)
+- Course, saut, dash simple, et les 2 figures sur leur propre touche (ajoutées en cours de route, issue #91)
 - 4 à 10 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles

@@ -81,14 +81,26 @@ return {
 		-- Au sol, la vitesse est recalculée pour finir à la réception du saut ; Speed sert si la durée est inconnue.
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
-		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- en l'air
+		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
 
-	-- Figures (#91) : V au clavier, Y à la manette, bouton rond sur mobile. Style seulement : au sol, la figure est
-	-- un saut normal avec son animation ; en l'air, juste l'animation. Le combo compte déjà large en l'air (#107).
+	-- Figures (#91) : V au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
+	-- (Controllers/Figures). En l'air, V ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
 	Figures = {
 		Cooldown = 1, -- secondes entre deux figures
-		Landing = 0.25, -- secondes de réception au sol après le saut : la figure finit là
+		-- Bond de figure : gravité réduite (fraction de la normale) pour rester plus longtemps en l'air à la même
+		-- hauteur, et élan horizontal. 0,35 et 22 : ~0,87 s en l'air, ~19 studs. Garder Speed sous la marche × 1,5
+		-- (Movement.SpeedTolerance) : au-delà, le contrôle des déplacements prendrait la figure pour de la triche.
+		Gravity = 0.35,
+		Speed = 22, -- studs/s
+		-- Partie en l'air de chaque figure (repères Saut et Impact de l'animation, en s) : elle est jouée pendant le
+		-- bond, à la vitesse qui la fait durer exactement le temps en l'air (~0,9 : presque sa vitesse normale).
+		Airborne = {
+			JumpOverCourt = { Takeoff = 0.2, Impact = 1 },
+			RoueSautee = { Takeoff = 0.73, Impact = 1.57 },
+		},
+		-- Dash en l'air = animation PasDAir démarrée ici : sa poussée (repère Poussee à 0,48) tombe avec le dash.
+		AirDashFrom = 0.4,
 	},
 
 	-- Contrôle des déplacements par le serveur (Systems/Movement). Généreux : le lag fait des positions en à-coups.
@@ -96,7 +108,8 @@ return {
 		SampleInterval = 0.5, -- secondes entre deux vérifications
 		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
 		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
-		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 6,5, + double saut 6,5 = ~16, + marge (décor, grands avatars)
+		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 6,5, + double saut 6,5 = ~16, + marge (décor,
+		-- grands avatars)
 		MaxHeight = 20,
 		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
 		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.

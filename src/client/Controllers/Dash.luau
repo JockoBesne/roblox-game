@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
 
 local ACTION = "Dash"
@@ -64,6 +65,7 @@ local function dash()
 	end
 	local direction = flat.Unit
 	lastDashAt = os.clock()
+	Figures.cancel()
 
 	local push = Instance.new("LinearVelocity")
 	push.Attachment0 = attachment
@@ -87,7 +89,12 @@ local function dash()
 	end)
 
 	CharacterFx.dash(character, true)
-	Animations.play(if humanoid.FloorMaterial == Enum.Material.Air then "AirFlip" else "Dash")
+	if humanoid.FloorMaterial == Enum.Material.Air then
+		-- Dash en l'air : le pas d'air de Gwendal (#91), démarré pour que sa poussée tombe avec celle du dash.
+		Animations.play("PasDAir", 1, Config.Figures.AirDashFrom)
+	else
+		Animations.play("Dash")
+	end
 	Net.fireServer("Dash", direction)
 end
 
