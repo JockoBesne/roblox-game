@@ -1,5 +1,5 @@
 --!strict
--- Figures de style (#91), en plus du dash : V au clavier, Y à la manette, bouton rond sur mobile.
+-- Figures de style (#91), en plus du dash : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile.
 -- Au sol : un bond qui porte loin et reste longtemps en l'air (gravité réduite pendant la figure), pour que
 -- l'animation se voie en entier au lieu d'être coupée et accélérée :
 -- - en avançant, en reculant ou à l'arrêt : JumpOverCourt, droit devant ;
@@ -12,6 +12,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
@@ -159,12 +160,17 @@ local function figure()
 end
 
 function Figures.start()
+	local inputs: { Enum.KeyCode | Enum.UserInputType } = { Enum.KeyCode.E, Enum.KeyCode.ButtonY }
+	-- Clic gauche seulement avec une souris : sur mobile, le bouton rond suffit (un toucher ne lance pas de figure).
+	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
+		table.insert(inputs, Enum.UserInputType.MouseButton1)
+	end
 	ContextActionService:BindAction(ACTION, function(_, state)
 		if state == Enum.UserInputState.Begin then
 			figure()
 		end
 		return Enum.ContextActionResult.Sink
-	end, true, Enum.KeyCode.V, Enum.KeyCode.ButtonY)
+	end, true, table.unpack(inputs))
 	ContextActionService:SetTitle(ACTION, "Figure")
 	-- Mobile : à gauche du bouton de dash.
 	ContextActionService:SetPosition(ACTION, UDim2.new(1, -250, 1, -150))

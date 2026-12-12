@@ -15,7 +15,7 @@ return {
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
-		RoundsPerArena = 5, -- manches enchaînées dans une arène avant la transition vers la suivante (#72)
+		WavesPerArena = 5, -- vagues dans une arène avant le trou noir vers la suivante (5 arènes × 5 = FinalWave)
 		TransitionDuration = 3, -- trou noir qui aspire les joueurs, puis écran noir
 		RevealDuration = 5, -- découverte de la nouvelle arène : on se balade, pas de tirs
 	},
@@ -42,8 +42,8 @@ return {
 	Combo = {
 		NearMargin = 5, -- « tout près » au sol : la balle passe à moins de ça de la zone de touche
 		FigureMargin = 7, -- « tout près » en sautant : la balle passe à moins de cette distance de la zone de touche
-		FarMargin = 10, -- « tout près » en dash ou pendant une figure (touche V) : on se sent fort, même assez loin
-		TrickPoints = 2, -- une esquive pendant une figure (touche V) compte double
+		FarMargin = 10, -- « tout près » en dash ou pendant une figure (clic gauche ou E) : on se sent fort, même assez loin
+		TrickPoints = 2, -- une esquive pendant une figure (clic gauche ou E) compte double
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 6,5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
@@ -108,8 +108,8 @@ return {
 		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
 
-	-- Figures (#91) : V au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
-	-- (Controllers/Figures). En l'air, V ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
+	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
+	-- (Controllers/Figures). En l'air, la touche ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
 	Figures = {
 		Cooldown = 1, -- secondes entre deux figures
 		-- Bond de figure : gravité réduite (fraction de la normale) et élan horizontal, à la hauteur d'un saut.

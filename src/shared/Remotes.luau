@@ -13,7 +13,7 @@ local directions: { [Name]: Direction } = {
 	BonusOffer = "ToClient", -- les 3 cartes proposées, au joueur concerné
 	CannonWarning = "ToClient", -- bonus Œil de lynx : un canon te vise, à toi seul (muzzle, couleur)
 	Dash = "ToServer", -- le joueur dashe
-	Figure = "ToServer", -- le joueur lance une figure au sol (touche V)
+	Figure = "ToServer", -- le joueur lance une figure au sol (clic gauche ou E)
 	ChooseBonus = "ToServer", -- le joueur choisit une carte
 }
 
