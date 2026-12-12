@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
+local Figures = require(script.Parent.Figures)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local Jump = {}
@@ -41,7 +42,7 @@ local function airJump()
 	if not (character and humanoid and root and root:IsA("BasePart")) or root.Anchored or humanoid.Health <= 0 then
 		return
 	end
-	if airJumpsUsed >= Config.Jump.AirJumps or not IN_AIR[humanoid:GetState()] then
+	if airJumpsUsed >= Config.Jump.AirJumps or not IN_AIR[humanoid:GetState()] or Figures.leaping() then
 		return
 	end
 	-- JumpRequest arrive en rafale quand la touche reste enfoncée : on attend d'avoir vraiment quitté le sol,
