@@ -262,7 +262,7 @@ Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle ba
 | Boutique, tableau des records, miroir, podium top 3 du serveur, classement mondial | Sortie |
 
 ### Le hub *(Sortie, issue #85)*
-Proposition de Paul, choix côté marketing validés par Gweny. Reste l'avis de BBCypher sur le décor.
+Proposition de Paul, choix côté marketing validés par Gweny, décor proposé par BBCypher (réponses du 12/12/2026).
 
 - **Le parcours** : hub (24 joueurs max) → file d'attente → groupe de 12 max téléporté dans un serveur de partie
   privé → la Coupe complète (Sport → Inferno) → retour au hub.
@@ -272,12 +272,28 @@ Proposition de Paul, choix côté marketing validés par Gweny. Reste l'avis de 
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests.
 - **Boutique des skins** : le catalogue de la section 9, en pièces. **Pas d'essai gratuit** : chaque objet a un
-  **aperçu animé** dans la boutique, sur l'avatar du joueur.
-- **Galerie des 5 arènes** : floutées avec un « ? » tant qu'on ne les a pas atteintes ; chacune se débloque la
-  première fois qu'on y arrive (sauvegardé).
+  **aperçu animé** dans la boutique, sur l'avatar du joueur. Deux portes d'entrée vers la même interface :
+  - **Un stand dans le hub** : un vendeur et 4 ou 5 mannequins, un par type d'objet, qui portent **nos plus beaux
+    objets, les plus chers** (légendaire, ou épique si la catégorie n'en a pas). Pas tout le catalogue, pour ne pas
+    surcharger le décor. **Parler au vendeur ouvre la boutique.**
+  - **Un bouton « Shop » toujours visible à l'écran**, pour ouvrir la boutique de n'importe où.
+  - Les mannequins sont des **personnages animés** : l'aura tourne en permanence, l'emote et la figure se jouent en
+    boucle, la traînée se montre par un dash aller-retour sur une petite estrade. Téléphone : ils ne s'animent que
+    quand un joueur est proche.
+  - **L'interface** : un onglet par type (traînées, auras, figures, compteurs, emotes), et dans chaque onglet les
+    objets rangés du commun au légendaire.
+  - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
+- **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
+  portail éteint, aperçu flouté et « ? » (celui de l'Inferno est enchaîné). Arène atteinte (sauvegardé) : le portail
+  s'allume aux couleurs de l'arène, avec son nom. **Ils montrent la progression seulement** : on ne choisit pas son
+  arène de départ, la Coupe se joue toujours en entier. *Plus tard* : toucher un portail allumé affiche une carte de
+  l'arène (nom, meilleure vague atteinte).
 - **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
   arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.
-- **Classements dans le décor** : les panneaux mondiaux de la section 7 (semaine et tous les temps).
+- **Classements dans le décor** : 2 panneaux, un de chaque côté du portail « PLAY NOW » : « Meilleur score » à
+  gauche, « Victoires » à droite. Chacun alterne entre semaine et tous les temps toutes les quelques secondes. Il
+  montre le **top 10 en gros** et, en bas, **le rang du joueur qui regarde** (« You: #57 »), ou « Not in top 100
+  yet » au-delà du 100e. Pas de défilement. *À confirmer par Paul* : le rang exact entre 11 et 100.
 
 ### Le changement d'arène *(Prototype)*
 Toutes les 5 manches, on passe à l'arène suivante (ordre en section 2) :
@@ -537,7 +553,7 @@ manche, soit ~1 000-1 500 pièces par heure.
 |---|---|---|
 | Records perso | Meilleur score, plus gros combo, victoires, manches jouées | Sortie |
 | Serveur | Podium top 3 en salle d'attente + liste Roblox en haut à droite (Niveau, Victoires) | Sortie |
-| Mondial | Panneau en salle d'attente, top 100, « Meilleur score » et « Victoires », chacun en version semaine (remise à zéro le lundi) et tous les temps | Sortie |
+| Mondial | Panneaux dans le hub : top 10 affiché + rang du joueur jusqu'au 100e (section 4), « Meilleur score » et « Victoires », chacun en version semaine (remise à zéro le lundi) et tous les temps | Sortie |
 | Récompense | Top 10 de la semaine = étoile à côté du pseudo la semaine suivante | Sortie |
 
 *Prototype* = récap de fin de manche seulement. Le classement mondial utilise un classement Roblox
@@ -978,7 +994,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Son du trou noir | Grondement, whoosh, boom, puis « Welcome to… [arène] ! », pas de musique de transition | 4 |
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
-| Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », classements dans le décor | 4 |
+| Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
 
 ### Encore à choisir
 | Point | Qui | Section |
