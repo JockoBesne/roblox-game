@@ -454,8 +454,8 @@ local function legendary(parts: Parts, delay: number, color: Color3)
 		tween(wheel, 0.6, { Size = UDim2.fromScale(2.1, 2.1) }, Enum.EasingStyle.Back)
 		behindNeighbours(slot, 1)
 		for i = 1, 9 do
-			local x = 0.05 + (i - 1) * 0.11
-			local mote = round(front, 0.035 + (i % 3) * 0.012, x, 1.05)
+			local x = if i % 2 == 0 then -0.1 + i * 0.012 else 1.1 - i * 0.012 -- de part et d'autre de la carte
+			local mote = round(back, 0.035 + (i % 3) * 0.012, x, 1.05)
 			mote.BackgroundColor3 = if i % 2 == 0 then GOLD_LIGHT else color
 			local rise = 1.6 + (i % 4) * 0.35
 			tween(
