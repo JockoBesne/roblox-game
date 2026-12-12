@@ -89,7 +89,12 @@ local function dash()
 	end)
 
 	CharacterFx.dash(character, true)
-	Animations.play(if humanoid.FloorMaterial == Enum.Material.Air then "AirFlip" else "Dash")
+	if humanoid.FloorMaterial == Enum.Material.Air then
+		-- Dash en l'air : le pas d'air de Gwendal (#91), démarré pour que sa poussée tombe avec celle du dash.
+		Animations.play("PasDAir", 1, Config.Figures.AirDashFrom)
+	else
+		Animations.play("Dash")
+	end
 	Net.fireServer("Dash", direction)
 end
 

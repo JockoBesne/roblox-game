@@ -3,8 +3,9 @@
 -- Au sol : un bond qui porte loin et reste longtemps en l'air (gravité réduite pendant la figure), pour que
 -- l'animation se voie en entier au lieu d'être coupée et accélérée :
 -- - en avançant, en reculant ou à l'arrêt : JumpOverCourt, droit devant ;
--- - sur le côté (par rapport à la caméra) : RoueSautee, le personnage garde la caméra en face et file de côté.
--- En l'air : PasDAir, un petit appui sur l'air qui remonte un peu et pousse devant (réglage à affiner avec Gwendal).
+-- - sur le côté (par rapport à la caméra) : RoueSautee. L'animation fait tourner la roue vers l'avant du personnage :
+--   il se tourne donc vers le côté où il va, et la roue part de ce côté.
+-- En l'air : rien (le pas d'air est l'animation du dash en l'air, Controllers/Dash).
 -- Style seulement, aucun remote : vitesse et hauteur restent sous les limites du contrôle (Systems/Movement), et le
 -- combo compte déjà large en l'air (#107). Les effets sont dans FigureFx.
 
@@ -41,8 +42,8 @@ function Figures.cancel()
 end
 
 -- Bond : vitesse verticale de départ `up`, élan horizontal `direction * speed`, gravité réduite à
--- Config.Figures.Gravity, pendant `duration` au plus (ou jusqu'à la réception). `face` : où le personnage regarde.
-local function leap(character: Model, direction: Vector3, face: Vector3, up: number, duration: number)
+-- Config.Figures.Gravity, pendant `duration` au plus (ou jusqu'à la réception). Le personnage se tourne vers `direction`.
+local function leap(character: Model, direction: Vector3, up: number, duration: number)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local attachment = root and root:FindFirstChild("RootAttachment")
@@ -69,7 +70,7 @@ local function leap(character: Model, direction: Vector3, face: Vector3, up: num
 	lift.Parent = root
 
 	humanoid.AutoRotate = false
-	root.CFrame = CFrame.lookAt(root.Position, root.Position + face)
+	root.CFrame = CFrame.lookAt(root.Position, root.Position + direction)
 	local v = root.AssemblyLinearVelocity
 	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
 
@@ -137,13 +138,13 @@ local function figure()
 		local air = 2 * up / gravity
 		-- Freefall et pas Jumping : le saut de Roblox imposerait sa propre vitesse (celle de Jump.Height).
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
-		leap(character, direction, if side then look else direction, up, air + 0.1)
-		Animations.play(name, air + Config.Figures.Landing)
-	elseif state == Enum.HumanoidStateType.Jumping or state == Enum.HumanoidStateType.Freefall then
-		lastFigureAt = os.clock()
-		local up = math.sqrt(2 * gravity * Config.Figures.AirStepHeight)
-		leap(character, direction, direction, up, Config.Figures.AirStepTime)
-		Animations.play("PasDAir", Config.Figures.AirStepTime + Config.Figures.Landing)
+		leap(character, direction, up, air + 0.1)
+		-- La partie en l'air de l'animation (Saut → Impact) dure exactement le bond ; on démarre juste avant le saut.
+		local timing = Config.Figures.Airborne[name]
+		if timing then
+			local speed = (timing.Impact - timing.Takeoff) / air
+			Animations.play(name, speed, math.max(timing.Takeoff - 0.05, 0))
+		end
 	end
 end
 
