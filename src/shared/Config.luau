@@ -85,7 +85,7 @@ return {
 		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- en l'air
 	},
 
-	-- Figures (#91) : F au clavier, Y à la manette, bouton rond sur mobile. Style seulement : au sol, la figure est
+	-- Figures (#91) : V au clavier, Y à la manette, bouton rond sur mobile. Style seulement : au sol, la figure est
 	-- un saut normal avec son animation ; en l'air, juste l'animation. Le combo compte déjà large en l'air (#107).
 	Figures = {
 		Cooldown = 1, -- secondes entre deux figures
