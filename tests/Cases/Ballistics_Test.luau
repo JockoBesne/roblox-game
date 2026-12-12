@@ -42,14 +42,36 @@ return function(t)
 		expect.falsy(Ballistics.hits(Vector3.new(0, 1.5, 0), Vector3.new(0, 1.5, 0), jumping))
 	end)
 
-	t.test("figure : corps plus petit, une balle tout près passe à côté", function()
-		local body = { Radius = 0.7, Below = 2, Above = 1.5 }
-		local side = Vector3.new(1.8, 3, 0)
-		expect.truthy(Ballistics.hits(side, side, root)) -- debout : touché
-		expect.falsy(Ballistics.hits(side, side, root, nil, body)) -- replié : passe à côté
-		local low = Vector3.new(0, -0.2, 0)
-		expect.truthy(Ballistics.hits(low, low, root))
-		expect.falsy(Ballistics.hits(low, low, root, nil, body)) -- jambes repliées : passe dessous
+	t.test("figure : la balle touche un membre de l'animation, pas le vide à côté", function()
+		local pose = { 0, 1, 0, 0, 2, 0, 0.5 } -- un seul membre, vertical, au-dessus de la HumanoidRootPart
+		local frame = CFrame.new(root)
+		local onLimb = root + Vector3.new(0, 1.5, 0)
+		expect.truthy(Ballistics.hitsPose(onLimb, onLimb, frame, pose))
+		local below = root + Vector3.new(0, -1.5, 0) -- là où seraient les jambes d'un joueur debout
+		expect.truthy(Ballistics.hits(below, below, root))
+		expect.falsy(Ballistics.hitsPose(below, below, frame, pose))
+		-- Le membre suit la rotation du joueur : couché sur le côté, il est à gauche.
+		local tilted = CFrame.new(root) * CFrame.Angles(0, 0, math.rad(90))
+		local left = root + Vector3.new(-1.5, 0, 0)
+		expect.truthy(Ballistics.hitsPose(left, left, tilted, pose))
+		expect.falsy(Ballistics.hitsPose(onLimb, onLimb, tilted, pose))
+	end)
+
+	t.test("figure : roue tête en bas, une balle sous le joueur passe (debout, elle toucherait)", function()
+		local roue = require(game:GetService("ReplicatedStorage").Shared.FigurePoses).RoueSautee
+		local upsideDown = roue.Frames[6] -- 1,1 s d'animation : pieds en haut, tête en bas
+		local under = root + Vector3.new(0, -3, 0)
+		expect.truthy(Ballistics.hits(under, under, root))
+		expect.falsy(Ballistics.hitsPose(under, under, CFrame.new(root), upsideDown))
+		local feet = root + Vector3.new(0.4, 3.3, -0.6) -- son pied droit, en l'air
+		expect.truthy(Ballistics.hitsPose(feet, feet, CFrame.new(root), upsideDown))
+	end)
+
+	t.test("figure : une balle rapide qui traverse un membre entre deux images touche", function()
+		local pose = { 0, 1, 0, 0, 2, 0, 0.5 }
+		local y = root.Y + 1.5
+		expect.truthy(Ballistics.hitsPose(Vector3.new(-5, y, 0), Vector3.new(5, y, 0), CFrame.new(root), pose))
+		expect.falsy(Ballistics.hitsPose(Vector3.new(-5, y, 3), Vector3.new(5, y, 3), CFrame.new(root), pose))
 	end)
 
 	t.test("touche : balle rapide qui traverse le joueur entre deux images", function()

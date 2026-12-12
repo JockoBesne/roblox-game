@@ -25,6 +25,7 @@ local Difficulty = require(ReplicatedStorage.Shared.Util.Difficulty)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Combo = require(script.Parent.Combo)
+local Figures = require(script.Parent.Figures)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 
@@ -259,12 +260,13 @@ local function step()
 		return
 	end
 	local now = workspace:GetServerTimeNow()
-	local players, roots = {}, {}
+	local players, roots, frames = {}, {}, {}
 	for _, player in playingPlayers() do
 		local root = rootOf(player)
 		if root then
 			table.insert(players, player)
 			table.insert(roots, root.Position)
+			table.insert(frames, root.CFrame)
 		end
 	end
 	local floorY = Ballistics.arena().Y
@@ -275,9 +277,14 @@ local function step()
 		for i, player in players do
 			-- Frôlement (Systems/Combo) : la balle passe tout près, puis s'éloigne sans avoir touché.
 			local graze = ball.graze[player]
-			-- Figure en l'air : corps plus petit (replié), les balles passent plus facilement à côté.
+			-- Figure en l'air : les balles touchent le corps de l'animation, membre par membre (Systems/Figures).
 			local trick = Combo.trick(player, roots[i].Y, floorY)
-			if Ballistics.hits(ball.last, position, roots[i], nil, if trick then Config.Figures.Body else nil) then
+			local pose = if trick then Figures.pose(player) else nil
+			if
+				if pose
+					then Ballistics.hitsPose(ball.last, position, frames[i], pose)
+					else Ballistics.hits(ball.last, position, roots[i])
+			then
 				ball.graze[player] = "touched"
 				if Lives.hit(player) then
 					Combo.reset(player)

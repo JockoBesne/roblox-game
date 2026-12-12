@@ -7,13 +7,14 @@
 --   il se tourne donc vers le côté où il va, et la roue part de ce côté.
 -- En l'air : rien (le pas d'air est l'animation du dash en l'air, Controllers/Dash).
 -- Le bond est fait ici (vitesse et hauteur sous les limites de Systems/Movement), puis Figure() prévient le serveur
--- (Systems/Figures) : corps plus petit pour les balles et esquives doublées. Les effets sont dans FigureFx.
+-- (Systems/Figures) : balles testées sur le corps de l'animation et esquives doublées. Les effets sont dans FigureFx.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Animations = require(script.Parent.Animations)
+local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 
@@ -140,9 +141,9 @@ local function figure()
 		local name: Animations.Name = if side then "RoueSautee" else "JumpOverCourt"
 		-- Même hauteur qu'un saut, mais gravité réduite : plus de temps en l'air, donc plus loin.
 		local up = math.sqrt(2 * gravity * Config.Jump.Height)
-		local air = 2 * up / gravity
-		-- Le serveur publie FigureUntil (Systems/Figures) : corps plus petit pour les balles, esquives doublées.
-		Net.fireServer("Figure")
+		local air = Ballistics.figureAirTime()
+		-- Le serveur publie FigureUntil (Systems/Figures) : corps de l'animation pour les balles, esquives doublées.
+		Net.fireServer("Figure", name)
 		-- Freefall et pas Jumping : le saut de Roblox imposerait sa propre vitesse (celle de Jump.Height).
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		leap(character, direction, up, air + 0.1)
