@@ -35,9 +35,11 @@ return {
 	},
 
 	-- Combos de style et frôlements (GAME.md, sections 5 et 7). Utilisé par Server.Systems.Combo.
-	-- Figure = une balle passe tout près (sans toucher) pendant un dash ou en l'air.
+	-- Esquive = une balle passe tout près sans toucher, au sol, en sautant ou en dashant : +1 au combo (#107).
+	-- En l'air ou en dash (« figure »), la zone compte plus large : sauter et dasher aident à enchaîner.
 	Combo = {
-		NearMargin = 3.5, -- « tout près » (jeu casual, #107) : la balle passe à moins de cette distance de la zone de touche
+		NearMargin = 3.5, -- « tout près » au sol : la balle passe à moins de ça de la zone de touche
+		FigureMargin = 5, -- « tout près » en l'air ou en dash : la balle passe à moins de cette distance de la zone de touche
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure

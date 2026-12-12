@@ -287,12 +287,17 @@ local function step()
 				end
 			elseif graze == "touched" then
 				continue
-			elseif Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin) then
+			elseif Ballistics.hits(ball.last, position, roots[i], Config.Combo.FigureMargin) then
+				-- Esquive : au sol il faut passer à NearMargin ; en sautant ou en dashant, FigureMargin suffit.
 				local figure = graze == "figure" or Combo.performing(player, roots[i].Y, floorY)
-				ball.graze[player] = if figure then "figure" else "near"
+				if figure then
+					ball.graze[player] = "figure"
+				elseif graze == nil and Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin) then
+					ball.graze[player] = "near"
+				end
 			elseif graze ~= nil then
 				ball.graze[player] = "done"
-				Combo.graze(player, graze == "figure")
+				Combo.graze(player)
 			end
 		end
 		ball.last = position

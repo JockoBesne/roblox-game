@@ -1,11 +1,11 @@
 --!strict
--- Combos de style et frôlements (GAME.md, sections 5 et 7). Première version : la figure, c'est une balle qui passe
--- tout près sans toucher pendant un dash ou en l'air (le serveur le voit avec le même calcul que les touches, dans
--- Systems/Cannons). Pas encore de figures selon la direction ni de bonus de variété.
+-- Combos et frôlements (GAME.md, sections 5 et 7). Chaque esquive compte (#107) : une balle qui passe tout près sans
+-- toucher, au sol, en sautant ou en dashant (le serveur le voit avec le même calcul que les touches, dans
+-- Systems/Cannons ; en l'air ou en dash, la zone est plus large : Config.Combo.FigureMargin).
 -- Attributs écrits sur chaque Player : Combo (number), ComboUntil (number, temps serveur : le combo retombe à zéro
 -- après). Le client affiche « Combo xN » et les annonces.
--- - Combo.graze(player, figure) : une balle vient de frôler le joueur (appelé par Cannons, qui demande à
---   Combo.performing si le joueur faisait une figure pendant que la balle passait).
+-- - Combo.graze(player) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande à
+--   Combo.performing si le joueur saute ou dashe, pour élargir la zone).
 -- - Combo.reset(player) : le joueur est touché.
 -- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements.
 
@@ -64,8 +64,8 @@ function Combo.performing(player: Player, rootY: number, floorY: number): boolea
 	return airborne(player, rootY, floorY) and (since == nil or now - since < Config.Combo.MaxAirTime)
 end
 
--- Une balle vient de frôler le joueur ; `figure` : il faisait une figure pendant qu'elle passait (Combo.performing).
-function Combo.graze(player: Player, figure: boolean)
+-- Une balle vient de frôler le joueur sans le toucher : +1 au combo.
+function Combo.graze(player: Player)
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return
 	end
@@ -75,9 +75,6 @@ function Combo.graze(player: Player, figure: boolean)
 		local coins = ComboRules.grazeCoins(grazer, mine.grazes)
 		mine.grazes += coins
 		Lives.addCoins(player, coins)
-	end
-	if not figure then
-		return
 	end
 	local now = workspace:GetServerTimeNow()
 	local combo = number(player, "Combo") + 1
