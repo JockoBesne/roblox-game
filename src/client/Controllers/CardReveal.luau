@@ -24,6 +24,7 @@ export type Parts = {
 	veil: Frame, -- voile sombre derrière (assombri par la légendaire)
 	slot: Frame, -- emplacement de la carte : les effets s'y accrochent, hors du découpage de la carte
 	card: GuiObject, -- la carte elle-même (centrée dans l'emplacement)
+	art: GuiObject, -- le dessin du bonus (flotte une fois la carte posée)
 	home: UDim2, -- position de repos de root (la secousse y revient, même si deux légendaires se suivent)
 }
 
@@ -473,9 +474,129 @@ end
 
 local PLAY = { Common = common, Rare = rare, Epic = epic, Legendary = legendary }
 
+-- Après l'apparition, la carte vit selon son rang : bord où court la lumière, étincelles qui scintillent sur le
+-- bord, dessin qui flotte. Commune : seulement le dessin qui flotte, doucement.
+type Life = {
+	settle: number, -- secondes avant que la carte soit posée
+	lights: { Color3 }?, -- couleurs qui tournent sur le bord (nil : bord fixe)
+	spin: number, -- durée d'un tour de lumière
+	thickness: number,
+	sparks: number, -- étincelles sur le bord
+	float: number, -- amplitude du flottement du dessin (fraction de sa hauteur)
+	sway: number, -- balancement du dessin, en degrés
+}
+local LIFE: { [BonusData.Rarity]: Life } = {
+	Common = { settle = 0.5, spin = 0, thickness = 3, sparks = 0, float = 0.03, sway = 0 },
+	Rare = {
+		settle = 0.6,
+		lights = { Color3.fromRGB(60, 140, 255), WHITE, Color3.fromRGB(60, 140, 255) },
+		spin = 3,
+		thickness = 4,
+		sparks = 3,
+		float = 0.04,
+		sway = 0,
+	},
+	Epic = {
+		settle = 0.8,
+		lights = { Color3.fromRGB(170, 80, 255), Color3.fromRGB(255, 170, 240), WHITE, Color3.fromRGB(170, 80, 255) },
+		spin = 2.4,
+		thickness = 5,
+		sparks = 6,
+		float = 0.05,
+		sway = 2,
+	},
+	Legendary = {
+		settle = 1.2,
+		lights = {
+			Color3.fromRGB(255, 195, 40),
+			WHITE,
+			Color3.fromRGB(255, 140, 30),
+			GOLD_LIGHT,
+			Color3.fromRGB(255, 195, 40),
+		},
+		spin = 1.8,
+		thickness = 6,
+		sparks = 10,
+		float = 0.05,
+		sway = 3,
+	},
+}
+
+-- Point au hasard sur le bord de la carte (coordonnées de l'emplacement).
+local function edgePoint(): (number, number)
+	local t = math.random() * 3.5 -- les côtés comptent plus que le haut et le bas (carte en hauteur)
+	if t < 1 then
+		return t, 0
+	elseif t < 2 then
+		return t - 1, 1
+	elseif t < 2.75 then
+		return 0, (t - 2) / 0.75
+	end
+	return 1, (t - 2.75) / 0.75
+end
+
+local function live(rarity: BonusData.Rarity, parts: Parts, delay: number, color: Color3)
+	local life = LIFE[rarity]
+	task.delay(delay + life.settle, function()
+		local slot, card, art = parts.slot, parts.card, parts.art
+		if not slot.Parent then
+			return
+		end
+		local stroke = card:FindFirstChildOfClass("UIStroke")
+		local lights = life.lights
+		if stroke and lights then
+			stroke.Color = WHITE -- la couleur vient du dégradé qui tourne
+			stroke.Thickness = life.thickness
+			local keys = {}
+			for i, c in lights do
+				table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#lights - 1), c))
+			end
+			local run = Instance.new("UIGradient")
+			run.Color = ColorSequence.new(keys)
+			run.Parent = stroke
+			tween(run, life.spin, { Rotation = 360 }, Enum.EasingStyle.Linear, nil, nil, -1)
+		end
+		if life.sparks > 0 then
+			local edge = layer(slot, "Edge", 3)
+			for i = 1, life.sparks do
+				local x, y = edgePoint()
+				local spark = sparkle(edge, if i % 3 == 0 then color else WHITE, 0)
+				spark.Position = UDim2.fromScale(x, y)
+				local size = 0.08 + math.random() * 0.07
+				tween(
+					spark,
+					0.5 + math.random() * 0.4,
+					{ Size = UDim2.fromScale(size, size), Rotation = 90 },
+					Enum.EasingStyle.Sine,
+					Enum.EasingDirection.InOut,
+					math.random() * 1.5,
+					-1,
+					true
+				)
+			end
+		end
+		tween(
+			art,
+			1.6,
+			{ Position = UDim2.fromScale(0.5, 0.5 - life.float) },
+			Enum.EasingStyle.Sine,
+			Enum.EasingDirection.InOut,
+			nil,
+			-1,
+			true
+		)
+		if life.sway > 0 then
+			art.Rotation = -life.sway
+			tween(art, 2.3, { Rotation = life.sway }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, nil, -1, true)
+		end
+	end)
+end
+
 -- Lance l'apparition de la carte après `delay` secondes.
 function CardReveal.play(rarity: BonusData.Rarity, parts: Parts, delay: number)
-	PLAY[rarity](parts, delay, BonusData.rarityColors[rarity])
+	local color = BonusData.rarityColors[rarity]
+	PLAY[rarity](parts, delay, color)
+	live(rarity, parts, delay, color)
 end
 
 return CardReveal

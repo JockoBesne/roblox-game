@@ -126,7 +126,7 @@ end
 
 -- Une carte = un emplacement (rangé par la liste, effets d'apparition autour, sans découpage) > un pivot
 -- (zoom au survol) > la carte (découpée, animée par CardReveal).
-local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (Frame, TextButton, UIScale)
+local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (Frame, TextButton, UIScale, ImageLabel)
 	local color = BonusData.rarityColors[bonus.rarity]
 
 	local slot = Instance.new("Frame")
@@ -207,20 +207,28 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	tag.Text = Texts.Rarity[bonus.rarity]
 
 	-- Dessin du bonus : même place sur toutes les cartes, pour garder le nom au même endroit.
+	-- Le cadre tient la place dans la liste ; le dessin, dedans, peut flotter (CardReveal).
+	local artFrame = Instance.new("Frame")
+	artFrame.Name = "ArtFrame"
+	artFrame.LayoutOrder = 2
+	artFrame.BackgroundTransparency = 1
+	artFrame.Size = UDim2.fromScale(1, 0.34)
+	artFrame.Parent = content
 	local art = Instance.new("ImageLabel")
 	art.Name = "Art"
-	art.LayoutOrder = 2
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
 	art.BackgroundTransparency = 1
 	art.Image = ART[bonus.id] or ""
 	art.ScaleType = Enum.ScaleType.Fit
-	art.Size = UDim2.fromScale(1, 0.25)
-	art.Parent = content
+	art.Size = UDim2.fromScale(1, 1)
+	art.Parent = artFrame
 
-	local name = makeLabel(content, "BonusName", 3, 0.15, 40, TITLE_FONT)
+	local name = makeLabel(content, "BonusName", 3, 0.13, 40, TITLE_FONT)
 	name.Text = bonus.name
 	outline(name)
 
-	local description = makeLabel(content, "Description", 4, 0.27, 26, TEXT_FONT)
+	local description = makeLabel(content, "Description", 4, 0.2, 26, TEXT_FONT)
 	description.TextColor3 = SOFT_TEXT
 	description.Text = bonus.description
 
@@ -232,7 +240,7 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	end
 
 	card.Parent = pivot
-	return slot, card, focus
+	return slot, card, focus, art
 end
 
 local function open(offer: Types.BonusOffer)
@@ -338,13 +346,13 @@ local function open(offer: Types.BonusOffer)
 	local cards: { TextButton } = {}
 
 	for index, bonus in bonuses do
-		local slot, card, scale = makeCard(bonus, index, owned[bonus.id] or 0)
+		local slot, card, scale, art = makeCard(bonus, index, owned[bonus.id] or 0)
 		slot.Parent = row
 		table.insert(cards, card)
 
 		CardReveal.play(
 			bonus.rarity,
-			{ screen = screen, root = root, veil = veil, slot = slot, card = card, home = root.Position },
+			{ screen = screen, root = root, veil = veil, slot = slot, card = card, art = art, home = root.Position },
 			(index - 1) * APPEAR_GAP
 		)
 		local live: Tween? = nil
