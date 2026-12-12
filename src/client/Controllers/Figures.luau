@@ -1,7 +1,7 @@
 --!strict
 -- Figures de style (#91), en plus du dash : V au clavier, Y à la manette, bouton rond sur mobile.
 -- Au sol : un saut normal (Config.Jump.Height) avec l'animation de la direction où l'on va, par rapport à la caméra :
--- devant = JumpOverCourt, derrière = SaltoArriere, sur le côté = RoueSautee, à l'arrêt = JumpOverCourt.
+-- sur le côté = RoueSautee, sinon JumpOverCourt (le personnage regarde toujours où il va : pas de salto arrière, #116).
 -- En l'air : PasDAir, sans élan en plus. Style seulement : aucun remote, le saut reste un saut normal pour le
 -- serveur (Systems/Movement), et le combo compte déjà large en l'air (#107).
 
@@ -30,7 +30,7 @@ local function groundFigure(humanoid: Humanoid): Animations.Name
 		return "JumpOverCourt"
 	end
 	local d = move.Unit:Dot(look.Unit)
-	return if d > 0.5 then "JumpOverCourt" elseif d < -0.5 then "SaltoArriere" else "RoueSautee"
+	return if math.abs(d) > 0.5 then "JumpOverCourt" else "RoueSautee"
 end
 
 local function figure()

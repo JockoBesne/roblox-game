@@ -81,7 +81,6 @@ return {
 		-- Au sol, la vitesse est recalculée pour finir à la réception du saut ; Speed sert si la durée est inconnue.
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
-		SaltoArriere = { Id = "rbxassetid://109532169184498", Speed = 1 }, -- vers l'arrière
 		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- en l'air
 	},
 
