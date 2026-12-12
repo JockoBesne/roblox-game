@@ -42,6 +42,16 @@ return function(t)
 		expect.falsy(Ballistics.hits(Vector3.new(0, 1.5, 0), Vector3.new(0, 1.5, 0), jumping))
 	end)
 
+	t.test("figure : corps plus petit, une balle tout près passe à côté", function()
+		local body = { Radius = 0.7, Below = 2, Above = 1.5 }
+		local side = Vector3.new(1.8, 3, 0)
+		expect.truthy(Ballistics.hits(side, side, root)) -- debout : touché
+		expect.falsy(Ballistics.hits(side, side, root, nil, body)) -- replié : passe à côté
+		local low = Vector3.new(0, -0.2, 0)
+		expect.truthy(Ballistics.hits(low, low, root))
+		expect.falsy(Ballistics.hits(low, low, root, nil, body)) -- jambes repliées : passe dessous
+	end)
+
 	t.test("touche : balle rapide qui traverse le joueur entre deux images", function()
 		expect.truthy(Ballistics.hits(Vector3.new(-5, 3, 0), Vector3.new(5, 3, 0), root))
 		expect.falsy(Ballistics.hits(Vector3.new(-5, 3, 4), Vector3.new(5, 3, 4), root))

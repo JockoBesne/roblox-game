@@ -39,8 +39,9 @@ return {
 	-- Esquive = une balle passe tout près sans toucher, au sol, en sautant ou en dashant : +1 au combo (#107).
 	-- En l'air ou en dash (« figure »), la zone compte plus large : sauter et dasher aident à enchaîner.
 	Combo = {
-		NearMargin = 3.5, -- « tout près » au sol : la balle passe à moins de ça de la zone de touche
-		FigureMargin = 5, -- « tout près » en l'air ou en dash : la balle passe à moins de cette distance de la zone de touche
+		NearMargin = 4, -- « tout près » au sol : la balle passe à moins de ça de la zone de touche
+		FigureMargin = 6, -- « tout près » en l'air ou en dash : la balle passe à moins de cette distance de la zone de touche
+		TrickPoints = 2, -- une esquive pendant une figure (touche V) compte double
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 6,5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
@@ -101,6 +102,11 @@ return {
 		Gravity = 0.74,
 		Speed = 30, -- studs/s
 		RecoverySpeed = 2, -- vitesse de l'animation une fois au sol (Impact → fin) : on se relève vite
+		-- Serveur (Systems/Figures) : la figure dure Window s après Figure() (bond ~0,6 s + délai réseau). Pendant ce
+		-- temps, le joueur en l'air a un corps plus petit pour les balles (replié en boule ou à la verticale dans la
+		-- roue) : remplace BodyRadius, BodyBelow et BodyAbove de Config.Balls.
+		Window = 0.8, -- toujours plus court que Cooldown × 0,9 (sinon un tricheur la garderait active sans trou)
+		Body = { Radius = 0.7, Below = 2, Above = 1.5 },
 		-- Partie en l'air de chaque figure (repères Saut et Impact de l'animation, en s) : elle est jouée pendant le
 		-- bond, à la vitesse qui la fait durer exactement le temps en l'air (~1,35).
 		Airborne = {

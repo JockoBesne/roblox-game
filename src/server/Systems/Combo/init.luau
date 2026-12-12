@@ -7,8 +7,9 @@
 -- Hors vague (cartes, annonce, changement d'arène, manche suivante), le combo est en pause : il reste, et le délai
 -- repart à plein quand la vague suivante commence (#116). Il ne se perd que sur une touche, le délai écoulé en
 -- pleine vague, ou le retour à la salle d'attente.
--- - Combo.graze(player) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande à
---   Combo.performing si le joueur saute ou dashe, pour élargir la zone).
+-- - Combo.graze(player, points) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande
+--   à Combo.performing si le joueur saute ou dashe, pour élargir la zone, et à Combo.trick s'il fait une figure :
+--   corps plus petit et esquive qui compte double).
 -- - Combo.reset(player) : le joueur est touché.
 -- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements.
 
@@ -67,8 +68,18 @@ function Combo.performing(player: Player, rootY: number, floorY: number): boolea
 	return airborne(player, rootY, floorY) and (since == nil or now - since < Config.Combo.MaxAirTime)
 end
 
--- Une balle vient de frôler le joueur sans le toucher : +1 au combo.
-function Combo.graze(player: Player)
+-- Vrai si le joueur fait une figure (touche V, Systems/Figures) et est vraiment en l'air : corps plus petit pour
+-- les balles et esquives qui comptent double.
+function Combo.trick(player: Player, rootY: number, floorY: number): boolean
+	local now = workspace:GetServerTimeNow()
+	local since = airSince[player]
+	return now < number(player, "FigureUntil")
+		and airborne(player, rootY, floorY)
+		and (since == nil or now - since < Config.Combo.MaxAirTime) -- pas de petit corps pour qui flotte
+end
+
+-- Une balle vient de frôler le joueur sans le toucher : +points au combo (1, ou Config.Combo.TrickPoints en figure).
+function Combo.graze(player: Player, points: number)
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return
 	end
@@ -80,10 +91,11 @@ function Combo.graze(player: Player)
 		Lives.addCoins(player, coins)
 	end
 	local now = workspace:GetServerTimeNow()
-	local combo = number(player, "Combo") + 1
+	local previous = number(player, "Combo")
+	local combo = previous + points
 	player:SetAttribute("ComboUntil", now + ComboRules.duration(number(player, "LongBreath")))
 	player:SetAttribute("Combo", combo) -- après ComboUntil : le client lit les deux quand Combo change
-	local coins = ComboRules.milestoneCoins(combo, mine.milestones)
+	local coins = ComboRules.milestoneCoins(previous, combo, mine.milestones)
 	mine.milestones += coins
 	Lives.addCoins(player, coins)
 end

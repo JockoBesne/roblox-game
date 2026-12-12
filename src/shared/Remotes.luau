@@ -4,7 +4,7 @@
 -- Ce qui doit toujours être connu (phase de la manche, vies, pièces) passe par des attributs, pas par un remote :
 -- voir Types.luau.
 
-export type Name = "BallFired" | "BallPopped" | "BonusOffer" | "CannonWarning" | "Dash" | "ChooseBonus"
+export type Name = "BallFired" | "BallPopped" | "BonusOffer" | "CannonWarning" | "Dash" | "Figure" | "ChooseBonus"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -13,6 +13,7 @@ local directions: { [Name]: Direction } = {
 	BonusOffer = "ToClient", -- les 3 cartes proposées, au joueur concerné
 	CannonWarning = "ToClient", -- bonus Œil de lynx : un canon te vise, à toi seul (muzzle, couleur)
 	Dash = "ToServer", -- le joueur dashe
+	Figure = "ToServer", -- le joueur lance une figure au sol (touche V)
 	ChooseBonus = "ToServer", -- le joueur choisit une carte
 }
 

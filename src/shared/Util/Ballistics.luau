@@ -25,9 +25,16 @@ end
 -- en `root` (on teste tout le trajet de l'image : une balle rapide ne traverse pas un joueur sans le toucher).
 -- Le corps est un cylindre vertical des pieds à la tête, de rayon BodyRadius. La tolérance réduit la zone de
 -- touche, en largeur comme en hauteur (le saut de 6,5 studs passe au-dessus d'une roulante ou d'une balle à la poitrine).
--- `margin` agrandit la zone (frôlements : Config.Combo.NearMargin).
-function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3, margin: number?): boolean
+-- `margin` agrandit la zone (frôlements : Config.Combo.NearMargin). `body` remplace le corps de Config.Balls
+-- (figure : Config.Figures.Body).
+export type Body = { Radius: number, Below: number, Above: number }
+
+function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3, margin: number?, body: Body?): boolean
 	local b = Config.Balls
+	local radius, below, above = b.BodyRadius, b.BodyBelow, b.BodyAbove
+	if body then
+		radius, below, above = body.Radius, body.Below, body.Above
+	end
 	local path = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 	local length2 = path:Dot(path)
 	local t = if length2 > 0
@@ -36,10 +43,10 @@ function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3, margin: numb
 	local ball = from:Lerp(to, t)
 	local reach = b.Radius - b.HitTolerance + (margin or 0)
 	local horizontal = Vector3.new(ball.X - root.X, 0, ball.Z - root.Z).Magnitude
-	if horizontal >= reach + b.BodyRadius then
+	if horizontal >= reach + radius then
 		return false
 	end
-	return ball.Y + reach > root.Y - b.BodyBelow and ball.Y - reach < root.Y + b.BodyAbove
+	return ball.Y + reach > root.Y - below and ball.Y - reach < root.Y + above
 end
 
 -- Distance que parcourt une balle (direction unitaire, qui peut monter ou descendre) avant de sortir du cercle de
