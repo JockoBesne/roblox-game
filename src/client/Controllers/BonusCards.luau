@@ -14,13 +14,13 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
+local CardReveal = require(script.Parent.CardReveal)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-local APPEAR = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local FOCUS = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local APPEAR_GAP = 0.08 -- les cartes arrivent l'une après l'autre
+local APPEAR_GAP = 0.15 -- les cartes arrivent l'une après l'autre (apparition selon la rareté : CardReveal)
 local FOCUS_SCALE = 1.08 -- carte survolée ou sélectionnée à la manette
 
 local LOW_TIME = 3 -- secondes : titre et barre passent en rouge
@@ -40,20 +40,37 @@ local DANGER = Color3.fromRGB(255, 59, 78)
 local ACCENT = ColorSequence.new(Color3.fromRGB(255, 201, 60), Color3.fromRGB(255, 122, 26))
 local VEIL_TRANSPARENCY = 0.5 -- assombrit l'arène derrière les cartes
 
--- Dessins des cartes (maquette Figma « Cartes bonus », PNG 600×400 transparents), par id de bonus.
+-- Dessins des cartes (visuel « cartes-bonus-illustrees.pdf », PNG 600×400 à bords adoucis), par id de bonus.
+-- Publiés par Paul : les anciens, sur le compte personnel du graphiste, ne s'affichaient pas dans la place du groupe.
+-- Les cartes pas encore codées (#65 et idées) ont déjà leur dessin : il servira quand elles arriveront.
 local ART: { [string]: string } = {
-	LightFeet = "rbxassetid://109109931981664",
-	FastDash = "rbxassetid://87126105294292",
-	PiggyBank = "rbxassetid://90384045942710",
-	ExtraLife = "rbxassetid://121928872577890",
-	BubbleShield = "rbxassetid://140077983536775",
-	Reflexes = "rbxassetid://98060508977858",
-	LongBreath = "rbxassetid://121430786237727",
-	Grazer = "rbxassetid://139299694411440",
-	Lynx = "rbxassetid://121828407438805",
-	Ghost = "rbxassetid://89038347598469",
-	Phoenix = "rbxassetid://123682849494524",
-	ArenaKing = "rbxassetid://104091730079299",
+	LightFeet = "rbxassetid://80489939590180",
+	FastDash = "rbxassetid://94890605402591",
+	PiggyBank = "rbxassetid://135732074531644",
+	Reflexes = "rbxassetid://108169229089877",
+	LongBreath = "rbxassetid://74194600753446",
+	Grazer = "rbxassetid://114290958735532",
+	ExtraLife = "rbxassetid://82165272390508",
+	BubbleShield = "rbxassetid://135024328343767",
+	Lynx = "rbxassetid://111606376661180",
+	Ghost = "rbxassetid://90075369301563",
+	Phoenix = "rbxassetid://126598106476362",
+	ArenaKing = "rbxassetid://126654251945668",
+	-- Prévues (#65)
+	LongDash = "rbxassetid://114287691541072",
+	Spring = "rbxassetid://140639938714984",
+	DoubleDash = "rbxassetid://120664048098423",
+	Recovery = "rbxassetid://97189220588471",
+	EternalShield = "rbxassetid://92183844455860",
+	-- Idées à valider
+	Adrenaline = "rbxassetid://71104711116315",
+	StyleMagnet = "rbxassetid://89595930518782",
+	Gravity = "rbxassetid://116707705334050",
+	Momentum = "rbxassetid://115890842857560",
+	Pact = "rbxassetid://106525416946939",
+	Shockwave = "rbxassetid://88124942777802",
+	Decoy = "rbxassetid://76337584264797",
+	BlackHole = "rbxassetid://93854323175402",
 }
 
 local BonusCards = {}
@@ -124,17 +141,38 @@ local function makeLabel(
 	return label
 end
 
-local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (TextButton, UIScale)
+-- Une carte = un emplacement (rangé par la liste, effets d'apparition autour, sans découpage) > un pivot
+-- (zoom au survol) > la carte (découpée, animée par CardReveal).
+local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (Frame, TextButton, UIScale, ImageLabel)
 	local color = BonusData.rarityColors[bonus.rarity]
 
+	local slot = Instance.new("Frame")
+	slot.Name = bonus.id
+	slot.LayoutOrder = order
+	slot.BackgroundTransparency = 1
+	slot.Size = UDim2.fromScale(0.3, 1)
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.AspectRatio = 0.75 -- carte en hauteur, grande assez pour un doigt
+	ratio.Parent = slot
+
+	local pivot = Instance.new("Frame")
+	pivot.Name = "Pivot"
+	pivot.BackgroundTransparency = 1
+	pivot.Size = UDim2.fromScale(1, 1)
+	pivot.ZIndex = 2 -- entre les effets de derrière (1) et ceux de devant (3)
+	pivot.Parent = slot
+	local focus = Instance.new("UIScale")
+	focus.Parent = pivot
+
 	local card = Instance.new("TextButton")
-	card.Name = bonus.id
-	card.LayoutOrder = order
+	card.Name = "Card"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromScale(1, 1)
 	card.Text = ""
 	card.AutoButtonColor = false
 	card.BackgroundColor3 = WHITE -- teinté par le dégradé : verre sombre qui prend la couleur de rareté en bas
 	card.BackgroundTransparency = 0.08
-	card.Size = UDim2.fromScale(0.3, 1)
 	card.ClipsDescendants = true
 	Instance.new("UICorner").Parent = card
 
@@ -143,65 +181,83 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	glass.Rotation = 90
 	glass.Parent = card
 
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 0.75 -- carte en hauteur, grande assez pour un doigt
-	ratio.Parent = card
-
 	local border = Instance.new("UIStroke")
 	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	border.Color = color
 	border.Thickness = 3
 	border.Parent = card
 
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0
-	scale.Parent = card
+	Instance.new("UIScale").Parent = card -- réservé à l'apparition (CardReveal)
+
+	-- Contenu rangé à part : les reflets et éclairs posés sur la carte ne doivent pas entrer dans la liste.
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.BackgroundTransparency = 1
+	content.Size = UDim2.fromScale(1, 1)
+	content.Parent = card
 
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.Padding = UDim.new(0.02, 0)
-	layout.Parent = card
+	layout.Parent = content
 
-	-- Bandeau de rareté en haut, couleur pleine éclaircie vers le haut.
-	local band = makeLabel(card, "Rarity", 1, 0.16, 28, TAG_FONT)
+	-- Bandeau de rareté en haut, couleur pleine éclaircie vers le haut. Le dégradé est sur le fond seul : posé sur
+	-- le texte, il le teindrait de la couleur du bandeau (texte blanc invisible sur Rare et Épique).
+	local band = Instance.new("Frame")
+	band.Name = "RarityBand"
+	band.LayoutOrder = 1
 	band.Size = UDim2.fromScale(1, 0.16)
-	band.BackgroundTransparency = 0
 	band.BackgroundColor3 = WHITE
-	band.TextColor3 = if bonus.rarity == "Common" or bonus.rarity == "Legendary" then INK else WHITE
-	band.Text = Texts.Rarity[bonus.rarity]
+	band.BorderSizePixel = 0
+	band.Parent = content
 	Instance.new("UICorner").Parent = band -- suit l'arrondi de la carte
 	local shine = Instance.new("UIGradient")
 	shine.Color = ColorSequence.new(color:Lerp(WHITE, 0.3), color)
 	shine.Rotation = 90
 	shine.Parent = band
+	local tag = makeLabel(band, "Rarity", 1, 1, 28, TAG_FONT)
+	tag.AnchorPoint = Vector2.new(0.5, 0.5)
+	tag.Position = UDim2.fromScale(0.5, 0.5)
+	tag.Size = UDim2.fromScale(0.9, 0.7)
+	tag.TextColor3 = if bonus.rarity == "Common" or bonus.rarity == "Legendary" then INK else WHITE
+	tag.Text = Texts.Rarity[bonus.rarity]
 
 	-- Dessin du bonus : même place sur toutes les cartes, pour garder le nom au même endroit.
+	-- Le cadre tient la place dans la liste ; le dessin, dedans, peut flotter (CardReveal).
+	local artFrame = Instance.new("Frame")
+	artFrame.Name = "ArtFrame"
+	artFrame.LayoutOrder = 2
+	artFrame.BackgroundTransparency = 1
+	artFrame.Size = UDim2.fromScale(1, 0.34)
+	artFrame.Parent = content
 	local art = Instance.new("ImageLabel")
 	art.Name = "Art"
-	art.LayoutOrder = 2
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
 	art.BackgroundTransparency = 1
 	art.Image = ART[bonus.id] or ""
 	art.ScaleType = Enum.ScaleType.Fit
-	art.Size = UDim2.fromScale(1, 0.25)
-	art.Parent = card
+	art.Size = UDim2.fromScale(1, 1)
+	art.Parent = artFrame
 
-	local name = makeLabel(card, "BonusName", 3, 0.15, 40, TITLE_FONT)
+	local name = makeLabel(content, "BonusName", 3, 0.13, 40, TITLE_FONT)
 	name.Text = bonus.name
 	outline(name)
 
-	local description = makeLabel(card, "Description", 4, 0.27, 26, TEXT_FONT)
+	local description = makeLabel(content, "Description", 4, 0.2, 26, TEXT_FONT)
 	description.TextColor3 = SOFT_TEXT
 	description.Text = bonus.description
 
 	local max = bonus.max
 	if max and owned > 0 then
-		local stacks = makeLabel(card, "Owned", 5, 0.08, 20, TAG_FONT)
+		local stacks = makeLabel(content, "Owned", 5, 0.08, 20, TAG_FONT)
 		stacks.TextColor3 = color
 		stacks.Text = string.format(Texts.BonusOwned, owned, max)
 	end
 
-	return card, scale
+	card.Parent = pivot
+	return slot, card, focus, art
 end
 
 local function open(offer: Types.BonusOffer)
@@ -223,6 +279,7 @@ local function open(offer: Types.BonusOffer)
 	screen.Name = "BonusCards"
 	screen.ResetOnSpawn = false
 	screen.DisplayOrder = 15 -- au-dessus du HUD, sous le récap et les annonces
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- les effets d'apparition restent derrière / devant leur carte
 	gui = screen
 
 	-- Le voile remonte sous la barre Roblox ; les cartes, elles, restent en dessous.
@@ -251,6 +308,7 @@ local function open(offer: Types.BonusOffer)
 	local title = makeLabel(root, "Title", 0, 0.12, 48, TITLE_FONT)
 	title.AnchorPoint = Vector2.new(0.5, 0)
 	title.Position = UDim2.fromScale(0.5, 0)
+	title.ZIndex = 3 -- au-dessus des rayons des cartes rares
 	outline(title)
 
 	-- Barre du temps restant sous le titre, comme celle du minuteur du HUD.
@@ -261,6 +319,7 @@ local function open(offer: Types.BonusOffer)
 	track.Size = UDim2.fromScale(0.36, 0.022)
 	track.BackgroundColor3 = TRACK
 	track.BorderSizePixel = 0
+	track.ZIndex = 3
 	track.Parent = root
 	local trackCorner = Instance.new("UICorner")
 	trackCorner.CornerRadius = UDim.new(0.5, 0)
@@ -304,18 +363,23 @@ local function open(offer: Types.BonusOffer)
 	local cards: { TextButton } = {}
 
 	for index, bonus in bonuses do
-		local card, scale = makeCard(bonus, index, owned[bonus.id] or 0)
-		card.Parent = row
+		local slot, card, scale, art = makeCard(bonus, index, owned[bonus.id] or 0)
+		slot.Parent = row
 		table.insert(cards, card)
 
-		local appear =
-			TweenInfo.new(APPEAR.Time, APPEAR.EasingStyle, APPEAR.EasingDirection, 0, false, index * APPEAR_GAP)
-		local live = TweenService:Create(scale, appear, { Scale = 1 })
-		live:Play()
+		CardReveal.play(
+			bonus.rarity,
+			{ screen = screen, root = root, veil = veil, slot = slot, card = card, art = art, home = root.Position },
+			(index - 1) * APPEAR_GAP
+		)
+		local live: Tween? = nil
 		local function focus(target: number)
-			live:Cancel()
-			live = TweenService:Create(scale, FOCUS, { Scale = target })
-			live:Play()
+			if live then
+				live:Cancel()
+			end
+			local zoom = TweenService:Create(scale, FOCUS, { Scale = target })
+			zoom:Play()
+			live = zoom
 		end
 		card.MouseEnter:Connect(function()
 			focus(FOCUS_SCALE)
@@ -349,9 +413,12 @@ local function open(offer: Types.BonusOffer)
 		card.NextSelectionUp = card
 		card.NextSelectionDown = card
 	end
-	if UserInputService.GamepadEnabled then
-		GuiService.SelectedObject = cards[math.ceil(#cards / 2)]
-	end
+	-- Sélection une fois les cartes posées : une légendaire est cachée au début de son apparition.
+	task.delay(1.2, function()
+		if gui == screen and UserInputService.GamepadEnabled and GuiService.SelectedObject == nil then
+			GuiService.SelectedObject = cards[math.ceil(#cards / 2)]
+		end
+	end)
 
 	task.spawn(function()
 		while gui == screen do
@@ -373,8 +440,10 @@ end
 function BonusCards.start()
 	-- Dessins chargés d'avance : ils sont là dès la première apparition des cartes.
 	local images = {}
-	for _, image in ART do
-		table.insert(images, image)
+	for id, image in ART do
+		if BonusData.byId[id] then -- seulement les cartes du jeu
+			table.insert(images, image)
+		end
 	end
 	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images)
 	Net.onClient("BonusOffer", open)
