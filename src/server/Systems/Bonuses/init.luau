@@ -28,7 +28,7 @@ local RoundRules = require(script.Parent.Round.RoundRules)
 
 local CARDS = 3
 
-local Bonuses = {}
+local Bonuses = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local owned: { [Player]: BonusRules.Owned } = {}
 local offers: { [Player]: { string } } = {}

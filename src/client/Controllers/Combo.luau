@@ -18,7 +18,7 @@ local Sounds = require(script.Parent.Sounds)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
-local Combo = {}
+local Combo = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local BIG = 5 -- à partir de là : feu, et perdre son combo sur une touche est annoncé

@@ -6,7 +6,7 @@ local Players = game:GetService("Players")
 
 local BLINK = 0.1 -- secondes entre deux clignotements
 
-local HitFlash = {}
+local HitFlash = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local function flash(player: Player)
 	local untilTime = player:GetAttribute("InvincibleUntil")

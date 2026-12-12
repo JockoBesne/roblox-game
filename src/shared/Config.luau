@@ -69,6 +69,9 @@ return {
 		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
 	},
 
+	-- Places du jeu (Shared/Place). Hub : id de la place du hub, 0 tant qu'elle n'existe pas (tout est une partie).
+	Places = { Hub = 0 },
+
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
 	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
 	Sounds = {

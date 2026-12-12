@@ -4,17 +4,29 @@
 --    (pas de WaitForChild, task.wait…) : il bloquerait le démarrage de tout le jeu.
 -- 2. start() de chaque module, une fois TOUS les init() terminés (boucles, logique longue)
 -- Les modules sont triés par nom pour un ordre identique à chaque lancement.
+-- Un module qui ne sert que dans une place le dit avec `Place = "Match"` (ou "Hub") : il n'est pas démarré
+-- ailleurs (voir Shared/Place). Sans champ Place, il démarre partout.
 
 export type Module = {
 	init: ((self: any) -> ())?,
 	start: ((self: any) -> ())?,
+	Place: string?,
 }
 
 local Bootstrap = {}
 
 -- Lance les deux phases sur une liste de modules déjà chargés.
--- `spawn` est remplaçable pour les tests (par défaut : task.spawn).
-function Bootstrap.start(modules: { Module }, spawn: ((() -> ()) -> ())?)
+-- `spawn` est remplaçable pour les tests (par défaut : task.spawn). `place` : celle où tourne le jeu.
+function Bootstrap.start(modules: { Module }, spawn: ((() -> ()) -> ())?, place: string?)
+	if place then
+		local kept = {}
+		for _, module in modules do
+			if module.Place == nil or module.Place == place then
+				table.insert(kept, module)
+			end
+		end
+		modules = kept
+	end
 	for _, module in modules do
 		if module.init then
 			module.init(module) -- module passé en self : `function M:init()` marche aussi
@@ -35,7 +47,7 @@ function Bootstrap.start(modules: { Module }, spawn: ((() -> ()) -> ())?)
 end
 
 -- Charge les ModuleScripts d'un dossier (absent = rien à faire) puis les démarre.
-function Bootstrap.run(folder: Instance?): { [string]: Module }
+function Bootstrap.run(folder: Instance?, place: string?): { [string]: Module }
 	local loaded: { [string]: Module } = {}
 	if not folder then
 		return loaded
@@ -60,7 +72,7 @@ function Bootstrap.run(folder: Instance?): { [string]: Module }
 		table.insert(modules, module)
 	end
 
-	Bootstrap.start(modules)
+	Bootstrap.start(modules, nil, place)
 	return loaded
 end
 
