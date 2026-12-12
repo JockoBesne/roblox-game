@@ -73,8 +73,8 @@ function Combo.performing(player: Player, rootY: number, floorY: number): boolea
 	return airborne(player, rootY, floorY) and (since == nil or now - since < Config.Combo.MaxAirTime)
 end
 
--- Vrai si le joueur fait une figure (touche V, Systems/Figures) et est vraiment en l'air : corps plus petit pour
--- les balles et esquives qui comptent double.
+-- Vrai si le joueur fait une figure (touche V, Systems/Figures) et est vraiment en l'air : balles testées sur le
+-- corps de l'animation (Figures.pose) et esquives qui comptent double.
 function Combo.trick(player: Player, rootY: number, floorY: number): boolean
 	local now = workspace:GetServerTimeNow()
 	local since = airSince[player]
