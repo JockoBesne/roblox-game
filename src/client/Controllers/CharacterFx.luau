@@ -440,4 +440,7 @@ function CharacterFx.start()
 	end
 end
 
+CharacterFx.sparks = sparks -- réutilisés par Controllers/BonusFx
+CharacterFx.shockwave = shockwave
+
 return CharacterFx
