@@ -298,6 +298,11 @@ function Round.onPhaseChanged(listener: (previous: RoundRules.State, current: Ro
 end
 
 -- Vrai si le joueur joue la manche en cours et n'est pas éliminé.
+-- Tous les joueurs ont choisi leur carte bonus (Systems/Bonuses) : la vague suivante arrive vite.
+function Round.endPauseSoon()
+	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
+end
+
 function Round.isPlaying(player: Player): boolean
 	return spawnIndex[player] ~= nil and player:GetAttribute("Alive") == true
 end

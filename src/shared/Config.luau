@@ -9,7 +9,8 @@ return {
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
-		PauseDuration = 10, -- choix du bonus
+		PauseDuration = 8, -- choix du bonus
+		PauseAfterChoice = 1.5, -- tout le monde a choisi : la vague suivante arrive après ce délai
 		EndDuration = 8, -- récap de fin de manche
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
@@ -40,7 +41,8 @@ return {
 	-- En l'air ou en dash (« figure »), la zone compte plus large : sauter et dasher aident à enchaîner.
 	Combo = {
 		NearMargin = 4, -- « tout près » au sol : la balle passe à moins de ça de la zone de touche
-		FigureMargin = 6, -- « tout près » en l'air ou en dash : la balle passe à moins de cette distance de la zone de touche
+		FigureMargin = 6, -- « tout près » en sautant : la balle passe à moins de cette distance de la zone de touche
+		FarMargin = 9, -- « tout près » en dash ou pendant une figure (touche V) : on se sent fort, même assez loin
 		TrickPoints = 2, -- une esquive pendant une figure (touche V) compte double
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 6,5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)

@@ -287,9 +287,16 @@ local function step()
 				end
 			elseif graze == "touched" or graze == "done" then
 				continue -- frôlement déjà compté (ou perdu) : la balle peut encore toucher, plus rien d'autre
-			elseif Ballistics.hits(ball.last, position, roots[i], Config.Combo.FigureMargin) then
-				-- Esquive : au sol il faut passer à NearMargin ; en sautant ou en dashant, FigureMargin suffit ; pendant
-				-- une figure (touche V), elle compte double.
+			elseif
+				Ballistics.hits(
+					ball.last,
+					position,
+					roots[i],
+					if trick or Combo.dashing(player) then Config.Combo.FarMargin else Config.Combo.FigureMargin
+				)
+			then
+				-- Esquive : au sol il faut passer à NearMargin ; en sautant, FigureMargin suffit ; en dash ou pendant
+				-- une figure (touche V), FarMargin, et la figure compte double.
 				if graze == "trick" or trick then
 					ball.graze[player] = "trick"
 				elseif graze == "figure" or Combo.performing(player, roots[i].Y, floorY) then

@@ -59,6 +59,11 @@ end
 
 -- Vrai si le joueur fait une figure en ce moment : il dashe, ou il est en l'air depuis moins de MaxAirTime (la
 -- hauteur vient du client : un tricheur qui flotte ne farme pas les combos).
+-- Vrai pendant un dash accepté par le serveur (Systems/Dash).
+function Combo.dashing(player: Player): boolean
+	return workspace:GetServerTimeNow() < number(player, "DashingUntil")
+end
+
 function Combo.performing(player: Player, rootY: number, floorY: number): boolean
 	local now = workspace:GetServerTimeNow()
 	if now < number(player, "DashingUntil") then

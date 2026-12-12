@@ -98,6 +98,16 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 	return phase(state, "Intro", state.wave + 1, now + c.IntroDuration) -- fin de la pause
 end
 
+-- Tout le monde a choisi sa carte : la pause finit dans `delay` secondes (jamais plus tard que prévu).
+function RoundRules.shortenPause(state: State, now: number, delay: number): State
+	if state.phase ~= "Pause" or state.endsAt <= now + delay then
+		return state
+	end
+	local copy = table.clone(state)
+	copy.endsAt = now + delay
+	return table.freeze(copy)
+end
+
 -- Vrai pendant une manche (des joueurs sont dans l'arène).
 function RoundRules.isRunning(name: Types.Phase): boolean
 	return name == "Starting" or name == "Intro" or name == "Wave" or name == "Pause"

@@ -173,6 +173,9 @@ local function onChoose(player: Player, id: string)
 	end
 	offers[player] = nil -- avant l'effet : un deuxième message ne peut plus rien choisir
 	apply(player, id)
+	if next(offers) == nil then
+		Round.endPauseSoon()
+	end
 end
 
 function Bonuses.init()
