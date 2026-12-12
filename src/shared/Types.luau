@@ -22,7 +22,8 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
---                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses)
+--                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses),
+--                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {

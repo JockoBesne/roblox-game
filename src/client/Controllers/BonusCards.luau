@@ -232,8 +232,14 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	description.TextColor3 = SOFT_TEXT
 	description.Text = bonus.description
 
+	local joker = Players.LocalPlayer:GetAttribute("Joker")
+	local held = if typeof(joker) == "string" then BonusData.byId[joker] else nil
 	local max = bonus.max
-	if max and owned > 0 then
+	if BonusData.isJoker(bonus) and held and held.id ~= bonus.id then
+		local replaces = makeLabel(content, "Owned", 5, 0.08, 20, TAG_FONT)
+		replaces.TextColor3 = color
+		replaces.Text = string.format(Texts.BonusReplaces, held.name)
+	elseif max and owned > 0 then
 		local stacks = makeLabel(content, "Owned", 5, 0.08, 20, TAG_FONT)
 		stacks.TextColor3 = color
 		stacks.Text = string.format(Texts.BonusOwned, owned, max)
