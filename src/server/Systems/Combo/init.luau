@@ -23,7 +23,7 @@ local Round = require(script.Parent.Round)
 local ComboRules = require(script.ComboRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
-local Combo = {}
+local Combo = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 type Paid = { milestones: number, grazes: number }
 local paid: { [Player]: Paid } = {}

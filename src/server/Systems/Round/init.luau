@@ -26,7 +26,7 @@ local RoundRules = require(script.RoundRules)
 local TICK = 0.1 -- secondes entre deux vérifications
 local LIFT = Vector3.new(0, 3, 0) -- pose le personnage au-dessus du point, pas dedans
 
-local Round = {}
+local Round = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local state: RoundRules.State = RoundRules.initial()
 local spawnIndex: { [Player]: number } = {} -- joueurs de la manche en cours → leur point de départ

@@ -17,7 +17,7 @@ local Round = require(script.Parent.Round)
 local LivesRules = require(script.LivesRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
-local Lives = {}
+local Lives = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local function number(player: Player, name: string): number
 	local value = player:GetAttribute(name)

@@ -73,7 +73,7 @@ local ART: { [string]: string } = {
 	BlackHole = "rbxassetid://93854323175402",
 }
 
-local BonusCards = {}
+local BonusCards = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local gui: ScreenGui? = nil
 

@@ -38,7 +38,7 @@ type Ball = { data: Types.BallFired, last: Vector3, graze: { [Player]: Graze } }
 
 local TICK = 0.05
 
-local Cannons = {}
+local Cannons = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local balls: { [number]: Ball } = {}
 local ballCount = 0

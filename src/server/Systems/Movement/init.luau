@@ -20,7 +20,7 @@ local Round = require(script.Parent.Round)
 
 type State = { position: Vector3, time: number, budget: number, strikes: number }
 
-local Movement = {}
+local Movement = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local states: { [Player]: State } = {}
 local graceUntil: { [Player]: number } = {}

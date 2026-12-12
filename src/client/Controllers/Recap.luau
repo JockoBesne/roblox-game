@@ -17,7 +17,7 @@ local CLOSE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In
 
 export type Result = { wave: number, coins: number }
 
-local Recap = {}
+local Recap = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 type Ui = { panel: Frame, scale: UIScale, wave: TextLabel, coins: TextLabel }
 local ui: Ui? = nil
