@@ -60,6 +60,12 @@ return {
 		Duration = 0.25, -- secondes
 		Cooldown = 3, -- recharge de base ; le bonus Dash rapide la réduit (attribut DashCooldown du joueur)
 		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
+		-- Dash en l'air (après un ou deux sauts) : un bond, comme si l'air comprimé sous les pieds le propulsait. Il
+		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s. Animation PasDAir de Gwendal jouée
+		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.
+		-- Hauteur max ≈ 16 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
+		-- figures retirent le flottement), sous Movement.MaxHeight.
+		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -88,19 +94,19 @@ return {
 	-- (Controllers/Figures). En l'air, V ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
 	Figures = {
 		Cooldown = 1, -- secondes entre deux figures
-		-- Bond de figure : gravité réduite (fraction de la normale) pour rester plus longtemps en l'air à la même
-		-- hauteur, et élan horizontal. 0,35 et 22 : ~0,87 s en l'air, ~19 studs. Garder Speed sous la marche × 1,5
-		-- (Movement.SpeedTolerance) : au-delà, le contrôle des déplacements prendrait la figure pour de la triche.
-		Gravity = 0.35,
-		Speed = 22, -- studs/s
+		-- Bond de figure : gravité réduite (fraction de la normale) et élan horizontal, à la hauteur d'un saut.
+		-- 0,74 et 30 : ~0,6 s en l'air, ~18 studs (plus réactif que 0,35 et 22 : 0,87 s pour la même arrivée).
+		-- Garder Speed au plus à la marche × 1,5 (Movement.SpeedTolerance : 20 × 1,5 = 30), sinon le contrôle des
+		-- déplacements prendrait une suite de figures pour de la triche.
+		Gravity = 0.74,
+		Speed = 30, -- studs/s
+		RecoverySpeed = 2, -- vitesse de l'animation une fois au sol (Impact → fin) : on se relève vite
 		-- Partie en l'air de chaque figure (repères Saut et Impact de l'animation, en s) : elle est jouée pendant le
-		-- bond, à la vitesse qui la fait durer exactement le temps en l'air (~0,9 : presque sa vitesse normale).
+		-- bond, à la vitesse qui la fait durer exactement le temps en l'air (~1,35).
 		Airborne = {
 			JumpOverCourt = { Takeoff = 0.2, Impact = 1 },
 			RoueSautee = { Takeoff = 0.73, Impact = 1.57 },
 		},
-		-- Dash en l'air = animation PasDAir démarrée ici : sa poussée (repère Poussee à 0,48) tombe avec le dash.
-		AirDashFrom = 0.4,
 	},
 
 	-- Contrôle des déplacements par le serveur (Systems/Movement). Généreux : le lag fait des positions en à-coups.
