@@ -31,7 +31,7 @@ return {
 	Jump = {
 		Height = 6.5, -- saut depuis le sol, en studs (Roblox : 7,2 ; avant : 5). Voir Movement.MaxHeight
 		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
-		DoubleJumpHeight = 6.5, -- double saut : 2e bond aussi haut que le 1er ; voir Movement.MaxHeight
+		DoubleJumpHeight = 8.5, -- double saut : 2e bond 2 studs plus haut que le 1er ; voir Movement.MaxHeight
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
 	},
 
@@ -63,7 +63,7 @@ return {
 		-- Dash en l'air (après un ou deux sauts) : un bond, comme si l'air comprimé sous les pieds le propulsait. Il
 		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s. Animation PasDAir de Gwendal jouée
 		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.
-		-- Hauteur max ≈ 16 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
+		-- Hauteur max ≈ 18 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
 		-- figures retirent le flottement), sous Movement.MaxHeight.
 		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
 	},
@@ -79,7 +79,7 @@ return {
 		Jump = { Id = "rbxassetid://137116816423337", Speed = 1.36 },
 		-- Course (Gwendal, #91) : remplace la course de Roblox (script Animate), en boucle, calée sur WalkSpeed 16.
 		Run = { Id = "rbxassetid://95806154032681", Speed = 1 }, -- Speed non utilisé : Animate règle la course
-		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : double saut, dash en l'air
+		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : saut pendant un dash au sol
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
@@ -114,9 +114,9 @@ return {
 		SampleInterval = 0.5, -- secondes entre deux vérifications
 		SpeedTolerance = 1.5, -- vitesse de marche × 1,5
 		Margin = 6, -- studs en plus, à chaque vérification et au bord de l'arène
-		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 6,5, + double saut 6,5 = ~16, + marge (décor,
-		-- grands avatars)
-		MaxHeight = 20,
+		-- studs au-dessus du sol : HumanoidRootPart debout ~3, + saut 6,5, + double saut 8,5, + dash en l'air 1,5
+		-- = ~19,5, + marge (décor, grands avatars)
+		MaxHeight = 22,
 		MinHeight = 0, -- debout, la HumanoidRootPart est ~3 au-dessus du sol : en dessous de 0, on est sous le sol
 		-- Secondes de marche qu'un joueur figé par le lag peut rattraper d'un coup.
 		-- ponytail: un joueur immobile peut donc faire un bond unique de ~51 studs (20 × 1,5 × 1,5 + 6 ≈ 51) ; sa vitesse
