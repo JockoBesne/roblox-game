@@ -150,30 +150,23 @@ return function(t)
 		expect.equal(Config.Arena.Order[arenaAt[c.FinalWave]], "Inferno")
 	end)
 
-	t.test("fin de Coupe hors de la 1re arène : trou noir, retour à la 1re, nouvelle Coupe", function()
-		local s = { phase = "End", wave = 12, endsAt = 20, won = false, arena = 3 }
-		s = RoundRules.step(s, 20, counts(1, 0))
-		expect.equal(s.phase, "Transition")
-		expect.equal(s.wave, 0)
-		s = finish(s, 1)
-		expect.equal(s.phase, "Reveal")
-		expect.equal(s.arena, 1)
-		s = finish(s, 1)
-		expect.equal(s.phase, "Starting")
+	t.test("fin de Coupe : dernière étape, plus de nouvelle Coupe (retour au hub par HubReturn)", function()
+		local s = table.freeze({ phase = "End", wave = 12, endsAt = 20, won = false, arena = 3 })
+		expect.equal(RoundRules.step(s, 20, counts(2, 0)), s)
+		expect.equal(RoundRules.step(s, 9999, counts(2, 0)), s)
 	end)
 
-	t.test("le dernier joueur en vie part pendant le trou noir : fin de Coupe, pas de vague fantôme", function()
-		for _, name in { "Transition", "Reveal" } do
-			local s = { phase = name, wave = 5, endsAt = 20, won = false, arena = 2 }
-			s = RoundRules.step(s, 10, counts(2, 0))
-			expect.equal(s.phase, "End")
-			expect.equal(s.wave, 5)
-		end
+	t.test("salle d'attente : départ dès que tout le groupe venu du hub est là", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
+		expect.equal(s.phase, "Lobby")
+		expect.equal(RoundRules.step(s, 101, { players = 2, alive = 0, expected = 3 }), s)
+		expect.equal(RoundRules.step(s, 102, { players = 3, alive = 0, expected = 3 }).phase, "Starting")
 	end)
 
-	t.test("fin de Coupe dans la 1re arène : nouvelle Coupe directement", function()
-		local s = { phase = "End", wave = 3, endsAt = 20, won = false, arena = 1 }
-		expect.equal(RoundRules.step(s, 20, counts(1, 0)).phase, "Starting")
+	t.test("salle d'attente : un joueur du groupe manque, départ au bout du délai quand même", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
+		local late = RoundRules.step(s, 100 + c.LobbyDuration, { players = 2, alive = 0, expected = 3 })
+		expect.equal(late.phase, "Starting")
 	end)
 
 	t.test("tout le monde part entre deux manches : salle d'attente et 1re arène", function()

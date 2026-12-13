@@ -129,7 +129,7 @@ local function reset(player: Player)
 end
 
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
-	if state.phase == "Starting" or state.phase == "Lobby" then
+	if state.phase == "Starting" then
 		for _, player in Players:GetPlayers() do
 			reset(player)
 		end

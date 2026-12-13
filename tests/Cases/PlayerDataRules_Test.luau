@@ -39,4 +39,25 @@ return function(t)
 		t.expect.equal(data.Wins, 0)
 		t.expect.equal(data.BestWave, 7)
 	end)
+
+	t.test("arène atteinte : on garde la plus loin, valeurs absurdes ignorées", function()
+		local data = PlayerDataRules.template()
+		PlayerDataRules.recordArena(data, 3)
+		PlayerDataRules.recordArena(data, 1)
+		PlayerDataRules.recordArena(data, 0 / 0)
+		PlayerDataRules.recordArena(data, -2)
+		t.expect.equal(data.BestArena, 3)
+	end)
+
+	t.test("sauvegarde abîmée : objets possédés et équipés nettoyés", function()
+		local data: any = PlayerDataRules.template()
+		data.Owned = { Ink = true, Bad = 5, [3] = true }
+		data.Equipped = { Trails = "Ink", Auras = 7 }
+		data.BestArena = "x"
+		PlayerDataRules.sanitize(data)
+		t.expect.deepEqual(data.Owned, { Ink = true })
+		t.expect.deepEqual(data.Equipped, { Trails = "Ink" })
+		t.expect.equal(data.BestArena, 0)
+		t.expect.falsy(PlayerDataRules.template().Owned == PlayerDataRules.template().Owned)
+	end)
 end

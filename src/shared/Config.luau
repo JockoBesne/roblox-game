@@ -5,7 +5,7 @@ return {
 
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
-		LobbyDuration = 15, -- compte à rebours de la salle d'attente, dès qu'il y a 1 joueur
+		LobbyDuration = 15, -- attente maximale du groupe venu du hub (dans l'arène), dès qu'il y a 1 joueur
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
@@ -22,7 +22,7 @@ return {
 
 	-- Vies (GAME.md, section 5).
 	Lives = {
-		Start = 3, -- cœurs au début de chaque manche
+		Start = 3, -- cœurs au début de la Coupe
 		Max = 5, -- plafond avec le bonus Vie en plus
 		InvincibleTime = 1.5, -- secondes d'invincibilité après une touche
 		ReflexesTime = 0.3, -- bonus Réflexes : secondes d'invincibilité en plus, par carte
@@ -49,8 +49,8 @@ return {
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
 		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
 		Milestones = { [5] = 5, [10] = 10, [15] = 15 } :: { [number]: number }, -- palier → pièces
-		MilestoneCap = 50, -- pièces de paliers au plus, par manche
-		GrazeCap = 30, -- bonus Frôleur : pièces au plus, par manche
+		MilestoneCap = 50, -- pièces de paliers au plus, par Coupe
+		GrazeCap = 30, -- bonus Frôleur : pièces au plus, par Coupe
 	},
 
 	Bonuses = {
@@ -71,8 +71,12 @@ return {
 		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
 	},
 
-	-- Places du jeu (Shared/Place). Hub : id de la place du hub, 0 tant qu'elle n'existe pas (tout est une partie).
-	Places = { Hub = 0 },
+	-- Places du jeu (Shared/Place). Hub : id de la place du hub (#129), créée le 13/12/2026 dans Aura Dodge Prototype.
+	-- Déroulé (#130) : on arrive au hub → portail PLAY NOW → partie réservée au groupe → retour au hub.
+	Places = { Hub = 123021958633919, Match = 128935465385843 }, -- hub = place d'arrivée du jeu
+
+	-- File d'attente du hub (#130, GAME.md section 4) : départ au bout de Duration s, ou tout de suite à MaxPlayers.
+	Queue = { Duration = 20, MaxPlayers = 12 },
 
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
 	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
@@ -148,7 +152,7 @@ return {
 		LockTime = 2, -- …pendant ce temps (le serveur le fige)
 	},
 
-	-- Pièces gagnées pendant une manche (GAME.md, section 7). Prototype : rien n'est sauvegardé.
+	-- Pièces gagnées pendant une Coupe (GAME.md, section 7), sauvegardées par Systems/PlayerData.
 	Coins = {
 		PerWave = 10, -- par vague survécue
 		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
@@ -157,7 +161,7 @@ return {
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
-		-- Ordre des arènes (#72), en boucle. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
+		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).

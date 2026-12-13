@@ -1,7 +1,8 @@
 -- Habillage de l'arène Inferno : cratère de volcan plein de lave, vampire géant en pose « 6-7 », crânes,
 -- zombies, chauves-souris, braises et cendres. À coller dans la barre de commande de Studio (View › Command Bar).
 -- 1. Ouvrir src/arenes/Inferno.rbxl (copie de Sportif.rbxl).
--- 2. File › Import 3D de blender/inferno.fbx (fabriqué par blender/inferno.py), sans rien changer aux options.
+-- 2. File › Import 3D de blender/inferno.fbx (fabriqué par blender/inferno.py) puis de blender/objets_Inferno.fbx
+--    (blender/objets.py), sans rien changer aux options.
 -- 3. Coller tout le script, Entrée. Relançable : il refait Arena.Decor à chaque fois.
 -- Ne touche pas aux objets du contrat (Floor, Wall, Cannons, SpawnPoints, Tribune, FieldBarrier) sauf leur couleur
 -- et leur matière, ni à la lampe des canons (colorée par le code), ni au Lobby.
@@ -216,8 +217,8 @@ for i = 0, 9 do
 	local pos = at(a, R + 0.5, top + 12)
 	if i % 2 == 0 then
 		group(facing(pos, mid), 0.65, {
-			{ "Skulls", 0.09, 0.7, 2.05, 6.19, 3.51, 4.1 },
-			{ "SkullHoles", 0.2, -0.38, 2.0, 4.35, 1.78, 2.83 },
+			{ "Skulls", 0.07, 0.62, 2.05, 6.22, 3.69, 4.09 },
+			{ "SkullHoles", 0.2, -0.37, 1.99, 4.41, 1.68, 2.84 },
 		})
 	else
 		local bowl = part(
@@ -240,16 +241,19 @@ end
 
 -- Zombies géants qui sortent de la lave derrière la tribune, bras tendu vers l'arène : assez grands pour dépasser
 -- la tribune, vus depuis le terrain et depuis les gradins d'en face. Pas devant le vampire (60° à 120°).
+local hands = {} -- main levée de chaque zombie : une cage y pend au bout d'une chaîne
 for _, deg in { 12, 45, 145, 178, 215, 250, 292, 328 } do
 	local pos = at(math.rad(deg + rnd:NextNumber(-5, 5)), rnd:NextNumber(94, 104), LAVA_Y - 1)
 	if nearLobby(pos) then
 		continue
 	end
 	local frame = facing(pos, mid) * CFrame.Angles(0, math.rad(rnd:NextNumber(-20, 20)), 0)
-	local z = group(frame, rnd:NextNumber(6.5, 7.5), {
-		{ "ZombieSkin", 0.09, -1.3, 3.31, 4.63, 2.2, 6.78 },
-		{ "ZombieCloth", -0.0, -0.26, 1.8, 3.95, 2.0, 4.59 },
+	local zs = rnd:NextNumber(6.5, 7.5)
+	local z = group(frame, zs, {
+		{ "ZombieSkin", 0.08, -1.38, 3.36, 4.7, 2.32, 6.89 },
+		{ "ZombieCloth", -0.01, -0.27, 1.8, 3.98, 2.01, 4.64 },
 	})
+	table.insert(hands, point(frame, zs, -1.9, -2.05, 6.05))
 	if z.ZombieSkin then
 		z.ZombieSkin.Material, z.ZombieSkin.CastShadow = Enum.Material.SmoothPlastic, false
 		z.ZombieSkin.Color = Color3.fromHex("8DB06E")
@@ -264,7 +268,7 @@ for i = 0, 7 do
 	local a = math.rad(i * 45 + rnd:NextNumber(5, 40))
 	local pos = at(a, rnd:NextNumber(100, rimDist(a) - 22), LAVA_Y)
 	if not nearLobby(pos) then
-		local s = group(facing(pos, mid), rnd:NextNumber(4, 7), { { "Spire", 0.03, -0.02, 3.37, 1.46, 1.35, 6.74 } })
+		local s = group(facing(pos, mid), rnd:NextNumber(4, 7), { { "Spire", 0.02, -0.0, 3.32, 1.46, 1.4, 6.65 } })
 		if s.Spire then
 			s.Spire.Material = Enum.Material.Basalt
 		end
@@ -275,19 +279,20 @@ end
 local V = 1.6
 local vFrame = facing(at(math.rad(90), 138, LAVA_Y), mid)
 local v = group(vFrame, V, {
-	{ "VampireBody", 0.0, -0.53, 22.5, 50.62, 17.2, 51.0 },
-	{ "VampireHead", 0.0, -2.27, 50.46, 24.8, 17.21, 19.08 },
-	{ "VampireDark", 0.1, -0.9, 28.77, 33.79, 19.14, 63.54 },
-	{ "VampireShade", -0.02, -7.24, 49.22, 9.68, 2.78, 8.99 },
-	{ "VampireEyes", -0.08, -7.97, 52.0, 8.07, 1.34, 1.7 },
-	{ "VampireFangs", 0.04, -6.92, 45.33, 4.61, 2.16, 3.46 },
-	{ "VampireVeins", 0.1, -8.9, 21.07, 11.56, 2.29, 20.25 },
+	{ "VampireBody", 0.0, -1.42, 22.5, 50.77, 19.05, 51.0 },
+	{ "VampireHead", 0.0, -1.66, 50.7, 26.2, 16.69, 19.8 },
+	{ "VampireDark", 0.0, -1.79, 29.07, 34.81, 17.93, 64.21 },
+	{ "VampireShadow", 0.0, -5.17, 34.35, 22.1, 12.17, 47.39 },
+	{ "VampireShade", -0.04, -7.78, 47.34, 8.0, 2.27, 11.42 },
+	{ "VampireEyes", 0.0, -6.88, 51.9, 8.37, 1.19, 1.11 },
+	{ "VampireFangs", 0.0, -8.9, 44.6, 3.57, 1.15, 2.39 },
+	{ "VampireVeins", 0.09, -9.48, 21.06, 11.74, 4.23, 20.4 },
 	{ "VampireHorns", 0.0, 0.96, 51.92, 51.0, 15.47, 40.76 },
-	{ "VampireCape", 0.0, 6.99, 34.4, 53.06, 15.22, 70.81 },
-	{ "VampireLining", 0.0, 6.91, 34.4, 52.36, 15.02, 70.81 },
-	{ "VampireWings", 0.0, 15.61, 44.0, 124.0, 8.78, 64.0 },
-	{ "VampireArmL", -26.58, -15.63, 32.46, 14.99, 26.51, 18.48 },
-	{ "VampireArmR", 26.55, -15.86, 23.46, 14.93, 26.05, 11.54 },
+	{ "VampireCape", 0.87, 7.49, 34.4, 56.46, 16.39, 70.81 },
+	{ "VampireLining", 0.86, 2.25, 34.4, 55.72, 26.48, 70.81 },
+	{ "VampireWings", 0.0, 16.71, 44.0, 124.0, 10.98, 64.0 },
+	{ "VampireArmL", -26.47, -15.63, 32.46, 15.22, 26.51, 18.48 },
+	{ "VampireArmR", 26.53, -15.83, 23.46, 15.01, 26.11, 11.54 },
 })
 local looks = {
 	VampireBody = { "BDB5C2", Enum.Material.SmoothPlastic },
@@ -295,6 +300,7 @@ local looks = {
 	VampireArmL = { "BDB5C2", Enum.Material.SmoothPlastic },
 	VampireArmR = { "BDB5C2", Enum.Material.SmoothPlastic },
 	VampireDark = { "120A0E", Enum.Material.SmoothPlastic },
+	VampireShadow = { "7D7390", Enum.Material.SmoothPlastic }, -- ombre moyenne
 	VampireShade = { "4A2238", Enum.Material.SmoothPlastic },
 	VampireVeins = { "FF5A14", Enum.Material.Neon },
 	VampireEyes = { "FF2020", Enum.Material.Neon },
@@ -318,8 +324,15 @@ if v.VampireEyes then
 end
 -- Reflet orangé de la lave qui éclaire le visage par en dessous (sinon il est noyé dans la nuit).
 local under = Instance.new("PointLight")
-under.Color, under.Range, under.Brightness, under.Shadows = Color3.fromHex("FF8A3A"), 60, 2.5, false
+under.Color, under.Range, under.Brightness, under.Shadows = Color3.fromHex("FF8A3A"), 60, 1.4, false
 under.Parent = hidden(CFrame.new(point(vFrame, V, 0, -28, 36)))
+-- Lumière froide de face, douce : sans elle l'ambiance rouge rend la peau rosée ; trop forte, elle écrase les
+-- ombres peintes (pièce VampireShadow) et le vampire redevient plat.
+-- Portée max 60 : placée assez près pour toucher la tête et les deux avant-bras.
+local key = Instance.new("SpotLight")
+key.Color, key.Brightness, key.Range, key.Angle, key.Shadows = Color3.fromHex("C8CCFF"), 1.6, 60, 100, false
+key.Parent = hidden(CFrame.lookAt(point(vFrame, V, 0, -25, 41.25), point(vFrame, V, 0, -8, 36)))
+key.Parent.Name = "VampireKeyLight"
 -- Coudes : point de pivot pour l'animation « 6-7 » à venir (les avant-bras montent et descendent).
 for _, side in { { "VampireArmL", -22, -5, 26 }, { "VampireArmR", 22, -5, 26 } } do
 	local arm = v[side[1]]
@@ -354,7 +367,7 @@ for i = 1, 16 do
 	local frame = CFrame.new(pos)
 		* CFrame.Angles(0, rnd:NextNumber(0, math.pi * 2), 0)
 		* CFrame.Angles(math.rad(rnd:NextNumber(-15, 15)), 0, math.rad(rnd:NextNumber(-25, 25)))
-	local b = group(frame, rnd:NextNumber(1.5, 2.5), { { "Bat", 0.0, -0.05, 1.02, 4.2, 0.83, 2.05 } })
+	local b = group(frame, rnd:NextNumber(1.5, 2.5), { { "Bat", -0.0, -0.02, 1.15, 4.2, 1.03, 2.3 } })
 	if b.Bat then
 		b.Bat.Material, b.Bat.CastShadow = Enum.Material.SmoothPlastic, false
 	end
@@ -452,6 +465,58 @@ for i = 0, 3 do
 	l.Brightness = 3
 	l.Color = Color3.fromHex("FFD2B0")
 	l.Parent = hidden(CFrame.new(at(math.rad(i * 90 + 45), 28, top + 32)))
+end
+
+-- OBJETS : maillages de blender/objets.py (objets_Inferno.fbx). Gargouilles sur des piliers derrière la tribune,
+-- cage pendue à une chaîne dans la main levée de chaque zombie. L'avant des objets suit -Z de leur repère.
+local LOOK = {
+	Iron = { "3A3533", Enum.Material.CorrodedMetal },
+	Bone = { "EDE3C8", Enum.Material.SmoothPlastic },
+	Dark = { "24262E", Enum.Material.SmoothPlastic },
+	Gargoyle = { "5A5560", Enum.Material.Slate },
+	Eye = { "FF6A1A", Enum.Material.Neon },
+}
+-- Pose l'objet obj (Gargoyle, Chain, Cage) à l'échelle scale (1 = taille de objets.py), le bas au milieu sur cf.
+local function place(obj: string, scale: number, cf: CFrame)
+	local parts = {}
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, s in sources:GetChildren() do
+		if s:IsA("BasePart") and s.Name:match("^Inferno_" .. obj .. "%u") then
+			table.insert(parts, s)
+			lo = lo:Min(s.Position - s.Size / 2)
+			hi = hi:Max(s.Position + s.Size / 2)
+		end
+	end
+	if #parts == 0 then
+		missing["Inferno_" .. obj] = true
+		return
+	end
+	local base = Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+	local k = scale / 100 -- l'import grossit tout × 100 (socle de la cage : 3,2 dans objets.py, 320 importé)
+	for _, s in parts do
+		local m = s:Clone()
+		m:ClearAllChildren()
+		m.Size = s.Size * k
+		m.CFrame = cf * CFrame.new((s.Position - base) * k)
+		local look = LOOK[s.Name:match("(%u%l+)$")]
+		m.Color, m.Material = Color3.fromHex(look[1]), look[2]
+		m.CastShadow = look[2] ~= Enum.Material.Neon
+		m.CollisionFidelity = Enum.CollisionFidelity.Box
+		setDeco(m)
+	end
+end
+-- Gargouilles alignées sur les crânes du muret, la tête au-dessus du dernier rang (pas côté vampire ni salle d'attente).
+for _, deg in { 18, 162, 198, 342, 234, 306 } do
+	local p = at(math.rad(deg), 77, top + 22)
+	local cf = CFrame.lookAt(p, Vector3.new(mid.X, p.Y, mid.Z))
+	part(Vector3.new(5, 23, 5), cf - Vector3.new(0, 11.5, 0), BASALT, Enum.Material.Basalt)
+	place("Gargoyle", 1.5, cf)
+end
+-- Chaîne de 16,7 × 0,4 (objets.py) puis cage de 7,1 × 1,4, accrochées l'une à l'autre (0,5 de recouvrement).
+for _, palm in hands do
+	local cf = CFrame.lookAt(palm, Vector3.new(mid.X, palm.Y, mid.Z)) -- squelette tourné vers l'arène
+	place("Chain", 0.4, cf - Vector3.new(0, 16.7 * 0.4, 0))
+	place("Cage", 1.4, cf - Vector3.new(0, 16.7 * 0.4 + 7.1 * 1.4 - 0.5, 0))
 end
 
 -- Nuit rouge : ciel sans étoiles, brume rouge sombre, léger halo autour de la lave (Bloom discret : en mode joueur

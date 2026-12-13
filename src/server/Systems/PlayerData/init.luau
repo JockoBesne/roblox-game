@@ -3,7 +3,7 @@
 -- donc ni perte ni duplication). Sauvegarde automatique, au départ du joueur et à l'arrêt du serveur : ProfileStore
 -- s'en charge. Les autres systèmes ne touchent jamais au DataStore : ils passent par PlayerData.addCoins, etc.
 -- - Sauvegarde impossible à charger : le joueur est renvoyé (jouer avec une sauvegarde vide écraserait la vraie).
--- - Attribut Wallet sur le Player : copie du porte-monnaie, pour l'affichage.
+-- - Attributs sur le Player, pour l'affichage (hub et partie) : Wallet (porte-monnaie), BestArena (arènes atteintes).
 -- - Studio sans accès aux API : ProfileStore travaille en mémoire, rien n'est écrit.
 
 local Players = game:GetService("Players")
@@ -35,6 +35,7 @@ local pending: { [Player]: { (PlayerDataRules.Data) -> () } } = {}
 
 local function publish(player: Player, profile: Profile)
 	player:SetAttribute("Wallet", profile.Data.Coins)
+	player:SetAttribute("BestArena", profile.Data.BestArena)
 end
 
 local function onPlayerAdded(player: Player)
@@ -87,13 +88,19 @@ local function change(player: Player, apply: (PlayerDataRules.Data) -> ())
 	end
 end
 
-local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.State)
+local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
 	if state.phase == "Starting" then
 		table.clear(waveReached)
 	end
+	local arenaChanged = state.arena ~= previous.arena or state.phase == "Starting"
 	for _, player in Players:GetPlayers() do
 		if Round.isPlaying(player) then
 			waveReached[player] = state.wave
+			if arenaChanged then
+				change(player, function(data)
+					PlayerDataRules.recordArena(data, state.arena)
+				end)
+			end
 		end
 	end
 	if state.phase == "End" then
@@ -116,7 +123,14 @@ end
 
 function PlayerData.init()
 	Players.PlayerRemoving:Connect(function(player)
-		waveReached[player] = nil -- quitter en cours de manche : la manche ne compte pas
+		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
+		local wave = waveReached[player]
+		if wave and player:GetAttribute("Alive") == false then
+			change(player, function(data)
+				PlayerDataRules.recordRound(data, wave, false)
+			end)
+		end
+		waveReached[player] = nil
 		pending[player] = nil
 		local profile = profiles[player]
 		profiles[player] = nil

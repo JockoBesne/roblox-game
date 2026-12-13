@@ -2,7 +2,7 @@
 -- Écran du choix de bonus (GAME.md, section 5) : 3 cartes pendant la pause, un clic, un doigt ou la manette envoie
 -- ChooseBonus. Le serveur décide : sans choix à temps, il prend une carte au hasard. L'écran se ferme au choix ou à
 -- la fin de la pause. Affichage seulement : couleur de rareté, compte à rebours, cumul déjà pris, petite animation.
--- Chaque carte montre son dessin au-dessus du nom (ART plus bas ; sans dessin, la place reste vide).
+-- Chaque carte montre son dessin au-dessus du nom (Shared/CardArt ; sans dessin, la place reste vide).
 -- Style « retransmission sportive » du HUD : Montserrat, panneaux « verre sombre », barre du temps orange.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
+local CardArt = require(ReplicatedStorage.Shared.CardArt)
 local CardReveal = require(script.Parent.CardReveal)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -39,39 +40,6 @@ local TRACK = Color3.fromRGB(60, 64, 88)
 local DANGER = Color3.fromRGB(255, 59, 78)
 local ACCENT = ColorSequence.new(Color3.fromRGB(255, 201, 60), Color3.fromRGB(255, 122, 26))
 local VEIL_TRANSPARENCY = 0.5 -- assombrit l'arène derrière les cartes
-
--- Dessins des cartes (visuel « cartes-bonus-illustrees.pdf », PNG 600×400 à bords adoucis), par id de bonus.
--- Publiés par Paul : les anciens, sur le compte personnel du graphiste, ne s'affichaient pas dans la place du groupe.
--- Les cartes pas encore codées (#65 et idées) ont déjà leur dessin : il servira quand elles arriveront.
-local ART: { [string]: string } = {
-	LightFeet = "rbxassetid://80489939590180",
-	FastDash = "rbxassetid://94890605402591",
-	PiggyBank = "rbxassetid://135732074531644",
-	Reflexes = "rbxassetid://108169229089877",
-	LongBreath = "rbxassetid://74194600753446",
-	Grazer = "rbxassetid://114290958735532",
-	ExtraLife = "rbxassetid://82165272390508",
-	BubbleShield = "rbxassetid://135024328343767",
-	Lynx = "rbxassetid://111606376661180",
-	Ghost = "rbxassetid://90075369301563",
-	Phoenix = "rbxassetid://126598106476362",
-	ArenaKing = "rbxassetid://126654251945668",
-	-- Prévues (#65)
-	LongDash = "rbxassetid://114287691541072",
-	Spring = "rbxassetid://140639938714984",
-	DoubleDash = "rbxassetid://120664048098423",
-	Recovery = "rbxassetid://97189220588471",
-	EternalShield = "rbxassetid://92183844455860",
-	-- Idées à valider
-	Adrenaline = "rbxassetid://71104711116315",
-	StyleMagnet = "rbxassetid://89595930518782",
-	Gravity = "rbxassetid://116707705334050",
-	Momentum = "rbxassetid://115890842857560",
-	Pact = "rbxassetid://106525416946939",
-	Shockwave = "rbxassetid://88124942777802",
-	Decoy = "rbxassetid://76337584264797",
-	BlackHole = "rbxassetid://93854323175402",
-}
 
 local BonusCards = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -236,7 +204,7 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	art.AnchorPoint = Vector2.new(0.5, 0.5)
 	art.Position = UDim2.fromScale(0.5, 0.5)
 	art.BackgroundTransparency = 1
-	art.Image = ART[bonus.id] or ""
+	art.Image = CardArt[bonus.id] or ""
 	art.ScaleType = Enum.ScaleType.Fit
 	art.Size = UDim2.fromScale(1, 1)
 	art.Parent = artFrame
@@ -449,7 +417,7 @@ end
 function BonusCards.start()
 	-- Dessins chargés d'avance : ils sont là dès la première apparition des cartes.
 	local images = {}
-	for id, image in ART do
+	for id, image in CardArt do
 		if BonusData.byId[id] then -- seulement les cartes du jeu
 			table.insert(images, image)
 		end

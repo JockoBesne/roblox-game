@@ -9,16 +9,14 @@ return {
 
 	-- Vagues et pauses
 	Wave = "Vague %d",
-	NewBall = "Nouvelle balle !",
 
 	-- Salle d'attente
-	NextRoundIn = "Manche dans %d s",
+	NextRoundIn = "Départ dans %d s",
 	WaitingForPlayers = "En attente de joueurs",
 
 	-- Éliminés
 	Eliminated = "Éliminé !",
 	Spectating = "Tu regardes depuis la tribune",
-	LastSurvivor = "Dernier survivant !",
 
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
@@ -29,9 +27,17 @@ return {
 		Inferno = "L'Inferno",
 	},
 
+	-- Hub : file d'attente (#130). QueueSearching attend 2 nombres : joueurs dans la file, puis maximum.
+	QueueSearching = "Recherche de joueurs… %d/%d",
+	QueueStartsIn = "Départ dans %d s",
+	QueueLeave = "Quitter",
+
+	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
+	Replay = "Rejouer",
+
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
-	RecapTitle = "Fin de manche",
+	RecapTitle = "Fin de la Coupe",
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
 
