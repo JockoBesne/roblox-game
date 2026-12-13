@@ -6,7 +6,10 @@
 -- À coller dans la barre de commande de Studio (View › Command Bar), dans la place du hub. Relançable : refait
 -- Workspace.Hub en entier (l'ancien n'est retiré qu'à la fin, si tout s'est bien passé).
 -- Le vendeur et les mannequins sont des personnages R15 téléchargés depuis Roblox : si la connexion coupe, relancer.
--- Téléphone d'abord : moins de 100 pièces de décor, 2 émetteurs de particules, une seule lumière.
+-- Téléphone d'abord (budget revu après mesure en partie lancée, le 13/12 : 110k triangles, 77 appels de dessin) :
+--   200 pièces de décor visibles et 60 sortes de maillage+matière au plus (les copies coûtent presque rien),
+--   300 000 triangles et 150 appels de dessin au plus depuis n'importe où (le reste pour les avatars),
+--   2 émetteurs de particules, une seule lumière.
 local Players = game:GetService("Players")
 
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
