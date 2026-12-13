@@ -7,8 +7,9 @@
 --   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène (onde de choc) à x100 et x200.
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
--- - Annonces de mes paliers (Texts.ComboStreaks), et de ceux des autres à partir de x100 ; « Combo brisé ! » quand une
---   balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
+-- - Grand titre à l'écran à x5, 10, 20, 35, 50, 75, 100, 150 et 200 (Texts.ComboStreaks), dans la couleur du combo,
+--   avec une arrivée de plus en plus spectaculaire selon le rang (rayons, flash, tremblement). Ceux des autres joueurs
+--   seulement à partir de x100. « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
 -- Lit les attributs Combo et ComboUntil écrits par le serveur (Systems/Combo). Affichage seulement.
 
 local Players = game:GetService("Players")
@@ -32,7 +33,14 @@ local GROW_CAP = 25 -- …jusqu'à ce combo
 local OTHERS = 0.6 -- compteur des autres joueurs plus petit que le mien : lisible à 12 sans gêner
 local ANNOUNCE_OTHERS = 100 -- les paliers des autres joueurs ne sont annoncés qu'à partir de là
 local WARN = 2 -- secondes restantes où la barre clignote
-local MILESTONES = { [5] = true, [10] = true, [15] = true, [20] = true, [50] = true, [80] = true }
+-- Paliers du grand titre, dans l'ordre : le rang (1 à 9) règle la force de son arrivée. Sert aussi au saut du compteur.
+local STREAKS: { number } = {} -- les clés de Texts.ComboStreaks, triées
+local MILESTONES: { [number]: boolean } = {}
+for m in Texts.ComboStreaks do
+	table.insert(STREAKS, m)
+	MILESTONES[m] = true
+end
+table.sort(STREAKS)
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace le titre
@@ -509,6 +517,219 @@ local function tick()
 	end
 end
 
+-- Grand titre à l'écran : un seul à la fois, le nouveau remplace l'ancien (les combos montent vite).
+type Title = {
+	holder: Frame,
+	scale: UIScale,
+	label: TextLabel,
+	who: TextLabel,
+	stroke: UIStroke,
+	gradient: UIGradient,
+	rays: ImageLabel,
+	flash: Frame,
+}
+local title: Title? = nil
+local titleToken = 0
+local mineUntil = 0 -- mon titre est à l'écran jusque-là : celui d'un autre joueur ne le remplace pas
+
+local function titleGui(): Title
+	if title then
+		return title
+	end
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	if title then -- créé par un autre appel pendant l'attente
+		return title
+	end
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ComboTitle"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 25 -- sous les annonces (30)
+	gui.Parent = playerGui
+
+	-- Flash plein écran des grands rangs : très court et léger, pour ne pas gêner l'esquive.
+	local flash = Instance.new("Frame")
+	flash.Name = "Flash"
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BorderSizePixel = 0
+	flash.BackgroundTransparency = 1
+	flash.Parent = gui
+
+	-- Au quart haut de l'écran, plus petit que les annonces : on voit encore le jeu.
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 0.5)
+	holder.Position = UDim2.fromScale(0.5, 0.22)
+	holder.Size = UDim2.fromScale(0.6, 0.09)
+	holder.Visible = false
+	holder.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Parent = holder
+
+	local rays = Instance.new("ImageLabel")
+	rays.Name = "Rays"
+	rays.BackgroundTransparency = 1
+	rays.Image = SPARK
+	rays.AnchorPoint = Vector2.new(0.5, 0.5)
+	rays.Position = UDim2.fromScale(0.5, 0.5)
+	rays.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	rays.ZIndex = 0
+	rays.Parent = holder
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Title"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.Parent = holder
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 64
+	limit.Parent = label
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Parent = label
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Parent = label
+
+	-- Nom d'un autre joueur, en petit sous son titre : le titre reste court et lisible sur téléphone.
+	local who = Instance.new("TextLabel")
+	who.Name = "Who"
+	who.BackgroundTransparency = 1
+	who.AnchorPoint = Vector2.new(0.5, 0)
+	who.Position = UDim2.fromScale(0.5, 1)
+	who.Size = UDim2.fromScale(1, 0.45)
+	who.Font = Enum.Font.GothamBold
+	who.TextScaled = true
+	who.TextColor3 = Color3.new(1, 1, 1)
+	who.TextStrokeTransparency = 0.3
+	who.Parent = holder
+
+	local made: Title = {
+		holder = holder,
+		scale = scale,
+		label = label,
+		who = who,
+		stroke = stroke,
+		gradient = gradient,
+		rays = rays,
+		flash = flash,
+	}
+	title = made
+	return made
+end
+
+-- Rang 1 (x5) : simple saut. Plus le rang monte : saut plus fort, reflet, rayons de plus en plus grands, flash
+-- (rang 7+ : x100, x150, x200), tremblement au machiavélique. Durée qui s'allonge un peu avec le rang.
+-- `who` : nom d'un autre joueur (nil = mon titre).
+local function showTitle(milestone: number, who: string?)
+	if who and os.clock() < mineUntil then
+		return
+	end
+	local rank = table.find(STREAKS, milestone) or 1
+	local tier = tierOf(milestone)
+	local t = titleGui()
+	titleToken += 1
+	local token = titleToken
+	local duration = 1.1 + 0.12 * rank
+	if not who then
+		mineUntil = os.clock() + duration
+	end
+
+	-- Des tweens (et pas des affectations) : ils remplacent le fondu du titre précédent s'il tourne encore.
+	local snap = TweenInfo.new(0.05)
+	t.label.Text = Texts.ComboStreaks[milestone] or ""
+	t.who.Text = who or ""
+	t.who.Visible = who ~= nil
+	t.gradient.Color = sequence(tier)
+	t.stroke.Color = tier.stroke
+	TweenService:Create(t.label, snap, { TextTransparency = 0 }):Play()
+	TweenService:Create(t.who, snap, { TextTransparency = 0 }):Play()
+	TweenService:Create(t.stroke, snap, { Transparency = 0 }):Play()
+	t.holder.Position = UDim2.fromScale(0.5, 0.22)
+	t.holder.Rotation = if rank >= 4 and not who then (if math.random() < 0.5 then -6 else 6) else 0
+	t.holder.Visible = true
+	t.scale.Scale = 0.3 + 0.25 * rank -- les grands rangs arrivent de plus près (de plus gros)
+	TweenService
+		:Create(
+			t.scale,
+			TweenInfo.new(0.35 + 0.05 * rank, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = 1 }
+		)
+		:Play()
+	TweenService:Create(t.holder, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Rotation = 0 }):Play()
+
+	-- Reflet qui traverse le texte (dès x20).
+	t.gradient.Offset = Vector2.new(0, if rank >= 3 then -1 else 0)
+	TweenService:Create(t.gradient, TweenInfo.new(if rank >= 3 then 0.6 else 0.05, Enum.EasingStyle.Quad), {
+		Offset = Vector2.zero,
+	}):Play()
+
+	-- Rayons qui tournent derrière (dès x20), plus grands et plus visibles avec le rang.
+	t.rays.Visible = rank >= 3
+	t.rays.ImageColor3 = tier.middle
+	TweenService:Create(t.rays, snap, { ImageTransparency = math.max(0.65 - 0.07 * rank, 0.05) }):Play()
+	t.rays.Rotation = 0
+	t.rays.Size = UDim2.fromScale(0.5, 0.5)
+	local raySize = 1.5 + 0.45 * rank
+	TweenService:Create(
+		t.rays,
+		TweenInfo.new(0.5, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromScale(raySize, raySize) }
+	):Play()
+	TweenService:Create(
+		t.rays,
+		TweenInfo.new(duration, Enum.EasingStyle.Linear),
+		{ Rotation = (if tier.shake then -1 else 1) * 40 * rank }
+	):Play()
+
+	-- Flash léger de la couleur du palier (x100 et plus).
+	if rank >= 7 then
+		t.flash.BackgroundColor3 = if tier.shake then Color3.fromRGB(60, 0, 8) else tier.top
+		t.flash.BackgroundTransparency = if tier.shake then 0.45 else 0.6
+		TweenService:Create(t.flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
+	end
+
+	-- Tremblement du titre machiavélique.
+	if tier.shake then
+		task.spawn(function()
+			local stop = os.clock() + duration
+			while titleToken == token and os.clock() < stop do
+				t.holder.Position = UDim2.new(0.5, math.random(-4, 4), 0.22, math.random(-4, 4))
+				task.wait(0.05)
+			end
+		end)
+	end
+
+	task.delay(duration, function()
+		if titleToken ~= token then
+			return
+		end
+		local fade = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		TweenService:Create(t.label, fade, { TextTransparency = 1 }):Play()
+		TweenService:Create(t.who, fade, { TextTransparency = 1 }):Play()
+		TweenService:Create(t.stroke, fade, { Transparency = 1 }):Play()
+		TweenService:Create(t.rays, fade, { ImageTransparency = 1 }):Play()
+		TweenService:Create(t.scale, fade, { Scale = 1.15 }):Play()
+		task.wait(0.25)
+		if titleToken == token then
+			t.holder.Visible = false
+		end
+	end)
+end
+
+-- Mon combo retombe : mon titre s'en va tout de suite (il ne chevauche pas « Combo brisé ! »).
+local function hideTitle()
+	if title and os.clock() < mineUntil then
+		titleToken += 1
+		mineUntil = 0
+		title.holder.Visible = false
+	end
+end
+
 local function watch(player: Player)
 	local previous = number(player, "Combo")
 	local lastTrick = number(player, "LastTrickAt")
@@ -544,10 +765,17 @@ local function watch(player: Player)
 					best = math.max(best, milestone)
 				end
 			end
-			if best > 0 and (player == Players.LocalPlayer or best >= ANNOUNCE_OTHERS) then
-				Announcer.show(string.format(Texts.ComboStreaks[best], player.DisplayName))
+			if best > 0 then
+				if player == Players.LocalPlayer then
+					showTitle(best)
+				elseif best >= ANNOUNCE_OTHERS then
+					showTitle(best, player.DisplayName)
+				end
 			end
-		elseif combo == 0 and previous >= BIG and player == Players.LocalPlayer then
+		elseif combo == 0 and player == Players.LocalPlayer then
+			hideTitle()
+		end
+		if combo == 0 and previous >= BIG and player == Players.LocalPlayer then
 			-- Remis à zéro bien avant la fin du délai, en pleine vague : c'est une touche (pas le temps
 			-- écoulé, ni le retour à la salle d'attente).
 			if ReplicatedStorage:GetAttribute("Phase") == "Wave" and workspace:GetServerTimeNow() < endsAt - 0.3 then
