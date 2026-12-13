@@ -58,6 +58,7 @@ local COIN_RIM = Color3.fromRGB(120, 70, 0)
 local DASH_TRACK = Color3.fromRGB(60, 64, 88)
 local DASH_CHARGING = Color3.fromRGB(47, 123, 255)
 local DASH_READY = Color3.fromRGB(77, 227, 255)
+local DASH_SECOND = Color3.fromRGB(170, 90, 255) -- 2e charge du Double dash : violet
 
 local POP_OUT = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local POP_BACK = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -92,6 +93,7 @@ type Gui = {
 	coinScale: UIScale,
 	coinIcon: Frame,
 	coinsPanel: Frame,
+	dashTrack: Frame,
 	dashRight: UIGradient,
 	dashLeft: UIGradient,
 	dashFills: { Frame },
@@ -115,7 +117,8 @@ local lastGainFx = -math.huge -- les gains de pièces peuvent arriver en rafale 
 local shownCoins = -1
 local countedCoins = 0 -- valeur affichée pendant le défilement
 local countToken = 0
-local dashWasReady = false
+local shownStored = -1
+local shownCharges = -1
 local shownDash = -1
 local timerMax: number? = nil -- durée de l'étape en cours, pour la barre du temps restant
 local shownLeft = -1 -- secondes affichées par le minuteur
@@ -675,6 +678,7 @@ local function build(screen: ScreenGui): Gui
 		coinScale = coinScale,
 		coinIcon = coinIcon,
 		coinsPanel = coinsPanel,
+		dashTrack = dash,
 		dashRight = dashRight,
 		dashLeft = dashLeft,
 		dashFills = { rightFill, leftFill },
@@ -922,11 +926,15 @@ function HUD.setCoins(coins: number)
 	shownCoins = amount
 end
 
-function HUD.setDashCharge(fraction: number)
+-- Jauge du dash : `stored` charges pleines sur `charges`, et avancement (0 à 1) de celle qui se remplit
+-- (Shared/Util/DashCharge.progress). Bleu = 1 charge, violet = la 2e du Double dash : avec 1 charge sur 2, l'anneau
+-- est bleu et le violet le remplit.
+function HUD.setDashCharge(stored: number, fraction: number, charges: number)
 	local ui = ensureGui()
-	local filled = math.clamp(clean(fraction), 0, 1)
+	local full = stored >= charges
+	local filled = if full then 1 else math.clamp(clean(fraction), 0, 1)
 	-- Appelée à chaque image : rien à faire si la jauge n'a pas bougé (cas le plus courant : déjà pleine).
-	if filled == shownDash then
+	if filled == shownDash and stored == shownStored and charges == shownCharges then
 		return
 	end
 	shownDash = filled
@@ -934,18 +942,24 @@ function HUD.setDashCharge(fraction: number)
 	ui.dashRight.Rotation = math.min(angle, 180)
 	ui.dashLeft.Rotation = 180 + math.clamp(angle - 180, 0, 180)
 
-	local ready = filled >= 1
-	if ready ~= dashWasReady then
+	if stored ~= shownStored or charges ~= shownCharges then
+		-- Couleur de la charge en train de se remplir (ou de la dernière, quand tout est plein), et fond de l'anneau.
+		local level = if full then stored else stored + 1
+		local fillColor = if level >= 2 then DASH_SECOND elseif full then DASH_READY else DASH_CHARGING
 		for _, fill in ui.dashFills do
-			fill.BackgroundColor3 = if ready then DASH_READY else DASH_CHARGING
+			fill.BackgroundColor3 = fillColor
 		end
+		ui.dashTrack.BackgroundColor3 = if stored >= 1 and not full then DASH_READY else DASH_TRACK
+		local ready = stored >= 1
 		ui.dashHalo.Enabled = ready
+		ui.dashHalo.Color = if stored >= 2 then DASH_SECOND else DASH_READY
 		ui.dashIcon.TextTransparency = if ready then 0 else 0.5
-		if ready then
-			pop(ui.dashScale) -- le dash vient d'être rechargé
+		if stored > shownStored and shownStored >= 0 then
+			pop(ui.dashScale) -- une charge vient de se remplir
 		end
+		shownStored = stored
+		shownCharges = charges
 	end
-	dashWasReady = ready
 end
 
 -- Bonus Récupération : remplissage de 0 à 1 avant le retour d'un cœur ; nil = rien en cours (barre cachée).

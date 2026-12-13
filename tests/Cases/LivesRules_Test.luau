@@ -82,4 +82,17 @@ return function(t)
 		expect.equal(lives, 0)
 		expect.equal(at, 0)
 	end)
+
+	t.test("Récupération et Bouclier éternel : le compte ne tourne que pendant les vagues", function()
+		expect.equal(LivesRules.hold(30, 0.5, true), 30) -- en vague : l'échéance ne bouge pas
+		expect.equal(LivesRules.hold(30, 0.5, false), 30.5) -- pause : elle recule
+		expect.equal(LivesRules.hold(0, 0.5, false), 0) -- rien en cours
+		expect.equal(LivesRules.hold(30, 0 / 0, false), 30)
+		-- 20 s de pause en 40 pas de 0,5 s : l'échéance recule d'autant
+		local at = 30
+		for _ = 1, 40 do
+			at = LivesRules.hold(at, 0.5, false)
+		end
+		expect.equal(at, 50)
+	end)
 end

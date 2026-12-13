@@ -39,4 +39,13 @@ function LivesRules.recover(lives: number, maxLives: number, recoveryAt: number,
 	return lives, if lives < maxLives then now + Config.Lives.RecoveryTime else 0
 end
 
+-- Échéance d'un compte à rebours qui ne compte que pendant les vagues (Récupération, Bouclier éternel) : hors vague,
+-- elle recule du temps écoulé. 0 = rien en cours.
+function LivesRules.hold(at: number, elapsed: number, inWave: boolean): number
+	if inWave or at <= 0 or elapsed ~= elapsed or elapsed <= 0 then
+		return at
+	end
+	return at + elapsed
+end
+
 return LivesRules

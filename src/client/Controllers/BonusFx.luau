@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 
 local BonusFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -388,20 +389,37 @@ local function watch(target: Player): { RBXScriptConnection }
 				sparkle(head.Position + Vector3.new(0, 1.5, 0), 5, GOLD, 3)
 			end
 		end),
-		on("DashReadyAt", function()
-			local readyAt = target:GetAttribute("DashReadyAt")
-			local cooldown = target:GetAttribute("DashCooldown")
-			if typeof(readyAt) ~= "number" or typeof(cooldown) ~= "number" or cooldown >= Config.Dash.Cooldown then
-				return -- pas de Dash rapide
-			end
+		on("DashSince", function() -- dash accepté : étincelles à chaque charge qui revient (Dash rapide seulement)
 			readyToken += 1
 			local token = readyToken
-			task.delay(math.max(0, readyAt - workspace:GetServerTimeNow()), function()
-				local part = root(target.Character)
-				if token == readyToken and part and target:GetAttribute("Alive") == true then
-					sparkle(part.Position - Vector3.new(0, 2.5, 0), 8, DASH_COLOR, 2)
+			local function waitNext()
+				local cooldown = target:GetAttribute("DashCooldown")
+				local stored, since = target:GetAttribute("DashStored"), target:GetAttribute("DashSince")
+				if typeof(cooldown) ~= "number" or cooldown >= Config.Dash.Cooldown then
+					return -- pas de Dash rapide
 				end
-			end)
+				if typeof(stored) ~= "number" or typeof(since) ~= "number" then
+					return
+				end
+				local now = workspace:GetServerTimeNow()
+				local state = { stored = stored, since = since }
+				local charges = target:GetAttribute("DashCharges")
+				local at = DashCharge.nextAt(state, now, cooldown, if typeof(charges) == "number" then charges else 1)
+				if not at then
+					return
+				end
+				task.delay(math.max(0, at - now), function()
+					local part = root(target.Character)
+					if token ~= readyToken then
+						return
+					end
+					if part and target:GetAttribute("Alive") == true then
+						sparkle(part.Position - Vector3.new(0, 2.5, 0), 8, DASH_COLOR, 2)
+					end
+					waitNext() -- Double dash : la 2e charge suit
+				end)
+			end
+			waitNext()
 		end),
 	}
 end
