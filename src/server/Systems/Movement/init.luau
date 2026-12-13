@@ -85,8 +85,10 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 
 	local dashingUntil = player:GetAttribute("DashingUntil")
 	local dashed = typeof(dashingUntil) == "number" and dashingUntil > state.time
+	local distance = player:GetAttribute("DashDistance") -- bonus Dash long
+	local dashDistance = if not dashed then 0 elseif typeof(distance) == "number" then distance else Config.Dash.Distance
 	local moved = Vector3.new(position.X - state.position.X, 0, position.Z - state.position.Z).Magnitude
-	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, humanoid.WalkSpeed, dashed)
+	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, humanoid.WalkSpeed, dashDistance)
 	state.time = t
 	state.budget = budget
 	local reason = if not ok

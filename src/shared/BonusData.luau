@@ -21,6 +21,13 @@ local list: { Bonus } = {
 		description = "Ton dash recharge 0,5 s plus vite",
 	},
 	{
+		id = "LongDash",
+		rarity = "Common",
+		max = 3,
+		name = "Dash long",
+		description = "Ton dash va 3 studs plus loin",
+	},
+	{
 		id = "PiggyBank",
 		rarity = "Common",
 		max = 2,

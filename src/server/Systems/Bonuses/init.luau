@@ -88,6 +88,9 @@ local function apply(player: Player, id: string)
 	elseif id == "FastDash" then
 		-- jamais sous 0,5 s : la limite du remote Dash (2/s) couperait des dashs
 		player:SetAttribute("DashCooldown", math.max(0.5, Config.Dash.Cooldown - 0.5 * mine[id]))
+	elseif id == "LongDash" then
+		-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
+		player:SetAttribute("DashDistance", Config.Dash.Distance + 3 * mine[id])
 	elseif id == "PiggyBank" or id == "ArenaKing" then
 		applyCoins(player)
 		if id == "ArenaKing" then
@@ -117,6 +120,7 @@ local function reset(player: Player)
 	offers[player] = nil
 	player:SetAttribute("Joker", "")
 	player:SetAttribute("DashCooldown", Config.Dash.Cooldown)
+	player:SetAttribute("DashDistance", Config.Dash.Distance)
 	player:SetAttribute("InvincibleBonus", 0)
 	player:SetAttribute("Ghost", false)
 	player:SetAttribute("Phoenix", false)

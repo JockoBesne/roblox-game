@@ -4,11 +4,12 @@ return function(t)
 	local expect = t.expect
 
 	-- Joue une suite de vérifications de 0,5 s ; renvoie le nombre de refus.
+	-- `dashes` : longueur du dash accepté à la vérification i (absent = pas de dash).
 	local function run(moves, walkSpeed, dashes)
 		local budget, refused = MovementRules.startBudget(), 0
 		for i, moved in moves do
 			local ok
-			ok, budget = MovementRules.step(budget, moved, 0.5, walkSpeed, (dashes or {})[i] == true)
+			ok, budget = MovementRules.step(budget, moved, 0.5, walkSpeed, (dashes or {})[i] or 0)
 			if not ok then
 				refused += 1
 			end
@@ -25,8 +26,16 @@ return function(t)
 	end)
 
 	t.test("vitesse : un dash passe seulement si le serveur l'a accepté", function()
-		expect.equal(run({ 8, 8, 20, 8 }, 16, { [3] = true }), 0)
+		expect.equal(run({ 8, 8, 20, 8 }, 16, { [3] = 12 }), 0)
 		expect.equal(run({ 8, 8, 20, 30, 8 }, 16), 1)
+	end)
+
+	t.test("vitesse : Dash long ×3 (21 studs) passe, mais pas sans la carte", function()
+		-- 10 vérifications de marche : budget au plafond (42), puis un pas de 60 studs pendant le dash.
+		local moves = table.create(10, 8)
+		table.insert(moves, 60)
+		expect.equal(run(moves, 16, { [11] = 21 }), 0) -- 42 + 21 = 63
+		expect.equal(run(moves, 16, { [11] = 12 }), 1) -- 42 + 12 = 54 : trop rapide
 	end)
 
 	t.test("vitesse : une téléportation est refusée", function()

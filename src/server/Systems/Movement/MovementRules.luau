@@ -17,17 +17,18 @@ function MovementRules.startBudget(): number
 end
 
 -- Une vérification : renvoie (déplacement possible ?, nouveau budget).
+-- `dashDistance` : longueur du dash accepté par le serveur depuis la dernière vérification (0 = pas de dash).
 function MovementRules.step(
 	budget: number,
 	moved: number,
 	dt: number,
 	walkSpeed: number,
-	dashed: boolean
+	dashDistance: number
 ): (boolean, number)
 	local m = Config.Movement
 	local rate = walkSpeed * m.SpeedTolerance
 	local cap = rate * m.CatchUpTime + m.Margin
-	local filled = math.min(budget + rate * dt, cap) + (if dashed then Config.Dash.Distance else 0)
+	local filled = math.min(budget + rate * dt, cap) + dashDistance
 	if moved > filled then
 		return false, filled
 	end
