@@ -139,6 +139,7 @@ function Queue.start()
 			-- Un identifiant neuf = un serveur de partie neuf, réservé à ce groupe.
 			local options = Instance.new("TeleportOptions")
 			options.ReservedServerId = HttpService:GenerateGUID(false)
+			options:SetTeleportData({ group = #group }) -- la partie démarre dès que tout le groupe est là
 			Travel.send(Config.Places.Match, group, options, "départ de la file")
 		end
 	end

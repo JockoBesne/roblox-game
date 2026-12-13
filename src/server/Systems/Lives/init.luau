@@ -40,12 +40,6 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 				resetForRound(player)
 			end
 		end
-	elseif state.phase == "Lobby" then
-		for _, player in Players:GetPlayers() do
-			player:SetAttribute("Lives", 0) -- plus dans une manche
-			player:SetAttribute("Shield", false)
-			player:SetAttribute("CoinMultiplier", 1)
-		end
 	elseif previous.phase == "Wave" and (state.phase == "Pause" or (state.phase == "End" and state.won)) then
 		-- Vague survécue : seuls les joueurs encore en jeu sont payés.
 		for _, player in Players:GetPlayers() do

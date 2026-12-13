@@ -109,10 +109,8 @@ function Combo.graze(player: Player, points: number)
 end
 
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
-	if state.phase == "Starting" or state.phase == "Lobby" then
+	if state.phase == "Starting" then -- début de Coupe : combo et paliers à zéro
 		table.clear(paid)
-	end
-	if state.phase == "Starting" or state.phase == "Lobby" then -- nouvelle Coupe : combo à zéro
 		for _, player in Players:GetPlayers() do
 			Combo.reset(player)
 		end
