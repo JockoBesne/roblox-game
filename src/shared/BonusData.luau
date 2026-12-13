@@ -21,11 +21,32 @@ local list: { Bonus } = {
 		description = "Ton dash recharge 0,5 s plus vite",
 	},
 	{
+		id = "LongDash",
+		rarity = "Common",
+		max = 3,
+		name = "Dash long",
+		description = "Ton dash va 3 studs plus loin",
+	},
+	{
+		id = "Spring",
+		rarity = "Common",
+		max = 3,
+		name = "Ressort",
+		description = "Tu sautes 2 studs plus haut",
+	},
+	{
 		id = "PiggyBank",
 		rarity = "Common",
 		max = 2,
 		name = "Tirelire",
 		description = "+20 % de pièces jusqu'à la fin de la manche",
+	},
+	{
+		id = "DoubleDash",
+		rarity = "Rare",
+		max = 1,
+		name = "Double dash",
+		description = "2 dashs d'affilée avant la recharge",
 	},
 	{ id = "ExtraLife", rarity = "Rare", max = 1, name = "Vie en plus", description = "+1 cœur (5 au maximum)" },
 	{
@@ -70,6 +91,13 @@ local list: { Bonus } = {
 		name = "Fantôme",
 		description = "Les balles te traversent pendant le dash",
 	},
+	{
+		id = "Recovery",
+		rarity = "Epic",
+		max = 1,
+		name = "Récupération",
+		description = "Un cœur perdu revient après 20 s sans être touché",
+	},
 	-- Légendaires : à partir de la vague Config.Bonuses.LegendaryFromWave.
 	{
 		id = "Phoenix",
@@ -85,6 +113,13 @@ local list: { Bonus } = {
 		name = "Roi de l'arène",
 		description = "Pièces ×2 et aura dorée",
 	},
+	{
+		id = "EternalShield",
+		rarity = "Legendary",
+		max = 1,
+		name = "Bouclier éternel",
+		description = "Ta bulle revient 20 s après chaque balle bloquée",
+	},
 }
 
 local byId: { [string]: Bonus } = {}
@@ -92,7 +127,7 @@ for _, bonus in list do
 	byId[bonus.id] = bonus
 end
 
--- Règle des cumuls (décidée par Paul et Gwendal) : commune 2 fois, rare 1 fois. Épiques et légendaires sont des
+-- Règle des cumuls (décidée par Paul et Gwendal) : commune 2 fois (3 pour Dash long et Ressort, #65), rare 1 fois. Épiques et légendaires sont des
 -- cartes « joker » : un seul emplacement, une nouvelle carte joker remplace l'ancienne (qui ne revient pas de la manche).
 -- Une nouvelle carte joker doit avoir max = 1 et son effet retiré dans removeJoker (Systems/Bonuses).
 local function isJoker(bonus: Bonus): boolean

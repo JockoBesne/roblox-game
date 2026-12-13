@@ -100,6 +100,10 @@ local function onFrame()
 	local cooldown = number(player, "DashCooldown")
 	local readyIn = number(player, "DashReadyAt") - now
 	HUD.setDashCharge(if cooldown > 0 then 1 - readyIn / cooldown else 1)
+
+	-- Bonus Récupération : barre tant qu'un cœur est en train de revenir.
+	local recoveryIn = number(player, "RecoveryAt") - now
+	HUD.setRecovery(if recoveryIn > 0 and playing() then 1 - recoveryIn / Config.Lives.RecoveryTime else nil)
 end
 
 function RoundView.start()

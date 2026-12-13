@@ -107,7 +107,11 @@ local function dash()
 	push.ForceLimitMode = Enum.ForceLimitMode.PerAxis
 	local force = root.AssemblyMass * 2000 -- assez pour la vitesse voulue en 1 ou 2 images, sans projeter le décor
 	push.MaxAxesForce = Vector3.new(force, 0, force) -- horizontal seulement : la gravité reste
-	push.VectorVelocity = direction * (Config.Dash.Distance / Config.Dash.Duration)
+	local distance = player:GetAttribute("DashDistance") -- bonus Dash long, écrit par le serveur
+	if typeof(distance) ~= "number" then
+		distance = Config.Dash.Distance
+	end
+	push.VectorVelocity = direction * (distance :: number / Config.Dash.Duration)
 	push.Parent = root
 	task.delay(Config.Dash.Duration, function()
 		push:Destroy()

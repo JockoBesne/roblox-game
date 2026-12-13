@@ -385,6 +385,9 @@ local function watch(target: Player): { RBXScriptConnection }
 			announceLegendary(target, "ArenaKing", "ArenaKing")
 			updateAura(target)
 		end),
+		target:GetAttributeChangedSignal("EternalShield"):Connect(function()
+			announceLegendary(target, "EternalShield", "EternalShield")
+		end),
 		target.CharacterAdded:Connect(function(character)
 			character:WaitForChild("UpperTorso", 10)
 			updateAura(target)

@@ -17,11 +17,19 @@ local DashRules = require(script.DashRules)
 
 local Dash = {}
 
-local lastDashAt: { [Player]: number } = {}
+local MAX_CHARGES = 2 -- bonus Double dash
+
+-- Heures des derniers dashs acceptés, du plus récent au plus ancien (MAX_CHARGES au plus).
+local history: { [Player]: { number } } = {}
 
 local function cooldownOf(player: Player): number
 	local value = player:GetAttribute("DashCooldown")
 	return if typeof(value) == "number" then value else Config.Dash.Cooldown
+end
+
+local function chargesOf(player: Player): number
+	local value = player:GetAttribute("DashCharges")
+	return if typeof(value) == "number" then math.clamp(value, 1, MAX_CHARGES) else 1
 end
 
 -- Vrai si le joueur est en train de dasher (pour les bonus et les figures).
@@ -39,12 +47,17 @@ local function onDash(player: Player, _direction: Vector3)
 	end
 	local now = workspace:GetServerTimeNow()
 	local cooldown = cooldownOf(player)
-	if not DashRules.allowed(lastDashAt[player] or -math.huge, now, cooldown) then
+	local charges = chargesOf(player)
+	local mine: { number } = history[player] or {}
+	if not DashRules.allowed(mine, now, cooldown, charges) then
 		return
 	end
-	lastDashAt[player] = now
+	table.insert(mine, 1, now)
+	mine[MAX_CHARGES + 1] = nil
+	history[player] = mine
 	player:SetAttribute("DashingUntil", now + Config.Dash.Duration)
-	player:SetAttribute("DashReadyAt", now + cooldown)
+	-- Prochain dash possible : tout de suite s'il reste une charge (Double dash), sinon après la recharge.
+	player:SetAttribute("DashReadyAt", math.max(0, DashRules.readyAt(mine, cooldown, charges)))
 end
 
 function Dash.init()
@@ -58,7 +71,7 @@ function Dash.init()
 		onPlayerAdded(player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		lastDashAt[player] = nil
+		history[player] = nil
 	end)
 	-- Le bonus Dash rapide ne doit pas descendre la recharge sous 1 / rate (0,5 s), sinon la limite coupe des dashs.
 	Net.on("Dash", Check.direction, onDash, { rate = 2, burst = 3 })

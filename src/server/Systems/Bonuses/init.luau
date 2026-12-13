@@ -58,7 +58,7 @@ end
 
 -- Retire l'effet d'une carte joker remplacée.
 local function removeJoker(player: Player, id: string)
-	if id == "Ghost" or id == "Phoenix" or id == "ArenaKing" then
+	if id == "Ghost" or id == "Phoenix" or id == "ArenaKing" or id == "Recovery" or id == "EternalShield" then
 		player:SetAttribute(id, false)
 	end
 	if id == "ArenaKing" then
@@ -88,6 +88,14 @@ local function apply(player: Player, id: string)
 	elseif id == "FastDash" then
 		-- jamais sous 0,5 s : la limite du remote Dash (2/s) couperait des dashs
 		player:SetAttribute("DashCooldown", math.max(0.5, Config.Dash.Cooldown - 0.5 * mine[id]))
+	elseif id == "LongDash" then
+		-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
+		player:SetAttribute("DashDistance", Config.Dash.Distance + 3 * mine[id])
+	elseif id == "Spring" then
+		-- lu par Controllers/Jump (saut et double saut) et Systems/Movement (anti-triche)
+		player:SetAttribute("JumpBonus", 2 * mine[id])
+	elseif id == "DoubleDash" then
+		player:SetAttribute("DashCharges", 2) -- lu par Systems/Dash
 	elseif id == "PiggyBank" or id == "ArenaKing" then
 		applyCoins(player)
 		if id == "ArenaKing" then
@@ -103,6 +111,11 @@ local function apply(player: Player, id: string)
 		player:SetAttribute("Lynx", true) -- lu par Systems/Cannons
 	elseif id == "Phoenix" then
 		player:SetAttribute("Phoenix", true)
+	elseif id == "Recovery" then
+		player:SetAttribute("Recovery", true) -- lu par Systems/Lives
+	elseif id == "EternalShield" then
+		player:SetAttribute("EternalShield", true) -- lu par Systems/Lives (retour de la bulle) et CharacterFx (annonce)
+		Lives.giveShield(player)
 	elseif id == "ExtraLife" then
 		Lives.addLife(player)
 	elseif id == "BubbleShield" then
@@ -117,9 +130,14 @@ local function reset(player: Player)
 	offers[player] = nil
 	player:SetAttribute("Joker", "")
 	player:SetAttribute("DashCooldown", Config.Dash.Cooldown)
+	player:SetAttribute("DashDistance", Config.Dash.Distance)
+	player:SetAttribute("JumpBonus", 0)
+	player:SetAttribute("DashCharges", 1)
 	player:SetAttribute("InvincibleBonus", 0)
 	player:SetAttribute("Ghost", false)
 	player:SetAttribute("Phoenix", false)
+	player:SetAttribute("Recovery", false)
+	player:SetAttribute("EternalShield", false)
 	player:SetAttribute("ArenaKing", false)
 	player:SetAttribute("LongBreath", 0)
 	player:SetAttribute("Grazer", 0)

@@ -25,7 +25,10 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
---                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses),
+--                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges,
+--                                    Recovery, EternalShield ; voir Systems/Bonuses), RecoveryAt et ShieldAt
+--                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
+--                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
 --                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue

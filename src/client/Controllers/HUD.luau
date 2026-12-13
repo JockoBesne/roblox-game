@@ -77,6 +77,8 @@ type Gui = {
 	livesRim: UIStroke,
 	livesRatio: UIAspectRatioConstraint,
 	hearts: { Heart },
+	recoveryBar: Frame,
+	recoveryFill: Frame,
 	badge: Frame,
 	badgeScale: UIScale,
 	badgeShine: UIGradient,
@@ -483,6 +485,24 @@ local function build(screen: ScreenGui): Gui
 	for i = 1, MAX_HEARTS do
 		hearts[i] = makeHeart(livesPanel, i)
 	end
+	-- Bonus Récupération : fine barre au bas du panneau des cœurs, qui se remplit jusqu'au retour d'un cœur.
+	-- Posée sur l'écran (pas dans le panneau, qui range ses enfants en ligne) et placée par setRecovery.
+	local recoveryBar = Instance.new("Frame")
+	recoveryBar.Name = "Recovery"
+	recoveryBar.BackgroundColor3 = DASH_TRACK
+	recoveryBar.BorderSizePixel = 0
+	recoveryBar.ZIndex = 5
+	recoveryBar.Visible = false
+	recoveryBar.Parent = screen
+	addCorner(recoveryBar, 0.5)
+	local recoveryFill = Instance.new("Frame")
+	recoveryFill.Name = "Fill"
+	recoveryFill.BackgroundColor3 = HEART_LAYERS[4].color
+	recoveryFill.BorderSizePixel = 0
+	recoveryFill.ZIndex = 6
+	recoveryFill.Size = UDim2.fromScale(0, 1)
+	recoveryFill.Parent = recoveryBar
+	addCorner(recoveryFill, 0.5)
 
 	-- Tableau de vague, en haut au centre : badge orange avec le numéro, puis minuteur et barre du temps.
 	local wavePanel, waveRim = makePanel(screen, "Wave", 0.5, 0.5, panelHeight * 1.15)
@@ -640,6 +660,8 @@ local function build(screen: ScreenGui): Gui
 		livesRim = livesRim,
 		livesRatio = livesPanel:FindFirstChildOfClass("UIAspectRatioConstraint") :: UIAspectRatioConstraint,
 		hearts = hearts,
+		recoveryBar = recoveryBar,
+		recoveryFill = recoveryFill,
 		badge = badge,
 		badgeScale = badgeScale,
 		badgeShine = badgeShine,
@@ -924,6 +946,23 @@ function HUD.setDashCharge(fraction: number)
 		end
 	end
 	dashWasReady = ready
+end
+
+-- Bonus Récupération : remplissage de 0 à 1 avant le retour d'un cœur ; nil = rien en cours (barre cachée).
+-- Appelée à chaque image : la barre suit le panneau des cœurs, dont la largeur change avec le nombre de cœurs.
+function HUD.setRecovery(fraction: number?)
+	local ui = ensureGui()
+	local bar = ui.recoveryBar
+	if fraction == nil or not ui.livesPanel.Visible then
+		bar.Visible = false
+		return
+	end
+	local origin = ui.screen.AbsolutePosition
+	local at, size = ui.livesPanel.AbsolutePosition, ui.livesPanel.AbsoluteSize
+	bar.Position = UDim2.fromOffset(at.X - origin.X + 14, at.Y - origin.Y + size.Y - 8)
+	bar.Size = UDim2.fromOffset(math.max(0, size.X - 28), 4)
+	ui.recoveryFill.Size = UDim2.fromScale(math.clamp(clean(fraction), 0, 1), 1)
+	bar.Visible = true
 end
 
 -- Case Joker : la carte tenue tant que son effet est actif. Phénix utilisé (renaissance) : la carte s'en va et la case
