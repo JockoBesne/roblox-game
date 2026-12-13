@@ -1,0 +1,64 @@
+-- Tests de Server.Systems.Shop.ShopRules et de Shared.Catalog : achat en pièces et équipement.
+return function(t)
+	local ServerScriptService = game:GetService("ServerScriptService")
+	local ShopRules = require(ServerScriptService.Server.Systems.Shop.ShopRules)
+	local PlayerDataRules = require(ServerScriptService.Server.Systems.PlayerData.PlayerDataRules)
+	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
+	local expect = t.expect
+
+	t.test("catalogue : 30 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 30)
+		local seen = {}
+		for _, item in Catalog.items do
+			expect.falsy(seen[item.id])
+			seen[item.id] = true
+			expect.equal(item.price, Catalog.prices[item.rarity])
+			expect.truthy(table.find(Catalog.categories, item.category))
+		end
+	end)
+
+	t.test(
+		"achat : pièces retirées et objet ajouté ; refusé sans assez de pièces, inconnu ou déjà possédé",
+		function()
+			local data = PlayerDataRules.template()
+			data.Coins = 900
+			expect.truthy(ShopRules.buy(data, "InkStroke"))
+			expect.equal(data.Coins, 400)
+			expect.truthy(data.Owned.InkStroke)
+			expect.falsy(ShopRules.buy(data, "InkStroke")) -- déjà possédé
+			expect.falsy(ShopRules.buy(data, "Static")) -- 400 < 500
+			expect.falsy(ShopRules.buy(data, "Inconnu"))
+			expect.equal(data.Coins, 400)
+			expect.falsy(data.Owned.Static)
+		end
+	)
+
+	t.test("équiper : objet possédé seulement, un par catégorie, redemander ne change rien ; retirer", function()
+		local data = PlayerDataRules.template()
+		expect.falsy(ShopRules.equip(data, "Eclipse")) -- pas possédé
+		data.Owned.InkStroke = true
+		data.Owned.Static = true
+		expect.truthy(ShopRules.equip(data, "InkStroke"))
+		expect.equal(data.Equipped.Trails, "InkStroke")
+		expect.truthy(ShopRules.equip(data, "Static")) -- remplace dans la même catégorie
+		expect.falsy(ShopRules.equip(data, "Static")) -- double tap : reste équipé
+		expect.equal(data.Equipped.Trails, "Static")
+		expect.falsy(ShopRules.equip(data, "Inconnu"))
+		expect.falsy(ShopRules.equip(data, "__index"))
+		expect.truthy(ShopRules.unequip(data, "Trails"))
+		expect.equal(data.Equipped.Trails, nil)
+		expect.falsy(ShopRules.unequip(data, "Trails")) -- rien à retirer
+	end)
+
+	t.test("sauvegarde : équipé inconnu, mauvaise catégorie ou pas possédé est retiré", function()
+		local data = PlayerDataRules.template()
+		data.Owned.InkStroke = true
+		data.Owned.SpiritGlow = true
+		data.Equipped = { Trails = "InkStroke", Auras = "Ancien", Emotes = "SpiritGlow", Figures = "Shinobi" }
+		PlayerDataRules.sanitize(data)
+		expect.equal(data.Equipped.Trails, "InkStroke")
+		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue
+		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
+		expect.equal(data.Equipped.Figures, nil) -- pas possédé
+	end)
+end

@@ -51,12 +51,12 @@ return function(t)
 
 	t.test("sauvegarde abîmée : objets possédés et équipés nettoyés", function()
 		local data: any = PlayerDataRules.template()
-		data.Owned = { Ink = true, Bad = 5, [3] = true }
-		data.Equipped = { Trails = "Ink", Auras = 7 }
+		data.Owned = { InkStroke = true, Bad = 5, [3] = true }
+		data.Equipped = { Trails = "InkStroke", Auras = 7 }
 		data.BestArena = "x"
 		PlayerDataRules.sanitize(data)
-		t.expect.deepEqual(data.Owned, { Ink = true })
-		t.expect.deepEqual(data.Equipped, { Trails = "Ink" })
+		t.expect.deepEqual(data.Owned, { InkStroke = true })
+		t.expect.deepEqual(data.Equipped, { Trails = "InkStroke" })
 		t.expect.equal(data.BestArena, 0)
 		t.expect.falsy(PlayerDataRules.template().Owned == PlayerDataRules.template().Owned)
 	end)

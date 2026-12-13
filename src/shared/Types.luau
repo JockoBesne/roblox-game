@@ -36,7 +36,9 @@ export type BallKind = "Normal" | "Rolling"
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
---                                    atteintes, 0 à #Config.Arena.Order). Voir Systems/PlayerData.
+--                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
+--                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide). Voir Systems/PlayerData
+--                                    et Systems/Shop.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -60,5 +62,8 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
 -- LeaveQueue()              -- sans argument (Check.none) ; le joueur doit être dans la file
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
+-- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
+-- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
+-- Unequip(category: string) -- l'une de Catalog.categories
 
 return {}
