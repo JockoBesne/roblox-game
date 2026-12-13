@@ -47,24 +47,27 @@ return {
 	-- Combos (GAME.md, section 4 « Les annonces »)
 	ComboMultiplier = "x%d",
 	ComboFigure = "FIGURE ×2 !", -- remplace « COMBO » un instant après une esquive en figure
+	-- Grand titre à l'écran quand on atteint ce combo (Controllers/Combo), dans la couleur du combo. En anglais, dans
+	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Locked In », « Aura Farmer »…).
 	ComboStreaks = {
-		[5] = "%s est en feu !",
-		[10] = "%s est intouchable !",
-		[15] = "%s est inarrêtable !",
-		[20] = "%s : SUPER COMBO !",
-		[50] = "%s : MÉGA COMBO !",
-		[80] = "%s : ULTRA COMBO !",
-		[100] = "%s devient DIVIN !",
-		[200] = "%s est MACHIAVÉLIQUE !",
+		[5] = "ON FIRE!",
+		[10] = "UNTOUCHABLE!",
+		[20] = "UNSTOPPABLE!",
+		[35] = "LOCKED IN!",
+		[50] = "AURA FARMER!",
+		[75] = "LEGENDARY!",
+		[100] = "DIVINE!",
+		[150] = "INFINITE AURA!",
+		[200] = "MACHIAVELLIAN!",
 	},
 	-- Titre au-dessus du compteur, par palier de couleur (Controllers/Combo) : à partir de ce combo.
 	ComboTitles = {
 		[0] = "COMBO",
 		[20] = "SUPER COMBO",
-		[50] = "MÉGA COMBO",
+		[50] = "MEGA COMBO",
 		[80] = "ULTRA COMBO",
-		[100] = "DIVIN",
-		[200] = "MACHIAVÉLIQUE",
+		[100] = "DIVINE",
+		[200] = "MACHIAVELLIAN",
 	},
 	ComboBroken = "Combo brisé !",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
