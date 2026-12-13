@@ -84,6 +84,12 @@ repère du type (forme, traînée ou son) restent communs.
 | #25 | Balles et éclatement (`assets/BallNormal.rbxm`, `BallRolling.rbxm`, `BallBurst.rbxm`, 3 studs, 30 particules max) |
 | #16 | À fermer une fois l'arène validée par Paul dans la place partagée |
 
+**Scripts d'habillage Forêt, Néon et Gladiateur** (PR #61) :
+- `blender/decor.py` → `blender/decor.fbx` (Forêt, Néon) et `blender/gladiator.fbx` (Colisée du Gladiateur).
+- `blender/decor.luau` habille l'arène choisie (`THEME`), relançable. L'import FBX agrandit les objets (×17) : le
+  script les ramène à leur hauteur Blender (`fit`).
+- Le résultat est déjà dans `ServerStorage.Arenas` de la place partagée (voir section 5).
+
 ## 8. Règles git rappelées
 - Jamais de commit sur `main` ; branches `design/<sujet>` ; commits en français ; `Closes #N` dans la PR.
 - `.\check.ps1` doit afficher « Tout est OK » avant de pousser ; relecture par l'agent `roblox-reviewer` avant la PR.
