@@ -234,6 +234,9 @@ Vitesse de course : 20.
 - La zone de touche est un peu plus petite que la balle affichée, pour compenser le petit retard du réseau et
   rester indulgent avec les jeunes joueurs (#133).
 - Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
+- **Ombre au sol sous chaque balle** *(Prototype, issue #146)* : un disque sombre et flou, de la taille de la
+  balle, qui la suit au sol. Sur téléphone, Roblox coupe souvent les vraies ombres : sans elle, on juge mal où
+  passe une balle en l'air par rapport à soi.
 - Chaque arène a ses propres balles, dans son ambiance *(Sortie)*. Ce qui ne change jamais : la taille (3 studs),
   et chaque type de balle se reconnaît à autre chose que sa couleur (forme, traînée ou son), pour rester lisible
   dans toutes les arènes et pour les joueurs daltoniens.
@@ -301,6 +304,14 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   gauche, « Victoires » à droite. Chacun alterne entre semaine et tous les temps toutes les quelques secondes. Il
   montre le **top 10 en gros** et, en bas, **le rang du joueur qui regarde** (« You: #57 »), ou « Not in top 100
   yet » au-delà du 100e. Pas de défilement. *À confirmer par Paul* : le rang exact entre 11 et 100.
+- **Statues des champions** *(Sortie, issue #146)* : devant le panneau « Victoires », deux statues dorées faites
+  à partir de l'avatar des joueurs, avec une plaque à leur pseudo :
+  - **« All-time champion »** : le n°1 des victoires de tous les temps. La plus grande, au centre, sur un socle
+    plus haut : la place de prestige.
+  - **« Champion of the week »** : le n°1 des victoires de la semaine, un peu plus petite, à côté. Elle change
+    chaque semaine : c'est celle qu'un nouveau joueur peut viser.
+  - Si le même joueur est n°1 des deux classements, il garde la grande statue et la petite revient au **n°2 de
+    la semaine**.
 
 ### Le changement d'arène *(Prototype)*
 Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre en section 2), en **gardant ses
@@ -336,6 +347,10 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 ### La pause entre deux vagues (8 s)
 - Choix d'un bonus parmi 3 cartes (détails en section 5).
 - Annonce d'une nouvelle balle (« Nouvelle balle ! ») ou d'un événement de sol à venir.
+- **Petite fête de fin de vague** *(Sortie, issue #146)* : au début de la pause, une fois les balles éclatées,
+  2 ou 3 petites gerbes partent du muret, aux couleurs de l'arène : confettis (Sport), pétales lumineux (Forêt),
+  étincelles (Néon), pétales de rose (Gladiateur), braises (Inferno). Discrète : peu de particules, la fin de
+  vague est déjà chargée.
 
 ### Les événements de sol *(Sortie)*
 Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le prochain.
@@ -385,6 +400,8 @@ Pour que les éliminés ne s'ennuient pas et restent jusqu'à la fin de la Coupe
 - Quand il ne reste qu'1 joueur vivant : annonce « Dernier survivant ! », il **gagne** la Coupe (couronne).
 - Il continue en **mort subite** : vitesse et cadence remontent sans plafond, il tombe en général en 2 ou 3 vagues.
   *(Sortie)*
+- **Projecteur** *(Sortie, issue #146)* : à ce moment, la lumière de l'arène baisse un peu et un projecteur suit
+  le survivant. Un peu seulement : en mort subite les balles accélèrent, elles doivent rester bien visibles.
 - La Coupe ne se **termine** que quand il perd sa dernière vie (ou survit à la vague 25). Le ralenti et
   « [Pseudo] gagne ! » arrivent à ce moment-là.
 
