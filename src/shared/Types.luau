@@ -2,7 +2,8 @@
 -- Contenu des messages et de l'état partagé entre serveur et clients.
 -- Les heures (`endsAt`, `firedAt`) sont en temps serveur : workspace:GetServerTimeNow().
 
--- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … → End (récap) → Lobby
+-- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … (Transition → Reveal toutes les
+-- 5 vagues) → End (récap, puis retour au hub)
 export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
 export type BallKind = "Normal" | "Rolling"
 

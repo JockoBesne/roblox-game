@@ -1,23 +1,18 @@
 --!strict
 -- Partie : petit bouton « Rejouer » en haut à droite, discret (décision de Paul, #130), pour les éliminés et les
 -- spectateurs. Un clic : retour au hub, directement dans la file (Systems/HubReturn). Sans clic : on reste en
--- tribune jusqu'à la fin de la Coupe. Visible seulement si le hub est prêt (Config.Places.HubLive), et dans Studio
--- pour tester.
+-- tribune jusqu'à la fin de la Coupe, puis tout le monde repart au hub. Visible aussi en fin de Coupe : si le retour
+-- automatique rate, le joueur peut réessayer.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local Replay = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 function Replay.start()
-	if not (Config.Places.HubLive or RunService:IsStudio()) then
-		return
-	end
 	local player = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Replay"
@@ -64,7 +59,8 @@ function Replay.start()
 
 	function refresh()
 		local phase = ReplicatedStorage:GetAttribute("Phase")
-		button.Visible = not sent and phase ~= nil and phase ~= "Lobby" and player:GetAttribute("Alive") ~= true
+		local out = phase ~= nil and phase ~= "Lobby" and player:GetAttribute("Alive") ~= true
+		button.Visible = not sent and (phase == "End" or out)
 	end
 	player:GetAttributeChangedSignal("Alive"):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(refresh)

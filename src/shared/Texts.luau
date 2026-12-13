@@ -9,16 +9,14 @@ return {
 
 	-- Vagues et pauses
 	Wave = "Vague %d",
-	NewBall = "Nouvelle balle !",
 
 	-- Salle d'attente
-	NextRoundIn = "Manche dans %d s",
+	NextRoundIn = "Départ dans %d s",
 	WaitingForPlayers = "En attente de joueurs",
 
 	-- Éliminés
 	Eliminated = "Éliminé !",
 	Spectating = "Tu regardes depuis la tribune",
-	LastSurvivor = "Dernier survivant !",
 
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
@@ -39,7 +37,7 @@ return {
 
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
-	RecapTitle = "Fin de manche",
+	RecapTitle = "Fin de la Coupe",
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
 
