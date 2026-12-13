@@ -41,6 +41,13 @@ local list: { Bonus } = {
 		name = "Tirelire",
 		description = "+20 % de pièces jusqu'à la fin de la manche",
 	},
+	{
+		id = "DoubleDash",
+		rarity = "Rare",
+		max = 1,
+		name = "Double dash",
+		description = "2 dashs d'affilée avant la recharge",
+	},
 	{ id = "ExtraLife", rarity = "Rare", max = 1, name = "Vie en plus", description = "+1 cœur (5 au maximum)" },
 	{
 		id = "BubbleShield",
