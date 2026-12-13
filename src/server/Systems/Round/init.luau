@@ -1,8 +1,9 @@
 --!strict
 -- Déroulé d'une Coupe (GAME.md, section 4) : applique RoundRules au jeu, sur un serveur réservé au groupe venu du hub.
 -- - Publie l'état dans les attributs de ReplicatedStorage (Phase, Wave, EndsAt) : voir Types.luau.
--- - On attend le groupe dans la salle d'attente (Lobby.LobbySpawn), puis les joueurs présents jouent la Coupe
---   (attribut Alive = true) et vont sur Arena.SpawnPoints.
+-- - Pas de salle d'attente (le hub en tient lieu) : chacun arrive directement sur un point de départ de l'arène
+--   (Arena.SpawnPoints). Phase Lobby = quelques secondes pour attendre le groupe venu du hub, puis les joueurs
+--   présents jouent la Coupe (attribut Alive = true).
 -- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de Coupe va
 --   en tribune (Arena.Tribune.TribuneSpawn). Fin de Coupe : retour au hub (Systems/HubReturn).
 -- - Arènes (#72) : Models de ServerStorage.Arenas nommés par leur Theme (Config.Arena.Order). Celle en cours est
@@ -137,10 +138,10 @@ local function spawnAt(index: number): BasePart?
 	return if #spawns > 0 then spawns[(index - 1) % #spawns + 1] else nil
 end
 
--- Où le joueur doit être maintenant (nil = là où Roblox le fait apparaître : la salle d'attente).
+-- Où le joueur doit être maintenant (nil = là où Roblox le fait apparaître, s'il n'y a pas d'arène).
 local function placeFor(player: Player): BasePart?
 	if state.phase == "Lobby" then
-		return nil
+		return spawnAt(table.find(Players:GetPlayers(), player) or 1) -- on attend le groupe dans l'arène
 	end
 	local index = spawnIndex[player]
 	if index and player:GetAttribute("Alive") == true and RoundRules.isRunning(state.phase) then
