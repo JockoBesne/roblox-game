@@ -32,6 +32,7 @@ local function resetForRound(player: Player)
 	player:SetAttribute("Shield", false)
 	player:SetAttribute("CoinMultiplier", 1)
 	player:SetAttribute("RecoveryAt", 0)
+	player:SetAttribute("ShieldAt", 0)
 end
 
 -- Bonus Récupération : une perte de cœur (re)lance le compte avant qu'un cœur revienne.
@@ -76,6 +77,9 @@ function Lives.hit(player: Player): boolean
 	local extra = number(player, "InvincibleBonus") -- bonus Réflexes
 	if player:GetAttribute("Shield") == true then
 		player:SetAttribute("Shield", false) -- Bouclier bulle : la balle éclate, pas de vie perdue…
+		if player:GetAttribute("EternalShield") == true then
+			player:SetAttribute("ShieldAt", now + Config.Lives.EternalShieldTime) -- Bouclier éternel : elle reviendra
+		end
 		player:SetAttribute("InvincibleUntil", now + Config.Lives.InvincibleTime + extra) -- …ni à la balle suivante
 		return true
 	end
@@ -144,10 +148,23 @@ function Lives.init()
 	end
 end
 
--- Bonus Récupération : toutes les 0,5 s, rend un cœur aux joueurs dont le compte est fini.
+-- Bonus Bouclier éternel : la bulle revient quand ShieldAt est passé.
+local function tickShield(player: Player, now: number)
+	local shieldAt = number(player, "ShieldAt")
+	if shieldAt <= 0 or now < shieldAt then
+		return
+	end
+	player:SetAttribute("ShieldAt", 0)
+	if player:GetAttribute("EternalShield") == true and Round.isPlaying(player) then
+		Lives.giveShield(player)
+	end
+end
+
+-- Toutes les 0,5 s : retour de la bulle (Bouclier éternel) et d'un cœur (Récupération).
 local function tickRecovery()
 	local now = workspace:GetServerTimeNow()
 	for _, player in Players:GetPlayers() do
+		tickShield(player, now)
 		local recoveryAt = number(player, "RecoveryAt")
 		if recoveryAt <= 0 then
 			continue

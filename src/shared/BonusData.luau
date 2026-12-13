@@ -113,6 +113,13 @@ local list: { Bonus } = {
 		name = "Roi de l'arène",
 		description = "Pièces ×2 et aura dorée",
 	},
+	{
+		id = "EternalShield",
+		rarity = "Legendary",
+		max = 1,
+		name = "Bouclier éternel",
+		description = "Ta bulle revient 20 s après chaque balle bloquée",
+	},
 }
 
 local byId: { [string]: Bonus } = {}

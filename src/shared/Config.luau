@@ -28,6 +28,7 @@ return {
 		ReflexesTime = 0.3, -- bonus Réflexes : secondes d'invincibilité en plus, par carte
 		PhoenixInvincibleTime = 3, -- bonus Phénix : invincibilité à la renaissance
 		RecoveryTime = 20, -- bonus Récupération : secondes sans perdre de cœur avant qu'un cœur revienne
+		EternalShieldTime = 20, -- bonus Bouclier éternel : secondes avant que la bulle revienne après une balle bloquée
 	},
 
 	Jump = {
