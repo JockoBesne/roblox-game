@@ -6,6 +6,7 @@
 # Le Muzzle (départ des balles) ne change pas : bouche à 3,6 studs devant le centre du socle, axe à 3 studs du sol.
 # Rien à plus de 0,9 stud derrière le centre du socle (le muret est juste derrière), largeur max 6 studs.
 # Met aussi à jour les mesures dans blender/canons.luau (entre DEBUT MESURES et FIN MESURES).
+# Relief (blender/relief.py) : arêtes vives arrondies, bois et roche fondus en une peau bosselée.
 # Relancer : blender -b -P blender/canon.py            (aperçus en plus : ... -- --preview chemin.png)
 # Ensuite dans Studio : File › Import 3D de blender/canon.fbx, puis blender/canons.luau dans la barre de commande.
 # Repère Blender : +Y = vers le centre de l'arène, +Z = haut, origine = sol sous le centre du socle.
@@ -19,6 +20,9 @@ import bpy
 from mathutils import Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import relief  # noqa: E402
+
 AXIS_Z = 3.0  # hauteur de l'axe du fût
 MOUTH = 3.6  # avant de la bouche (= Muzzle)
 
@@ -91,25 +95,24 @@ def light(segs: int, bore: float, outer: float, phase: float = 0):
 MEASURES = {}
 
 
-def finish(name: str, bm, color: str):
+def finish(name: str, bm, color: str, sharp: float = relief.SHARP, fuse=None):
+    """fuse = (voxel, triangles, bosses, grain) : pièce fondue en une peau (bois, roche) au lieu d'arêtes biseautées."""
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    for f in bm.faces:
-        f.smooth = False
-    lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
-    hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
+    if fuse:
+        bm = relief.fuse(bm, *fuse)
+    else:
+        relief.mark(bm, sharp)
+    obj = relief.finish(name, bm)
+    ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data  # mesuré après le biseau, comme exporté
+    lo = [min(v.co[i] for v in ev.vertices) for i in range(3)]
+    hi = [max(v.co[i] for v in ev.vertices) for i in range(3)]
     assert lo[1] >= -0.9 and hi[1] <= MOUTH + 0.01 and hi[0] - lo[0] <= 6, f"{name} dépasse : {lo} {hi}"
     # Studio place la MeshPart au centre de sa boîte : canons.luau a besoin de ce centre et de la largeur (X).
     MEASURES[name] = ([round((a + b) / 2, 3) for a, b in zip(lo, hi)], round(hi[0] - lo[0], 3))
-    mesh = bpy.data.meshes.new(name)
-    bm.to_mesh(mesh)
-    bm.free()
-    obj = bpy.data.objects.new(name, mesh)
-    bpy.context.scene.collection.objects.link(obj)
     mat = bpy.data.materials.new(name)
     mat.diffuse_color = srgb(color)
-    mesh.materials.append(mat)
-    print(name, "triangles:", sum(len(p.vertices) - 2 for p in mesh.polygons))
+    obj.data.materials.append(mat)
+    print(name, "triangles:", relief.tris(obj))
     return obj
 
 
@@ -137,21 +140,23 @@ def gladiator():
         (1.3, 1.8), (1.3, 1.95), (1.55, 1.95), (1.55, 1.8),  # bague
         (2.7, 1.8), (2.7, 2.0), (3.2, 2.0),  # renfort de bouche
         (3.2, 1.55), (1.2, 1.55), (1.2, 0),  # âme
-    ], 16)
+    ], 24)
     barrel = finish("Gladiator_CannonBarrel", bm, "A8742F")
 
     bm = bmesh.new()
     for s in (1, -1):
         box(bm, (min(s * 1.7, s * 2.2), -0.8, 0), (max(s * 1.7, s * 2.2), 3.3, 0.45))  # patins au sol
         box(bm, (min(s * 2.05, s * 2.45), 2.3, 0), (max(s * 2.05, s * 2.45), 2.7, 5.4))  # montants du cadre
-        cylinder_z(bm, s * 2.68, 2.5, 1.0, 4.9, 0.22, 0.22, 8)  # écheveaux tordus (le ressort de la baliste)
+        cylinder_z(bm, s * 2.68, 2.5, 1.0, 4.9, 0.22, 0.22, 12)  # écheveaux tordus (le ressort de la baliste)
+        for k in range(6):  # spires de la corde
+            cylinder_z(bm, s * 2.68, 2.5, 1.15 + 0.62 * k, 1.45 + 0.62 * k, 0.27, 0.27, 12, k * 0.3)
         beam(bm, (s * 2.6, 2.5, 4.7), (s * 2.75, -0.3, 5.5), 0.28, 0.28)  # bras de l'arc
         beam(bm, (s * 2.75, -0.3, 5.5), (0, -0.85, 5.4), 0.1, 0.1)  # corde
     box(bm, (-2.45, 2.3, 5.0), (2.45, 2.7, 5.4))  # traverse haute
     box(bm, (-2.45, 2.3, 0.45), (2.45, 2.7, 1.0))  # traverse basse, le tube y repose
     box(bm, (-1.7, -0.6, 0.45), (1.7, -0.2, 1.2))  # chevalet arrière
     base = finish("Gladiator_CannonBase", bm, "5A3D2B")
-    return [base, barrel, finish("Gladiator_CannonLight", light(16, 1.55, 2.25), "F5E600")]
+    return [base, barrel, finish("Gladiator_CannonLight", light(24, 1.55, 2.25), "F5E600")]
 
 
 # --- Sport : machine lance-balles, roues de lancement noires, trémie à balles sur le dessus ------------------------
@@ -161,28 +166,34 @@ def sport():
         (-0.9, 0), (-0.85, 0.8), (-0.7, 1.35), (-0.4, 1.75), (0.0, 1.9),  # arrière arrondi
         (0.9, 1.9), (0.9, 2.05), (1.4, 2.05), (1.4, 1.9),  # bande
         (3.2, 1.9), (3.2, 1.55), (1.2, 1.55), (1.2, 0),
-    ], 16)
-    cylinder_z(bm, 0, 0.5, 4.6, 6.1, 0.55, 1.3, 16)  # trémie (entonnoir à balles)
+    ], 24)
+    cylinder_z(bm, 0, 0.5, 4.6, 6.1, 0.55, 1.3, 24)  # trémie (entonnoir à balles)
+    cylinder_z(bm, 0, 0.5, 6.0, 6.2, 1.38, 1.38, 24)  # rebord de la trémie
     barrel = finish("Sport_CannonBarrel", bm, "F2F2F2")
 
     bm = bmesh.new()
-    cylinder_z(bm, 0, 1.1, 0, 0.25, 1.9, 1.8, 16)  # pied rond
-    cylinder_z(bm, 0, 0.9, 0.25, 1.0, 0.45, 0.4, 10)  # colonne
+    cylinder_z(bm, 0, 1.1, 0, 0.25, 1.9, 1.8, 24)  # pied rond
+    cylinder_z(bm, 0, 0.9, 0.25, 1.0, 0.45, 0.4, 12)  # colonne
     box(bm, (-2.45, 0.3, 0.9), (2.45, 1.0, 1.2))  # traverse de la fourche
     for s in (1, -1):
         prism_x(bm, [(0.3, 0.9), (1.0, 0.9), (0.95, 3.4), (0.3, 3.4)], *sorted((s * 2.15, s * 2.45)))
-        cylinder_x(bm, *sorted((s * 1.8, s * 2.45)), 0.6, AXIS_Z, 0.3, 8)  # axes de la fourche
-        cylinder_x(bm, *sorted((s * 1.75, s * 2.3)), 2.2, AXIS_Z, 1.05, 16)  # roues de lancement (pneus)
-        cylinder_x(bm, *sorted((s * 2.3, s * 2.5)), 2.2, AXIS_Z, 0.35, 8)  # moyeux
+        cylinder_x(bm, *sorted((s * 1.8, s * 2.45)), 0.6, AXIS_Z, 0.3, 12)  # axes de la fourche
+        cylinder_x(bm, *sorted((s * 1.75, s * 2.3)), 2.2, AXIS_Z, 1.0, 24)  # roues de lancement (pneus)
+        for k in range(12):  # sculptures du pneu
+            a = 2 * math.pi * k / 12
+            m = (Matrix.Translation((s * 2.025, 2.2 + 1.0 * math.cos(a), AXIS_Z + 1.0 * math.sin(a)))
+                 @ Matrix.Rotation(-a, 4, "X") @ Matrix.Diagonal((0.45, 0.16, 0.12, 1)))
+            bmesh.ops.create_cube(bm, size=1, matrix=m)
+        cylinder_x(bm, *sorted((s * 2.3, s * 2.5)), 2.2, AXIS_Z, 0.35, 12)  # moyeux
     base = finish("Sport_CannonBase", bm, "2B2D33")
-    return [base, barrel, finish("Sport_CannonLight", light(16, 1.55, 2.2), "F5E600")]
+    return [base, barrel, finish("Sport_CannonLight", light(24, 1.55, 2.2), "F5E600")]
 
 
 # --- Forêt : tronc creusé, cerclé et à moignons de branches, posé sur deux rondins et tenu par des fourches ----------
 def forest():
     seg = 10
     bm = bmesh.new()
-    revolve(bm, [(-0.9, 0), (-0.9, 1.85), (-0.75, 2.0), (3.2, 2.0), (3.2, 1.65), (1.2, 1.65), (1.2, 0)], seg)
+    revolve(bm, [(-0.82, 0), (-0.82, 1.85), (-0.67, 2.0), (3.2, 2.0), (3.2, 1.65), (1.2, 1.65), (1.2, 0)], seg)
     for v in bm.verts:  # écorce irrégulière, sauf l'âme et l'axe
         r = math.hypot(v.co.x, v.co.z - AXIS_Z)
         if r > 1.9:
@@ -195,17 +206,20 @@ def forest():
         d = Vector(d).normalized()
         m = (Matrix.Translation(Vector(p) + d * 0.6) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4())
         bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.35, radius2=0.25, depth=1.4, matrix=m)
-    barrel = finish("Forest_CannonBarrel", bm, "8B5A2B")
+    barrel = finish("Forest_CannonBarrel", bm, "8B5A2B", fuse=(0.05, 1800, 0.1, 0.35))
 
     bm = bmesh.new()
     for t in (0.0, 2.5):
-        cylinder_x(bm, -2.5, 2.5, t, 0.5, 0.5, 8)  # rondins en travers, le tronc pose dessus
+        cylinder_x(bm, -2.5, 2.5, t, 0.5, 0.5, 12)  # rondins en travers, le tronc pose dessus
     for s in (1, -1):
         cylinder_z(bm, s * 2.25, 1.2, 0, 3.1, 0.28, 0.22, 7)  # piquet
         beam(bm, (s * 2.25, 1.2, 2.9), (s * 2.65, 1.2, 4.0), 0.3, 0.3)  # fourche : branche qui s'écarte
         beam(bm, (s * 2.25, 1.2, 2.9), (s * 2.25, 1.0, 3.9), 0.26, 0.26)  # fourche : branche droite
-    base = finish("Forest_CannonBase", bm, "5A3D2B")
+    base = finish("Forest_CannonBase", bm, "5A3D2B", fuse=(0.05, 1400, 0.08, 0.3))
     return [base, barrel, finish("Forest_CannonLight", light(seg, 1.65, 2.3), "F5E600")]
+
+
+FACETS = math.radians(30)  # Néon : les 8 pans restent des facettes nettes au lieu d'être lissés
 
 
 # --- Néon : canon futuriste octogonal qui flotte au-dessus d'un socle, anneaux lumineux autour du fût -------------
@@ -219,17 +233,17 @@ def neon():
     for s in (1, -1):
         box(bm, (min(s * 1.85, s * 2.4), 2.25, 2.6), (max(s * 1.85, s * 2.4), 3.05, 3.4))  # émetteurs latéraux
         box(bm, (min(s * 1.75, s * 2.15), -0.4, 2.8), (max(s * 1.75, s * 2.15), 0.5, 3.2))  # ailettes arrière
-    barrel = finish("Neon_CannonBarrel", bm, "2A3042")
+    barrel = finish("Neon_CannonBarrel", bm, "2A3042", FACETS)
 
     bm = bmesh.new()
     cylinder_z(bm, 0, 1.3, 0, 0.2, 2.2, 2.1, 8, octo)  # socle
     cylinder_z(bm, 0, 1.3, 0.2, 0.45, 1.6, 1.3, 8, octo)  # émetteur du coussin (le fût flotte au-dessus)
-    base = finish("Neon_CannonBase", bm, "1A1E2A")
+    base = finish("Neon_CannonBase", bm, "1A1E2A", FACETS)
 
     bm = light(8, 1.75, 2.45, octo)
     for t in (0.7, 1.75):
         ring(bm, t, 2.15, 2.35, 0.24, 8, octo)  # anneaux flottants : s'allument aussi pendant l'avertissement
-    return [base, barrel, finish("Neon_CannonLight", bm, "F5E600")]
+    return [base, barrel, finish("Neon_CannonLight", bm, "F5E600", FACETS)]
 
 
 # --- Inferno : fer noir à cornes de démon, collier de pointes et bouche évasée, posé sur un rocher de basalte ---
@@ -246,7 +260,7 @@ def inferno():
         a = math.pi / 2 + k * math.pi / 3
         d = Vector((math.cos(a), 0, math.sin(a)))
         m = (Matrix.Translation(Vector((0, 0.15, AXIS_Z)) + d * 2.45) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4())
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.25, radius2=0, depth=0.8, matrix=m)
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.25, radius2=0, depth=0.8, matrix=m)
     for s in (1, -1):  # cornes de démon sur la culasse, pointe vers l'arrière
         d = Vector((s * 0.5, -0.2, 1)).normalized()
         m = (Matrix.Translation(Vector((s * 1.0, -0.3, AXIS_Z + 1.4)) + d * 1.0) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4())
@@ -254,12 +268,12 @@ def inferno():
     barrel = finish("Inferno_CannonBarrel", bm, "2E2626")
 
     bm = bmesh.new()
-    cylinder_z(bm, 0, 1.25, 0, 1.3, 2.1, 1.6, 7)  # rocher : le fût repose dessus
+    cylinder_z(bm, 0, 1.25, 0, 1.3, 1.95, 1.5, 7)  # rocher : le fût repose dessus
     for v in bm.verts:  # roche irrégulière
         k = 1 + 0.08 * noise.noise(Vector((v.co.x, v.co.y, v.co.z * 2)) * 1.5)
         v.co.x *= k
         v.co.y = 1.25 + (v.co.y - 1.25) * k
-    base = finish("Inferno_CannonBase", bm, "201A1A")
+    base = finish("Inferno_CannonBase", bm, "201A1A", fuse=(0.05, 900, 0.18, 0.5))
     return [base, barrel, finish("Inferno_CannonLight", light(seg, 1.55, 2.3), "F5E600")]
 
 
@@ -320,7 +334,7 @@ def main():
     for o in bpy.data.objects:
         o.select_set(o in objs)
     bpy.ops.export_scene.fbx(filepath=os.path.join(HERE, "canon.fbx"), object_types={"MESH"}, use_selection=True,
-                             use_mesh_modifiers=False, bake_space_transform=True, path_mode="STRIP")
+                             use_mesh_modifiers=True, use_triangles=True, bake_space_transform=True, path_mode="STRIP")
     write_measures()
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     if "--preview" in argv:

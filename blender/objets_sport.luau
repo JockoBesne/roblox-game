@@ -26,7 +26,13 @@ local sources = ServerStorage:FindFirstChild("DecorSources") or Instance.new("Fo
 sources.Name = "DecorSources"
 sources.Parent = ServerStorage
 for _, d in workspace:GetDescendants() do
-	if d:IsA("MeshPart") and d.Name:match("^Sport_") and not d:IsDescendantOf(arena) then
+	-- Les canons (Sport_Cannon*) restent pour blender/canons.luau.
+	if
+		d:IsA("MeshPart")
+		and d.Name:match("^Sport_")
+		and not d.Name:match("^Sport_Cannon")
+		and not d:IsDescendantOf(arena)
+	then
 		local old = sources:FindFirstChild(d.Name)
 		if old then
 			old:Destroy()
@@ -115,7 +121,7 @@ do
 	local spot = Instance.new("SpotLight")
 	spot.Face = Enum.NormalId.Front
 	spot.Color = Color3.fromHex("FFF1D6")
-	spot.Brightness = 6
+	spot.Brightness = 4
 	spot.Range = 24
 	spot.Angle = 50
 	spot.Shadows = false

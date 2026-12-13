@@ -15,6 +15,9 @@ import bpy
 from mathutils import Euler, Matrix, Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import relief  # noqa: E402  (décor : formes fondues en une seule peau, voir relief.py)
+
 ELBOW_L = Vector((-22, -5, 26))
 ELBOW_R = Vector((22, -5, 26))
 WRIST_L = Vector((-30, -17, 37))  # main haute
@@ -28,7 +31,11 @@ def srgb(hexa: str):
     return tuple(lin(int(hexa[i : i + 2], 16) / 255) for i in (0, 2, 4)) + (1,)
 
 
-def finish(name: str, bm, color: str, recenter: bool = True):
+def finish(name: str, bm, color: str, recenter: bool = True, smooth: bool = False, fuse=None):
+    """fuse = (voxel, triangles[, bosses, grain]) : pièces fondues en une peau lisse (relief.fuse)."""
+    if fuse:
+        bm, smooth = relief.fuse(bm, *fuse), True
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     if recenter:
         lo_z = min(v.co.z for v in bm.verts)
         cx = sum(v.co.x for v in bm.verts) / len(bm.verts)
@@ -40,7 +47,7 @@ def finish(name: str, bm, color: str, recenter: bool = True):
     print("PIECE", name, "centre", [round((a + b) / 2, 2) for a, b in zip(lo, hi)],
           "taille", [round(b - a, 2) for a, b in zip(lo, hi)])
     for f in bm.faces:
-        f.smooth = False
+        f.smooth = smooth  # lisse = normales adoucies dans Roblox
     mesh = bpy.data.meshes.new(name)
     bm.to_mesh(mesh)
     bm.free()
@@ -68,14 +75,17 @@ def ico(bm, center, radii, sub=2, amp=0.0, freq=1.6, seed=0.0, rot=(0, 0, 0), sh
 def tube(bm, path, radii, sides=6, wobble=0.0, seed=0.0):
     """Membre, corne, doigt : anneaux le long de path. Rayon 0 au bout = pointe."""
     path = [Vector(p) for p in path]
-    rings = []
+    rings, side = [], None
     for i, (p, r) in enumerate(zip(path, radii)):
         if r == 0:
             rings.append([bm.verts.new(p)])
             continue
         t = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
-        side = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))).normalized()
-        up = side.cross(t)
+        if side is None:
+            side = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))).normalized()
+        else:  # l'anneau suit le précédent : le tube ne se vrille pas
+            side = (side - t * side.dot(t)).normalized()
+        up = t.cross(side)  # anneau dans ce sens = faces tournées vers l'extérieur
         ring = []
         for k in range(sides):
             a = 2 * math.pi * k / sides
@@ -98,8 +108,9 @@ def tube(bm, path, radii, sides=6, wobble=0.0, seed=0.0):
         bm.faces.new(rings[-1])
 
 
-def loft(bm, rings_def, sides=12, amp=0.0, seed=0.0):
-    """Tronc vertical : rings_def = [(z, rx, ry, cy)], fermé en haut et en bas."""
+def loft(bm, rings_def, sides=12, amp=0.0, seed=0.0, keep=None):
+    """Tronc vertical : rings_def = [(z, rx, ry, cy)], fermé en haut et en bas. keep(a, z) : coque partielle (ouverte)
+    qui ne garde que les faces voulues (a = angle autour du tronc, -pi/2 = devant)."""
     rings = []
     for z, rx, ry, cy in rings_def:
         ring = []
@@ -109,11 +120,14 @@ def loft(bm, rings_def, sides=12, amp=0.0, seed=0.0):
             p += Vector((math.cos(a), math.sin(a), 0)) * amp * noise.noise(p * 0.15 + Vector((seed, 0, 0)))
             ring.append(bm.verts.new(p))
         rings.append(ring)
-    for a, b in zip(rings, rings[1:]):
+    for j, (a, b) in enumerate(zip(rings, rings[1:])):
+        zc = (rings_def[j][0] + rings_def[j + 1][0]) / 2
         for k in range(sides):
-            bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
-    bm.faces.new(list(reversed(rings[0])))
-    bm.faces.new(rings[-1])
+            if keep is None or keep(2 * math.pi * (k + 0.5) / sides, zc):
+                bm.faces.new((a[k], a[(k + 1) % sides], b[(k + 1) % sides], b[k]))
+    if keep is None:
+        bm.faces.new(list(reversed(rings[0])))
+        bm.faces.new(rings[-1])
 
 
 def poly(bm, pts, toward):
@@ -129,27 +143,120 @@ def spike(bm, base_center, base_r, tip, sides=4):
     tube(bm, [base_center, tip], [base_r, 0], sides)
 
 
+def face(bm, vs, toward):
+    f = bm.faces.new(vs)
+    f.normal_update()
+    if f.normal.dot(Vector(toward)) < 0:
+        f.normal_flip()
+
+
+def fan(bm, pts, toward):
+    """Face plate en éventail autour du centre (contour creux possible), tournée vers toward."""
+    vs = [bm.verts.new(Vector(p)) for p in pts]
+    c = bm.verts.new(sum((v.co for v in vs), Vector()) / len(vs))
+    for i in range(len(vs)):
+        face(bm, (c, vs[i], vs[(i + 1) % len(vs)]), toward)
+
+
+def slab(bm, pts, back):
+    """Plaque épaisse : contour pts (devant), épaisse de back (vecteur vers l'arrière)."""
+    back = Vector(back)
+    F = [bm.verts.new(Vector(p)) for p in pts]
+    B = [bm.verts.new(Vector(p) + back) for p in pts]
+    cf = bm.verts.new(sum((v.co for v in F), Vector()) / len(F))
+    cb = bm.verts.new(cf.co + back)
+    for i in range(len(F)):
+        j = (i + 1) % len(F)
+        face(bm, (cf, F[i], F[j]), -back)
+        face(bm, (cb, B[i], B[j]), back)
+        face(bm, (F[i], F[j], B[j], B[i]), (F[i].co + F[j].co) / 2 - cf.co)
+
+
 # --- Le vampire ----------------------------------------------------------------------------------------------------
+# Visage de « gigachad » : mâchoire carrée énorme, menton large et en avant, pommettes hautes, arcade lourde et droite,
+# yeux plissés enfoncés, nez droit, cou épais. Formes lisses (ombrage doux) et trois tons sur la peau, comme un dessin :
+# peau claire (Body, Head, Arm*), ombre moyenne (Shadow : toutes les faces qui ne regardent pas la lumière d'en haut, plus
+# le cou et les sillons des muscles) et ombre profonde (Shade : orbites, narines, pli des lèvres, fossette du menton).
+# Les ombres sont des coques collées juste devant la peau, découpées dans la même forme.
 HEAD_C = Vector((0, -1.5, 51))
-HEAD_R = Vector((6.6, 7.0, 9.0))
+LIGHT = Vector((0, -0.62, 0.78)).normalized()  # lumière de dessin : de face, d'en haut
+# Profil de la tête, tranche par tranche (z par rapport à HEAD_C) : demi-largeur, avant (visage), arrière, et forme de
+# la tranche (2 = ovale, 3 = presque carrée). Mâchoire aussi large que les pommettes, menton large et en avant.
+HEAD_ROWS = [(9.6, 0, 0, 0, 2), (9.0, 2.6, 2.6, 3.4, 2), (8.0, 4.0, 4.0, 5.6, 2), (6.5, 5.0, 5.2, 7.2, 2),
+             (4.5, 5.6, 6.0, 8.0, 2), (2.4, 5.9, 6.3, 8.2, 2.1), (0.0, 6.3, 6.4, 7.6, 2.3), (-2.5, 6.0, 6.6, 6.4, 2.6),
+             (-5.6, 6.0, 6.8, 4.4, 3.0), (-8.0, 5.0, 7.2, 2.0, 3.2), (-9.6, 3.8, 6.4, 0.6, 3.2), (-10.2, 0, 0, 0, 3)]
+
+
+def bump(a: float, b: float, w: float) -> float:
+    return math.exp(-(((a - b) / w) ** 2))
 
 
 def head_shape(d: Vector, grow: float = 1.0) -> Vector:
-    x, y, z = d.x * HEAD_R.x, d.y * HEAD_R.y, d.z * HEAD_R.z
-    if d.z < 0:  # mâchoire étroite, menton en pointe
-        x *= 1 + 0.42 * d.z
-        y *= 1 + 0.15 * d.z
-        if d.z < -0.75:
-            z *= 1.12
-    if d.y < -0.3 and -0.25 < d.z < 0.12 and abs(d.x) > 0.5:  # pommettes saillantes
-        x *= 1.1
-    if d.y < 0 and -0.65 < d.z < -0.28 and abs(d.x) > 0.45:  # joues creuses
-        x *= 0.88
-    if 0.16 < d.z < 0.42 and d.y < -0.5:  # arcades sourcilières
-        y *= 1.1
-    if d.y > 0:  # crâne plus long derrière
-        y *= 1.12
-    return Vector((x, y, z)) * grow
+    z = d.z * (HEAD_ROWS[0][0] if d.z > 0 else -HEAD_ROWS[-1][0])
+    for r0, r1 in zip(HEAD_ROWS, HEAD_ROWS[1:]):
+        if r1[0] <= z <= r0[0]:
+            t = (z - r0[0]) / (r1[0] - r0[0])
+            w, front, back, q = (u + (v - u) * t for u, v in zip(r0[1:], r1[1:]))
+            break
+    h = math.hypot(d.x, d.y)
+    if w < 1e-3 or h < 1e-6:
+        return Vector((0, 0, z)) * grow
+    ux, uy = d.x / h, d.y / h
+    k = (abs(ux / w) ** q + abs(uy / (front if uy < 0 else back)) ** q) ** (-1 / q)
+    x, y = ux * k, uy * k
+    f, ax, sx = max(0.0, -uy), abs(ux), abs(x)  # f = 1 en plein visage
+    y -= 0.85 * bump(z, 2.4, 0.75) * bump(sx, 0, 3.8) * f  # arcade lourde et droite
+    y += 1.1 * bump(z, 0.9, 0.85) * bump(sx, 2.6, 1.25) * f  # yeux enfoncés
+    c = 1 + 0.06 * bump(z, -0.2, 1.2) * bump(ax, 0.72, 0.16) * f  # pommettes hautes
+    c -= 0.07 * bump(z, -3.4, 1.2) * bump(ax, 0.6, 0.18) * f  # creux sous les pommettes
+    c -= 0.06 * bump(z, 4.0, 1.5) * bump(ax, 0.9, 0.15)  # tempes
+    y += 0.45 * bump(z, -7.0, 0.55) * bump(sx, 0, 1.8) * f  # creux entre la lèvre et le menton
+    return Vector((x * c, y * c, z)) * grow
+
+
+def hair(d: Vector, n: Vector = None) -> bool:
+    line = 0.32 + 0.4 * min(1, abs(d.x) / 0.45)  # cheveux plaqués en arrière, pointe au milieu du front
+    return d.z > line or (d.y > 0.05 and d.z > -0.3)
+
+
+def head_shadow(d: Vector, n: Vector) -> bool:
+    if d.y > 0.25 or hair(d):
+        return False
+    p = head_shape(d)
+    cheek = p.y < 0 and -4.8 < p.z < -1.5 and abs(abs(p.x) - 4.6 - 0.45 * (p.z + 2)) < 0.55  # creux sous la pommette
+    return cheek or n.dot(LIGHT) < 0.2  # et faces qui ne regardent pas la lumière
+
+
+def socket(d: Vector, n: Vector) -> bool:
+    p = head_shape(d)
+    return p.y < -2 and ((abs(p.x) - 2.7) / 1.7) ** 2 + ((p.z - 1.2) / 0.8) ** 2 < 1  # orbites
+
+
+def head_shell(bm, grow: float, keep=None):
+    """Tête (grow = 1) ou coque collée dessus (grow > 1, plus fine pour des bords d'ombre nets) qui ne garde que les
+    faces où keep(d, n) (d = direction de départ, n = normale de la face une fois la tête modelée)."""
+    verts = bmesh.ops.create_icosphere(bm, subdivisions=5 if keep else 4, radius=1)["verts"]
+    dirs = {v: v.co.normalized() for v in verts}
+    for v in verts:
+        v.co = HEAD_C + head_shape(dirs[v], grow)
+    if keep:
+        drop = []
+        for f in {f for v in verts for f in v.link_faces}:
+            f.normal_update()
+            if not keep(sum((dirs[v] for v in f.verts), Vector()).normalized(), f.normal):
+                drop.append(f)
+        bmesh.ops.delete(bm, geom=drop, context="FACES")
+        for _ in range(4):  # bords lissés : escalier de triangles -> courbe douce
+            new = {}
+            for v in verts:
+                if v.is_valid and v.is_boundary:
+                    nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+                    if len(nb) == 2:
+                        new[v] = (dirs[v] + dirs[nb[0]] + dirs[nb[1]]).normalized()
+            dirs.update(new)
+        for v in verts:
+            if v.is_valid:
+                v.co = HEAD_C + head_shape(dirs[v], grow)
 
 
 _FACE = []
@@ -168,130 +275,263 @@ def face_pt(x: float, z: float, out: float = 0.0) -> Vector:
     return HEAD_C + Vector((x, best.y - out, z))
 
 
-def front_y(x: float, z: float, rings) -> float:
-    """Devant du tronc (loft) en (x, z) : y de la surface."""
-    for (z0, rx0, ry0, cy0), (z1, rx1, ry1, cy1) in zip(rings, rings[1:]):
-        if z0 <= z <= z1:
-            t = (z - z0) / (z1 - z0)
-            rx, ry, cy = rx0 + (rx1 - rx0) * t, ry0 + (ry1 - ry0) * t, cy0 + (cy1 - cy0) * t
-            return cy - ry * math.sqrt(max(0.0, 1 - (x / rx) ** 2))
-    raise ValueError(z)
-
-
+# Tronc : tranches (z, demi-largeur, demi-profondeur, centre en y) reliées par une courbe douce (pas de marches), et
+# muscles sculptés dans la peau même (pectoraux, abdos, clavicules, tendons du cou) au lieu de boules posées dessus.
 TORSO = [(-3, 11, 7, 0.5), (8, 11.5, 7, 0), (18, 13.5, 8, -0.5), (27, 16, 8.5, -0.5), (33, 16.5, 8, 0),
-         (37, 12, 6.5, 0.5), (40, 7.6, 6.2, 0), (44, 6.6, 5.6, -0.6), (48, 5.8, 5.0, -1.0)]
+         (37, 12, 6.5, 0.5), (40, 8.4, 6.4, 0), (44, 7.6, 5.9, -0.6), (48, 6.8, 5.3, -1.0)]
+
+
+def smooth01(a: float, b: float, x: float) -> float:
+    t = min(1.0, max(0.0, (x - a) / (b - a)))
+    return t * t * (3 - 2 * t)
+
+
+def steps(a: float, b: float, step: float) -> list:
+    k = max(1, round((b - a) / step))
+    return [a + (b - a) * i / k for i in range(k + 1)]
+
+
+def ring(z: float) -> list:
+    """(rx, ry, cy) du tronc à la hauteur z : courbe d'Hermite qui passe par les tranches de TORSO."""
+    n = len(TORSO)
+    i = next((j for j in range(n - 2) if z < TORSO[j + 1][0]), n - 2)
+
+    def slope(j):
+        a, b = TORSO[max(j - 1, 0)], TORSO[min(j + 1, n - 1)]
+        return [(q - p) / (b[0] - a[0]) for p, q in zip(a[1:], b[1:])]
+
+    (z0, *p0), (z1, *p1) = TORSO[i], TORSO[i + 1]
+    h, t = z1 - z0, (z - z0) / (z1 - z0)
+    return [(2 * t**3 - 3 * t**2 + 1) * a + (t**3 - 2 * t**2 + t) * h * ma + (3 * t**2 - 2 * t**3) * b
+            + (t**3 - t**2) * h * mb for a, b, ma, mb in zip(p0, p1, slope(i), slope(i + 1))]
+
+
+def muscles(x: float, z: float) -> float:
+    """Relief du devant du torse (vers l'avant) : pectoraux, abdos, clavicules, tendons du cou, pomme d'Adam."""
+    ax, xz = abs(x), Vector((abs(x), z))
+    low = 25.5 + 0.05 * (ax - 6) ** 2  # bas du pectoral : arrondi, net, qui remonte vers l'aisselle
+    top = min(1.0, max(0.0, (37 - z) / (37 - low))) ** 0.7  # s'amincit vers la clavicule
+    h = 2.2 * smooth01(0.3, 2.4, ax) * smooth01(15.5, 11, ax) * smooth01(low - 0.7, low + 0.6, z) * top
+    for zc in (21.6, 17.0, 12.4):  # abdos : 3 rangées de 2 pavés aux bords arrondis, sillons nets entre eux
+        h += 0.9 * math.exp(-(((ax - 2.5) / 1.8) ** 6 + ((z - zc) / 2.0) ** 6))
+    h += 0.6 * math.exp(-(((z - 36.4 - 0.04 * ax) / 0.6) ** 2)) * smooth01(1.2, 2.6, ax) * smooth01(11, 8, ax)
+    h -= 0.5 * bump(x, 0, 1.2) * bump(z, 37.3, 0.9)  # creux entre les clavicules
+    p, q = Vector((1.4, 38.2)), Vector((4.8, 46.5))  # tendons du cou
+    t = max(0.0, min(1.0, (xz - p).dot(q - p) / (q - p).length_squared))
+    h += 0.75 * math.exp(-(((xz - p.lerp(q, t)).length / 0.9) ** 2))
+    return h + 0.7 * math.exp(-((x / 0.8) ** 2 + ((z - 43) / 1.3) ** 2))  # pomme d'Adam
+
+
+def surf(a: float, z: float, out: float = 0.0) -> Vector:
+    """Point du tronc à l'angle a (-pi/2 = devant) et à la hauteur z, muscles compris, avancé de out selon la normale."""
+
+    def at(a, z):
+        rx, ry, cy = ring(z)
+        c, s = math.cos(a), math.sin(a)
+        return Vector((c * rx, cy + s * ry - muscles(c * rx, z) * smooth01(0.15, 0.55, -s), z))
+
+    p = at(a, z)
+    if out:
+        e = 1e-3
+        p += (at(a + e, z) - at(a - e, z)).cross(at(a, z + e) - at(a, z - e)).normalized() * out
+    return p
+
+
+def fp(x: float, z: float, out: float = 0.0) -> Vector:
+    """Point du devant du torse en (x, z), avancé de out."""
+    return surf(-math.acos(max(-1.0, min(1.0, x / ring(z)[0]))), z, out)
+
+
+def vee(z: float) -> float:
+    """Demi-largeur de l'ouverture du gilet : on voit les abdos en entier et le milieu des pectoraux."""
+    return 4.8 + max(0.0, z - 20) * 0.33
+
+
+def along(pts, step: float = 1.0) -> list:
+    """Chemin (x, z) redécoupé tous les step : collé à la peau même par-dessus les muscles."""
+    out = []
+    for p, q in zip(pts, pts[1:]):
+        n = max(1, round(math.dist(p, q) / step))
+        out += [(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n) for i in range(n)]
+    return out + [pts[-1]]
+
+
+def sheet(bm, zs, cols: int, span, out: float = 0.0, closed: bool = False) -> dict:
+    """Peau du tronc en grille : rangées zs, cols colonnes entre les angles span(z) = (a0, a1) ; closed = tour complet
+    fermé en haut et en bas. Renvoie {vert: (a, z)}."""
+    params, rows = {}, []
+    for z in zs:
+        a0, a1 = span(z)
+        row = []
+        for i in range(cols if closed else cols + 1):
+            a = a0 + (a1 - a0) * i / cols
+            v = bm.verts.new(surf(a, z, out))
+            params[v] = (a, z)
+            row.append(v)
+        rows.append(row)
+    for r0, r1 in zip(rows, rows[1:]):
+        for i in range(cols):
+            j = (i + 1) % len(r0)
+            bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+    if closed:
+        bm.faces.new(list(reversed(rows[0])))
+        bm.faces.new(rows[-1])
+    return params
+
+
+def torso_shadow(bm, out: float):
+    """Ombre du torse, comme celle de la tête : faces qui ne regardent pas la lumière dans l'ouverture du gilet et sur
+    le cou, plus le dessous de la mâchoire. Bords lissés (pas d'escalier). bm doit être vide."""
+    params = sheet(bm, steps(0, 48, 0.6), 48, lambda z: (-math.pi / 2 - 1.3, -math.pi / 2 + 1.3), out)
+
+    def keep(a, z, n):
+        if z < 10.8 or z < 36.5 and abs(math.cos(a) * ring(z)[0]) > vee(z) + 0.4:
+            return False  # sous le gilet, et pas de croissant sous les derniers abdos
+        return z > 44.5 or n.dot(LIGHT) < 0.3
+
+    drop = []
+    for f in bm.faces:
+        f.normal_update()
+        if not keep(*(sum(params[v][i] for v in f.verts) / 4 for i in (0, 1)), f.normal):
+            drop.append(f)
+    bmesh.ops.delete(bm, geom=drop, context="FACES")
+    for _ in range(4):
+        new = {}
+        for v in params:
+            if v.is_valid and v.is_boundary:
+                nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+                if len(nb) == 2:
+                    new[v] = tuple(sum(c) / 3 for c in zip(params[v], params[nb[0]], params[nb[1]]))
+        params.update(new)
+    for v, (a, z) in params.items():
+        if v.is_valid:
+            v.co = surf(a, z, out)
+MOUTH = [(-2.5, -5.3), (-1.2, -5.45), (0, -5.45), (1.2, -5.4), (2.5, -5.05)]  # bouche fermée, léger sourire en coin
+
+
+def ear(s: int, scale: float = 1.0, out: float = 0.0):
+    """Contour de l'oreille de chauve-souris (côté s), réduit de scale vers son centre, avancé de out."""
+    pts = [(5.4, 0.0, 3.0), (8.6, 1.0, 7.2), (12.8, 3.2, 9.4), (10.6, 2.6, 5.0), (8.4, 2.0, 2.6), (7.4, 1.6, -0.6),
+           (5.8, 0.4, -2.0)]
+    pts = [HEAD_C + Vector((s * x, y, z)) for x, y, z in pts]
+    c = sum(pts, Vector()) / len(pts)
+    return [c + (p - c) * scale - Vector((0, out, 0)) for p in pts]
 
 
 def vampire():
     out = []
     skin, dark, bone = "BDB5C2", "120A0E", "E8DFC8"
 
-    # Buste, cou court et épais, épaules, bras (jusqu'au coude). Peau blafarde de vampire.
+    # Buste, cou épais, trapèzes, épaules, bras (jusqu'au coude), fondus en une seule peau lisse. Peau blafarde.
     bm = bmesh.new()
-    loft(bm, TORSO, sides=12, amp=0.6, seed=1)
+    sheet(bm, steps(-3, 48, 0.5), 72, lambda z: (-math.pi, math.pi), closed=True)
     for s in (-1, 1):
-        ico(bm, (s * 16, 0.5, 34.5), (5.6, 5.6, 5), sub=2, amp=0.08, seed=s)
-        tube(bm, [(s * 17, 0, 33), (s * 20, -2.5, 29.5), (s * 22, -5, 26)], [4.4, 3.9, 3.5], sides=8)
-        ico(bm, ELBOW_R * Vector((s, 1, 1)), (3.7, 3.7, 3.7), sub=1)
-        # côtes et muscles secs, en relief sous la peau
-        for k, z in enumerate((14, 18, 22)):
-            tube(bm, [(s * 3, -7.6 + k * 0.1, z), (s * 8, -6.9, z - 1.2), (s * 11.5, -4.5, z - 2.5)],
-                 [0.7, 0.8, 0.5], sides=4)
-    out.append(finish("Inferno_VampireBody", bm, skin, recenter=False))
+        ico(bm, (s * 16, 0.5, 34.5), (5.6, 5.6, 5), sub=3)  # deltoïde
+        ico(bm, (s * 8.5, 1.5, 38.5), (5.5, 4.2, 2.6), sub=3, rot=(0, s * 0.35, 0))  # trapèzes
+        tube(bm, [(s * 17, 0, 33), (s * 18.6, -1.3, 31.4), (s * 20.2, -2.8, 29.4), (s * 21.3, -4.1, 27.5),
+                  (s * 22, -5, 26)], [4.4, 4.5, 4.3, 3.6, 3.4], sides=16)  # bras, biceps gonflé
+        ico(bm, ELBOW_R * Vector((s, 1, 1)), (3.4, 3.4, 3.4), sub=3)  # coude, caché dans l'avant-bras
+    out.append(finish("Inferno_VampireBody", bm, skin, recenter=False, fuse=(0.25, 4500)))
 
-    # Tête : grosse tête anguleuse, pommettes, nez crochu, grandes oreilles de chauve-souris.
+    # Tête : mâchoire carrée, nez droit et fort, oreilles de chauve-souris.
     bm = bmesh.new()
-    ico(bm, HEAD_C, None, sub=3, shape=head_shape)
-    tube(bm, [face_pt(0, 2.2, -0.3), face_pt(0, -1.4, 1.6), face_pt(0, -2.9, 0.5)], [0.85, 1.0, 0.45], sides=5)
+    head_shell(bm, 1.0)
+    tube(bm, [face_pt(0, 1.6, -0.3), face_pt(0, 0.2, 0.35), face_pt(0, -1.4, 0.9), face_pt(0, -2.4, 1.1),
+              face_pt(0, -3.0, 0.3)], [0.5, 0.6, 0.75, 0.85, 0.4], sides=8)  # nez droit, fin en haut
     for s in (-1, 1):
-        ico(bm, face_pt(s * 0.95, -2.3, 0.4), (0.65, 0.5, 0.45), sub=1)  # ailes du nez
-        tube(bm, [HEAD_C + Vector((s * 6.0, 0.8, 0.5)), HEAD_C + Vector((s * 8.8, 2.0, 3.4)),
-                  HEAD_C + Vector((s * 12.4, 3.8, 7.8))], [2.4, 1.6, 0], sides=4)
-    out.append(finish("Inferno_VampireHead", bm, skin, recenter=False))
+        ico(bm, face_pt(s * 0.8, -2.55, 0.3), (0.55, 0.45, 0.45), sub=2)  # ailes du nez
+        slab(bm, ear(s), (s * 0.3, 1.1, 0))
+    out.append(finish("Inferno_VampireHead", bm, skin, recenter=False, smooth=True))
 
-    # Noir : cheveux plaqués en pointe sur le front, sourcils froncés épais, pupilles fendues, bouche en rictus.
+    # Noir : cheveux plaqués en pointe sur le front, sourcils épais, bas et droits, pupilles fendues, trait de bouche.
     bm = bmesh.new()
-    hv = ico(bm, HEAD_C, None, sub=3, shape=lambda d: head_shape(d, 1.06))
-    drop = []
-    for v in hv:
-        d = (v.co - HEAD_C)
-        d = Vector((d.x / HEAD_R.x, d.y / HEAD_R.y, d.z / HEAD_R.z)).normalized()
-        line = 0.32 + 0.4 * min(1, abs(d.x) / 0.45)  # pointe au milieu du front
-        if not (d.z > line or (d.y > 0.05 and d.z > -0.3)):
-            drop.append(v)
-    bmesh.ops.delete(bm, geom=drop, context="VERTS")
-    grin = [(-3.6, -3.7), (-1.8, -4.6), (0, -4.9), (1.8, -4.6), (3.6, -3.7)]
+    head_shell(bm, 1.06, hair)
     for s in (-1, 1):
-        tube(bm, [face_pt(s * 0.7, 2.2, 0.5), face_pt(s * 2.7, 3.0, 0.6), face_pt(s * 5.0, 4.1, 0.3)],
-             [1.15, 1.25, 0.45], sides=5)
-        ico(bm, face_pt(s * 2.7, 1.0, 0.75), (0.22, 0.2, 0.55), sub=1)
-    tube(bm, [face_pt(x, z, 0.15) for x, z in grin], [0.35, 0.85, 1.0, 0.85, 0.35], sides=6)
-    # gilet sombre ouvert en V sur le torse (on voit la peau au milieu)
-    vest = bmesh.new()
-    loft(vest, [(z, rx + 0.6, ry + 0.6, cy) for z, rx, ry, cy in TORSO[:6]], sides=24, amp=0.6, seed=1)
-    cut = [f for f in vest.faces if (c := f.calc_center_median()).y < -3 and abs(c.x) < 1.5 + max(0, c.z - 8) * 0.32]
-    cut += [f for f in vest.faces if f.calc_center_median().z > 36.5 or f.calc_center_median().z < -2.5]
-    bmesh.ops.delete(vest, geom=list(set(cut)), context="FACES")
-    vm = bpy.data.meshes.new("tmp")
-    vest.to_mesh(vm)
-    vest.free()
-    bm.from_mesh(vm)
-    bpy.data.meshes.remove(vm)
-    out.append(finish("Inferno_VampireDark", bm, dark, recenter=False))
+        tube(bm, [face_pt(s * 0.8, 1.95, 0.35), face_pt(s * 2.7, 2.25, 0.45), face_pt(s * 4.8, 2.3, 0.2)],
+             [0.75, 0.8, 0.4], sides=8)
+        ico(bm, face_pt(s * 2.6, 0.9, 0.9), (0.2, 0.2, 0.42), sub=2)
+    tube(bm, [face_pt(x, z, 0.1) for x, z in MOUTH], [0.15, 0.25, 0.28, 0.25, 0.15], sides=6)
+    # gilet sombre ouvert en V sur le torse : deux pans collés aux muscles, bord du V net (le dos est sous la cape)
+    rows = steps(-3, 23, 1.5)[:-1] + steps(23, 36.5, 0.75)
+    for s in (-1, 1):
+        def span(z, s=s):
+            a = -math.acos(min(1.0, vee(z) / ring(z)[0]))
+            return (a, 0.4) if s > 0 else (-math.pi - 0.4, -math.pi - a)
 
-    # Ombres du visage (violet sombre) : orbites creuses autour des yeux, lèvre inférieure.
-    bm = bmesh.new()
-    for s in (-1, 1):
-        ico(bm, face_pt(s * 2.7, 1.1, -0.15), (2.5, 0.55, 1.4), sub=2, rot=(0, -s * 0.4, s * 0.35))
-    tube(bm, [face_pt(x, z - 0.95, 0.2) for x, z in grin[1:-1]], [0.35, 0.45, 0.35], sides=5)
-    out.append(finish("Inferno_VampireShade", bm, "4A2238", recenter=False))
+        sheet(bm, rows, 12, span, 0.6)
+    out.append(finish("Inferno_VampireDark", bm, dark, recenter=False, smooth=True))
 
-    # Yeux (Neon dans Studio) : grands, en amande, coin extérieur relevé.
+    # Ombre moyenne (gris violacé) : plans du visage qui ne regardent pas la lumière (dessous de la mâchoire, flancs,
+    # creux des joues, dessous de l'arcade), flancs du cou, sillons du torse, creux des oreilles.
     bm = bmesh.new()
+    torso_shadow(bm, 0.25)  # dessous des pectoraux et des abdos, flancs du cou : la lumière les dessine
+    head_shell(bm, 1.025, head_shadow)
     for s in (-1, 1):
-        ico(bm, face_pt(s * 2.7, 1.0, 0.1), (1.7, 0.5, 0.62), sub=1, rot=(0, -s * 0.4, s * 0.35))
-    out.append(finish("Inferno_VampireEyes", bm, "FF2020", recenter=False))
+        fan(bm, ear(s, 0.6, 0.12), (0, -1, 0))
+    out.append(finish("Inferno_VampireShadow", bm, "7D7390", recenter=False, smooth=True))
 
-    # Dents : rangée du haut et deux longs crocs qui descendent sur le menton.
+    # Ombre profonde (violet sombre) : orbites, narines, pli sous la lèvre, fossette du menton.
     bm = bmesh.new()
-    for x in (-1.0, -0.35, 0.35, 1.0):
-        spike(bm, face_pt(x, -4.3, 0.55), 0.3, face_pt(x, -5.1, 0.6))
+    head_shell(bm, 1.04, socket)
     for s in (-1, 1):
-        spike(bm, face_pt(s * 1.75, -4.2, 0.6), 0.6, face_pt(s * 1.6, -7.4, 0.95), sides=5)
-    out.append(finish("Inferno_VampireFangs", bm, bone, recenter=False))
+        ico(bm, face_pt(s * 0.6, -2.85, 0.55), (0.28, 0.25, 0.18), sub=2)  # narines
+    tube(bm, [face_pt(x * 0.8, z - 0.8, 0.12) for x, z in MOUTH[1:-1]], [0.2, 0.3, 0.2], sides=6)
+    tube(bm, [face_pt(0, -8.5, 0.1), face_pt(0, -9.3, 0.08)], [0.1, 0.16], sides=6)  # fossette du menton
+    out.append(finish("Inferno_VampireShade", bm, "4A2238", recenter=False, smooth=True))
+
+    # Yeux (Neon dans Studio) : plissés, en amande, sous l'arcade.
+    bm = bmesh.new()
+    for s in (-1, 1):
+        ico(bm, face_pt(s * 2.6, 0.9, 0.45), (1.7, 0.45, 0.5), sub=2, rot=(0, -s * 0.15, s * 0.25))
+    out.append(finish("Inferno_VampireEyes", bm, "FF2020", recenter=False, smooth=True))
+
+    # Crocs : bouche fermée, deux longs crocs qui descendent sur la lèvre du bas.
+    bm = bmesh.new()
+    for s in (-1, 1):
+        spike(bm, face_pt(s * 1.35, -5.35, 0.55), 0.5, face_pt(s * 1.25, -7.6, 0.95), sides=6)
+    out.append(finish("Inferno_VampireFangs", bm, bone, recenter=False, smooth=True))
 
     # Veines de lave (Neon) qui partent du médaillon sur la poitrine, dans l'ouverture du gilet.
     bm = bmesh.new()
     for path in ([(0, 31), (-2.4, 26), (-3.2, 20), (-2.6, 14)], [(0, 31), (2.6, 25), (3.0, 19), (2.4, 13)],
                  [(-2.4, 26), (-5.4, 23.5)], [(2.6, 25), (5.6, 27.5)], [(0, 30), (0.6, 22), (-0.3, 11)],
                  [(-3.2, 20), (-1.2, 17)], [(3.0, 19), (4.2, 16.5)]):
-        tube(bm, [Vector((x, front_y(x, z, TORSO) - 0.75, z)) for x, z in path], [0.45] * len(path), sides=4)
-    out.append(finish("Inferno_VampireVeins", bm, "FF5A14", recenter=False))
+        path = along(path)
+        tube(bm, [fp(x, z, 0.4) for x, z in path], [0.45] * len(path), sides=6)
+    out.append(finish("Inferno_VampireVeins", bm, "FF5A14", recenter=False, smooth=True))
 
-    # Cornes et épaulières de basalte à pointes.
+    # Cornes annelées et épaulières de basalte à pointes.
     bm = bmesh.new()
     for s in (-1, 1):
-        tube(bm, [HEAD_C + Vector((s * 4.1, -1.5, 6.7)), HEAD_C + Vector((s * 7.8, 1, 9.9)),
-                  HEAD_C + Vector((s * 10.6, 4.8, 12)), HEAD_C + Vector((s * 12, 8.6, 15.6)),
-                  HEAD_C + Vector((s * 11.5, 10.2, 21.3))], [2.2, 1.8, 1.4, 0.8, 0], sides=6)
+        path = [HEAD_C + Vector((s * x, y, z)) for x, y, z in ((4.1, -1.5, 6.7), (7.8, 1, 9.9), (10.6, 4.8, 12),
+                                                               (12, 8.6, 15.6), (11.5, 10.2, 21.3))]
+        radii = [2.2, 1.8, 1.4, 0.8, 0]
+        rings_p, rings_r = [], []
+        for (a, ra), (b, rb) in zip(zip(path, radii), zip(path[1:], radii[1:])):
+            rings_p += [a, a.lerp(b, 0.25), a.lerp(b, 0.5), a.lerp(b, 0.75)]
+            rings_r += [ra, (ra * 3 + rb) / 4 * 1.14, (ra + rb) / 2 * 0.95, (ra + rb * 3) / 4 * 1.14]
+        tube(bm, rings_p + [path[-1]], rings_r + [0], sides=7)
         ico(bm, (s * 16.5, 0.3, 36), (7.2, 7.0, 4.4), sub=2, amp=0.05, seed=s * 3)
         for base, tip in (((s * 13.5, -1.5, 39.5), (s * 14.5, -2.5, 46)), ((s * 17.5, 0.5, 39.8), (s * 20, 0.5, 47.5)),
                           ((s * 21, 2.0, 37.5), (s * 25.5, 2.5, 43))):
             spike(bm, base, 1.4, tip, sides=5)
-    out.append(finish("Inferno_VampireHorns", bm, "2B2322", recenter=False))
+    out.append(finish("Inferno_VampireHorns", bm, "2B2322", recenter=False, smooth=True))
 
     # Cape et grand col pointu : dehors noir (vu de dos), doublure rouge (vue de face, autour du corps et de la tête).
+    # Plis profonds qui s'ouvrent vers le bas : faces tour à tour éclairées et dans l'ombre.
     def cape_grid(inset: float):
-        cols, rows = 26, 9
+        cols, rows = 30, 9
         grid = []
         for j in range(rows + 1):
             t = j / rows  # 0 = bas (dans la lave), 1 = haut du col
             z = -1 + t * 63
             if z < 40:  # cape : s'évase vers le bas
                 rx, ry, cy, umax = 20 + (40 - z) * 0.16, 10 + (40 - z) * 0.1, 0.5, 1.65
+                fold = 0.03 + 0.07 * (40 - z) / 41
             else:  # col : resserré à la nuque, s'ouvre en éventail derrière la tête
                 k = (z - 40) / 22
                 rx, ry, cy, umax = 15 + 2 * k, 7 + 3 * k, 1 + k, 1.45
+                fold = 0.03
             row = []
             for i in range(cols + 1):
                 u = -umax + 2 * umax * i / cols
@@ -300,7 +540,7 @@ def vampire():
                     zz += 4.5 if i % 2 else 0
                 if j == rows:  # deux grandes pointes de chaque côté de la tête
                     zz = 58 + 12 * abs(math.sin(u)) ** 2.2
-                rr = 1 - inset / max(rx, ry)
+                rr = (1 - inset / max(rx, ry)) * (1 + fold * math.sin(u * 9))
                 row.append(Vector((rx * rr * math.sin(u), cy + ry * rr * math.cos(u), zz)))
             grid.append(row)
         return grid
@@ -317,9 +557,17 @@ def vampire():
                 away = Vector((c.x, c.y - 0.5, 0))
                 if (f.normal.dot(away) > 0) == inward:
                     f.normal_flip()
-        out.append(finish(name, bm, color, recenter=False))
+        if inward:  # revers rouges du gilet, le long du V
+            for s in (-1, 1):
+                edge = along([(s * (vee(z) + 0.5), z) for z in (1, 20, 36)], 1.5)
+                pts = [fp(x, z, 0.9) for x, z in edge]
+                for _ in range(3):  # le revers passe en douceur par-dessus le bas du pectoral (pas de zigzag)
+                    pts = pts[:1] + [(a + 2 * b + c) / 4 for a, b, c in zip(pts, pts[1:], pts[2:])] + pts[-1:]
+                tube(bm, pts, [0.55 + 0.25 * (z - 1) / 35 for x, z in edge], sides=6)
+        out.append(finish(name, bm, color, recenter=False, smooth=True))
 
-    # Ailes de chauve-souris, à moitié ouvertes derrière la cape (membrane tournée vers l'avant).
+    # Ailes de chauve-souris, à moitié ouvertes derrière la cape (membrane tournée vers l'avant, qui se creuse entre
+    # les doigts).
     bm = bmesh.new()
     for s in (-1, 1):
         S, W = Vector((s * 9, 13, 30)), Vector((s * 34, 17, 62))
@@ -329,35 +577,39 @@ def vampire():
         tube(bm, [S, (S + W) / 2 + Vector((0, 0, 3)), W], [1.8, 1.5, 1.2], sides=5)
         spike(bm, W + Vector((0, 0, 1)), 1.6, W + Vector((s * -3, 0, 7)), sides=5)  # griffe du pouce
         for tp in tips:
-            tube(bm, [W, tp], [1.0, 0], sides=4)
-        chain = [W] + tips
+            tube(bm, [W, W.lerp(tp, 0.5) + Vector((0, -0.6, 0)), tp], [1.1, 0.7, 0], sides=5)
         for a, b in zip(tips, tips[1:]):
             mid = W + ((a + b) / 2 - W) * 0.72  # bord festonné
-            poly(bm, [W, a, mid], (0, -1, 0))
-            poly(bm, [W, mid, b], (0, -1, 0))
-        poly(bm, [S, W, tips[-1], B], (0, -1, 0))
-        del chain
-    out.append(finish("Inferno_VampireWings", bm, "2A1219", recenter=False))
+            sag = (W + a + b + mid) / 4 + Vector((0, 3.5, 0))
+            for tri in ((W, a, sag), (a, mid, sag), (mid, b, sag), (b, W, sag)):
+                poly(bm, tri, (0, -1, 0))
+        sag = (S + W + tips[-1] + B) / 4 + Vector((0, 3, 0))
+        for tri in ((S, W, sag), (W, tips[-1], sag), (tips[-1], B, sag), (B, S, sag)):
+            poly(bm, tri, (0, -1, 0))
+    out.append(finish("Inferno_VampireWings", bm, "2A1219", recenter=False, smooth=True))
 
     # Avant-bras + mains, paumes vers le ciel. Gauche haute, droite basse : le « 6-7 ».
     for name, elbow, wrist in (("Inferno_VampireArmL", ELBOW_L, WRIST_L), ("Inferno_VampireArmR", ELBOW_R, WRIST_R)):
         s = 1 if wrist.x > 0 else -1
         bm = bmesh.new()
-        tube(bm, [elbow, (elbow + wrist) / 2, wrist], [3.5, 3, 2.5], sides=8)
+        tube(bm, [elbow, elbow.lerp(wrist, 0.3), elbow.lerp(wrist, 0.65), wrist], [3.5, 3.8, 3.0, 2.5],
+             sides=16)  # avant-bras musclé près du coude, poignet fin
         fwd = Vector((s * 0.12, -1, 0)).normalized()
         side = Vector((1, 0, 0))
         palm = wrist + fwd * 3.2 + Vector((0, 0, 0.4))
-        ico(bm, palm, (3.4, 3.6, 1.3), sub=1, rot=(0, 0, s * 0.12))
+        ico(bm, palm, (3.4, 3.6, 1.3), sub=2, rot=(0, 0, s * 0.12))
         for k, off in enumerate((-2.4, -0.8, 0.8, 2.4)):
             ln = 1.0 - abs(off) * 0.06
             p0 = palm + fwd * 3 + side * off
             p1 = p0 + fwd * 2.6 * ln + Vector((0, 0, 0.5))
             p2 = p1 + fwd * 2.2 * ln + Vector((0, 0, 1.6))
             p3 = p2 + fwd * 1.2 + Vector((0, 0, 2.2))  # griffe
+            ico(bm, p0 + Vector((0, 0, -0.3)), (0.85, 0.85, 0.75), sub=1)  # jointure
+            ico(bm, p1, (0.7, 0.7, 0.65), sub=1)
             tube(bm, [p0, p1, p2, p3], [0.75, 0.62, 0.45, 0], sides=5)
         t0 = palm - side * s * -3 + fwd * 0.5  # pouce côté intérieur
         tube(bm, [t0, t0 + Vector((-s * 1.8, -1.8, 1)), t0 + Vector((-s * 2.4, -3.4, 2.6))], [0.8, 0.6, 0], sides=5)
-        out.append(finish(name, bm, skin, recenter=False))
+        out.append(finish(name, bm, skin, recenter=False, smooth=True))
         print("PALM", name, [round(c, 2) for c in palm + Vector((0, 0, 1.5))],
               "ELBOW", [round(c, 2) for c in elbow])
     return out
@@ -373,27 +625,40 @@ def skulls():
         rot = (0.15 * rz, 0, rz)
         m = Euler(rot).to_matrix()
         c = Vector((x, y, z))
-        ico(bone, c + m @ Vector((0, 0.1, 1.15)), (1, 1.15, 0.95), sub=2, rot=rot)
-        ico(bone, c + m @ Vector((0, -0.5, 0.45)), (0.72, 0.62, 0.5), sub=1, rot=rot)
+        ico(bone, c + m @ Vector((0, 0.1, 1.15)), (1, 1.15, 0.95), sub=3, rot=rot)  # crâne
+        ico(bone, c + m @ Vector((0, -0.5, 0.45)), (0.72, 0.62, 0.5), sub=2, rot=rot)  # mâchoire
+        ico(bone, c + m @ Vector((0, -0.95, 1.38)), (0.78, 0.16, 0.14), sub=2, rot=rot)  # arcade
         for s in (-1, 1):
-            ico(holes, c + m @ Vector((s * 0.4, -0.98, 1.05)), (0.32, 0.18, 0.34), sub=1, rot=rot)
-        spike(holes, c + m @ Vector((0, -1.0, 0.62)), 0.16, c + m @ Vector((0, -1.05, 0.88)), sides=3)
+            ico(bone, c + m @ Vector((s * 0.62, -0.78, 0.78)), (0.24, 0.3, 0.2), sub=2, rot=rot)  # pommettes
+            ico(bone, c + m @ Vector((s * 0.58, -0.35, 0.3)), (0.12, 0.42, 0.22), sub=2, rot=rot)  # angle de la mâchoire
+            ico(holes, c + m @ Vector((s * 0.4, -0.97, 1.05)), (0.32, 0.09, 0.34), sub=2, rot=rot)  # orbites presque à fleur
+        for k in range(6):  # dents
+            ico(bone, c + m @ Vector((-0.38 + k * 0.152, -1.02, 0.42)), (0.065, 0.07, 0.11), sub=1, rot=rot)
+        spike(holes, c + m @ Vector((0, -1.0, 0.62)), 0.16, c + m @ Vector((0, -1.05, 0.88)), sides=5)
+    bone = relief.fuse(bone, 0.045, 2600)
     lo = min(v.co.z for v in bone.verts)
     for bm in (bone, holes):
         for v in bm.verts:
             v.co.z -= lo
-    return [finish("Inferno_Skulls", bone, "DCD2BC", recenter=False),
-            finish("Inferno_SkullHoles", holes, "1A0E0E", recenter=False)]
+    return [finish("Inferno_Skulls", bone, "DCD2BC", recenter=False, smooth=True),
+            finish("Inferno_SkullHoles", holes, "1A0E0E", recenter=False, smooth=True)]
 
 
 def bat():
     """Chauve-souris en vol, ailes en V. 4 studs d'envergure."""
     bm = bmesh.new()
-    ico(bm, (0, 0, 0), (0.45, 0.42, 0.7), sub=1)
-    ico(bm, (0, -0.2, 0.75), (0.34, 0.32, 0.32), sub=1)
+    ico(bm, (0, 0, 0), (0.45, 0.42, 0.7), sub=2)
+    ico(bm, (0, -0.2, 0.75), (0.34, 0.32, 0.32), sub=2)
+    ico(bm, (0, -0.48, 0.68), (0.16, 0.14, 0.12), sub=2)  # museau
     for s in (-1, 1):
-        spike(bm, (s * 0.18, -0.2, 0.95), 0.12, (s * 0.3, -0.15, 1.35), sides=3)
+        spike(bm, (s * 0.18, -0.2, 0.95), 0.12, (s * 0.3, -0.15, 1.35), sides=6)
+        tube(bm, [(s * 0.12, 0, -0.55), (s * 0.18, -0.05, -0.95)], [0.07, 0.04], sides=5)  # pattes
+    bm = relief.fuse(bm, 0.03, 700)
+    for s in (-1, 1):
         W = Vector((s * 1.1, 0, 0.5))
+        tube(bm, [Vector((s * 0.3, 0, 0.4)), W], [0.07, 0.05], sides=5)  # bras
+        for tp in (Vector((s * 2.1, 0.1, 1.1)), Vector((s * 2.0, 0.1, 0.1)), Vector((s * 1.3, 0.05, -0.5))):
+            tube(bm, [W, tp], [0.045, 0], sides=4)  # doigts qui tendent la membrane
         tips = [Vector((s * 2.1, 0.1, 1.1)), Vector((s * 2.0, 0.1, 0.1)), Vector((s * 1.3, 0.05, -0.5))]
         root_top, root_bot = Vector((s * 0.3, 0, 0.4)), Vector((s * 0.3, 0, -0.4))
         pts = [root_top, W, tips[0]]
@@ -403,7 +668,7 @@ def bat():
         for k in range(1, len(pts) - 1):
             for toward in ((0, -1, 0), (0, 1, 0)):  # visible des deux côtés
                 poly(bm, [pts[0], pts[k], pts[k + 1]], toward)
-    return finish("Inferno_Bat", bm, "1E1418")
+    return finish("Inferno_Bat", bm, "1E1418", smooth=True)
 
 
 def zombie():
@@ -412,18 +677,33 @@ def zombie():
     loft(cloth, [(-0.5, 1.15, 0.75, 0), (1.5, 1.1, 0.7, -0.25), (2.8, 1.35, 0.75, -0.5), (3.4, 0.85, 0.6, -0.65)],
          sides=8, amp=0.15, seed=3)
     ico(skin, (0.15, -1.0, 4.3), (0.8, 0.82, 0.95), sub=1, amp=0.12, seed=2, rot=(0.35, 0.25, 0))
-    tube(skin, [(0, -0.6, 3.2), (0.08, -0.85, 3.7)], [0.34, 0.32], sides=5)
+    tube(skin, [(0, -0.6, 3.2), (0.08, -0.85, 3.7)], [0.34, 0.32], sides=8)
+    hm = Euler((0.35, 0.25, 0)).to_matrix()
+    head = Vector((0.15, -1.0, 4.3))
+    ico(skin, head + hm @ Vector((0, -0.62, 0.32)), (0.62, 0.22, 0.14), sub=2, rot=(0.35, 0.25, 0))  # arcade
+    ico(skin, head + hm @ Vector((0, -0.45, -0.55)), (0.5, 0.42, 0.3), sub=2, rot=(0.35, 0.25, 0))  # mâchoire
+    tube(skin, [head + hm @ Vector((0, -0.78, 0.15)), head + hm @ Vector((0, -0.98, -0.12))], [0.12, 0.1], sides=6)
+    for s in (-1, 1):
+        ico(skin, head + hm @ Vector((s * 0.82, 0, 0)), (0.12, 0.2, 0.28), sub=1, rot=(0.35, 0.25, 0))  # oreilles
     # bras levé (manche courte puis bras nu)
-    tube(cloth, [(-1.25, -0.2, 3.0), (-1.6, -0.6, 3.9)], [0.48, 0.44], sides=6)
-    tube(skin, [(-1.6, -0.6, 3.9), (-1.85, -1.3, 5.0), (-1.9, -2.0, 6.0)], [0.36, 0.32, 0.28], sides=5)
-    for k in (-0.2, 0, 0.2):
-        tube(skin, [(-1.9 + k, -2.05, 6.0), (-1.9 + k * 1.6, -2.4, 6.7)], [0.1, 0], sides=3)
+    tube(cloth, [(-1.25, -0.2, 3.0), (-1.6, -0.6, 3.9)], [0.48, 0.44], sides=8)
+    tube(skin, [(-1.6, -0.6, 3.9), (-1.85, -1.3, 5.0), (-1.9, -2.0, 6.0)], [0.36, 0.32, 0.28], sides=8)
+    ico(skin, (-1.9, -2.05, 6.05), (0.32, 0.2, 0.3), sub=2)  # paume
+    for k in (-0.2, 0, 0.2):  # doigts crochus
+        tube(skin, [(-1.9 + k, -2.05, 6.0), (-1.9 + k * 1.4, -2.3, 6.55), (-1.9 + k * 1.6, -2.55, 6.8)],
+             [0.11, 0.09, 0.03], sides=5)
+    tube(skin, [(-1.65, -2.0, 5.9), (-1.45, -2.3, 6.25)], [0.1, 0.03], sides=5)  # pouce
     # bras appuyé au sol
-    tube(cloth, [(1.25, -0.2, 2.8), (1.6, -0.5, 2.2)], [0.48, 0.44], sides=6)
-    tube(skin, [(1.6, -0.5, 2.2), (1.9, -1.2, 1.0), (2.0, -1.6, 0.1)], [0.36, 0.32, 0.3], sides=5)
-    ico(skin, (2.05, -1.8, 0.1), (0.4, 0.5, 0.18), sub=1)
-    return [finish("Inferno_ZombieSkin", skin, "6E8B5A", recenter=False),
-            finish("Inferno_ZombieCloth", cloth, "4B3F35", recenter=False)]
+    tube(cloth, [(1.25, -0.2, 2.8), (1.6, -0.5, 2.2)], [0.48, 0.44], sides=8)
+    tube(skin, [(1.6, -0.5, 2.2), (1.9, -1.2, 1.0), (2.0, -1.6, 0.1)], [0.36, 0.32, 0.3], sides=8)
+    ico(skin, (2.05, -1.8, 0.1), (0.4, 0.5, 0.18), sub=2)
+    for k in (-0.22, 0, 0.22):  # doigts agrippés au sol
+        tube(skin, [(2.05 + k, -2.15, 0.12), (2.05 + k * 1.3, -2.5, 0.0)], [0.1, 0.05], sides=5)
+    for s in (-1, 1):  # col déchiré
+        tube(cloth, [(s * 0.15, -0.95, 3.45), (s * 0.55, -0.85, 3.1), (s * 0.95, -0.6, 3.3)], [0.14, 0.12, 0.1],
+             sides=6)
+    return [finish("Inferno_ZombieSkin", skin, "6E8B5A", recenter=False, fuse=(0.04, 1800, 0.05, 0.25)),
+            finish("Inferno_ZombieCloth", cloth, "4B3F35", recenter=False, fuse=(0.05, 1000, 0.08, 0.35))]
 
 
 def spire():
@@ -435,7 +715,7 @@ def spire():
         v.co.x *= k
         v.co.y *= k
         v.co.z = v.co.z * 3.2 if v.co.z > 0 else v.co.z * 0.6
-    return finish("Inferno_Spire", bm, "2A2220")
+    return finish("Inferno_Spire", bm, "2A2220", fuse=(0.05, 1000, 0.14, 0.35))
 
 
 def volcano():
@@ -682,6 +962,15 @@ def preview(objs, path):
     cam.data.lens = 50
     scene.render.filepath = path.replace(".png", "_tete.png")
     bpy.ops.render.render(write_still=True)
+    cam.location = (-30, -52, 60)  # trois-quarts, un peu d'en haut
+    cam.rotation_euler = (HEAD_C - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = path.replace(".png", "_tete34.png")
+    bpy.ops.render.render(write_still=True)
+    for name, loc in (("_torse.png", (0, -75, 24)), ("_torse34.png", (-45, -60, 30))):
+        cam.location = loc
+        cam.rotation_euler = (Vector((0, 0, 24)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+        scene.render.filepath = path.replace(".png", name)
+        bpy.ops.render.render(write_still=True)
     cam.location = (-150, -30, 40)
     cam.rotation_euler = (math.radians(88), 0, math.radians(-78))
     cam.data.lens = 35
