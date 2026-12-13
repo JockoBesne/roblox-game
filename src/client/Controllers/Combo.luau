@@ -1,11 +1,14 @@
 --!strict
 -- Affichage des combos (GAME.md, section 5 ; issue #107) : compteur façon casino au-dessus de la tête de chaque joueur.
--- - « COMBO » + « xN » en grand, dégradé qui brille ; il grossit un tout petit peu à chaque figure et saute à chaque
---   point gagné (plus fort aux paliers x5, x10, x15, x20).
--- - x5 : feu orange derrière le compteur. x10 : feu bleu. Les flammes montent avec le combo.
+-- - Titre + « xN » en grand, dégradé qui brille ; il grossit un tout petit peu à chaque figure et saute à chaque
+--   point gagné (plus fort aux paliers).
+-- - Couleur et titre par palier : orange jusqu'à x19, bleu (SUPER), violet (MÉGA), émeraude (ULTRA), puis à x100
+--   aura DIVINE (or, rayons qui tournent) et à x200 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
+--   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène (onde de choc) à x100 et x200.
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
--- - Annonces à tout le serveur aux paliers x5, x10 et x15 ; « Combo brisé ! » quand une balle casse mon gros combo.
+-- - Annonces de mes paliers (Texts.ComboStreaks), et de ceux des autres à partir de x100 ; « Combo brisé ! » quand une
+--   balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
 -- Lit les attributs Combo et ComboUntil écrits par le serveur (Systems/Combo). Affichage seulement.
 
 local Players = game:GetService("Players")
@@ -14,6 +17,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
+local CharacterFx = require(script.Parent.CharacterFx)
 local Sounds = require(script.Parent.Sounds)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -22,38 +26,106 @@ local Combo = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local BIG = 5 -- à partir de là : feu, et perdre son combo sur une touche est annoncé
-local BLUE = 10 -- feu bleu à partir de là
 local SIZE = Vector2.new(4.5, 2.4) -- studs, au combo 1
-local GROW = 0.04 -- taille en plus par point de combo…
+local GROW = 0.02 -- taille en plus par point de combo…
 local GROW_CAP = 25 -- …jusqu'à ce combo
+local OTHERS = 0.6 -- compteur des autres joueurs plus petit que le mien : lisible à 12 sans gêner
+local ANNOUNCE_OTHERS = 100 -- les paliers des autres joueurs ne sont annoncés qu'à partir de là
 local WARN = 2 -- secondes restantes où la barre clignote
-local MILESTONES = { [5] = true, [10] = true, [15] = true, [20] = true }
+local MILESTONES = { [5] = true, [10] = true, [15] = true, [20] = true, [50] = true, [80] = true }
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
-local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace « COMBO »
+local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace le titre
+local DARK = Color3.fromRGB(25, 10, 30) -- contour du texte
+local SHAKE = 2 -- pixels : tremblement du texte machiavélique
 
-type Tier = { top: Color3, middle: Color3, bottom: Color3 }
-local COOL: Tier = {
-	top = Color3.fromRGB(255, 255, 255),
-	middle = Color3.fromRGB(150, 230, 255),
-	bottom = Color3.fromRGB(60, 170, 255),
+-- Paliers de couleur, du plus haut au plus bas. `glow` : flammes lumineuses (1) ou sombres (0).
+-- `sparks` : étincelles par seconde autour du compteur. `halo` : rayons derrière, vitesse en degrés par seconde.
+-- `entrance` : grosse entrée en scène quand on l'atteint. `shake` : le texte tremble.
+type Tier = {
+	from: number,
+	top: Color3,
+	middle: Color3,
+	bottom: Color3,
+	stroke: Color3,
+	glow: number,
+	sparks: number,
+	halo: number?,
+	entrance: boolean?,
+	shake: boolean?,
 }
-local FLAME: Tier = {
-	top = Color3.fromRGB(255, 245, 150),
-	middle = Color3.fromRGB(255, 150, 20),
-	bottom = Color3.fromRGB(230, 40, 0),
-}
-local BLUE_FLAME: Tier = {
-	top = Color3.fromRGB(235, 250, 255),
-	middle = Color3.fromRGB(80, 200, 255),
-	bottom = Color3.fromRGB(30, 70, 255),
+local TIERS: { Tier } = {
+	{ -- machiavélique
+		from = 200,
+		top = Color3.fromRGB(255, 90, 80),
+		middle = Color3.fromRGB(210, 0, 30),
+		bottom = Color3.fromRGB(90, 0, 12),
+		stroke = Color3.fromRGB(15, 0, 4),
+		glow = 0,
+		sparks = 10,
+		halo = -90,
+		entrance = true,
+		shake = true,
+	},
+	{ -- divin
+		from = 100,
+		top = Color3.fromRGB(255, 255, 255),
+		middle = Color3.fromRGB(255, 232, 150),
+		bottom = Color3.fromRGB(255, 176, 30),
+		stroke = Color3.fromRGB(120, 70, 0),
+		glow = 1,
+		sparks = 10,
+		halo = 35,
+		entrance = true,
+	},
+	{ -- ultra : émeraude
+		from = 80,
+		top = Color3.fromRGB(230, 255, 240),
+		middle = Color3.fromRGB(60, 235, 140),
+		bottom = Color3.fromRGB(0, 140, 80),
+		stroke = DARK,
+		glow = 1,
+		sparks = 7,
+	},
+	{ -- méga : violet
+		from = 50,
+		top = Color3.fromRGB(250, 228, 255),
+		middle = Color3.fromRGB(195, 95, 255),
+		bottom = Color3.fromRGB(105, 20, 215),
+		stroke = DARK,
+		glow = 1,
+		sparks = 5,
+	},
+	{ -- super : bleu
+		from = 20,
+		top = Color3.fromRGB(235, 250, 255),
+		middle = Color3.fromRGB(80, 200, 255),
+		bottom = Color3.fromRGB(30, 70, 255),
+		stroke = DARK,
+		glow = 1,
+		sparks = 3,
+	},
+	{ -- orange
+		from = 0,
+		top = Color3.fromRGB(255, 245, 150),
+		middle = Color3.fromRGB(255, 150, 20),
+		bottom = Color3.fromRGB(230, 40, 0),
+		stroke = DARK,
+		glow = 1,
+		sparks = 2,
+	},
 }
 
 type View = {
 	gui: BillboardGui,
 	pop: Frame,
 	gradients: { UIGradient },
+	strokes: { UIStroke },
+	halo: ImageLabel,
 	fill: Frame,
 	flames: ParticleEmitter,
+	sparks: ParticleEmitter,
+	tier: Tier,
 	startAt: number,
 	endsAt: number,
 }
@@ -61,7 +133,23 @@ type View = {
 local views: { [Player]: View } = {}
 
 local function tierOf(combo: number): Tier
-	return if combo >= BLUE then BLUE_FLAME elseif combo >= BIG then FLAME else COOL
+	for _, tier in TIERS do
+		if combo >= tier.from then
+			return tier
+		end
+	end
+	return TIERS[#TIERS]
+end
+
+-- Titre du plus haut palier atteint (Texts.ComboTitles).
+local function titleOf(combo: number): string
+	local best, title = -1, ""
+	for from, text in Texts.ComboTitles do
+		if combo >= from and from > best then
+			best, title = from, text
+		end
+	end
+	return title
 end
 
 local function sequence(t: Tier): ColorSequence
@@ -77,7 +165,14 @@ local function number(player: Player, name: string): number
 	return if typeof(value) == "number" then value else 0
 end
 
-local function textLabel(parent: Instance, name: string, y: number, height: number, gradients: { UIGradient })
+local function textLabel(
+	parent: Instance,
+	name: string,
+	y: number,
+	height: number,
+	gradients: { UIGradient },
+	strokes: { UIStroke }
+)
 	local text = Instance.new("TextLabel")
 	text.Name = name
 	text.BackgroundTransparency = 1
@@ -89,8 +184,9 @@ local function textLabel(parent: Instance, name: string, y: number, height: numb
 	text.TextColor3 = Color3.new(1, 1, 1)
 	local stroke = Instance.new("UIStroke")
 	stroke.Thickness = 3
-	stroke.Color = Color3.fromRGB(25, 10, 30)
+	stroke.Color = DARK
 	stroke.Parent = text
+	table.insert(strokes, stroke)
 	local gradient = Instance.new("UIGradient")
 	gradient.Rotation = 90
 	gradient.Parent = text
@@ -99,7 +195,7 @@ local function textLabel(parent: Instance, name: string, y: number, height: numb
 	return text
 end
 
--- Compteur et flammes, créés une fois par tête (refaits à la réapparition).
+-- Compteur, flammes et étincelles, créés une fois par tête (refaits à la réapparition).
 local function viewOf(player: Player): View?
 	local character = player.Character
 	local head = character and character:FindFirstChild("Head")
@@ -126,16 +222,30 @@ local function viewOf(player: Player): View?
 	pop.Size = UDim2.fromScale(1, 1)
 	pop.Parent = gui
 
+	-- Rayons qui tournent derrière le compteur, aux paliers divin et machiavélique.
+	local halo = Instance.new("ImageLabel")
+	halo.Name = "Halo"
+	halo.BackgroundTransparency = 1
+	halo.Image = SPARK
+	halo.AnchorPoint = Vector2.new(0.5, 0.5)
+	halo.Position = UDim2.fromScale(0.5, 0.55)
+	halo.Size = UDim2.fromScale(2.4, 2.4)
+	halo.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	halo.ZIndex = 0
+	halo.Visible = false
+	halo.Parent = pop
+
 	local gradients: { UIGradient } = {}
-	textLabel(pop, "Label", 0, 0.28, gradients).Text = Texts.ComboLabel
-	textLabel(pop, "Count", 0.22, 0.66, gradients)
+	local strokes: { UIStroke } = {}
+	textLabel(pop, "Label", 0, 0.28, gradients, strokes).Text = Texts.ComboTitles[0]
+	textLabel(pop, "Count", 0.22, 0.66, gradients, strokes)
 
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
 	bar.AnchorPoint = Vector2.new(0.5, 1)
 	bar.Position = UDim2.fromScale(0.5, 1)
 	bar.Size = UDim2.fromScale(0.7, 0.07)
-	bar.BackgroundColor3 = Color3.fromRGB(25, 10, 30)
+	bar.BackgroundColor3 = DARK
 	bar.BorderSizePixel = 0
 	Instance.new("UICorner").Parent = bar
 	local fill = Instance.new("Frame")
@@ -152,18 +262,18 @@ local function viewOf(player: Player): View?
 	gui.Parent = head
 
 	-- Flammes derrière le compteur (dans le monde : le BillboardGui ne peut pas porter de particules).
-	local anchor = head:FindFirstChild("ComboFlames")
-	if not (anchor and anchor:IsA("Attachment")) then
-		local made = Instance.new("Attachment")
-		made.Name = "ComboFlames"
-		made.Position = Vector3.new(0, 2.4, 0)
-		made.Parent = head
-		anchor = made
+	local stale = head:FindFirstChild("ComboFlames")
+	if stale then
+		stale:Destroy() -- émetteurs d'un ancien compteur sur la même tête
 	end
+	local anchor = Instance.new("Attachment")
+	anchor.Name = "ComboFlames"
+	anchor.Position = Vector3.new(0, 2.4, 0)
+	anchor.Parent = head
 	local flames = Instance.new("ParticleEmitter")
 	flames.Texture = FIRE
 	flames.LightEmission = 1
-	flames.Brightness = 2
+	flames.Brightness = 1 -- plus fort, l'or et le blanc deviennent une colonne blanche qui cache tout
 	flames.Rate = 0
 	flames.EmissionDirection = Enum.NormalId.Top
 	flames.SpreadAngle = Vector2.new(35, 10)
@@ -184,6 +294,26 @@ local function viewOf(player: Player): View?
 	})
 	flames.Parent = anchor
 
+	-- Étincelles qui montent doucement autour du compteur (dès x20).
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = SPARK
+	sparks.LightEmission = 1
+	sparks.Brightness = 2
+	sparks.Rate = 0
+	sparks.Shape = Enum.ParticleEmitterShape.Sphere
+	sparks.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	sparks.Speed = NumberRange.new(0.5, 1.5)
+	sparks.Acceleration = Vector3.new(0, 2, 0)
+	sparks.Lifetime = NumberRange.new(0.7, 1.2)
+	sparks.Rotation = NumberRange.new(0, 360)
+	sparks.RotSpeed = NumberRange.new(-90, 90)
+	sparks.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.3, 0.5),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	sparks.Parent = anchor
+
 	-- Réapparition : le délai continue (ancien affichage), sinon on le relit sur le joueur.
 	local old = views[player]
 	local endsAt = if old then old.endsAt else number(player, "ComboUntil")
@@ -191,8 +321,12 @@ local function viewOf(player: Player): View?
 		gui = gui,
 		pop = pop,
 		gradients = gradients,
+		strokes = strokes,
+		halo = halo,
 		fill = fill,
 		flames = flames,
+		sparks = sparks,
+		tier = if old then old.tier else TIERS[#TIERS], -- sinon l'entrée divine rejouerait après réapparition
 		startAt = if old then old.startAt else workspace:GetServerTimeNow(),
 		endsAt = endsAt,
 	}
@@ -202,7 +336,7 @@ end
 
 local figureShownAt: { [Player]: number } = {}
 
--- « FIGURE ×2 ! » à la place de « COMBO » un court instant.
+-- « FIGURE ×2 ! » à la place du titre un court instant.
 local function flashFigure(player: Player, view: View)
 	local label = view.pop:FindFirstChild("Label")
 	if not (label and label:IsA("TextLabel")) then
@@ -213,9 +347,36 @@ local function flashFigure(player: Player, view: View)
 	label.Text = Texts.ComboFigure
 	task.delay(FIGURE_SHOWN, function()
 		if figureShownAt[player] == shownAt then
-			label.Text = Texts.ComboLabel
+			label.Text = titleOf(number(player, "Combo"))
 		end
 	end)
+end
+
+-- Entrée en scène des paliers divin et machiavélique : gros saut, onde de choc, rayons qui s'ouvrent.
+local function entrance(player: Player, view: View, tier: Tier)
+	view.pop.Size = UDim2.fromScale(2.6, 2.6)
+	view.pop.Rotation = 0
+	TweenService:Create(
+		view.pop,
+		TweenInfo.new(1, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromScale(1, 1) }
+	):Play()
+	view.halo.Size = UDim2.fromScale(5, 5)
+	TweenService:Create(
+		view.halo,
+		TweenInfo.new(0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromScale(2.4, 2.4) }
+	):Play()
+	view.flames:Emit(30)
+	view.sparks:Emit(30)
+	local head = view.gui.Parent
+	if head and head:IsA("BasePart") then
+		CharacterFx.shockwave(head.Position, tier.middle, 14, 0.6)
+		CharacterFx.sparks(head.Position + Vector3.new(0, 2.4, 0), 24, tier.top)
+	end
+	if player == Players.LocalPlayer then
+		Sounds.play("Milestone")
+	end
 end
 
 -- `step` : points gagnés d'un coup (0 = simple remise à jour, sans saut). `trick` : esquive en figure (×2).
@@ -228,6 +389,8 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	view.gui.Enabled = combo > 0
 	if combo <= 0 then
 		view.flames.Rate = 0
+		view.sparks.Rate = 0
+		view.tier = TIERS[#TIERS]
 		return
 	end
 	local count = view.pop:FindFirstChild("Count")
@@ -235,60 +398,86 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		count.Text = string.format(Texts.ComboMultiplier, combo)
 	end
 	local tier = tierOf(combo)
+	local climbed = tier.from > view.tier.from
+	view.tier = tier
+	local colors = sequence(tier)
 	for _, gradient in view.gradients do
-		gradient.Color = sequence(tier)
+		gradient.Color = colors
 	end
-	local scale = 1 + GROW * math.min(combo, GROW_CAP)
+	for _, stroke in view.strokes do
+		stroke.Color = tier.stroke
+	end
+	local label = view.pop:FindFirstChild("Label")
+	if label and label:IsA("TextLabel") and label.Text ~= Texts.ComboFigure then
+		label.Text = titleOf(combo)
+	end
+	view.halo.Visible = tier.halo ~= nil
+	if not tier.shake then
+		view.pop.Position = UDim2.fromScale(0.5, 0.5)
+	end
+	view.halo.ImageColor3 = tier.middle
+	view.sparks.Rate = tier.sparks
+	view.sparks.Color = ColorSequence.new(tier.top, tier.middle)
+	view.sparks.LightEmission = tier.glow
+	local scale = (1 + GROW * math.min(combo, GROW_CAP)) * (if player == Players.LocalPlayer then 1 else OTHERS)
 	view.gui.Size = UDim2.fromScale(SIZE.X * scale, SIZE.Y * scale)
 
-	-- Flammes : rien avant x5, puis de plus en plus hautes et denses.
+	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique.
 	local heat = math.clamp(combo - BIG + 1, 0, GROW_CAP)
-	view.flames.Rate = if combo >= BIG then 14 + 2 * heat else 0
-	view.flames.Color = sequence(tier)
-	view.flames.Lifetime = NumberRange.new(0.35 + 0.015 * heat, 0.6 + 0.025 * heat)
+	view.flames.Rate = if combo >= BIG then 12 + heat // 2 else 0 -- 24/s au plus : léger sur téléphone
+	view.flames.Color = colors
+	view.flames.LightEmission = tier.glow
+	local tall = math.min(heat, 12) -- au-delà, les flammes ne grandissent plus : elles cacheraient le jeu
+	view.flames.Lifetime = NumberRange.new(0.35 + 0.01 * tall, 0.6 + 0.015 * tall)
 	view.flames.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1.2 + 0.05 * heat),
-		NumberSequenceKeypoint.new(0.4, 1.6 + 0.06 * heat),
+		NumberSequenceKeypoint.new(0, 1.2 + 0.05 * tall),
+		NumberSequenceKeypoint.new(0.4, 1.6 + 0.06 * tall),
 		NumberSequenceKeypoint.new(1, 0.3),
 	})
 
 	if step > 0 then
-		local milestone = false
-		for m in MILESTONES do
-			if previous < m and combo >= m then
-				milestone = true
+		if climbed and tier.entrance then
+			entrance(player, view, tier)
+		else
+			local milestone = false
+			for m in MILESTONES do
+				if previous < m and combo >= m then
+					milestone = true
+				end
 			end
-		end
-		local kick = if milestone then 1.9 else 1.35
-		view.pop.Size = UDim2.fromScale(kick, kick)
-		view.pop.Rotation = (if math.random() < 0.5 then -1 else 1) * (if milestone then 14 else 7)
-		TweenService:Create(
-			view.pop,
-			TweenInfo.new(if milestone then 0.6 else 0.35, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
-			{ Size = UDim2.fromScale(1, 1), Rotation = 0 }
-		):Play()
-		if milestone and combo >= BIG then
-			view.flames:Emit(25)
+			local kick = if milestone then 1.9 else 1.35
+			view.pop.Size = UDim2.fromScale(kick, kick)
+			view.pop.Rotation = (if math.random() < 0.5 then -1 else 1) * (if milestone then 14 else 7)
+			TweenService:Create(
+				view.pop,
+				TweenInfo.new(if milestone then 0.6 else 0.35, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
+				{ Size = UDim2.fromScale(1, 1), Rotation = 0 }
+			):Play()
+			if milestone and combo >= BIG then
+				view.flames:Emit(25)
+				view.sparks:Emit(15)
+			end
+			if player == Players.LocalPlayer then
+				if milestone then
+					Sounds.play("Milestone")
+				elseif trick then
+					Sounds.play("Figure")
+				else
+					Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
+				end
+			end
 		end
 		if trick then
 			flashFigure(player, view)
 		end
-		if player == Players.LocalPlayer then
-			if milestone then
-				Sounds.play("Milestone")
-			elseif trick then
-				Sounds.play("Figure")
-			else
-				Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
-			end
-		end
 	end
 end
 
--- Chaque image : barre de temps, clignotement sur la fin, reflet qui glisse sur le dégradé.
+-- Chaque image : barre de temps, clignotement sur la fin, reflet qui glisse sur le dégradé, rayons qui tournent.
 local function tick()
 	local now = workspace:GetServerTimeNow()
-	local shine = (os.clock() * 0.8) % 2 - 1
+	local clock = os.clock()
+	local shine = (clock * 0.8) % 2 - 1
 	local paused = ReplicatedStorage:GetAttribute("Phase") ~= "Wave" -- hors vague, le combo attend : barre pleine
 	for player, view in views do
 		if not player.Parent then
@@ -301,15 +490,24 @@ local function tick()
 		local total = math.max(view.endsAt - view.startAt, 0.01)
 		local left = if paused then total else math.max(view.endsAt - now, 0)
 		view.fill.Size = UDim2.fromScale(left / total, 1)
-		local blink = not paused and left < WARN and math.floor(os.clock() * 8) % 2 == 0
+		local blink = not paused and left < WARN and math.floor(clock * 8) % 2 == 0
 		view.fill.BackgroundTransparency = if blink then 0.7 else 0
 		for _, gradient in view.gradients do
 			gradient.Offset = Vector2.new(0, shine * 0.15)
 		end
+		local spin = view.tier.halo
+		if spin then
+			view.halo.Rotation = (clock * spin) % 360
+			view.halo.ImageTransparency = 0.15 + 0.15 * math.sin(clock * 3)
+		end
+		if view.tier.shake then
+			-- Tremblement 20 fois par seconde (pas à chaque image : trop nerveux à 120 Hz).
+			local beat = math.floor(clock * 20)
+			view.pop.Position =
+				UDim2.new(0.5, beat * 7 % (2 * SHAKE + 1) - SHAKE, 0.5, beat * 13 % (2 * SHAKE + 1) - SHAKE)
+		end
 	end
 end
-
-local announced: { [Player]: number } = {} -- plus haut palier déjà annoncé par joueur dans la manche
 
 local function watch(player: Player)
 	local previous = number(player, "Combo")
@@ -338,12 +536,16 @@ local function watch(player: Player)
 				view.startAt = workspace:GetServerTimeNow()
 				view.endsAt = endsAt
 			end
-			-- Plus haut palier franchi (deux figures dans la même image peuvent sauter le palier exact).
-			for milestone, streak in Texts.ComboStreaks do
-				if milestone > (announced[player] or 0) and milestone > previous and milestone <= combo then
-					announced[player] = milestone
-					Announcer.show(string.format(streak, player.DisplayName))
+			-- Plus haut palier franchi (deux figures dans la même image peuvent sauter le palier exact). Rejoué si
+			-- le joueur perd son combo et remonte. Les autres joueurs : seulement les grands paliers (pas de spam à 12).
+			local best = 0
+			for milestone in Texts.ComboStreaks do
+				if milestone > previous and milestone <= combo then
+					best = math.max(best, milestone)
 				end
+			end
+			if best > 0 and (player == Players.LocalPlayer or best >= ANNOUNCE_OTHERS) then
+				Announcer.show(string.format(Texts.ComboStreaks[best], player.DisplayName))
 			end
 		elseif combo == 0 and previous >= BIG and player == Players.LocalPlayer then
 			-- Remis à zéro bien avant la fin du délai, en pleine vague : c'est une touche (pas le temps
@@ -362,13 +564,7 @@ local function watch(player: Player)
 end
 
 function Combo.start()
-	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
-		if ReplicatedStorage:GetAttribute("Phase") == "Starting" then
-			table.clear(announced)
-		end
-	end)
 	Players.PlayerRemoving:Connect(function(player)
-		announced[player] = nil
 		views[player] = nil
 		figureShownAt[player] = nil
 	end)

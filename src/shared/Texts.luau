@@ -45,10 +45,27 @@ return {
 	BonusReplaces = "Remplace : %s", -- carte joker (épique, légendaire) qui prendrait la place de celle qu'on a
 
 	-- Combos (GAME.md, section 4 « Les annonces »)
-	ComboLabel = "COMBO", -- compteur au-dessus de la tête, façon casino (#107)
 	ComboMultiplier = "x%d",
 	ComboFigure = "FIGURE ×2 !", -- remplace « COMBO » un instant après une esquive en figure
-	ComboStreaks = { [5] = "%s est en feu !", [10] = "%s est intouchable !", [15] = "%s est inarrêtable !" },
+	ComboStreaks = {
+		[5] = "%s est en feu !",
+		[10] = "%s est intouchable !",
+		[15] = "%s est inarrêtable !",
+		[20] = "%s : SUPER COMBO !",
+		[50] = "%s : MÉGA COMBO !",
+		[80] = "%s : ULTRA COMBO !",
+		[100] = "%s devient DIVIN !",
+		[200] = "%s est MACHIAVÉLIQUE !",
+	},
+	-- Titre au-dessus du compteur, par palier de couleur (Controllers/Combo) : à partir de ce combo.
+	ComboTitles = {
+		[0] = "COMBO",
+		[20] = "SUPER COMBO",
+		[50] = "MÉGA COMBO",
+		[80] = "ULTRA COMBO",
+		[100] = "DIVIN",
+		[200] = "MACHIAVÉLIQUE",
+	},
 	ComboBroken = "Combo brisé !",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 }
