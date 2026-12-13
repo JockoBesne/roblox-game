@@ -116,7 +116,14 @@ end
 
 function PlayerData.init()
 	Players.PlayerRemoving:Connect(function(player)
-		waveReached[player] = nil -- quitter en cours de manche : la manche ne compte pas
+		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
+		local wave = waveReached[player]
+		if wave and player:GetAttribute("Alive") == false then
+			change(player, function(data)
+				PlayerDataRules.recordRound(data, wave, false)
+			end)
+		end
+		waveReached[player] = nil
 		pending[player] = nil
 		local profile = profiles[player]
 		profiles[player] = nil

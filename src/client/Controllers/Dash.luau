@@ -13,6 +13,7 @@ local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Dash"
 
@@ -149,12 +150,8 @@ function Dash.start()
 		Enum.KeyCode.ButtonB
 	)
 	ContextActionService:SetTitle(ACTION, "Dash")
-	-- Mobile : gros bouton rond, au-dessus du bouton de saut.
-	ContextActionService:SetPosition(ACTION, UDim2.new(1, -150, 1, -190))
-	local button = ContextActionService:GetButton(ACTION)
-	if button then
-		button.Size = UDim2.fromOffset(90, 90)
-	end
+	-- Mobile : gros bouton rond juste à gauche du bouton de saut.
+	TouchButtons.place(ACTION, -1.02, 0.05, 0.92)
 end
 
 return Dash
