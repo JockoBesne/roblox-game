@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Sounds = require(script.Parent.Sounds)
 local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Dash"
@@ -167,6 +168,7 @@ local function dash()
 		-- Dash en l'air : le pas d'air de Gwendal (#91).
 		hang(root, humanoid, attachment)
 		airAnimation(humanoid)
+		Sounds.play("AirDash")
 	else
 		Animations.play("Dash")
 	end
