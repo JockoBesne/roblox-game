@@ -32,6 +32,8 @@ export type BallKind = "Normal" | "Rolling"
 --                                    (boolean). Voir Systems/Queue.
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
+--   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
+--                                    atteintes, 0 à #Config.Arena.Order). Voir Systems/PlayerData.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
