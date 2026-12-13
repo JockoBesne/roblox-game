@@ -6,7 +6,8 @@
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
--- - Bonus : nuage au double saut, corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
+-- - Double saut : plateforme d'air et ruban des pieds, dans Controllers/AirStepFx.
+-- - Bonus : corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
 --   de l'arène, annonce à tout le serveur quand quelqu'un prend une légendaire.
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
@@ -265,14 +266,6 @@ function CharacterFx.dash(character: Model, own: boolean)
 			item.LocalTransparencyModifier = before
 		end
 	end)
-end
-
--- Double saut : petit nuage sous les pieds.
-function CharacterFx.airJump(character: Model)
-	local part = root(character)
-	if part then
-		smoke(part.Position - Vector3.new(0, 2.5, 0), 8, 0.8)
-	end
 end
 
 local function chest(character: Model?): Vector3?

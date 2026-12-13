@@ -1,5 +1,6 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
+-- appui sur l'air du double saut (Controllers/Jump),
 -- touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début ; speedFactor multiplie sa vitesse.
 
@@ -9,7 +10,7 @@ local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated"
+export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirStep"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -18,6 +19,9 @@ local players: { [Name]: AudioPlayer } = {}
 local settings: { [Name]: Setting } = {}
 
 local function make(output: AudioDeviceOutput, name: Name, setting: Setting)
+	if setting.Id == "" then
+		return -- son pas encore importé : Sounds.play ne joue rien
+	end
 	local player = Instance.new("AudioPlayer")
 	player.Name = name
 	player.Asset = setting.Id
@@ -51,6 +55,7 @@ function Sounds.init()
 	make(output, "Milestone", Config.Sounds.Milestone)
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
+	make(output, "AirStep", Config.Sounds.AirStep)
 end
 
 function Sounds.start()

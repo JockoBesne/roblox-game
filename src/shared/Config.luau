@@ -34,6 +34,10 @@ return {
 		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
 		DoubleJumpHeight = 8.5, -- double saut : 2e bond 2 studs plus haut que le 1er ; voir Movement.MaxHeight
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
+		-- Salto du double saut (Animations.SaltoAvant) : sa vitesse est calée sur le temps en l'air, d'après la hauteur
+		-- au-dessus du sol (Util/JumpMath). Sans sol sous les pieds (vide), on prend cette hauteur par défaut.
+		SaltoDefaultAbove = 3,
+		AirStepPitch = 0.05, -- son d'appui sur l'air : hauteur qui varie de ±5 % à chaque saut
 	},
 
 	-- Combos de style et frôlements (GAME.md, sections 5 et 7). Utilisé par Server.Systems.Combo.
@@ -88,6 +92,9 @@ return {
 		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
+		-- Appui sur l'air du double saut (Gwendal) : « pouf » fait maison, source art/sons/pouf_double_saut.wav.
+		-- Vide tant qu'il n'est pas importé dans le groupe : pas de son.
+		AirStep = { Id = "", Volume = 0.7, Speed = 1 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -102,6 +109,10 @@ return {
 		-- Course (Gwendal, #91) : remplace la course de Roblox (script Animate), en boucle, calée sur WalkSpeed 16.
 		Run = { Id = "rbxassetid://95806154032681", Speed = 1 }, -- Speed non utilisé : Animate règle la course
 		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : saut pendant un dash au sol
+		-- Double saut (Gwendal) : salto avant groupé qui prend appui sur l'air (0,70 s, repère Poussee), joué à la vitesse
+		-- qui le fait durer le temps en l'air (Jump.SaltoDefaultAbove), puis petite flexion à l'atterrissage (0,22 s).
+		SaltoAvant = { Id = "rbxassetid://87755517899125", Speed = 1 },
+		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },

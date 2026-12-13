@@ -2,7 +2,8 @@
 -- Saut côté joueur : double saut pour tout le monde (#68) et enchaînement saut + dash (issue #59).
 -- - Double saut : Config.Jump.AirJumps = bonds en l'air permis avant de retoucher le sol.
 --   Le 2e bond repart vers le haut de Config.Jump.DoubleJumpHeight
---   (vitesse verticale remise à neuf, même en pleine chute), avec l'animation du saut reprise du début.
+--   (vitesse verticale remise à neuf, même en pleine chute), avec le salto avant qui prend appui sur l'air, calé sur
+--   le temps en l'air, puis une petite flexion à la réception.
 -- - Saut depuis le sol : Config.Jump.Height studs, animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
 -- Le client simule son propre personnage : le contrôle des déplacements (Systems/Movement) borne la hauteur.
 
@@ -11,9 +12,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
-local CharacterFx = require(script.Parent.CharacterFx)
 local Figures = require(script.Parent.Figures)
+local Sounds = require(script.Parent.Sounds)
 local Config = require(ReplicatedStorage.Shared.Config)
+local JumpMath = require(ReplicatedStorage.Shared.Util.JumpMath)
 
 local Jump = {}
 
@@ -23,10 +25,25 @@ local leftGroundAt = 0
 local lastAirJumpAt = 0
 local lastRequestAt = 0
 
+local saltoUntil = 0 -- fin prévue du salto du double saut (+ marge) : la réception ne suit que lui
+local SALTO_LENGTH = 0.7 -- durée de Animations.SaltoAvant, si elle n'est pas encore chargée
+
 local IN_AIR: { [Enum.HumanoidStateType]: boolean } = {
 	[Enum.HumanoidStateType.Jumping] = true,
 	[Enum.HumanoidStateType.Freefall] = true,
 }
+
+-- Hauteur des pieds au-dessus du sol (rayon vers le bas), ou nil au-dessus du vide.
+local function feetAboveGround(character: Model, root: BasePart, humanoid: Humanoid): number?
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local hit = workspace:Raycast(root.Position, Vector3.new(0, -60, 0), params)
+	if not hit then
+		return nil
+	end
+	return math.max(root.Position.Y - hit.Position.Y - (humanoid.HipHeight + root.Size.Y / 2), 0)
+end
 
 local function airJump()
 	-- JumpRequest se répète à chaque image tant que la touche (ou le bouton mobile) reste enfoncée : seul un nouvel
@@ -58,15 +75,22 @@ local function airJump()
 	if lift then
 		lift:Destroy()
 	end
+	-- Temps en l'air de ce 2e bond, d'après la hauteur des pieds au-dessus du sol (mesurée avant de repartir).
+	local above = feetAboveGround(character, root, humanoid)
+	local air =
+		JumpMath.airtime(workspace.Gravity, Config.Jump.DoubleJumpHeight, above or Config.Jump.SaltoDefaultAbove)
 	local v = root.AssemblyLinearVelocity
 	local up = math.sqrt(2 * workspace.Gravity * Config.Jump.DoubleJumpHeight)
 	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
-	-- Même animation que le saut depuis le sol, reprise du début et étirée sur ce 2e bond (plus haut).
+	-- Salto avant qui prend appui sur l'air (Gwendal), joué à la vitesse qui le fait finir pile à la réception.
+	-- La plateforme d'air et le ruban des pieds sont posés par Controllers/AirStepFx, vus par tous.
 	Animations.stop("PasDAir")
 	Animations.stop("AirFlip")
-	local animation = Config.Animations.Jump
-	Animations.play("Jump", animation.Speed * math.sqrt(Config.Jump.Height / Config.Jump.DoubleJumpHeight), 0)
-	CharacterFx.airJump(character)
+	local length = Animations.length("SaltoAvant") or SALTO_LENGTH
+	Animations.play("SaltoAvant", if air > 0 then length / air else 1, 0)
+	saltoUntil = now + air + 0.4
+	local pitch = Config.Jump.AirStepPitch
+	Sounds.play("AirStep", 1 + (math.random() * 2 - 1) * pitch)
 end
 
 local function onCharacter(character: Model)
@@ -77,6 +101,7 @@ local function onCharacter(character: Model)
 	humanoid.UseJumpPower = false
 	humanoid.JumpHeight = Config.Jump.Height
 	airJumpsUsed = 0
+	saltoUntil = 0 -- un nouveau personnage n'hérite pas de la réception de l'ancien
 	humanoid.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then
 			leftGroundAt = os.clock()
@@ -95,6 +120,19 @@ local function onCharacter(character: Model)
 			airJumpsUsed = 0
 			leftGroundAt = 0
 			Animations.stop("Jump") -- au sol, la course reprend (Jump est au-dessus, en priorité Action)
+			-- Réception du salto du double saut : petite flexion, sauf si une figure (ou le dash en l'air) l'a remplacé,
+			-- ou si un touché, l'élimination ou la victoire se joue (la flexion les couperait).
+			if os.clock() < saltoUntil then
+				saltoUntil = 0
+				if
+					not Animations.figurePlaying()
+					and not Animations.isPlaying("Hit")
+					and not Animations.isPlaying("Eliminated")
+					and not Animations.isPlaying("Victory")
+				then
+					Animations.play("ReceptionSalto")
+				end
+			end
 		end
 	end)
 end

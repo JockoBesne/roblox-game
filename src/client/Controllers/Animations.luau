@@ -1,5 +1,6 @@
 --!strict
--- Animations du personnage du joueur (issue #62) : course, dash, saut, salto en l'air, touché, élimination, victoire.
+-- Animations du personnage du joueur (issue #62) : course, dash, saut, salto en l'air, salto du double saut et sa
+-- réception, touché, élimination, victoire.
 -- Jouées sur son propre personnage : Roblox les montre d'elles-mêmes aux autres joueurs, sans remote.
 -- Déclencheurs : Dash appelle Animations.play ; le reste suit les attributs écrits par le serveur (Types.luau).
 
@@ -11,7 +12,16 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 
 export type Figure = "JumpOverCourt" | "RoueSautee" | "PasDAir"
-export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory" | Figure
+export type Name =
+	"Dash"
+	| "Jump"
+	| "AirFlip"
+	| "SaltoAvant"
+	| "ReceptionSalto"
+	| "Hit"
+	| "Eliminated"
+	| "Victory"
+	| Figure
 
 local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "PasDAir" }
 
@@ -86,6 +96,15 @@ function Animations.play(name: Name, speed: number?, from: number?)
 	end
 end
 
+-- Durée de l'animation (secondes, à vitesse 1), ou nil si elle n'est pas encore chargée.
+function Animations.length(name: Name): number?
+	local t = track(name)
+	if t and t.Length > 0 then
+		return t.Length
+	end
+	return nil
+end
+
 -- Change la vitesse d'une animation en cours (sans la relancer).
 function Animations.setSpeed(name: Name, speed: number)
 	local t = tracks[name]
@@ -145,6 +164,8 @@ local function preload(character: Model)
 		track("JumpOverCourt")
 		track("RoueSautee")
 		track("PasDAir")
+		track("SaltoAvant") -- sa durée sert à caler sa vitesse dès le premier double saut
+		track("ReceptionSalto")
 	end
 end
 
