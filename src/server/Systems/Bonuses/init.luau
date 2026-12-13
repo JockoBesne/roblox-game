@@ -91,6 +91,9 @@ local function apply(player: Player, id: string)
 	elseif id == "LongDash" then
 		-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
 		player:SetAttribute("DashDistance", Config.Dash.Distance + 3 * mine[id])
+	elseif id == "Spring" then
+		-- lu par Controllers/Jump (saut et double saut) et Systems/Movement (anti-triche)
+		player:SetAttribute("JumpBonus", 2 * mine[id])
 	elseif id == "PiggyBank" or id == "ArenaKing" then
 		applyCoins(player)
 		if id == "ArenaKing" then
@@ -121,6 +124,7 @@ local function reset(player: Player)
 	player:SetAttribute("Joker", "")
 	player:SetAttribute("DashCooldown", Config.Dash.Cooldown)
 	player:SetAttribute("DashDistance", Config.Dash.Distance)
+	player:SetAttribute("JumpBonus", 0)
 	player:SetAttribute("InvincibleBonus", 0)
 	player:SetAttribute("Ghost", false)
 	player:SetAttribute("Phoenix", false)

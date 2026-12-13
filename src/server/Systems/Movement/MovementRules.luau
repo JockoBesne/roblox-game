@@ -36,12 +36,13 @@ function MovementRules.step(
 end
 
 -- Vrai si `position` (HumanoidRootPart) est dans l'arène : dans le cercle, ni sous le sol ni plus haut qu'un bond.
-function MovementRules.inside(position: Vector3, center: Vector3, radius: number): boolean
+-- `extraHeight` : hauteur en plus permise à ce joueur (bonus Ressort).
+function MovementRules.inside(position: Vector3, center: Vector3, radius: number, extraHeight: number): boolean
 	local flat = Vector3.new(position.X - center.X, 0, position.Z - center.Z).Magnitude
 	local height = position.Y - center.Y
 	return flat <= radius + Config.Movement.Margin
 		and height >= Config.Movement.MinHeight
-		and height <= Config.Movement.MaxHeight
+		and height <= Config.Movement.MaxHeight + extraHeight
 end
 
 return MovementRules

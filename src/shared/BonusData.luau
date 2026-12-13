@@ -28,6 +28,13 @@ local list: { Bonus } = {
 		description = "Ton dash va 3 studs plus loin",
 	},
 	{
+		id = "Spring",
+		rarity = "Common",
+		max = 3,
+		name = "Ressort",
+		description = "Tu sautes 2 studs plus haut",
+	},
+	{
 		id = "PiggyBank",
 		rarity = "Common",
 		max = 2,

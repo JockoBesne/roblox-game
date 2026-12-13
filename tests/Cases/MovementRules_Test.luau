@@ -52,11 +52,19 @@ return function(t)
 
 	t.test("arène : dedans, au bord, dehors, trop haut, sous le sol", function()
 		local center, radius = Vector3.zero, 60
-		expect.truthy(MovementRules.inside(Vector3.new(30, 3, 0), center, radius))
-		expect.truthy(MovementRules.inside(Vector3.new(61, 3, 0), center, radius)) -- marge
-		expect.falsy(MovementRules.inside(Vector3.new(80, 3, 0), center, radius))
-		expect.truthy(MovementRules.inside(Vector3.new(0, 6.5, 0), center, radius)) -- sommet du bond
-		expect.falsy(MovementRules.inside(Vector3.new(0, 30, 0), center, radius)) -- vol
-		expect.falsy(MovementRules.inside(Vector3.new(0, -8, 0), center, radius)) -- sous le sol
+		expect.truthy(MovementRules.inside(Vector3.new(30, 3, 0), center, radius, 0))
+		expect.truthy(MovementRules.inside(Vector3.new(61, 3, 0), center, radius, 0)) -- marge
+		expect.falsy(MovementRules.inside(Vector3.new(80, 3, 0), center, radius, 0))
+		expect.truthy(MovementRules.inside(Vector3.new(0, 6.5, 0), center, radius, 0)) -- sommet du bond
+		expect.falsy(MovementRules.inside(Vector3.new(0, 30, 0), center, radius, 0)) -- vol
+		expect.falsy(MovementRules.inside(Vector3.new(0, -8, 0), center, radius, 0)) -- sous le sol
+	end)
+
+	t.test("arène : Ressort ×3 permet de monter plus haut, pas sans la carte", function()
+		local center, radius = Vector3.zero, 60
+		-- 3 + (6,5 + 6) + (8,5 + 6) + 1,5 = 31,5 : saut, double saut et dash en l'air avec JumpBonus = 6
+		expect.truthy(MovementRules.inside(Vector3.new(0, 31.5, 0), center, radius, 12))
+		expect.falsy(MovementRules.inside(Vector3.new(0, 31.5, 0), center, radius, 0))
+		expect.falsy(MovementRules.inside(Vector3.new(0, 40, 0), center, radius, 12)) -- vol, même avec la carte
 	end)
 end
