@@ -1039,29 +1039,39 @@ def play_arch(p):
 
 
 def board_frame(p):
-    """Cadre des classements : Screen (12 × 13, de 3,5 à 16,5) devant le dos, à y < 0."""
-    pearl, gold = p("Pearl"), p("Gold")
-    box(pearl, (0, 0, 0.6), (14.4, 1.6, 1.2))  # socle
-    box(gold, (0, 0, 1.27), (14.1, 1.45, 0.14))
-    box(pearl, (0, 0.4, 9.4), (12.2, 0.8, 16.4))  # dos
+    """Grand panneau des classements, l'arche PLAY NOW au milieu (x = 0, entre -9 et 9). De chaque côté, entre deux
+    pilastres, la place d'un Screen de 16 × 18 (x de 10,9 à 26,9, z de 5 à 23, milieu à y = 0, face avant à y = -0,2).
+    L'enseigne PLAY NOW (18 × 4, haut à 23,45) fait la frise du milieu, sous la corniche commune.
+    Profondeur de -1,1 à 1,1 : le milieu de la boîte englobante est le plan des écrans."""
+    pearl, gold, violet = p("Pearl"), p("Gold"), p("Violet")
     for s in (-1, 1):
-        box(pearl, (s * 6.75, 0, 9.3), (1.3, 1.6, 16.1))  # pilastre
-        box(gold, (s * 6.75, 0, 17.2), (1.55, 1.8, 0.3))  # chapiteau
-        for y in (-1, 1):
-            box(pearl, (s * 6.75, y * 0.82, 9.3), (0.7, 0.08, 13.5))  # panneau en relief
-            ball(gold, (s * 6.75, y * 0.86, 16.4), (0.18, 0.08, 0.18), segs=8)
-        lathe(gold, [(18.1, 0), (18.1, 0.35), (18.3, 0.3), (18.55, 0.42), (18.8, 0.3), (19.0, 0.1), (19.25, 0)],
-              m=T((s * 6.75, 0, 0)), segs=12)  # pommeau
-        rod(gold, (s * 6.12, -0.25, 3.35), (s * 6.12, -0.25, 16.65), 0.15, 0.15, 8)  # baguette de l'écran
-    for zz in (3.35, 16.65):
-        rod(gold, (-6.27, -0.25, zz), (6.27, -0.25, zz), 0.15, 0.15, 8)
-    box(pearl, (0, 0, 17.85), (14.6, 1.8, 0.5))  # corniche
-    box(gold, (0, 0, 17.55), (14.4, 1.7, 0.12))
-    slab(pearl, [(3.5 * math.cos(math.pi * i / 16), 18.1 + 3.5 * math.sin(math.pi * i / 16)) for i in range(17)],
-         0.8)  # fronton
-    for y in (-0.42, 0.42):
-        arc_xz(gold, 3.5, 0.14, T((0, y, 18.1)), segs=16)
-    star(gold, (0, 0, 19.7), 1.0, 0.95)
+        c = s * 18.9  # milieu de l'écran
+        box(pearl, (c, 0, 0.7), (19.8, 2.0, 1.4))  # socle
+        box(gold, (c, 0, 1.47), (19.5, 1.85, 0.14))
+        box(pearl, (c, 0.6, 12.4), (16.6, 0.8, 22.0))  # dos
+        box(violet, (c, 0.1, 3.2), (14.0, 0.2, 2.4))  # bandeau sous l'écran, et sa médaille
+        disc(gold, (c, -0.05, 3.2), (0, -1, 0), 0.75, 0.1, 20)
+        star(violet, (c, -0.13, 3.2), 0.48, 0.06)
+        for xx in (10.75, 27.05):  # baguette de l'écran
+            rod(gold, (s * xx, -0.15, 4.85), (s * xx, -0.15, 23.15), 0.15, 0.15, 8)
+        for zz in (4.85, 23.15):
+            rod(gold, (s * 10.75, -0.15, zz), (s * 27.05, -0.15, zz), 0.15, 0.15, 8)
+        for x in (9.8, 28.0):  # pilastres
+            box(pearl, (s * x, 0, 12.4), (1.6, 2.0, 22.0))
+            box(gold, (s * x, 0, 23.25), (1.9, 2.2, 0.35))  # chapiteau
+            for y in (-1, 1):
+                box(pearl, (s * x, y * 1.02, 12.2), (0.8, 0.08, 17.0))  # panneau en relief
+            lathe(gold, [(24.1, 0), (24.1, 0.35), (24.3, 0.3), (24.55, 0.42), (24.8, 0.3), (25.0, 0.1), (25.25, 0)],
+                  m=T((s * x, 0, 0)), segs=12)  # pommeau
+        slab(pearl, [(c + 4.5 * math.cos(math.pi * i / 16), 24.1 + 4.5 * math.sin(math.pi * i / 16))
+                     for i in range(17)], 0.8)  # fronton
+        for y in (-0.42, 0.42):
+            arc_xz(gold, 4.5, 0.14, T((c, y, 24.1)), segs=16, sides=6)
+        star(gold, (c, 0, 26.0), 1.2, 0.95)
+    # Corniche commune, posée sur l'enseigne PLAY NOW : rien plus haut au milieu, l'Inferno reste visible.
+    box(pearl, (0, 0, 23.8), (58.2, 2.2, 0.6))
+    box(gold, (0, 0, 23.47), (57.9, 2.1, 0.1))
+    rod(gold, (-9, -0.36, 19.4), (9, -0.36, 19.4), 0.12, 0.12, 8)  # appui sous l'enseigne
 
 
 # Profil du dessous de l'île : rayon selon la hauteur, et l'inverse (hauteur de la paroi à un rayon donné).

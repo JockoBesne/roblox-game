@@ -2,7 +2,7 @@
 -- À coller dans la barre de commande de Studio (View › Command Bar), dans la place du hub.
 -- 1. File › Import 3D de blender/objets_Hub.fbx, sans rien changer aux options.
 -- 2. Coller tout le script, Entrée. Relançable : il refait tout ce qu'il pose à chaque fois.
--- Les maillages remplacent l'habillage simple de hub.luau (lampadaires, fontaine, arches, cadres des classements,
+-- Les maillages remplacent l'habillage simple de hub.luau (lampadaires, fontaine, arches, grand panneau des classements,
 -- roche sous la place). Les anciennes pièces solides restent, invisibles, pour qu'on s'y cogne comme avant ; les
 -- maillages ne font que se voir. Aucun nom du contrat (#129) ne change.
 local ServerStorage = game:GetService("ServerStorage")
@@ -152,13 +152,17 @@ for _, portal in hub.ArenaPortals:GetChildren() do
 	portal.Gem.CFrame = top * CFrame.new(0, 9.75, -1.05) * CFrame.Angles(0, 0, math.pi / 4)
 end
 
--- Cadres des classements : le dos de l'écran (Screen, inchangé) contre le fond du cadre.
-for _, board in hub.Leaderboards:GetChildren() do
-	local cf = board.Back.CFrame * CFrame.new(0, -8.8, -0.5)
+-- Grand panneau des classements : un seul cadre pour les deux écrans (Screen, inchangés), l'arche PLAY NOW au milieu.
+-- Il suit les écrans : son milieu est entre les deux, au sol (bas des écrans à 5 studs).
+local boards = hub.Leaderboards
+for _, board in boards:GetChildren() do
 	hide(board.Back)
 	destroyAll(board, "Trim")
-	place("BoardFrame", cf * CFrame.new(0, 0, 0.05), board, "Cadre")
+	destroyAll(board, "Cadre")
 end
+local screen = boards.BestScore.Screen
+local mid = (screen.Position + boards.Wins.Screen.Position) / 2 - Vector3.new(0, screen.Size.Y / 2 + 5, 0)
+place("BoardFrame", screen.CFrame.Rotation + mid, root, "Classements")
 
 -- Boutique : façade du comptoir, lambrequin au bord de l'auvent, jardinières de part et d'autre, caisses derrière.
 local shop = hub.Shop
