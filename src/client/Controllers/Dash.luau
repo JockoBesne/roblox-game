@@ -122,7 +122,7 @@ local function dash()
 		root.AssemblyLinearVelocity = Vector3.new(after.X, v.Y, after.Z)
 	end)
 
-	CharacterFx.dash(character, true)
+	CharacterFx.dash(character, true, humanoid.FloorMaterial ~= Enum.Material.Air)
 	if humanoid.FloorMaterial == Enum.Material.Air then
 		-- Dash en l'air : le pas d'air de Gwendal (#91).
 		hang(root, humanoid, attachment)

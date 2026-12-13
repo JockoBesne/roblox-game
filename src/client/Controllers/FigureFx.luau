@@ -5,7 +5,7 @@
 -- Effets faits par script et validés par Gwendal dans sa copie d'essai (animations.rbxl) :
 -- - JumpOverCourt (avant) : images rémanentes serrées et lignes de vitesse en l'air, poussière et graviers.
 -- - RoueSautee (côté) : ruban aux pieds qui dessine l'arc, images rémanentes en l'air, « pouf » sous chaque pied.
--- - PasDAir (en l'air) : anneaux d'air, cône de vapeur « ultra son », lignes d'air pendant le dash.
+-- - PasDAir (dash en l'air) : onde de choc en anneaux de Beams au point de départ, traînées de vitesse pendant le dash.
 -- Téléphone : les images rémanentes (copies du corps, l'effet le plus lourd) pour son propre personnage, et pour au plus
 -- MAX_OTHER_GHOSTS autres joueurs proches. Tout le reste est éphémère (Debris), sans collision ni requête.
 
@@ -21,16 +21,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 -- Réglages visuels.
 local COLOR = Color3.fromRGB(220, 235, 255) -- blanc bleuté : rubans, anneaux, lignes
 local GHOST_COLOR = Color3.fromRGB(215, 225, 240)
-local VAPOR = Color3.fromRGB(245, 250, 255)
 local PEBBLE_COLOR = Color3.fromRGB(150, 135, 115)
 local GHOST_RANGE = 60 -- studs : au-delà, pas d'images rémanentes sur les autres joueurs
 local MAX_OTHER_GHOSTS = 2 -- autres joueurs avec images rémanentes en même temps
 local OTHER_GHOST_STEP = 1 / 8 -- secondes entre deux images rémanentes d'un autre joueur
-local AIR_LINE_STEP = 1 / 40 -- secondes entre deux lignes d'air du pas d'air
 local GHOST_HOLD = 0.06 -- secondes où la silhouette reste figée avant de s'effacer
 local GHOST_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-local LINE_FADE = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local RING_SEGMENTS = 28
 
 type Figure = Animations.Figure
 
@@ -182,81 +178,209 @@ local function ghostSnapshot(character: Model, root: BasePart, transparency: num
 	end)
 end
 
--- Anneau de segments Neon qui s'élargit et s'efface, dans le plan XY de `frame`.
-local function ring(frame: CFrame, rFrom: number, rTo: number, time: number, thick: number, alpha0: number)
-	local segments: { Part } = {}
-	for i = 1, RING_SEGMENTS do
-		segments[i] = fxPart(COLOR, alpha0)
+-- Dash en l'air (pas d'air) : effets dans les couleurs de l'air du double saut (Controllers/AirStepFx), en 3 temps.
+-- 1. Onde de choc au point de départ : 3 anneaux en Beams (liseré foncé, bleu ciel, blanc) perpendiculaires au dash.
+--    L'anneau blanc part petit et épais (le claquement), puis tout s'élargit et s'efface. L'onde reste sur place pendant
+--    que le joueur file : on voit qu'il l'a traversée.
+-- 2. Traînées de vitesse autour du corps pendant le dash : traits blancs lumineux + un sur trois bleu ciel.
+-- 3. Rien ne reste : tout est détruit au bout de SHOCK_LIFE / Config.Dash.Duration.
+local AIR_DARK = Color3.fromRGB(45, 95, 190)
+local AIR_MID = Color3.fromRGB(140, 200, 255)
+local AIR_LIGHT = Color3.fromRGB(230, 246, 255)
+local SHOCK_POP = 0.04 -- secondes du claquement (anneau blanc petit et épais)
+local SHOCK_LIFE = 0.22 -- durée de l'onde de choc
+local STREAK_RATE = 120 -- traînées par seconde pendant son propre dash (moitié pour les autres joueurs)
+local STREAK_RADIUS = { 1.6, 2.6 } -- studs : cercle autour du corps d'où partent les traînées
+local OVER = math.rad(1.5) -- chevauchement des quarts d'anneau : pas de jour entre eux
+local K = 4 / 3 * math.tan((math.pi / 2 + 2 * OVER) / 4) -- courbure d'un quart d'anneau en Beam (Bézier)
+
+type Ring = { atts: { { Attachment } }, beams: { Beam } }
+
+local function outQuad(t: number): number
+	t = math.clamp(t, 0, 1)
+	return 1 - (1 - t) * (1 - t)
+end
+
+local function newRing(anchor: Part, color: Color3, emission: number, z: number): Ring
+	local r: Ring = { atts = {}, beams = {} }
+	for i = 1, 4 do
+		local a0 = Instance.new("Attachment")
+		a0.Parent = anchor
+		local a1 = Instance.new("Attachment")
+		a1.Parent = anchor
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.Color = ColorSequence.new(color)
+		beam.LightEmission = emission
+		beam.LightInfluence = 0
+		beam.FaceCamera = true
+		beam.Segments = 12
+		beam.ZOffset = z
+		beam.Parent = anchor
+		r.atts[i] = { a0, a1 }
+		r.beams[i] = beam
 	end
+	return r
+end
+
+-- Point de l'anneau à l'angle `angle` (plan XZ de l'ancre), orienté le long du cercle.
+local function place(attachment: Attachment, angle: number, radius: number)
+	attachment.CFrame = CFrame.fromMatrix(
+		Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
+		Vector3.new(-math.sin(angle), 0, math.cos(angle)),
+		Vector3.yAxis
+	)
+end
+
+local function setRing(r: Ring, radius: number, width: number, transparency: number)
+	local hidden = transparency >= 1
+	for i, pair in r.atts do
+		local angle = (i - 1) * math.pi / 2
+		place(pair[1], angle - OVER, radius)
+		place(pair[2], angle + math.pi / 2 + OVER, radius)
+	end
+	local alpha = NumberSequence.new(math.clamp(transparency, 0, 1))
+	for _, beam in r.beams do
+		beam.Enabled = not hidden
+		beam.CurveSize0 = K * radius
+		beam.CurveSize1 = K * radius
+		beam.Width0 = width
+		beam.Width1 = width
+		beam.Transparency = alpha
+	end
+end
+
+-- Onde de choc au point de départ du dash, perpendiculaire à `dir`.
+local function airShock(center: Vector3, dir: Vector3)
+	local right = dir:Cross(Vector3.yAxis)
+	right = right.Unit -- `dir` est horizontal (airDash) : jamais parallèle à la verticale
+	local anchor = fxPart(COLOR, 1)
+	anchor.Name = "PasDAirOnde"
+	anchor.Size = Vector3.one * 0.2
+	anchor.CFrame = CFrame.fromMatrix(center, right, dir) -- l'axe Y de l'ancre suit le dash : anneaux dans le plan XZ
+	local dark = newRing(anchor, AIR_DARK, 0, 0)
+	local mid = newRing(anchor, AIR_MID, 0.5, 1)
+	local light = newRing(anchor, AIR_LIGHT, 0.9, 2)
+	local function render(t: number)
+		-- Largeur toujours bien plus petite que le rayon : sinon les quarts d'anneau se chevauchent en croix blanche.
+		if t < SHOCK_POP then
+			local k = t / SHOCK_POP
+			setRing(dark, lerp(1.4, 1.9, k), 0.4, 0.3)
+			setRing(mid, lerp(1.2, 1.7, k), 0.3, 0.15)
+			setRing(light, lerp(1, 1.4, k), 0.6, 0) -- claquement : anneau blanc serré et épais
+		else
+			local k = outQuad((t - SHOCK_POP) / (SHOCK_LIFE - SHOCK_POP))
+			-- Le liseré foncé s'efface en dernier : c'est lui qui rend l'onde lisible sur le ciel clair.
+			setRing(dark, lerp(1.9, 5.5, k), lerp(0.4, 0.1, k), lerp(0.2, 1, k ^ 1.8))
+			setRing(mid, lerp(1.7, 5, k), lerp(0.3, 0.08, k), lerp(0.15, 1, k ^ 1.3))
+			setRing(light, lerp(1.4, 3.6, k), lerp(0.6, 0.06, k), lerp(0, 1, k * 1.6))
+		end
+	end
+	render(0)
 	local start = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function()
-		local k = math.min((os.clock() - start) / time, 1)
-		local r = lerp(rFrom, rTo, 1 - (1 - k) ^ 3) -- part vite puis ralentit
-		local len = 2 * math.pi * r / RING_SEGMENTS * 1.05
-		for i, segment in segments do
-			segment.Size = Vector3.new(len, thick * (1 - k) + 0.04, 0.05)
-			segment.CFrame = frame * CFrame.Angles(0, 0, (i / RING_SEGMENTS) * math.pi * 2) * CFrame.new(0, r, 0)
-			segment.Transparency = alpha0 + (1 - alpha0) * k
-		end
-		if k >= 1 then
+		local t = os.clock() - start
+		if t >= SHOCK_LIFE then
 			connection:Disconnect()
-			for _, segment in segments do
-				segment:Destroy()
+			anchor:Destroy()
+			return
+		end
+		render(t)
+	end)
+end
+
+-- Émetteur de traînées de vitesse : trait fin qui part vers l'arrière (face Back de l'attache), lancé à la main.
+local function streakEmitter(color: Color3, emission: number, brightness: number): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = emission
+	e.LightInfluence = 0
+	e.Brightness = brightness
+	e.Size = NumberSequence.new(0.6, 0.2)
+	e.Squash = NumberSequence.new(3.5)
+	e.Transparency = NumberSequence.new(0, 1)
+	e.Lifetime = NumberRange.new(0.15, 0.22)
+	e.Speed = NumberRange.new(20, 30)
+	e.Drag = 4
+	e.Orientation = Enum.ParticleOrientation.VelocityParallel
+	e.Rotation = NumberRange.new(-90) -- sans ça, l'image se couche en travers du mouvement
+	e.EmissionDirection = Enum.NormalId.Back
+	e.Rate = 0
+	e.Enabled = false
+	return e
+end
+
+-- Traînées de vitesse pendant le dash : elles partent d'un cercle AUTOUR du corps, pas du corps. Vues de derrière
+-- (caméra du joueur), des traits qui filent vers la caméra se réduisent à des points ; écartés du corps, la
+-- perspective les ouvre en rayons, comme un tunnel de vitesse. `own` : son propre dash (deux fois plus de traits).
+local function airStreaks(torso: BasePart, root: BasePart, humanoid: Humanoid, dir: Vector3, own: boolean)
+	local anchor = fxPart(COLOR, 1)
+	anchor.Name = "PasDAirTraits"
+	anchor.Size = Vector3.one * 0.2
+	local at = Instance.new("Attachment")
+	at.Parent = anchor
+	local bright = streakEmitter(AIR_LIGHT, 0.7, 2)
+	bright.Parent = at
+	local blue = streakEmitter(AIR_MID, 0.3, 1.5)
+	blue.Parent = at
+	local rate = if own then STREAK_RATE else STREAK_RATE / 2
+	local direction = dir
+	local pending, count = 0, 0
+	local start = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function(dt: number)
+		if os.clock() - start >= Config.Dash.Duration or not torso.Parent or humanoid.Health <= 0 then
+			connection:Disconnect()
+			Debris:AddItem(anchor, 0.3) -- les traits déjà lancés finissent leur vie
+			return
+		end
+		local v = root.AssemblyLinearVelocity
+		local flat = Vector3.new(v.X, 0, v.Z)
+		if flat.Magnitude > 10 then
+			direction = flat.Unit
+		end
+		local center = torso.Position
+		local frame = CFrame.lookAt(center, center + direction)
+		anchor.CFrame = frame
+		pending += dt * rate
+		while pending >= 1 do
+			pending -= 1
+			count += 1
+			-- Angle d'or (~137,5°) d'une traînée à la suivante : réparties tout autour, jamais en paquet d'un côté.
+			local angle = count * 2.39996 + (math.random() - 0.5) * 0.6
+			local radius = lerp(STREAK_RADIUS[1], STREAK_RADIUS[2], math.random())
+			at.CFrame = CFrame.new(math.cos(angle) * radius, math.sin(angle) * radius, -math.random())
+			if count % 3 == 0 then
+				blue:Emit(1)
+			else
+				bright:Emit(1)
 			end
 		end
 	end)
 end
 
--- Cône de vapeur du pas d'air : lamelles de la pointe (devant la tête) vers l'arrière, qui suivent le corps puis éclatent.
-local function vaporCone(head: BasePart, root: BasePart)
-	local count, length, time = 22, 3.2, 0.28
-	local slats: { Part } = {}
-	for i = 1, count do
-		slats[i] = fxPart(VAPOR, 0.55, Enum.Material.SmoothPlastic)
-	end
-	local start = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.Heartbeat:Connect(function()
-		local k = math.min((os.clock() - start) / time, 1)
-		local dir = root.CFrame.LookVector
-		local apex = head.Position + dir * 0.6
-		local radius = lerp(1.2, 3.0, 1 - (1 - k) ^ 2)
-		local len = length * lerp(1, 1.4, k)
-		local frame = CFrame.lookAt(apex, apex - dir)
-		local width = 2 * math.pi * (radius / 2) / count * 1.15
-		for i, slat in slats do
-			local radial = (frame * CFrame.Angles(0, 0, (i / count) * math.pi * 2)).UpVector
-			local base = apex - dir * len + radial * radius
-			slat.Size = Vector3.new(width, 0.04, (base - apex).Magnitude)
-			slat.CFrame = CFrame.lookAt((apex + base) / 2, base, radial)
-			slat.Transparency = lerp(0.55, 1, k ^ 1.5)
+-- Pas d'air : on attend une image que le dash ait donné sa vitesse, pour viser dans le vrai sens du dash.
+local function airDash(torso: BasePart, root: BasePart, humanoid: Humanoid, own: boolean)
+	task.defer(function()
+		RunService.Heartbeat:Wait()
+		if not torso.Parent then
+			return
 		end
-		if k >= 1 or not head.Parent then
-			connection:Disconnect()
-			for _, slat in slats do
-				slat:Destroy()
-			end
-		end
+		local v = root.AssemblyLinearVelocity
+		local flat = Vector3.new(v.X, 0, v.Z)
+		local look = root.CFrame.LookVector
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+		-- Toujours à l'horizontale, même si le corps penche : sinon les anneaux penchent aussi.
+		local dir = if flat.Magnitude > 10
+			then flat.Unit
+			elseif flatLook.Magnitude > 0.1 then flatLook.Unit
+			else Vector3.zAxis
+		airShock(torso.Position, dir)
+		airStreaks(torso, root, humanoid, dir, own)
 	end)
-end
-
--- Ligne d'air : trait fin qui file le long du corps vers l'arrière.
-local function airLine(torso: BasePart, root: BasePart)
-	local dir = root.CFrame.LookVector
-	local center = torso.Position
-	local side = (CFrame.lookAt(center, center + dir) * CFrame.Angles(0, 0, math.random() * math.pi * 2)).UpVector
-	local position = center + side * (0.9 + math.random() * 1.1) + dir * (math.random() * 2 - 1.2)
-	local line = fxPart(COLOR, 0.25)
-	local len = 1.6 + math.random() * 1.6
-	line.Size = Vector3.new(0.05, 0.05, len)
-	line.CFrame = CFrame.lookAt(position, position + dir)
-	TweenService:Create(line, LINE_FADE, {
-		CFrame = CFrame.lookAt(position - dir * 1.5, position - dir * 0.5),
-		Size = Vector3.new(0.02, 0.02, len * 1.6),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(line, 0.2)
 end
 
 -- Ruban blanc bleuté le long du bas de chaque jambe : il dessine l'arc de la roue.
@@ -363,7 +487,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 	end
 	local footPoufs = figure ~= "JumpOverCourt"
 
-	local inAir, dashing = false, false
+	local inAir = false
 	local ribbons: { Trail } = if figure == "RoueSautee" then legRibbons(character, 0.3) else {}
 	local function setRibbons(on: boolean)
 		for _, trail in ribbons do
@@ -424,29 +548,11 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 			inAir = false
 			setRibbons(false)
 		end)
-	else -- PasDAir
-		on("Saut", function()
-			-- Lancé en plein saut : de la poussière seulement si les pieds sont encore près du sol.
-			if lowestFoot().Position.Y - groundY < 1 then
-				dustAt(groundY, lowestFoot().Position, 14)
-			end
-		end)
-		on("Poussee", function()
-			local dir = root.CFrame.LookVector
-			local feetPosition = (leftFoot.Position + rightFoot.Position) / 2
-			local back = (-dir + Vector3.new(0, -0.4, 0)).Unit
-			ring(CFrame.lookAt(feetPosition, feetPosition + back), 0.5, 4, 0.3, 0.16, 0.1) -- pied sur l'air
-			local front = upperTorso.Position + dir * 0.8
-			ring(CFrame.lookAt(front, front + dir), 1, 7, 0.45, 0.22, 0.05) -- anneau de choc traversé
-			vaporCone(head, root)
-			dashing = true
-		end)
-		on("FinDash", function()
-			dashing = false
-		end)
+	else -- PasDAir : lancé à l'appui du dash (Controllers/Dash), en cours d'animation, d'où un départ sans repère.
+		airDash(upperTorso, root, humanoid, own)
 	end
 
-	local ghostClock, airClock = 0, 0
+	local ghostClock = 0
 	local wasHigh, landed = { false, false }, { false, false }
 	local finished = false
 
@@ -510,16 +616,6 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 				end
 			else
 				ghostClock = 0
-			end
-			-- Lignes d'air : AIR_LINE_STEP entre deux lignes, quel que soit le nombre d'images par seconde.
-			if dashing then
-				airClock += dt
-				local count = 0
-				while airClock >= AIR_LINE_STEP and count < 4 do
-					airClock -= AIR_LINE_STEP
-					count += 1
-					airLine(upperTorso, root)
-				end
 			end
 			if footPoufs then
 				for i, foot in feet do
