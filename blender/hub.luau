@@ -312,15 +312,17 @@ zone.CanTouch = true
 local sign = part(playNow, "Sign", BLOCK, Vector3.new(18, 4, 0.6), gate * CFrame.new(0, 21, 0), DARK)
 label(sign, "PLAY NOW", VIOLET)
 
--- Classements : un grand mur dans le plan du portail, tourné vers l'arrivée, Meilleur score à gauche de l'arche et
--- Victoires à droite. Écrans de 16 × 18, de 5 à 23 de haut (le cadre de blender/objets.py les entoure).
+-- Classements : un grand panneau à gauche de l'arrivée, contre le muret derrière la fontaine, tourné vers le centre.
+-- Meilleur score à gauche, Victoires à droite (vu de face). Écrans de 16 × 18, de 5 à 23 de haut, côte à côte (le cadre
+-- de blender/objets.py les entoure).
 local boards = container(hub, "Folder", "Leaderboards")
-for _, b in { { "BestScore", -18.9 }, { "Wins", 18.9 } } do
+local wall = onRing(168, 62, 0)
+for _, b in { { "BestScore", 1 }, { "Wins", -1 } } do
 	local m = container(boards, "Model", b[1])
-	local cf = CFrame.lookAt(Vector3.new(b[2], 0, PORTAL_Z), Vector3.new(b[2], 0, SPAWN_Z))
-	part(m, "Back", BLOCK, Vector3.new(19.8, 24.1, 0.9), cf * CFrame.new(0, 12.05, 0.65), WHITE)
+	local cf = wall * CFrame.new(b[2] * 9.1, 0, 0) -- +X de `wall` : la gauche de qui regarde le panneau
+	part(m, "Back", BLOCK, Vector3.new(19, 24.1, 0.9), cf * CFrame.new(b[2] * 0.4, 12.05, 0.65), WHITE)
 	part(m, "Screen", BLOCK, Vector3.new(16, 18, 0.4), cf * CFrame.new(0, 14, 0), DARK)
-	part(m, "Trim", CYL, Vector3.new(20.4, 1.1, 1.1), cf * CFrame.new(0, 24.1, 0.65), GOLD)
+	part(m, "Trim", CYL, Vector3.new(19.6, 1.1, 1.1), cf * CFrame.new(b[2] * 0.4, 24.1, 0.65), GOLD)
 end
 
 -- Galerie des arènes : petites arches blanches, voile éteint (Glow, allumé par le code), pierre à la couleur de l'arène.

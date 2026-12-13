@@ -152,7 +152,7 @@ for _, portal in hub.ArenaPortals:GetChildren() do
 	portal.Gem.CFrame = top * CFrame.new(0, 9.75, -1.05) * CFrame.Angles(0, 0, math.pi / 4)
 end
 
--- Grand panneau des classements : un seul cadre pour les deux écrans (Screen, inchangés), l'arche PLAY NOW au milieu.
+-- Grand panneau des classements : un seul cadre pour les deux écrans côte à côte (Screen, inchangés).
 -- Il suit les écrans : son milieu est entre les deux, au sol (bas des écrans à 5 studs).
 local boards = hub.Leaderboards
 for _, board in boards:GetChildren() do
