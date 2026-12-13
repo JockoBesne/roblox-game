@@ -73,7 +73,19 @@ return {
 		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.
 		-- Hauteur max ≈ 18 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
 		-- figures retirent le flottement), sous Movement.MaxHeight.
-		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
+		-- Le temps en l'air change avec la hauteur (0,5 à 1 s) : après le dash (repère FinDash, AnimHoldAt), la pose en
+		-- vol ralentit à AnimHoldSpeed ; au vrai contact avec le sol, elle accélère (AnimLandSpeed) :
+		-- fin du vol puis réception (repère Atterrissage, 0,86), sans saut brusque de pose.
+		Air = {
+			Pop = 1.5,
+			Gravity = 0.4,
+			Hang = 0.7,
+			AnimFrom = 0.4,
+			AnimSpeed = 0.7,
+			AnimHoldAt = 0.66,
+			AnimHoldSpeed = 0.1,
+			AnimLandSpeed = 1.8,
+		},
 	},
 
 	-- Places du jeu (Shared/Place). Hub : id de la place du hub (#129), créée le 13/12/2026 dans Aura Dodge Prototype.
@@ -93,6 +105,9 @@ return {
 		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
+		-- Pas d'air (dash en l'air, Controllers/Dash), choisi par Gwendal à l'essai en jeu. Start : on saute le blanc
+		-- du début du fichier, pour que le souffle tombe pile à l'appui.
+		AirDash = { Id = "rbxassetid://9126229710", Volume = 0.5, Speed = 1, Start = 0.08 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.

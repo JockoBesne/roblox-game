@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Sounds = require(script.Parent.Sounds)
 local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Dash"
@@ -49,6 +50,11 @@ end
 -- Dash en l'air : petit rebond puis gravité réduite pendant Config.Dash.Air.Hang s (ou jusqu'à la réception).
 local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 	local air = Config.Dash.Air
+	-- Deux dashs en l'air de suite (bonus Double dash) : une seule portance, sinon elles s'additionnent et on monte.
+	local previous = root:FindFirstChild("AirDashLift")
+	if previous then
+		previous:Destroy()
+	end
 	local lift = Instance.new("VectorForce")
 	lift.Name = "AirDashLift" -- retiré par Jump (double saut) et Figures : sinon ils monteraient en gravité réduite
 	lift.Attachment0 = attachment
@@ -77,6 +83,53 @@ local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 		end
 	end)
 	task.delay(air.Hang, stop)
+end
+
+-- Pas d'air calé sur le vrai vol : pose en vol tenue après le dash, réception accélérée au contact avec le sol.
+local airAnimationId = 0 -- un nouveau pas d'air (Double dash) prend la main : les minuteries du précédent se taisent
+local function airAnimation(humanoid: Humanoid)
+	local air = Config.Dash.Air
+	Animations.play("PasDAir", air.AnimSpeed, air.AnimFrom)
+	airAnimationId += 1
+	local id = airAnimationId
+	local start = os.clock()
+	local done = false
+	local landed: RBXScriptConnection
+	local function finish()
+		done = true
+		landed:Disconnect()
+	end
+	landed = humanoid.StateChanged:Connect(function(_, new)
+		if
+			os.clock() - start > 0.1
+			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
+		then
+			finish()
+			if id == airAnimationId then
+				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+			end
+		end
+	end)
+	task.delay((air.AnimHoldAt - air.AnimFrom) / air.AnimSpeed, function()
+		if done or id ~= airAnimationId then
+			return
+		end
+		if humanoid.FloorMaterial == Enum.Material.Air then
+			Animations.setSpeed("PasDAir", air.AnimHoldSpeed)
+		else
+			-- Dash tout près du sol : la réception est passée avant qu'on l'écoute, on finit l'animation tout de suite.
+			finish()
+			Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+		end
+	end)
+	task.delay(3, function() -- jamais retombé (élimination, téléportation) : on lâche l'écoute
+		if not done then
+			finish()
+			if id == airAnimationId then
+				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+			end
+		end
+	end)
 end
 
 local function dash()
@@ -130,11 +183,12 @@ local function dash()
 		root.AssemblyLinearVelocity = Vector3.new(after.X, v.Y, after.Z)
 	end)
 
-	CharacterFx.dash(character, true)
+	CharacterFx.dash(character, true, humanoid.FloorMaterial ~= Enum.Material.Air)
 	if humanoid.FloorMaterial == Enum.Material.Air then
 		-- Dash en l'air : le pas d'air de Gwendal (#91).
 		hang(root, humanoid, attachment)
-		Animations.play("PasDAir", Config.Dash.Air.AnimSpeed, Config.Dash.Air.AnimFrom)
+		airAnimation(humanoid)
+		Sounds.play("AirDash")
 	else
 		Animations.play("Dash")
 	end
