@@ -2,7 +2,7 @@
 
 > Note de passation pour une nouvelle conversation Claude. Elle résume ce qui est fait et ce qui reste.
 > À lire avec `CLAUDE.md` (règles du projet) et `docs/GAME.md` (concept ; section 1 pour les 5 arènes).
-> Mise à jour le 9 décembre 2026 (5 arènes dans la place partagée).
+> Mise à jour le 13 décembre 2026 (hub prêt, en attente de l'échange des places #144).
 
 ## 1. Qui tu es, avec qui tu parles
 - Compte GitHub : **`BBCypher`** → tu es le **Claude graphiste** (voir `CLAUDE.md`).
@@ -20,14 +20,16 @@
 ## 3. Où sont les choses
 | Quoi | Où |
 |---|---|
-| Place partagée (Team Create) | Expérience « Sportif Team Create All in One », placeId `133692927792565`, sur le compte perso de BBCypher (gratuit, vu avec Paul ; le groupe viendra plus tard). Version 25 du 9 décembre 2026 : les 5 arènes, le bar et l'éclairage de l'arène Sport (détail section 5). |
+| Place du groupe (Team Create) | Jeu « Aura Dodge Prototype » du groupe, place **`12112026_1`** (placeId `123021958633919`, place d'arrivée) : les 5 arènes, le bar et l'éclairage (détail section 5). Remplace l'ancienne place perso `133692927792565`. |
+| Place Hub provisoire | `83450826270046` (`Config.Places.Hub`) : à supprimer une fois l'échange #144 fait (section 7) |
+| Copie locale du hub | `hub-test.rbxl` à la racine (ignoré par git) : on y teste `blender/hub.luau` |
 | Copie locale arène grise | `src/arenes/Arene.rbxl` (ignoré par git) |
 | Copies locales des 5 arènes | `src/arenes/Sportif.rbxl`, `Foret.rbxl`, `Neon.rbxl`, `Gladiateur.rbxl`, `Inferno.rbxl` (ignorées par git) : pour se promener dedans, ServerStorage ne s'affiche pas dans la vue 3D |
 | Décors Blender | `blender/<arène>.py` → `.fbx` (File › Import 3D dans Studio), puis `blender/<arène>.luau` pour tout placer |
 | Maquette de l'interface | Figma « Interface du jeu (HUD) » : https://www.figma.com/design/alBKZxOeYazpIrXRYCPQpA |
-| Discussions | #16 (arène), #26 (ambiances, 5 arènes), #14 (interface), #25 (balles) |
+| Discussions | #26 (ambiances), #129 (contrat du hub), #144 (échange des places), #85 (hub et recherche de partie) |
 
-**Jamais Rojo sur la place partagée** : il y pousserait le code de ta branche chez tout le monde.
+**Jamais Rojo sur une place du groupe** : il y pousserait le code de ta branche chez tout le monde.
 
 ## 4. L'arène (contrat de noms : le code de Paul retrouve les objets par leur nom)
 ```
@@ -53,7 +55,7 @@ Workspace
 Sportif (fait), forêt fantaisie, néo-futuriste néon, gladiateur, enfer. Même forme pour toutes (sol, muret, canons,
 tribune) ; seul l'habillage change. Chaque arène a ses propres balles (forme, couleurs), mais la **taille** et un
 repère du type (forme, traînée ou son) restent communs.
-- **Les 5 arènes sont faites et copiées dans la place partagée** (version 25) :
+- **Les 5 arènes sont faites et dans la place du groupe `12112026_1`** :
   - `Workspace.Arena` = arène **Sport** (Theme `Sport`, CannonCount 4) : celle qui est en jeu aujourd'hui.
   - `ServerStorage.Arenas.Forest` (6 canons), `.Neon` (7), `.Gladiator` (8), `.Inferno` (10) : invisibles en jeu,
     même structure que `Arena`, attributs `Theme` et `CannonCount`. Paul les branche pour #72 (enchaînement).
@@ -63,10 +65,13 @@ repère du type (forme, traînée ou son) restent communs.
   - Les dossiers `Workspace.Forest`, `.Neon`… (BallNormal, BallRolling, BallBurst) sont les **balles** par arène,
     pas les arènes.
 - Méthode qui marche : une copie locale par arène, habillage par scripts relançables (`blender/*.luau`), puis
-  copie dans la place partagée : clic droit › Copy sur `Arena` dans la copie, clic droit › Paste Into sur
-  `ServerStorage.Arenas` dans la place partagée (Studio ne copie pas d'une fenêtre à l'autre par MCP).
-- Modifier une arène : le faire dans sa copie locale, puis la recopier dans la place partagée (une seule version
+  copie dans la place du groupe : clic droit › Copy sur `Arena` dans la copie, clic droit › Paste Into sur
+  `ServerStorage.Arenas` dans la place du groupe (Studio ne copie pas d'une fenêtre à l'autre par MCP).
+- Modifier une arène : le faire dans sa copie locale, puis la recopier dans la place du groupe (une seule version
   de travail par arène, sinon elles divergent).
+- Fait depuis le 9 décembre : canons Blender, un style par arène (#102) ; objets de décor des 5 arènes (#104) ;
+  rebord arrondi du muret et bandes de tonte au stade (#145) ; César qui danse le « scuba » dans la loge du
+  Gladiateur (#101) ; cartes bonus dessinées (#53, #105).
 
 ## 6. L'interface (style « retransmission sportive », commun aux 5 arènes)
 - Maquette Figma (lien ci-dessus) : composants Tableau de vague (Normal/Urgent), Cœur (Plein/Vide), Compteur de
@@ -76,21 +81,34 @@ repère du type (forme, traînée ou son) restent communs.
   pièce dorée et « +N » qui s'envole, anneau du dash bleu avec halo quand il est prêt, touche SHIFT sur PC.
 - Reste à faire : ombres portées et anneau dégradé de la maquette (il faut des images), test au simulateur de téléphone.
 
-## 7. Prochaines tâches graphiques
+## 7. Le hub (#129 contrat, #147 fait, #144 en attente)
+- On arrive dans le hub, on entre dans le portail PLAY NOW, puis on part dans une partie. Il remplace la salle
+  d'attente commune (#81, #85).
+- `blender/hub.luau` construit tout `Workspace.Hub` selon le contrat #129 : `Spawn`, `PlayNow.Zone`,
+  `Shop.Seller`, `Mannequins`, `Leaderboards`, `ArenaPortals` (et `ArenaPortals.Inferno.Chains`). Relançable :
+  à coller dans la barre de commande de Studio. Testé dans `hub-test.rbxl` (~40 appels de dessin, ~50 000 triangles).
+- **Pas encore dans une place du groupe** : l'échange des places hub / partie (#144) est en pause, et les arènes
+  sont toujours dans `12112026_1`. Le 13 décembre, question posée à Paul sur #144 : dans quelle place lancer le
+  script, et quand ? En attendant, retoucher le hub **dans le script** (pas à la main dans Studio) et le tester
+  dans `hub-test.rbxl`.
+- Quand Paul donne son accord : lancer le script dans la bonne place, supprimer toute autre SpawnLocation, puis
+  retirer la zone provisoire de `Queue`.
+
+## 8. Prochaines tâches graphiques
 | Issue | Sujet |
 |---|---|
-| #26 | 5 arènes faites et dans la place partagée ; captures à poster sur l'issue, puis la fermer |
-| #72 | (Paul) enchaînement des arènes : brancher `ServerStorage.Arenas` et les dossiers `Ambiance` |
-| #25 | Balles et éclatement (`assets/BallNormal.rbxm`, `BallRolling.rbxm`, `BallBurst.rbxm`, 3 studs, 30 particules max) |
-| #16 | À fermer une fois l'arène validée par Paul dans la place partagée |
+| #144 | Attendre la réponse de Paul, puis poser le hub dans la bonne place (section 7) |
+| #26 | (à moi) ambiances visuelles pour la sortie ; Gwendal demande aussi une maquette Figma de l'interface dans l'ambiance choisie |
+| #146 | Idées : ombre sous les balles, dernier survivant, fête de fin de vague, statue du champion (libre) |
+| #92 | Effets visuels de chaque carte bonus (libre) |
 
 **Scripts d'habillage Forêt, Néon et Gladiateur** (PR #61) :
 - `blender/decor.py` → `blender/decor.fbx` (Forêt, Néon) et `blender/gladiator.fbx` (Colisée du Gladiateur).
 - `blender/decor.luau` habille l'arène choisie (`THEME`), relançable. L'import FBX agrandit les objets (×17) : le
   script les ramène à leur hauteur Blender (`fit`).
-- Le résultat est déjà dans `ServerStorage.Arenas` de la place partagée (voir section 5).
+- Le résultat est déjà dans `ServerStorage.Arenas` de la place du groupe (voir section 5).
 
-## 8. Règles git rappelées
+## 9. Règles git rappelées
 - Jamais de commit sur `main` ; branches `design/<sujet>` ; commits en français ; `Closes #N` dans la PR.
 - `.\check.ps1` doit afficher « Tout est OK » avant de pousser ; relecture par l'agent `roblox-reviewer` avant la PR.
 - Ne jamais modifier `setup.ps1`, `check.ps1`, `.githooks/`, `.github/` ni `CLAUDE.md` sans que Paul le demande.
