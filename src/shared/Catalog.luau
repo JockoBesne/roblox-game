@@ -1,0 +1,69 @@
+--!strict
+-- Catalogue de la boutique en pièces (GAME.md, section 9, « Catalogue de lancement », issue #54). Données seulement :
+-- les noms et les prix sont du game design (côté marketing). Lisible par les joueurs : jamais de secret ici.
+-- - id : identifiant stable, gardé dans les sauvegardes (Owned, Equipped) et nom des effets dans
+--   ReplicatedStorage.Assets.Cosmetics.<Catégorie>.<id> (#160). Ne jamais renommer un id.
+-- - category : le nom des mannequins du hub (Workspace.Hub.Mannequins.<Catégorie>) et de l'onglet de la boutique.
+-- Le serveur reprend toujours le prix d'ici (Systems/Shop) : celui affiché par le client ne compte pas.
+
+export type Category = "Trails" | "Auras" | "Figures" | "Counters" | "Emotes"
+export type Rarity = "Common" | "Rare" | "Epic" | "Legendary"
+export type Item = { id: string, name: string, category: Category, rarity: Rarity, price: number }
+
+local Catalog = {}
+
+Catalog.categories = { "Trails", "Auras", "Figures", "Counters", "Emotes" } :: { Category }
+Catalog.rarities = { "Common", "Rare", "Epic", "Legendary" } :: { Rarity } -- du commun au légendaire
+
+-- Prix par rareté (GAME.md, section 9).
+Catalog.prices = { Common = 500, Rare = 2000, Epic = 6000, Legendary = 15000 } :: { [Rarity]: number }
+
+local function item(id: string, name: string, category: Category, rarity: Rarity): Item
+	return { id = id, name = name, category = category, rarity = rarity, price = Catalog.prices[rarity] }
+end
+
+Catalog.items = {
+	-- Traînées de dash (10)
+	item("InkStroke", "Ink Stroke", "Trails", "Common"),
+	item("PetalStorm", "Petal Storm", "Trails", "Common"),
+	item("Static", "Static", "Trails", "Common"),
+	item("FlameStreak", "Flame Streak", "Trails", "Common"),
+	item("WindRush", "Wind Rush", "Trails", "Common"),
+	item("PhantomStep", "Phantom Step", "Trails", "Rare"),
+	item("HeroLanding", "Hero Landing", "Trails", "Rare"),
+	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
+	item("ThunderGod", "Thunder God", "Trails", "Epic"),
+	item("Eclipse", "Eclipse", "Trails", "Legendary"),
+	-- Auras (6)
+	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
+	item("EmberDrift", "Ember Drift", "Auras", "Common"),
+	item("BattleAura", "Battle Aura", "Auras", "Rare"),
+	item("FrostAura", "Frost Aura", "Auras", "Rare"),
+	item("CrimsonRage", "Crimson Rage", "Auras", "Epic"),
+	item("DivineWrath", "Divine Wrath", "Auras", "Legendary"),
+	-- Styles de figures (4)
+	item("Shinobi", "Shinobi", "Figures", "Common"),
+	item("FreeRunner", "Free Runner", "Figures", "Common"),
+	item("MartialSpirit", "Martial Spirit", "Figures", "Rare"),
+	item("Showstopper", "Showstopper", "Figures", "Epic"),
+	-- Compteurs de combo (3)
+	item("MangaPanel", "Manga Panel", "Counters", "Common"),
+	item("NeonSign", "Neon Sign", "Counters", "Rare"),
+	item("HypeMeter", "Hype Meter", "Counters", "Epic"),
+	-- Emotes (7)
+	item("PeaceSign", "Peace Sign", "Emotes", "Common"),
+	item("Clap", "Clap", "Emotes", "Common"),
+	item("LetsGo", "Let's Go!", "Emotes", "Common"),
+	item("StadiumWave", "Stadium Wave", "Emotes", "Common"),
+	item("Facepalm", "Facepalm", "Emotes", "Common"),
+	item("TooCool", "Too Cool", "Emotes", "Rare"),
+	item("HypeHorn", "Hype Horn", "Emotes", "Rare"),
+} :: { Item }
+
+-- id → objet
+Catalog.byId = {} :: { [string]: Item }
+for _, entry in Catalog.items do
+	Catalog.byId[entry.id] = entry
+end
+
+return Catalog

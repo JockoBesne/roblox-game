@@ -14,6 +14,9 @@ export type Name =
 	| "ChooseBonus"
 	| "LeaveQueue"
 	| "Replay"
+	| "Buy"
+	| "Equip"
+	| "Unequip"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -26,6 +29,9 @@ local directions: { [Name]: Direction } = {
 	ChooseBonus = "ToServer", -- le joueur choisit une carte
 	LeaveQueue = "ToServer", -- hub : le joueur quitte la file d'attente (bouton « Quitter »)
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
+	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
+	Equip = "ToServer", -- hub : équiper un objet possédé
+	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie
 }
 
 return directions
