@@ -151,19 +151,39 @@ end
 -- Bonus Bouclier éternel : la bulle revient quand ShieldAt est passé.
 local function tickShield(player: Player, now: number)
 	local shieldAt = number(player, "ShieldAt")
-	if shieldAt <= 0 or now < shieldAt then
+	if shieldAt <= 0 then
 		return
 	end
-	player:SetAttribute("ShieldAt", 0)
-	if player:GetAttribute("EternalShield") == true and Round.isPlaying(player) then
+	local active = player:GetAttribute("EternalShield") == true and Round.isPlaying(player)
+	if not active then
+		player:SetAttribute("ShieldAt", 0) -- joueur éliminé ou carte remplacée : plus rien à attendre
+	elseif now >= shieldAt then
+		player:SetAttribute("ShieldAt", 0)
 		Lives.giveShield(player)
 	end
 end
 
+-- Récupération et Bouclier éternel ne comptent que le temps de jeu effectif (décision de Paul) : hors vague (choix
+-- des cartes, pauses, trou noir), leurs échéances reculent d'autant, sinon on récupérerait sans risque en attendant.
+local function holdOutsideWaves(player: Player, elapsed: number, inWave: boolean)
+	for _, name in { "RecoveryAt", "ShieldAt" } do
+		local at = number(player, name)
+		local held = LivesRules.hold(at, elapsed, inWave)
+		if held ~= at then
+			player:SetAttribute(name, held)
+		end
+	end
+end
+
 -- Toutes les 0,5 s : retour de la bulle (Bouclier éternel) et d'un cœur (Récupération).
+local lastTick = workspace:GetServerTimeNow()
 local function tickRecovery()
 	local now = workspace:GetServerTimeNow()
+	local elapsed = now - lastTick
+	lastTick = now
+	local inWave = Round.getState().phase == "Wave"
 	for _, player in Players:GetPlayers() do
+		holdOutsideWaves(player, elapsed, inWave)
 		tickShield(player, now)
 		local recoveryAt = number(player, "RecoveryAt")
 		if player:GetAttribute("Recovery") ~= true or not Round.isPlaying(player) then

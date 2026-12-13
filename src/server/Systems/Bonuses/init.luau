@@ -22,6 +22,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BonusRules = require(script.BonusRules)
+local Dash = require(script.Parent.Dash)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
@@ -86,8 +87,8 @@ local function apply(player: Player, id: string)
 	if id == "LightFeet" then
 		applySpeed(player)
 	elseif id == "FastDash" then
-		-- jamais sous 0,5 s : la limite du remote Dash (2/s) couperait des dashs
-		player:SetAttribute("DashCooldown", math.max(0.5, Config.Dash.Cooldown - 0.5 * mine[id]))
+		Dash.freeze(player)
+		player:SetAttribute("DashCooldown", math.max(Config.Dash.MinCooldown, Config.Dash.Cooldown - 0.5 * mine[id]))
 	elseif id == "LongDash" then
 		-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
 		player:SetAttribute("DashDistance", Config.Dash.Distance + 3 * mine[id])
@@ -95,6 +96,7 @@ local function apply(player: Player, id: string)
 		-- lu par Controllers/Jump (saut et double saut) et Systems/Movement (anti-triche)
 		player:SetAttribute("JumpBonus", 2 * mine[id])
 	elseif id == "DoubleDash" then
+		Dash.freeze(player)
 		player:SetAttribute("DashCharges", 2) -- lu par Systems/Dash
 	elseif id == "PiggyBank" or id == "ArenaKing" then
 		applyCoins(player)
@@ -129,6 +131,7 @@ local function reset(player: Player)
 	owned[player] = nil
 	offers[player] = nil
 	player:SetAttribute("Joker", "")
+	Dash.freeze(player)
 	player:SetAttribute("DashCooldown", Config.Dash.Cooldown)
 	player:SetAttribute("DashDistance", Config.Dash.Distance)
 	player:SetAttribute("JumpBonus", 0)

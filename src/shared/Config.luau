@@ -65,6 +65,9 @@ return {
 		Duration = 0.25, -- secondes
 		Cooldown = 3, -- recharge de base ; le bonus Dash rapide la réduit (attribut DashCooldown du joueur)
 		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
+		MaxCharges = 2, -- bonus Double dash (Shared/Util/DashCharge)
+		-- Recharge minimale (bonus Dash rapide) : jamais sous 1 / limite du remote Dash (2/s), sinon des dashs seraient coupés.
+		MinCooldown = 0.5,
 		-- Dash en l'air (après un ou deux sauts) : un bond, comme si l'air comprimé sous les pieds le propulsait. Il
 		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s. Animation PasDAir de Gwendal jouée
 		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.

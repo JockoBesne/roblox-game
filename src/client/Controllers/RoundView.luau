@@ -1,7 +1,7 @@
 --!strict
 -- Relie l'état de la manche (attributs écrits par le serveur, voir Types.luau) aux écrans : HUD, Announcer, Recap.
 -- - Phase, Wave, Won, EndsAt sur ReplicatedStorage (EndsAt écrit en dernier : l'écouter suffit) ;
--- - Lives, MaxLives, Coins, Alive, DashReadyAt, DashCooldown sur le joueur local.
+-- - Lives, MaxLives, Coins, Alive, DashStored, DashSince, DashCooldown, DashCharges sur le joueur local.
 -- Un joueur qui arrive en cours de manche lit tout une fois au démarrage, sans rejouer les annonces passées.
 
 local Players = game:GetService("Players")
@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Announcer = require(script.Parent.Announcer)
 local HUD = require(script.Parent.HUD)
@@ -76,6 +77,8 @@ local function onAliveChanged()
 	end
 end
 
+local recoveryShown: number? = nil
+
 -- Minuteur, ligne d'état et jauge du dash : recalculés à chaque image depuis le temps serveur.
 local function onFrame()
 	local now = workspace:GetServerTimeNow()
@@ -97,13 +100,20 @@ local function onFrame()
 		Announcer.setStatus(nil)
 	end
 
-	local cooldown = number(player, "DashCooldown")
-	local readyIn = number(player, "DashReadyAt") - now
-	HUD.setDashCharge(if cooldown > 0 then 1 - readyIn / cooldown else 1)
+	local charges = DashCharge.limit(number(player, "DashCharges"))
+	local state = { stored = number(player, "DashStored"), since = number(player, "DashSince") }
+	local stored, fill = DashCharge.progress(state, now, number(player, "DashCooldown"), charges)
+	HUD.setDashCharge(stored, fill, charges)
 
-	-- Bonus Récupération : barre tant qu'un cœur est en train de revenir.
-	local recoveryIn = number(player, "RecoveryAt") - now
-	HUD.setRecovery(if recoveryIn > 0 and playing() then 1 - recoveryIn / Config.Lives.RecoveryTime else nil)
+	-- Bonus Récupération : barre tant qu'un cœur est en train de revenir. Le compte ne tourne qu'en vague
+	-- (Systems/Lives) : ailleurs, la barre garde sa dernière valeur.
+	local recoveryAt = number(player, "RecoveryAt")
+	if recoveryAt <= 0 or not playing() then
+		recoveryShown = nil
+	elseif current == "Wave" or recoveryShown == nil then
+		recoveryShown = 1 - (recoveryAt - now) / Config.Lives.RecoveryTime
+	end
+	HUD.setRecovery(recoveryShown)
 end
 
 function RoundView.start()
