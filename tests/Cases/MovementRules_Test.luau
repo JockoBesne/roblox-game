@@ -4,11 +4,12 @@ return function(t)
 	local expect = t.expect
 
 	-- Joue une suite de vérifications de 0,5 s ; renvoie le nombre de refus.
+	-- `dashes` : longueur du dash accepté à la vérification i (absent = pas de dash).
 	local function run(moves, walkSpeed, dashes)
 		local budget, refused = MovementRules.startBudget(), 0
 		for i, moved in moves do
 			local ok
-			ok, budget = MovementRules.step(budget, moved, 0.5, walkSpeed, (dashes or {})[i] == true)
+			ok, budget = MovementRules.step(budget, moved, 0.5, walkSpeed, (dashes or {})[i] or 0)
 			if not ok then
 				refused += 1
 			end
@@ -25,8 +26,16 @@ return function(t)
 	end)
 
 	t.test("vitesse : un dash passe seulement si le serveur l'a accepté", function()
-		expect.equal(run({ 8, 8, 20, 8 }, 16, { [3] = true }), 0)
+		expect.equal(run({ 8, 8, 20, 8 }, 16, { [3] = 12 }), 0)
 		expect.equal(run({ 8, 8, 20, 30, 8 }, 16), 1)
+	end)
+
+	t.test("vitesse : Dash long ×3 (21 studs) passe, mais pas sans la carte", function()
+		-- 10 vérifications de marche : budget au plafond (42), puis un pas de 60 studs pendant le dash.
+		local moves = table.create(10, 8)
+		table.insert(moves, 60)
+		expect.equal(run(moves, 16, { [11] = 21 }), 0) -- 42 + 21 = 63
+		expect.equal(run(moves, 16, { [11] = 12 }), 1) -- 42 + 12 = 54 : trop rapide
 	end)
 
 	t.test("vitesse : une téléportation est refusée", function()
@@ -43,11 +52,19 @@ return function(t)
 
 	t.test("arène : dedans, au bord, dehors, trop haut, sous le sol", function()
 		local center, radius = Vector3.zero, 60
-		expect.truthy(MovementRules.inside(Vector3.new(30, 3, 0), center, radius))
-		expect.truthy(MovementRules.inside(Vector3.new(61, 3, 0), center, radius)) -- marge
-		expect.falsy(MovementRules.inside(Vector3.new(80, 3, 0), center, radius))
-		expect.truthy(MovementRules.inside(Vector3.new(0, 6.5, 0), center, radius)) -- sommet du bond
-		expect.falsy(MovementRules.inside(Vector3.new(0, 30, 0), center, radius)) -- vol
-		expect.falsy(MovementRules.inside(Vector3.new(0, -8, 0), center, radius)) -- sous le sol
+		expect.truthy(MovementRules.inside(Vector3.new(30, 3, 0), center, radius, 0))
+		expect.truthy(MovementRules.inside(Vector3.new(61, 3, 0), center, radius, 0)) -- marge
+		expect.falsy(MovementRules.inside(Vector3.new(80, 3, 0), center, radius, 0))
+		expect.truthy(MovementRules.inside(Vector3.new(0, 6.5, 0), center, radius, 0)) -- sommet du bond
+		expect.falsy(MovementRules.inside(Vector3.new(0, 30, 0), center, radius, 0)) -- vol
+		expect.falsy(MovementRules.inside(Vector3.new(0, -8, 0), center, radius, 0)) -- sous le sol
+	end)
+
+	t.test("arène : Ressort ×3 permet de monter plus haut, pas sans la carte", function()
+		local center, radius = Vector3.zero, 60
+		-- 3 + (6,5 + 6) + (8,5 + 6) + 1,5 = 31,5 : saut, double saut et dash en l'air avec JumpBonus = 6
+		expect.truthy(MovementRules.inside(Vector3.new(0, 31.5, 0), center, radius, 12))
+		expect.falsy(MovementRules.inside(Vector3.new(0, 31.5, 0), center, radius, 0))
+		expect.falsy(MovementRules.inside(Vector3.new(0, 40, 0), center, radius, 12)) -- vol, même avec la carte
 	end)
 end

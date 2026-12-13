@@ -19,13 +19,16 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
---                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
+--                                    DashCooldown, DashStored, DashSince, DashingUntil (voir Systems/Dash),
 --                                    FigureUntil (number, temps serveur : fin de la figure ; voir Systems/Figures),
 --                                    LastTrickAt (number, temps serveur : dernière esquive en figure, Systems/Combo),
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
---                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses),
+--                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges,
+--                                    Recovery, EternalShield ; voir Systems/Bonuses), RecoveryAt et ShieldAt
+--                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
+--                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
 --                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue

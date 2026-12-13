@@ -1,8 +1,8 @@
 --!strict
 -- Dash côté joueur (GAME.md, section 2) : Shift au clavier, B à la manette, gros bouton rond sur mobile.
 -- Le glissement part tout de suite (le client simule son propre personnage), puis Dash(direction) prévient le
--- serveur, qui vérifie la recharge (Systems/Dash). Recharge lue dans l'attribut DashCooldown du joueur.
--- Jauge : le HUD (issue #14) lira l'attribut DashReadyAt du joueur.
+-- serveur, qui vérifie qu'il reste une charge (Systems/Dash). Même règle ici pour ne pas glisser sans charge
+-- (Shared/Util/DashCharge, attributs DashStored, DashSince, DashCooldown, DashCharges du joueur).
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
 local TouchButtons = require(script.Parent.TouchButtons)
@@ -29,11 +30,17 @@ local BLOCKED: { [Enum.HumanoidStateType]: boolean } = {
 	[Enum.HumanoidStateType.Seated] = true,
 }
 
--- Prêt si le serveur a fini la recharge (DashReadyAt, même horloge que lui : pas de refus dû au délai réseau),
--- et pas de double appui avant que l'attribut n'arrive.
+local function number(name: string, default: number): number
+	local value = player:GetAttribute(name)
+	return if typeof(value) == "number" and value == value then value else default
+end
+
+-- Prêt s'il reste une charge d'après l'état publié par le serveur (même horloge que lui : pas de refus dû au délai
+-- réseau), et pas de double appui avant que le nouvel état n'arrive.
 local function ready(): boolean
-	local readyAt = player:GetAttribute("DashReadyAt")
-	if typeof(readyAt) == "number" and workspace:GetServerTimeNow() < readyAt then
+	local state = { stored = number("DashStored", 1), since = number("DashSince", 0) }
+	local now = workspace:GetServerTimeNow()
+	if not DashCharge.canDash(state, now, number("DashCooldown", Config.Dash.Cooldown), number("DashCharges", 1)) then
 		return false
 	end
 	return os.clock() - lastDashAt >= Config.Dash.Duration * 2
@@ -107,7 +114,8 @@ local function dash()
 	push.ForceLimitMode = Enum.ForceLimitMode.PerAxis
 	local force = root.AssemblyMass * 2000 -- assez pour la vitesse voulue en 1 ou 2 images, sans projeter le décor
 	push.MaxAxesForce = Vector3.new(force, 0, force) -- horizontal seulement : la gravité reste
-	push.VectorVelocity = direction * (Config.Dash.Distance / Config.Dash.Duration)
+	local distance = number("DashDistance", Config.Dash.Distance) -- bonus Dash long, écrit par le serveur
+	push.VectorVelocity = direction * (distance / Config.Dash.Duration)
 	push.Parent = root
 	task.delay(Config.Dash.Duration, function()
 		push:Destroy()

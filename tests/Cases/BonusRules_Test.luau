@@ -29,6 +29,21 @@ return function(t)
 		expect.truthy(seenOnce) -- une commune prise une fois peut revenir
 	end)
 
+	t.test("nouvelles cartes (#65) : elles sortent, et leur maximum est respecté", function()
+		local function eligible(id, owned, wave)
+			return BonusRules.eligible(BonusData.byId[id], owned, 3, wave or 1)
+		end
+		for _, id in { "LongDash", "Spring", "DoubleDash", "Recovery" } do
+			expect.truthy(eligible(id, {}))
+		end
+		expect.truthy(eligible("LongDash", { LongDash = 2 })) -- 3 fois au plus
+		expect.falsy(eligible("LongDash", { LongDash = 3 }))
+		expect.falsy(eligible("Spring", { Spring = 3 }))
+		expect.falsy(eligible("DoubleDash", { DoubleDash = 1 }))
+		expect.falsy(eligible("EternalShield", {}, 7)) -- légendaire : pas avant la vague 8
+		expect.truthy(eligible("EternalShield", {}, 8))
+	end)
+
 	t.test("tirage : pas de Vie en plus à 5 cœurs", function()
 		local rng = Random.new(3)
 		for _ = 1, 50 do
@@ -46,6 +61,10 @@ return function(t)
 			Grazer = 2,
 			Lynx = 1,
 			Ghost = 1,
+			LongDash = 3,
+			Spring = 3,
+			DoubleDash = 1,
+			Recovery = 1,
 		}
 		local cards = BonusRules.draw(all, 5, 3, Random.new(4))
 		expect.equal(#cards, 1)
