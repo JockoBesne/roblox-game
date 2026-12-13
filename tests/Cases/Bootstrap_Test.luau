@@ -46,6 +46,17 @@ return function(t)
 		expect.equal(M.calls, 2)
 	end)
 
+	-- Un module réservé à une autre place n'est pas démarré ; sans champ Place, il démarre partout.
+	t.test("place : ne démarre que les modules de cette place", function()
+		local log = {}
+		local match = makeModule("Match", log)
+		match.Place = "Match"
+		local hub = makeModule("Hub", log)
+		hub.Place = "Hub"
+		Bootstrap.start({ match, hub, makeModule("Partout", log) }, runNow, "Hub")
+		expect.deepEqual(log, { "Hub.init", "Partout.init", "Hub.start", "Partout.start" })
+	end)
+
 	-- Un dossier absent (ex. pas encore de Systems/) ne démarre rien et ne plante pas.
 	t.test("dossier absent : rien à démarrer", function()
 		expect.deepEqual(Bootstrap.run(nil), {})

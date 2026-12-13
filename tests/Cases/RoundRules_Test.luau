@@ -14,6 +14,16 @@ return function(t)
 		return RoundRules.step(state, state.endsAt, counts(players, players))
 	end
 
+	t.test("tout le monde a choisi sa carte : la pause finit plus tôt, jamais plus tard", function()
+		local pause = table.freeze({ phase = "Pause", wave = 3, endsAt = 50, won = false, arena = 1 })
+		local s = RoundRules.shortenPause(pause, 40, 1.5)
+		expect.equal(s.endsAt, 41.5)
+		expect.equal(s.phase, "Pause")
+		expect.equal(RoundRules.shortenPause(pause, 49, 1.5), pause) -- déjà presque finie : inchangée
+		local wave = table.freeze({ phase = "Wave", wave = 3, endsAt = 50, won = false, arena = 1 })
+		expect.equal(RoundRules.shortenPause(wave, 40, 1.5), wave) -- hors pause : rien
+	end)
+
 	t.test("salle vide : pas de compte à rebours", function()
 		local s = RoundRules.initial()
 		expect.equal(RoundRules.step(s, 1000, counts(0, 0)), s)
@@ -36,7 +46,7 @@ return function(t)
 	end)
 
 	t.test("enchaînement Starting → Intro 1 → Wave 1 → Pause → Intro 2", function()
-		local s = { phase = "Starting", wave = 0, endsAt = 10, won = false }
+		local s = { phase = "Starting", wave = 0, endsAt = 10, won = false, arena = 1 }
 		s = finish(s, 2)
 		expect.equal(s.phase, "Intro")
 		expect.equal(s.wave, 1)
@@ -52,7 +62,7 @@ return function(t)
 	end)
 
 	t.test("plus personne de vivant : fin de manche en gardant la vague atteinte", function()
-		local s = { phase = "Wave", wave = 7, endsAt = 50, won = false }
+		local s = { phase = "Wave", wave = 7, endsAt = 50, won = false, arena = 1 }
 		s = RoundRules.step(s, 40, counts(3, 0))
 		expect.equal(s.phase, "End")
 		expect.equal(s.wave, 7)
@@ -60,7 +70,7 @@ return function(t)
 	end)
 
 	t.test("vague finale survécue : fin de manche gagnée", function()
-		local s = { phase = "Wave", wave = c.FinalWave, endsAt = 50, won = false }
+		local s = { phase = "Wave", wave = c.FinalWave, endsAt = 50, won = false, arena = 1 }
 		s = finish(s, 1)
 		expect.equal(s.phase, "End")
 		expect.equal(s.wave, c.FinalWave)
@@ -68,18 +78,22 @@ return function(t)
 	end)
 
 	t.test("tous éliminés à la vague finale : fin de manche perdue", function()
-		local s = RoundRules.step({ phase = "Wave", wave = c.FinalWave, endsAt = 50, won = false }, 49, counts(2, 0))
+		local s = RoundRules.step(
+			{ phase = "Wave", wave = c.FinalWave, endsAt = 50, won = false, arena = 1 },
+			49,
+			counts(2, 0)
+		)
 		expect.equal(s.phase, "End")
 		expect.falsy(s.won)
 	end)
 
 	t.test("plus personne de vivant pendant la pause ou l'annonce : fin de manche", function()
 		expect.equal(
-			RoundRules.step({ phase = "Pause", wave = 3, endsAt = 50, won = false }, 45, counts(1, 0)).phase,
+			RoundRules.step({ phase = "Pause", wave = 3, endsAt = 50, won = false, arena = 1 }, 45, counts(1, 0)).phase,
 			"End"
 		)
 		expect.equal(
-			RoundRules.step({ phase = "Intro", wave = 3, endsAt = 50, won = false }, 49, counts(1, 0)).phase,
+			RoundRules.step({ phase = "Intro", wave = 3, endsAt = 50, won = false, arena = 1 }, 49, counts(1, 0)).phase,
 			"End"
 		)
 	end)
@@ -95,11 +109,73 @@ return function(t)
 		expect.truthy(table.isfrozen(RoundRules.initial()))
 	end)
 
-	t.test("après le récap : retour en salle d'attente", function()
-		local s = { phase = "End", wave = 4, endsAt = 20, won = false }
-		expect.equal(RoundRules.step(s, 19, counts(1, 0)), s)
-		s = RoundRules.step(s, 20, counts(1, 0))
+	t.test("fin de la pause de la vague 5 : trou noir puis arène suivante, la Coupe continue en vague 6", function()
+		local s = { phase = "Pause", wave = c.WavesPerArena, endsAt = 20, won = false, arena = 1 }
+		s = RoundRules.step(s, 20, counts(2, 1))
+		expect.equal(s.phase, "Transition")
+		expect.equal(s.wave, c.WavesPerArena)
+		s = finish(s, 2)
+		expect.equal(s.phase, "Reveal")
+		expect.equal(s.arena, 2)
+		s = finish(s, 2)
+		expect.equal(s.phase, "Intro")
+		expect.equal(s.wave, c.WavesPerArena + 1)
+		expect.equal(s.arena, 2)
+	end)
+
+	t.test("fin de la pause d'une autre vague : vague suivante dans la même arène", function()
+		local s = { phase = "Pause", wave = 4, endsAt = 20, won = false, arena = 1 }
+		s = RoundRules.step(s, 20, counts(1, 1))
+		expect.equal(s.phase, "Intro")
+		expect.equal(s.wave, 5)
+		expect.equal(s.arena, 1)
+	end)
+
+	t.test("la Coupe parcourt les arènes dans l'ordre, la dernière jusqu'à la vague finale", function()
+		local s = { phase = "Starting", wave = 0, endsAt = 0, won = false, arena = 1 }
+		local arenaAt = {}
+		local now = 0
+		while s.phase ~= "End" do
+			now = s.endsAt
+			s = RoundRules.step(s, now, counts(1, 1))
+			if s.phase == "Wave" then
+				arenaAt[s.wave] = s.arena
+			end
+		end
+		expect.truthy(s.won)
+		expect.equal(s.wave, c.FinalWave)
+		for wave = 1, c.FinalWave do
+			expect.equal(arenaAt[wave], math.ceil(wave / c.WavesPerArena))
+		end
+		expect.equal(Config.Arena.Order[arenaAt[c.FinalWave]], "Inferno")
+	end)
+
+	t.test("fin de Coupe : dernière étape, plus de nouvelle Coupe (retour au hub par HubReturn)", function()
+		local s = table.freeze({ phase = "End", wave = 12, endsAt = 20, won = false, arena = 3 })
+		expect.equal(RoundRules.step(s, 20, counts(2, 0)), s)
+		expect.equal(RoundRules.step(s, 9999, counts(2, 0)), s)
+	end)
+
+	t.test("salle d'attente : départ dès que tout le groupe venu du hub est là", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
 		expect.equal(s.phase, "Lobby")
+		expect.equal(RoundRules.step(s, 101, { players = 2, alive = 0, expected = 3 }), s)
+		expect.equal(RoundRules.step(s, 102, { players = 3, alive = 0, expected = 3 }).phase, "Starting")
+	end)
+
+	t.test("salle d'attente : un joueur du groupe manque, départ au bout du délai quand même", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
+		local late = RoundRules.step(s, 100 + c.LobbyDuration, { players = 2, alive = 0, expected = 3 })
+		expect.equal(late.phase, "Starting")
+	end)
+
+	t.test("tout le monde part entre deux manches : salle d'attente et 1re arène", function()
+		for _, name in { "End", "Transition", "Reveal" } do
+			local s = { phase = name, wave = 0, endsAt = 20, won = false, arena = 4 }
+			s = RoundRules.step(s, 10, counts(0, 0))
+			expect.equal(s.phase, "Lobby")
+			expect.equal(s.arena, 1)
+		end
 	end)
 
 	t.test("isRunning : vrai seulement pendant une manche", function()
@@ -108,5 +184,7 @@ return function(t)
 		expect.truthy(RoundRules.isRunning("Starting"))
 		expect.truthy(RoundRules.isRunning("Wave"))
 		expect.truthy(RoundRules.isRunning("Pause"))
+		expect.falsy(RoundRules.isRunning("Transition"))
+		expect.falsy(RoundRules.isRunning("Reveal"))
 	end)
 end

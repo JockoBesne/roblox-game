@@ -14,7 +14,7 @@ local Announcer = require(script.Parent.Announcer)
 local HUD = require(script.Parent.HUD)
 local Recap = require(script.Parent.Recap)
 
-local RoundView = {}
+local RoundView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local player = Players.LocalPlayer
 local RUNNING = { Starting = true, Intro = true, Wave = true, Pause = true }
@@ -50,8 +50,9 @@ local function announce(current: string)
 			Announcer.show(Texts.ArenaDefeated)
 		end
 		Recap.show({ wave = wave, coins = number(player, "Coins") })
-	elseif current == "Lobby" then
-		Recap.hide()
+	end
+	if current ~= "End" then
+		Recap.hide() -- les manches s'enchaînent : le récap part dès l'étape suivante
 	end
 end
 

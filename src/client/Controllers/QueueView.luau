@@ -1,0 +1,91 @@
+--!strict
+-- Hub : bandeau de la file d'attente (#130), en haut au centre, tant que le joueur est dans la file
+-- (attribut InQueue) : « Recherche de joueurs… 7/12 », « Départ dans 12 s » et un bouton « Quitter ».
+-- La file elle-même est au serveur (Systems/Queue).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Texts = require(ReplicatedStorage.Shared.Texts)
+
+local TICK = 0.2 -- secondes entre deux mises à jour du compte à rebours
+
+local QueueView = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
+
+local function label(parent: Instance, name: string, y: number, height: number): TextLabel
+	local text = Instance.new("TextLabel")
+	text.Name = name
+	text.BackgroundTransparency = 1
+	text.Font = Enum.Font.FredokaOne
+	text.TextColor3 = Color3.new(1, 1, 1)
+	text.TextScaled = true
+	text.Position = UDim2.fromScale(0.04, y)
+	text.Size = UDim2.fromScale(0.62, height)
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	text.Parent = parent
+	return text
+end
+
+function QueueView.start()
+	local player = Players.LocalPlayer
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "QueueView"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 15
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	local panel = Instance.new("Frame")
+	panel.AnchorPoint = Vector2.new(0.5, 0)
+	panel.Position = UDim2.new(0.5, 0, 0, 56) -- sous la barre de Roblox
+	panel.Size = UDim2.fromOffset(340, 70)
+	panel.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
+	panel.BackgroundTransparency = 0.15
+	panel.Visible = false
+	panel.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = panel
+
+	local searching = label(panel, "Searching", 0.1, 0.46)
+	local startsIn = label(panel, "StartsIn", 0.56, 0.34)
+	startsIn.TextColor3 = Color3.fromRGB(255, 210, 70)
+
+	local leave = Instance.new("TextButton")
+	leave.Name = "Leave"
+	leave.AnchorPoint = Vector2.new(1, 0.5)
+	leave.Position = UDim2.fromScale(0.96, 0.5)
+	leave.Size = UDim2.fromScale(0.28, 0.62)
+	leave.BackgroundColor3 = Color3.fromRGB(200, 60, 70)
+	leave.Font = Enum.Font.FredokaOne
+	leave.TextColor3 = Color3.new(1, 1, 1)
+	leave.TextScaled = true
+	leave.Text = Texts.QueueLeave
+	leave.Parent = panel
+	local leaveCorner = Instance.new("UICorner")
+	leaveCorner.CornerRadius = UDim.new(0, 10)
+	leaveCorner.Parent = leave
+	leave.Activated:Connect(function()
+		Net.fireServer("LeaveQueue")
+	end)
+
+	while true do
+		local inQueue = player:GetAttribute("InQueue") == true
+		panel.Visible = inQueue
+		if inQueue then
+			local count = ReplicatedStorage:GetAttribute("QueueCount")
+			local endsAt = ReplicatedStorage:GetAttribute("QueueEndsAt")
+			searching.Text = string.format(
+				Texts.QueueSearching,
+				if typeof(count) == "number" then count else 1,
+				Config.Queue.MaxPlayers
+			)
+			local left = if typeof(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0
+			startsIn.Text = string.format(Texts.QueueStartsIn, math.max(0, math.ceil(left)))
+		end
+		task.wait(TICK)
+	end
+end
+
+return QueueView

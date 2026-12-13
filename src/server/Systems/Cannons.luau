@@ -18,25 +18,28 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BallAssets = require(ReplicatedStorage.Shared.Util.BallAssets)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Difficulty = require(ReplicatedStorage.Shared.Util.Difficulty)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Combo = require(script.Parent.Combo)
+local Figures = require(script.Parent.Figures)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 
 type Cannon = { muzzle: Vector3, light: BasePart? }
--- graze : par joueur, "near" = la balle est tout près, "figure" = tout près pendant une figure du joueur,
+-- graze : par joueur, "near" = la balle est tout près, "figure" = tout près pendant un saut ou un dash du joueur,
+-- "trick" = tout près pendant une figure (clic gauche ou E, compte double),
 -- "touched" = elle l'a touché sans que ça compte (invincible, Fantôme) : on reteste la touche, jamais un frôlement,
 -- "done" = frôlement compté.
-type Graze = "near" | "figure" | "touched" | "done"
+type Graze = "near" | "figure" | "trick" | "touched" | "done"
 type Ball = { data: Types.BallFired, last: Vector3, graze: { [Player]: Graze } }
 
 local TICK = 0.05
 
-local Cannons = {}
+local Cannons = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local balls: { [number]: Ball } = {}
 local ballCount = 0
@@ -44,8 +47,7 @@ local nextId = 0
 local warning: { [BasePart]: Color3 } = {} -- Light de canon en cours d'avertissement → sa couleur au repos
 
 local function ballColor(kind: Types.BallKind): Color3
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local template = assets and assets:FindFirstChild("Ball" .. kind)
+	local template = BallAssets.find("Ball" .. kind)
 	if template and template:IsA("BasePart") then
 		return template.Color
 	end
@@ -71,7 +73,7 @@ local function angleOf(position: Vector3, center: Vector3): number
 	return math.atan2(position.Z - center.Z, position.X - center.X)
 end
 
--- Une fois au démarrage : canons de la carte triés par angle, on garde CannonCount canons, on enlève le reste,
+-- Au démarrage et à chaque changement d'arène : canons de la carte triés par angle, on garde CannonCount canons, on enlève le reste,
 -- et on coupe la collision de ceux qui restent.
 local function prepareMap()
 	local arena = workspace:FindFirstChild("Arena")
@@ -258,12 +260,13 @@ local function step()
 		return
 	end
 	local now = workspace:GetServerTimeNow()
-	local players, roots = {}, {}
+	local players, roots, frames = {}, {}, {}
 	for _, player in playingPlayers() do
 		local root = rootOf(player)
 		if root then
 			table.insert(players, player)
 			table.insert(roots, root.Position)
+			table.insert(frames, root.CFrame)
 		end
 	end
 	local floorY = Ballistics.arena().Y
@@ -274,10 +277,14 @@ local function step()
 		for i, player in players do
 			-- Frôlement (Systems/Combo) : la balle passe tout près, puis s'éloigne sans avoir touché.
 			local graze = ball.graze[player]
-			if graze == "done" then
-				continue
-			end
-			if Ballistics.hits(ball.last, position, roots[i]) then
+			-- Figure en l'air : les balles touchent le corps de l'animation, membre par membre (Systems/Figures).
+			local trick = Combo.trick(player, roots[i].Y, floorY)
+			local pose = if trick then Figures.pose(player) else nil
+			if
+				if pose
+					then Ballistics.hitsPose(ball.last, position, frames[i], pose)
+					else Ballistics.hits(ball.last, position, roots[i])
+			then
 				ball.graze[player] = "touched"
 				if Lives.hit(player) then
 					Combo.reset(player)
@@ -285,14 +292,28 @@ local function step()
 					Net.fireAllClients("BallPopped", id, position)
 					break
 				end
-			elseif graze == "touched" then
-				continue
-			elseif Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin) then
-				local figure = graze == "figure" or Combo.performing(player, roots[i].Y, floorY)
-				ball.graze[player] = if figure then "figure" else "near"
+			elseif graze == "touched" or graze == "done" then
+				continue -- frôlement déjà compté (ou perdu) : la balle peut encore toucher, plus rien d'autre
+			elseif
+				Ballistics.hits(
+					ball.last,
+					position,
+					roots[i],
+					if trick or Combo.dashing(player) then Config.Combo.FarMargin else Config.Combo.FigureMargin
+				)
+			then
+				-- Esquive : au sol il faut passer à NearMargin ; en sautant, FigureMargin suffit ; en dash ou pendant
+				-- une figure (clic gauche ou E), FarMargin, et la figure compte double.
+				if graze == "trick" or trick then
+					ball.graze[player] = "trick"
+				elseif graze == "figure" or Combo.performing(player, roots[i].Y, floorY) then
+					ball.graze[player] = "figure"
+				elseif graze == nil and Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin) then
+					ball.graze[player] = "near"
+				end
 			elseif graze ~= nil then
 				ball.graze[player] = "done"
-				Combo.graze(player, graze == "figure")
+				Combo.graze(player, if graze == "trick" then Config.Combo.TrickPoints else 1)
 			end
 		end
 		ball.last = position
@@ -324,7 +345,10 @@ end
 
 function Cannons.init()
 	prepareMap()
-	Round.onPhaseChanged(function(previous)
+	Round.onPhaseChanged(function(previous, current)
+		if current.phase == "Starting" or current.phase == "Reveal" then
+			prepareMap() -- Round a peut-être changé d'arène (sans effet sinon)
+		end
 		if previous.phase == "Wave" then
 			table.clear(balls) -- fin de vague : les balles éclatent (les clients les retirent aussi)
 			ballCount = 0

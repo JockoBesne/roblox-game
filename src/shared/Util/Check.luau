@@ -18,6 +18,11 @@ end
 
 -- Direction envoyée par un client : vecteur fini de longueur proche de 1 (un vecteur nul donnerait NaN avec .Unit).
 -- Le serveur la renormalise quand même avant de s'en servir.
+-- Vrai si le client n'a envoyé aucun argument (remote sans message, comme Figure).
+function Check.none(...: unknown): boolean
+	return select("#", ...) == 0
+end
+
 function Check.direction(value: unknown): boolean
 	if not Check.vector3(value, 1.5) then
 		return false

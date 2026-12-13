@@ -1,15 +1,24 @@
 --!strict
--- Déroulé d'une manche (GAME.md, section 4) : applique RoundRules au jeu.
+-- Déroulé d'une Coupe (GAME.md, section 4) : applique RoundRules au jeu, sur un serveur réservé au groupe venu du hub.
 -- - Publie l'état dans les attributs de ReplicatedStorage (Phase, Wave, EndsAt) : voir Types.luau.
--- - Au départ, les joueurs présents jouent la manche (attribut Alive = true) et vont sur Arena.SpawnPoints.
--- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de manche va
---   en tribune (Arena.Tribune.TribuneSpawn). Retour à Lobby.LobbySpawn après le récap.
+-- - On attend le groupe dans la salle d'attente (Lobby.LobbySpawn), puis les joueurs présents jouent la Coupe
+--   (attribut Alive = true) et vont sur Arena.SpawnPoints.
+-- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de Coupe va
+--   en tribune (Arena.Tribune.TribuneSpawn). Fin de Coupe : retour au hub (Systems/HubReturn).
+-- - Arènes (#72) : Models de ServerStorage.Arenas nommés par leur Theme (Config.Arena.Order). Celle en cours est
+--   sortie dans Workspace sous le nom « Arena » ; les autres systèmes la retrouvent par ce nom. Transition : le
+--   serveur aspire les joueurs vers le trou noir (le client affiche le trou noir et l'écran noir), puis en Reveal
+--   il change d'arène et pose tout le monde sur les points de départ. Une arène absente de ServerStorage.Arenas :
+--   on garde celle qui est sortie.
 -- Attention : le joueur contrôle la physique de son personnage. Les touches, bonus et récompenses vérifient
 -- Round.isPlaying(player) côté serveur, jamais « il est dans l'arène ».
 -- Sans arène dans la place (issue #16), la manche se déroule sans téléportation.
 
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
@@ -17,7 +26,7 @@ local RoundRules = require(script.RoundRules)
 local TICK = 0.1 -- secondes entre deux vérifications
 local LIFT = Vector3.new(0, 3, 0) -- pose le personnage au-dessus du point, pas dedans
 
-local Round = {}
+local Round = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local state: RoundRules.State = RoundRules.initial()
 local spawnIndex: { [Player]: number } = {} -- joueurs de la manche en cours → leur point de départ
@@ -48,6 +57,12 @@ local function arenaSpawns(): { BasePart }
 	return parts
 end
 
+local function rootOf(player: Player): BasePart?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
 local function moveTo(player: Player, target: BasePart?)
 	local character = player.Character
 	if target and character then
@@ -55,15 +70,87 @@ local function moveTo(player: Player, target: BasePart?)
 	end
 end
 
+-- Ambiance de l'arène (dossier Ambiance du graphiste, #72) : ciel, Atmosphere et effets clonés dans Lighting
+-- (ceux en place sont retirés), réglages de Lighting en attributs du dossier.
+local function applyAmbiance(arena: Instance)
+	local ambiance = arena:FindFirstChild("Ambiance")
+	if not ambiance then
+		return
+	end
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Sky") or child:IsA("Atmosphere") or child:IsA("PostEffect") then
+			child:Destroy()
+		end
+	end
+	for _, child in ambiance:GetChildren() do
+		child:Clone().Parent = Lighting
+	end
+	for name, value in ambiance:GetAttributes() do
+		local ok = pcall(function()
+			(Lighting :: any)[name] = value
+		end)
+		if not ok then
+			warn(`[Round] réglage d'ambiance inconnu : {name}`)
+		end
+	end
+end
+
+-- Sort l'arène `theme` sous le nom Workspace.Arena et range celle qui y était.
+local function showArena(theme: string)
+	local store = ServerStorage:FindFirstChild("Arenas")
+	local nextArena = store and store:FindFirstChild(theme)
+	local current = workspace:FindFirstChild("Arena")
+	if not (store and nextArena and nextArena:IsA("Model")) or nextArena == current then
+		return
+	end
+	if current then
+		local name = current:GetAttribute("Theme")
+		if typeof(name) == "string" and not store:FindFirstChild(name) then
+			current.Name = name
+			current.Parent = store
+		else
+			warn(`[Round] arène sans Theme ou déjà rangée ({name}) : retirée`)
+			current:Destroy()
+		end
+	end
+	nextArena.Name = "Arena"
+	nextArena.Parent = workspace
+	applyAmbiance(nextArena)
+end
+
+-- Les joueurs montent vers le trou noir, au-dessus du centre de l'arène.
+local function suckUp()
+	local floor = findPart("Arena", "Floor")
+	local hole = (if floor then floor.Position else Vector3.zero) + Vector3.new(0, Config.Arena.BlackHoleHeight, 0)
+	local info = TweenInfo.new(Config.Round.TransitionDuration * 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	for _, player in Players:GetPlayers() do
+		local root = rootOf(player)
+		if root then
+			root.Anchored = true
+			TweenService:Create(root, info, { CFrame = CFrame.new(hole) * root.CFrame.Rotation }):Play()
+		end
+	end
+end
+
+local function spawnAt(index: number): BasePart?
+	local spawns = arenaSpawns()
+	return if #spawns > 0 then spawns[(index - 1) % #spawns + 1] else nil
+end
+
 -- Où le joueur doit être maintenant (nil = là où Roblox le fait apparaître : la salle d'attente).
 local function placeFor(player: Player): BasePart?
-	if not RoundRules.isRunning(state.phase) then
+	if state.phase == "Lobby" then
 		return nil
 	end
 	local index = spawnIndex[player]
-	if index and player:GetAttribute("Alive") == true then
-		local spawns = arenaSpawns()
-		return if #spawns > 0 then spawns[(index - 1) % #spawns + 1] else nil
+	if index and player:GetAttribute("Alive") == true and RoundRules.isRunning(state.phase) then
+		return spawnAt(index)
+	end
+	if state.phase == "Reveal" then
+		-- Les joueurs en vie sur leur point de départ, les autres en tribune.
+		if index and player:GetAttribute("Alive") == true then
+			return spawnAt(index)
+		end
 	end
 	return findPart("Arena", "Tribune", "TribuneSpawn")
 end
@@ -86,13 +173,25 @@ local function onPhaseChanged(previous: RoundRules.State)
 			player:SetAttribute("Alive", true)
 			moveTo(player, placeFor(player))
 		end
-	elseif state.phase == "Lobby" and previous.phase == "End" then
-		spawnIndex = {}
-		local lobby = findPart("Lobby", "LobbySpawn")
+	elseif state.phase == "Transition" then
+		suckUp() -- les joueurs en vie gardent leur place (pas de tirs : hors vague)
+	elseif state.phase == "Reveal" then
+		showArena(Config.Arena.Order[state.arena])
 		for _, player in Players:GetPlayers() do
-			player:SetAttribute("Alive", false)
-			moveTo(player, lobby)
+			-- Posé encore figé, relâché un peu plus tard : le sol de la nouvelle arène a le temps d'arriver chez
+			-- le joueur (sinon il tombe à travers). Relâché même sans point de départ.
+			moveTo(player, placeFor(player))
+			local root = rootOf(player)
+			task.delay(Config.Round.RevealDuration * 0.2, function()
+				if root and root.Parent then
+					root.Anchored = false
+				end
+			end)
 		end
+	elseif state.phase == "Lobby" and previous.phase ~= "Lobby" then
+		-- Tout le monde est parti avant la fin : on repart de zéro dans la 1re arène si quelqu'un revient.
+		spawnIndex = {}
+		showArena(Config.Arena.Order[1])
 	end
 end
 
@@ -100,6 +199,7 @@ local function publish()
 	ReplicatedStorage:SetAttribute("Phase", state.phase)
 	ReplicatedStorage:SetAttribute("Wave", state.wave)
 	ReplicatedStorage:SetAttribute("Won", state.won)
+	ReplicatedStorage:SetAttribute("Arena", state.arena)
 	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt) -- en dernier : change à chaque transition
 end
 
@@ -127,9 +227,16 @@ local function apply(nextState: RoundRules.State)
 end
 
 local connections: { [Player]: { RBXScriptConnection } } = {}
+local expected = 0 -- taille du groupe venu du hub (Systems/Queue), 0 = inconnue
 
 local function onPlayerAdded(player: Player)
-	player:SetAttribute("Alive", false) -- arrivé en cours de manche : spectateur jusqu'à la suivante
+	player:SetAttribute("Alive", false) -- arrivé en cours de Coupe : spectateur (et bouton « Rejouer »)
+	-- Envoyé par le hub, modifiable par le client : ne change que l'attente du départ, bornée par LobbyDuration.
+	local data: any = player:GetJoinData().TeleportData
+	local group = if typeof(data) == "table" then data.group else nil
+	if typeof(group) == "number" and group == group then
+		expected = math.clamp(math.max(expected, math.floor(group)), 0, Config.Queue.MaxPlayers)
+	end
 	connections[player] = {
 		player.CharacterAdded:Connect(function(character)
 			-- Réapparition (chute, reset) pendant une manche : on le remet à sa place, une fois le personnage
@@ -157,6 +264,7 @@ local function onPlayerRemoving(player: Player)
 end
 
 function Round.init()
+	showArena(Config.Arena.Order[1]) -- on commence toujours par la 1re arène, quelle que soit celle posée dans Workspace
 	publish()
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
@@ -169,7 +277,11 @@ function Round.start()
 	while true do
 		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
 		local ok, err = pcall(function()
-			local counts = { players = #Players:GetPlayers(), alive = aliveCount() }
+			local counts = {
+				players = #Players:GetPlayers(),
+				alive = aliveCount(),
+				expected = if expected > 0 then expected else nil,
+			}
 			apply(RoundRules.step(state, workspace:GetServerTimeNow(), counts))
 		end)
 		if not ok then
@@ -191,6 +303,11 @@ function Round.onPhaseChanged(listener: (previous: RoundRules.State, current: Ro
 end
 
 -- Vrai si le joueur joue la manche en cours et n'est pas éliminé.
+-- Tous les joueurs ont choisi leur carte bonus (Systems/Bonuses) : la vague suivante arrive vite.
+function Round.endPauseSoon()
+	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
+end
+
 function Round.isPlaying(player: Player): boolean
 	return spawnIndex[player] ~= nil and player:GetAttribute("Alive") == true
 end
@@ -212,6 +329,10 @@ function Round.eliminate(player: Player)
 	-- Destination choisie maintenant : si c'était le dernier en vie, la manche sera déjà en End après le délai.
 	local tribune = placeFor(player)
 	task.delay(Config.Round.EliminationDelay, function()
+		-- Changement d'arène en cours : le trou noir puis Reveal déplacent et relâchent tout le monde.
+		if state.phase == "Transition" or state.phase == "Reveal" then
+			return
+		end
 		if root and root:IsA("BasePart") then
 			root.Anchored = false
 		end

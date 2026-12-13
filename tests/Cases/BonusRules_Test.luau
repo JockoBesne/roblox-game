@@ -16,12 +16,17 @@ return function(t)
 		end
 	end)
 
-	t.test("tirage : un bonus au cumul maximum n'est plus proposé", function()
+	t.test("tirage : une commune 2 fois au plus, une rare 1 fois", function()
 		local rng = Random.new(2)
-		for _ = 1, 50 do
-			local cards = BonusRules.draw({ LightFeet = 3 }, 3, 3, rng)
+		local seenOnce = false
+		for _ = 1, 100 do
+			local cards = BonusRules.draw({ LightFeet = 2, BubbleShield = 1, ExtraLife = 1 }, 3, 3, rng)
 			expect.equal(table.find(cards, "LightFeet"), nil)
+			expect.equal(table.find(cards, "BubbleShield"), nil)
+			expect.equal(table.find(cards, "ExtraLife"), nil)
+			seenOnce = seenOnce or table.find(BonusRules.draw({ FastDash = 1 }, 3, 3, rng), "FastDash") ~= nil
 		end
+		expect.truthy(seenOnce) -- une commune prise une fois peut revenir
 	end)
 
 	t.test("tirage : pas de Vie en plus à 5 cœurs", function()
@@ -33,14 +38,13 @@ return function(t)
 
 	t.test("tirage : moins de cartes quand il reste moins de bonus possibles", function()
 		local all = {
-			LightFeet = 3,
-			FastDash = 3,
-			PiggyBank = 3,
-			Reflexes = 3,
-			LongBreath = 3,
-			Grazer = 3,
+			LightFeet = 2,
+			FastDash = 2,
+			PiggyBank = 2,
+			Reflexes = 2,
+			LongBreath = 2,
+			Grazer = 2,
 			Lynx = 1,
-			DoubleJump = 1,
 			Ghost = 1,
 		}
 		local cards = BonusRules.draw(all, 5, 3, Random.new(4))
@@ -73,18 +77,45 @@ return function(t)
 		end
 	end)
 
-	t.test("légendaires : possibles dès la vague 8, une seule par manche", function()
+	t.test("légendaires : possibles dès la vague 8", function()
 		local rng = Random.new(7)
 		local seen = false
 		for _ = 1, 300 do
 			for _, id in BonusRules.draw({}, 3, 3, rng, 8) do
 				seen = seen or BonusData.byId[id].rarity == "Legendary"
 			end
-			for _, id in BonusRules.draw({ Phoenix = 1 }, 3, 3, rng, 12) do
-				expect.truthy(BonusData.byId[id].rarity ~= "Legendary")
-			end
 		end
 		expect.truthy(seen)
+	end)
+
+	t.test("joker : avec un joker en main, une autre carte joker reste proposée, pas la même", function()
+		local rng = Random.new(8)
+		local other = false
+		for _ = 1, 400 do
+			for _, id in BonusRules.draw({ Phoenix = 1 }, 3, 3, rng, 12) do
+				expect.truthy(id ~= "Phoenix")
+				other = other or id == "ArenaKing" or id == "Ghost"
+			end
+		end
+		expect.truthy(other)
+	end)
+
+	t.test("joker : seules les épiques et légendaires sont des jokers, une fois par manche", function()
+		for _, bonus in BonusData.list do
+			expect.equal(BonusData.isJoker(bonus), bonus.rarity == "Epic" or bonus.rarity == "Legendary")
+			if BonusData.isJoker(bonus) then
+				expect.equal(bonus.max, 1) -- remplacée, elle ne doit pas revenir
+			end
+		end
+	end)
+
+	t.test("joker : une nouvelle carte joker remplace l'ancienne", function()
+		expect.equal(BonusRules.replacedJoker("Phoenix", "Ghost"), "Phoenix")
+		expect.equal(BonusRules.replacedJoker("Ghost", "ArenaKing"), "Ghost")
+		expect.equal(BonusRules.replacedJoker("", "Ghost"), nil) -- emplacement vide : rien à remplacer
+		expect.equal(BonusRules.replacedJoker("Phoenix", "Phoenix"), nil)
+		expect.equal(BonusRules.replacedJoker("Phoenix", "LightFeet"), nil) -- une commune ne touche pas au joker
+		expect.equal(BonusRules.replacedJoker("Phoenix", "ExtraLife"), nil)
 	end)
 
 	t.test("choix : seulement une carte de l'offre", function()

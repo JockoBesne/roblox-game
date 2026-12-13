@@ -17,7 +17,7 @@ local Round = require(script.Parent.Round)
 local LivesRules = require(script.LivesRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
-local Lives = {}
+local Lives = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local function number(player: Player, name: string): number
 	local value = player:GetAttribute(name)
@@ -39,12 +39,6 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			if Round.isPlaying(player) then
 				resetForRound(player)
 			end
-		end
-	elseif state.phase == "Lobby" then
-		for _, player in Players:GetPlayers() do
-			player:SetAttribute("Lives", 0) -- plus dans une manche
-			player:SetAttribute("Shield", false)
-			player:SetAttribute("CoinMultiplier", 1)
 		end
 	elseif previous.phase == "Wave" and (state.phase == "Pause" or (state.phase == "End" and state.won)) then
 		-- Vague survécue : seuls les joueurs encore en jeu sont payés.
