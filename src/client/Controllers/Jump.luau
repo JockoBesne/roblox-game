@@ -2,7 +2,7 @@
 -- Saut côté joueur : double saut pour tout le monde (#68) et enchaînement saut + dash (issue #59).
 -- - Double saut : Config.Jump.AirJumps = bonds en l'air permis avant de retoucher le sol.
 --   Le 2e bond repart vers le haut de Config.Jump.DoubleJumpHeight
---   (vitesse verticale remise à neuf, même en pleine chute), avec un salto.
+--   (vitesse verticale remise à neuf, même en pleine chute), avec l'animation du saut reprise du début.
 -- - Saut depuis le sol : Config.Jump.Height studs, animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
 -- Le client simule son propre personnage : le contrôle des déplacements (Systems/Movement) borne la hauteur.
 
@@ -53,10 +53,19 @@ local function airJump()
 	end
 	airJumpsUsed += 1
 	lastAirJumpAt = now
+	-- Double saut pendant le flottement du dash en l'air : gravité normale, sinon il monterait 2,5 fois plus haut.
+	local lift = root:FindFirstChild("AirDashLift")
+	if lift then
+		lift:Destroy()
+	end
 	local v = root.AssemblyLinearVelocity
 	local up = math.sqrt(2 * workspace.Gravity * Config.Jump.DoubleJumpHeight)
 	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
-	Animations.play("AirFlip")
+	-- Même animation que le saut depuis le sol, reprise du début et étirée sur ce 2e bond (plus haut).
+	Animations.stop("PasDAir")
+	Animations.stop("AirFlip")
+	local animation = Config.Animations.Jump
+	Animations.play("Jump", animation.Speed * math.sqrt(Config.Jump.Height / Config.Jump.DoubleJumpHeight), 0)
 	CharacterFx.airJump(character)
 end
 

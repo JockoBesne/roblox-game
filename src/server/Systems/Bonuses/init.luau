@@ -28,7 +28,7 @@ local RoundRules = require(script.Parent.Round.RoundRules)
 
 local CARDS = 3
 
-local Bonuses = {}
+local Bonuses = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local owned: { [Player]: BonusRules.Owned } = {}
 local offers: { [Player]: { string } } = {}
@@ -173,6 +173,9 @@ local function onChoose(player: Player, id: string)
 	end
 	offers[player] = nil -- avant l'effet : un deuxième message ne peut plus rien choisir
 	apply(player, id)
+	if next(offers) == nil then
+		Round.endPauseSoon()
+	end
 end
 
 function Bonuses.init()

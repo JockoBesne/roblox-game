@@ -16,7 +16,7 @@ local BonusData = require(game:GetService("ReplicatedStorage").Shared.BonusData)
 local WHITE = Color3.new(1, 1, 1)
 local GOLD_LIGHT = Color3.fromRGB(255, 244, 196)
 
-local CardReveal = {}
+local CardReveal = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 export type Parts = {
 	screen: ScreenGui, -- écran des cartes (éclair plein écran)

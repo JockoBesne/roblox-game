@@ -70,7 +70,7 @@ type Gui = {
 	dashHalo: UIStroke,
 }
 
-local HUD = {}
+local HUD = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local gui: Gui? = nil
 local shownLives = -1

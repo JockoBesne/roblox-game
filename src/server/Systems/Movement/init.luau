@@ -20,7 +20,7 @@ local Round = require(script.Parent.Round)
 
 type State = { position: Vector3, time: number, budget: number, strikes: number }
 
-local Movement = {}
+local Movement = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local states: { [Player]: State } = {}
 local graceUntil: { [Player]: number } = {}
@@ -140,7 +140,9 @@ function Movement.start()
 			local center, radius = Ballistics.arena()
 			local map = hasMap()
 			for _, player in Players:GetPlayers() do
-				if Round.isPlaying(player) then
+				-- Pas pendant le trou noir et la découverte d'une arène : c'est le serveur qui déplace les joueurs.
+				local phase = Round.getState().phase
+				if Round.isPlaying(player) and phase ~= "Transition" and phase ~= "Reveal" then
 					check(player, t, center, radius, map)
 				else
 					states[player] = nil

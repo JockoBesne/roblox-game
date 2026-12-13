@@ -26,7 +26,7 @@ local RoundRules = require(script.RoundRules)
 local TICK = 0.1 -- secondes entre deux vérifications
 local LIFT = Vector3.new(0, 3, 0) -- pose le personnage au-dessus du point, pas dedans
 
-local Round = {}
+local Round = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local state: RoundRules.State = RoundRules.initial()
 local spawnIndex: { [Player]: number } = {} -- joueurs de la manche en cours → leur point de départ
@@ -147,7 +147,13 @@ local function placeFor(player: Player): BasePart?
 		return spawnAt(index)
 	end
 	if state.phase == "Reveal" then
-		return spawnAt(table.find(Players:GetPlayers(), player) or 1)
+		-- Nouvelle Coupe : tout le monde sur un point de départ. En pleine Coupe : les joueurs en vie sur le leur,
+		-- les autres en tribune.
+		if state.wave == 0 then
+			return spawnAt(table.find(Players:GetPlayers(), player) or 1)
+		elseif index and player:GetAttribute("Alive") == true then
+			return spawnAt(index)
+		end
 	end
 	return findPart("Arena", "Tribune", "TribuneSpawn")
 end
@@ -171,14 +177,16 @@ local function onPhaseChanged(previous: RoundRules.State)
 			moveTo(player, placeFor(player))
 		end
 	elseif state.phase == "Transition" then
-		spawnIndex = {} -- plus personne ne joue : ni touche, ni contrôle des déplacements
+		if state.wave == 0 then
+			spawnIndex = {} -- fin de Coupe : plus personne ne joue
+		end -- en pleine Coupe, les joueurs en vie gardent leur place (pas de tirs : hors vague)
 		suckUp()
 	elseif state.phase == "Reveal" then
 		showArena(Config.Arena.Order[state.arena])
-		for index, player in Players:GetPlayers() do
+		for _, player in Players:GetPlayers() do
 			-- Posé encore figé, relâché un peu plus tard : le sol de la nouvelle arène a le temps d'arriver chez
 			-- le joueur (sinon il tombe à travers). Relâché même sans point de départ.
-			moveTo(player, spawnAt(index))
+			moveTo(player, placeFor(player))
 			local root = rootOf(player)
 			task.delay(Config.Round.RevealDuration * 0.2, function()
 				if root and root.Parent then
@@ -298,6 +306,11 @@ function Round.onPhaseChanged(listener: (previous: RoundRules.State, current: Ro
 end
 
 -- Vrai si le joueur joue la manche en cours et n'est pas éliminé.
+-- Tous les joueurs ont choisi leur carte bonus (Systems/Bonuses) : la vague suivante arrive vite.
+function Round.endPauseSoon()
+	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
+end
+
 function Round.isPlaying(player: Player): boolean
 	return spawnIndex[player] ~= nil and player:GetAttribute("Alive") == true
 end
@@ -319,6 +332,10 @@ function Round.eliminate(player: Player)
 	-- Destination choisie maintenant : si c'était le dernier en vie, la manche sera déjà en End après le délai.
 	local tribune = placeFor(player)
 	task.delay(Config.Round.EliminationDelay, function()
+		-- Changement d'arène en cours : le trou noir puis Reveal déplacent et relâchent tout le monde.
+		if state.phase == "Transition" or state.phase == "Reveal" then
+			return
+		end
 		if root and root:IsA("BasePart") then
 			root.Anchored = false
 		end

@@ -10,15 +10,21 @@ return function(t)
 	end)
 
 	t.test("paliers : 5, 10 et 15 pièces, rien entre deux paliers", function()
-		expect.equal(ComboRules.milestoneCoins(4, 0), 0)
-		expect.equal(ComboRules.milestoneCoins(5, 0), 5)
-		expect.equal(ComboRules.milestoneCoins(10, 5), 10)
-		expect.equal(ComboRules.milestoneCoins(15, 15), 15)
+		expect.equal(ComboRules.milestoneCoins(3, 4, 0), 0)
+		expect.equal(ComboRules.milestoneCoins(4, 5, 0), 5)
+		expect.equal(ComboRules.milestoneCoins(9, 10, 5), 10)
+		expect.equal(ComboRules.milestoneCoins(14, 15, 15), 15)
+		expect.equal(ComboRules.milestoneCoins(5, 6, 5), 0) -- palier déjà passé
+	end)
+
+	t.test("paliers : une esquive double (figure) qui saute un palier le paie quand même", function()
+		expect.equal(ComboRules.milestoneCoins(4, 6, 0), 5)
+		expect.equal(ComboRules.milestoneCoins(9, 11, 5), 10)
 	end)
 
 	t.test("paliers : jamais plus de 50 pièces par manche", function()
-		expect.equal(ComboRules.milestoneCoins(15, 40), 10)
-		expect.equal(ComboRules.milestoneCoins(5, 50), 0)
+		expect.equal(ComboRules.milestoneCoins(14, 15, 40), 10)
+		expect.equal(ComboRules.milestoneCoins(4, 5, 50), 0)
 	end)
 
 	t.test("frôlements : 1 pièce par carte, plafond de 30 par manche", function()

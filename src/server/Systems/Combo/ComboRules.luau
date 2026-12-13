@@ -12,8 +12,14 @@ function ComboRules.duration(longBreath: number): number
 end
 
 -- Pièces d'un palier de combo atteint, sans dépasser le plafond de la manche (`paid` = déjà versé).
-function ComboRules.milestoneCoins(combo: number, paid: number): number
-	local coins = Config.Combo.Milestones[combo] or 0
+function ComboRules.milestoneCoins(previous: number, combo: number, paid: number): number
+	-- Paliers franchis entre `previous` (exclu) et `combo` (inclus) : une esquive en figure ajoute 2 d'un coup.
+	local coins = 0
+	for milestone, reward in Config.Combo.Milestones do
+		if milestone > previous and milestone <= combo then
+			coins += reward
+		end
+	end
 	return math.max(0, math.min(coins, Config.Combo.MilestoneCap - paid))
 end
 

@@ -1,20 +1,23 @@
 --!strict
--- Figures de style (#91), en plus du dash : V au clavier, Y à la manette, bouton rond sur mobile.
+-- Figures de style (#91), en plus du dash : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile.
 -- Au sol : un bond qui porte loin et reste longtemps en l'air (gravité réduite pendant la figure), pour que
 -- l'animation se voie en entier au lieu d'être coupée et accélérée :
 -- - en avançant, en reculant ou à l'arrêt : JumpOverCourt, droit devant ;
 -- - sur le côté (par rapport à la caméra) : RoueSautee. L'animation fait tourner la roue vers l'avant du personnage :
 --   il se tourne donc vers le côté où il va, et la roue part de ce côté.
 -- En l'air : rien (le pas d'air est l'animation du dash en l'air, Controllers/Dash).
--- Style seulement, aucun remote : vitesse et hauteur restent sous les limites du contrôle (Systems/Movement), et le
--- combo compte déjà large en l'air (#107). Les effets sont dans FigureFx.
+-- Le bond est fait ici (vitesse et hauteur sous les limites de Systems/Movement), puis Figure() prévient le serveur
+-- (Systems/Figures) : balles testées sur le corps de l'animation et esquives doublées. Les effets sont dans FigureFx.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
+local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
 
 local ACTION = "Figure"
 
@@ -52,6 +55,10 @@ local function leap(character: Model, direction: Vector3, up: number, duration: 
 	end
 	if stopLeap then
 		stopLeap()
+	end
+	local dashLift = root:FindFirstChild("AirDashLift") -- posé juste après un dash en l'air : pas deux portances
+	if dashLift then
+		dashLift:Destroy()
 	end
 
 	local push = Instance.new("LinearVelocity")
@@ -135,7 +142,9 @@ local function figure()
 		local name: Animations.Name = if side then "RoueSautee" else "JumpOverCourt"
 		-- Même hauteur qu'un saut, mais gravité réduite : plus de temps en l'air, donc plus loin.
 		local up = math.sqrt(2 * gravity * Config.Jump.Height)
-		local air = 2 * up / gravity
+		local air = Ballistics.figureAirTime()
+		-- Le serveur publie FigureUntil (Systems/Figures) : corps de l'animation pour les balles, esquives doublées.
+		Net.fireServer("Figure", name)
 		-- Freefall et pas Jumping : le saut de Roblox imposerait sa propre vitesse (celle de Jump.Height).
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		leap(character, direction, up, air + 0.1)
@@ -144,17 +153,24 @@ local function figure()
 		if timing then
 			local speed = (timing.Impact - timing.Takeoff) / air
 			Animations.play(name, speed, math.max(timing.Takeoff - 0.05, 0))
+			-- Au sol, la fin (se relever) passe plus vite : la figure ne traîne pas.
+			task.delay(air, Animations.setSpeed, name, Config.Figures.RecoverySpeed)
 		end
 	end
 end
 
 function Figures.start()
+	local inputs: { Enum.KeyCode | Enum.UserInputType } = { Enum.KeyCode.E, Enum.KeyCode.ButtonY }
+	-- Clic gauche seulement avec une souris : sur mobile, le bouton rond suffit (un toucher ne lance pas de figure).
+	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
+		table.insert(inputs, Enum.UserInputType.MouseButton1)
+	end
 	ContextActionService:BindAction(ACTION, function(_, state)
 		if state == Enum.UserInputState.Begin then
 			figure()
 		end
 		return Enum.ContextActionResult.Sink
-	end, true, Enum.KeyCode.V, Enum.KeyCode.ButtonY)
+	end, true, table.unpack(inputs))
 	ContextActionService:SetTitle(ACTION, "Figure")
 	-- Mobile : à gauche du bouton de dash.
 	ContextActionService:SetPosition(ACTION, UDim2.new(1, -250, 1, -150))

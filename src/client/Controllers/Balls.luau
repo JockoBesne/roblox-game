@@ -19,7 +19,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 type Shown = { part: BasePart, data: Types.BallFired, spin: CFrame? }
 
-local Balls = {}
+local Balls = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local shown: { [number]: Shown } = {}
 local folder: Folder? = nil

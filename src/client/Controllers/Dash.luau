@@ -38,6 +38,39 @@ local function ready(): boolean
 	return os.clock() - lastDashAt >= Config.Dash.Duration * 2
 end
 
+-- Dash en l'air : petit rebond puis gravité réduite pendant Config.Dash.Air.Hang s (ou jusqu'à la réception).
+local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
+	local air = Config.Dash.Air
+	local lift = Instance.new("VectorForce")
+	lift.Name = "AirDashLift" -- retiré par Jump (double saut) et Figures : sinon ils monteraient en gravité réduite
+	lift.Attachment0 = attachment
+	lift.RelativeTo = Enum.ActuatorRelativeTo.World
+	lift.ApplyAtCenterOfMass = true
+	lift.Force = Vector3.new(0, root.AssemblyMass * workspace.Gravity * (1 - air.Gravity), 0)
+	lift.Parent = root
+	-- Vitesse remplacée (pas ajoutée) : même en pleine montée d'un double saut, on ne monte que de Pop.
+	local v = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(v.X, math.sqrt(2 * workspace.Gravity * air.Gravity * air.Pop), v.Z)
+	local start = os.clock()
+	local landed: RBXScriptConnection? = nil
+	local function stop()
+		if landed then
+			landed:Disconnect()
+			landed = nil
+		end
+		lift:Destroy()
+	end
+	landed = humanoid.StateChanged:Connect(function(_, new)
+		if
+			os.clock() - start > 0.1
+			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
+		then
+			stop()
+		end
+	end)
+	task.delay(air.Hang, stop)
+end
+
 local function dash()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -90,8 +123,9 @@ local function dash()
 
 	CharacterFx.dash(character, true)
 	if humanoid.FloorMaterial == Enum.Material.Air then
-		-- Dash en l'air : le pas d'air de Gwendal (#91), démarré pour que sa poussée tombe avec celle du dash.
-		Animations.play("PasDAir", 1, Config.Figures.AirDashFrom)
+		-- Dash en l'air : le pas d'air de Gwendal (#91).
+		hang(root, humanoid, attachment)
+		Animations.play("PasDAir", Config.Dash.Air.AnimSpeed, Config.Dash.Air.AnimFrom)
 	else
 		Animations.play("Dash")
 	end

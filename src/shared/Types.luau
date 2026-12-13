@@ -19,6 +19,8 @@ export type BallKind = "Normal" | "Rolling"
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
 --                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
+--                                    FigureUntil (number, temps serveur : fin de la figure ; voir Systems/Figures),
+--                                    LastTrickAt (number, temps serveur : dernière esquive en figure, Systems/Combo),
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
@@ -43,6 +45,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
 -- Dash(direction: Vector3)  -- valider avec Check.direction
+-- Figure(name: string)      -- nom de la figure : Check.string, puis l'une de Shared/FigurePoses
 -- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
 
 return {}

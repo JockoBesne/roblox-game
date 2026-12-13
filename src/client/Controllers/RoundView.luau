@@ -14,7 +14,7 @@ local Announcer = require(script.Parent.Announcer)
 local HUD = require(script.Parent.HUD)
 local Recap = require(script.Parent.Recap)
 
-local RoundView = {}
+local RoundView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local player = Players.LocalPlayer
 local RUNNING = { Starting = true, Intro = true, Wave = true, Pause = true }
