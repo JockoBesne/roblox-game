@@ -29,6 +29,14 @@ return {
 		Inferno = "L'Inferno",
 	},
 
+	-- Hub : file d'attente (#130). QueueSearching attend 2 nombres : joueurs dans la file, puis maximum.
+	QueueSearching = "Recherche de joueurs… %d/%d",
+	QueueStartsIn = "Départ dans %d s",
+	QueueLeave = "Quitter",
+
+	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
+	Replay = "Rejouer",
+
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
 	RecapTitle = "Fin de manche",
