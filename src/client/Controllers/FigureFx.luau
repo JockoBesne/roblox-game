@@ -448,10 +448,12 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 	-- Une seule figure à la fois par personnage, et pas plus souvent que le délai entre deux figures : un tricheur qui
 	-- lancerait les animations en boucle ne peut pas faire ramer les autres joueurs.
 	local now = os.clock()
-	-- Par figure : le dash en l'air (PasDAir) s'enchaîne naturellement juste après un bond.
+	-- Par figure : le dash en l'air (PasDAir) s'enchaîne naturellement juste après un bond. Le pas d'air suit le délai
+	-- entre deux dashs (Double dash : un 2e dash Dash.Duration × 2 après le 1er), pas celui des figures.
 	local starts = lastStart[character] or {}
 	lastStart[character] = starts
-	if now - (starts[figure] or -math.huge) < Config.Figures.Cooldown * 0.8 then
+	local cooldown = if figure == "PasDAir" then Config.Dash.Duration * 2 else Config.Figures.Cooldown
+	if now - (starts[figure] or -math.huge) < cooldown * 0.8 then
 		return
 	end
 	starts[figure] = now

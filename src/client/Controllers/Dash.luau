@@ -50,6 +50,11 @@ end
 -- Dash en l'air : petit rebond puis gravité réduite pendant Config.Dash.Air.Hang s (ou jusqu'à la réception).
 local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 	local air = Config.Dash.Air
+	-- Deux dashs en l'air de suite (bonus Double dash) : une seule portance, sinon elles s'additionnent et on monte.
+	local previous = root:FindFirstChild("AirDashLift")
+	if previous then
+		previous:Destroy()
+	end
 	local lift = Instance.new("VectorForce")
 	lift.Name = "AirDashLift" -- retiré par Jump (double saut) et Figures : sinon ils monteraient en gravité réduite
 	lift.Attachment0 = attachment
@@ -81,9 +86,12 @@ local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 end
 
 -- Pas d'air calé sur le vrai vol : pose en vol tenue après le dash, réception accélérée au contact avec le sol.
+local airAnimationId = 0 -- un nouveau pas d'air (Double dash) prend la main : les minuteries du précédent se taisent
 local function airAnimation(humanoid: Humanoid)
 	local air = Config.Dash.Air
 	Animations.play("PasDAir", air.AnimSpeed, air.AnimFrom)
+	airAnimationId += 1
+	local id = airAnimationId
 	local start = os.clock()
 	local done = false
 	local landed: RBXScriptConnection
@@ -97,17 +105,29 @@ local function airAnimation(humanoid: Humanoid)
 			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
 		then
 			finish()
-			Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+			if id == airAnimationId then
+				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+			end
 		end
 	end)
 	task.delay((air.AnimHoldAt - air.AnimFrom) / air.AnimSpeed, function()
-		if not done then
+		if done or id ~= airAnimationId then
+			return
+		end
+		if humanoid.FloorMaterial == Enum.Material.Air then
 			Animations.setSpeed("PasDAir", air.AnimHoldSpeed)
+		else
+			-- Dash tout près du sol : la réception est passée avant qu'on l'écoute, on finit l'animation tout de suite.
+			finish()
+			Animations.setSpeed("PasDAir", air.AnimLandSpeed)
 		end
 	end)
 	task.delay(3, function() -- jamais retombé (élimination, téléportation) : on lâche l'écoute
 		if not done then
 			finish()
+			if id == airAnimationId then
+				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+			end
 		end
 	end)
 end
