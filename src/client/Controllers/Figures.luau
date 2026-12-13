@@ -18,6 +18,7 @@ local Animations = require(script.Parent.Animations)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Figure"
 
@@ -172,12 +173,8 @@ function Figures.start()
 		return Enum.ContextActionResult.Sink
 	end, true, table.unpack(inputs))
 	ContextActionService:SetTitle(ACTION, "Figure")
-	-- Mobile : à gauche du bouton de dash.
-	ContextActionService:SetPosition(ACTION, UDim2.new(1, -250, 1, -150))
-	local button = ContextActionService:GetButton(ACTION)
-	if button then
-		button.Size = UDim2.fromOffset(70, 70)
-	end
+	-- Mobile : au-dessus, entre le dash et le saut.
+	TouchButtons.place(ACTION, -0.55, -0.92, 0.75)
 end
 
 return Figures

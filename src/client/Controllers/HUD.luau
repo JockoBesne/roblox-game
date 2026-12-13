@@ -1,24 +1,29 @@
 --!strict
--- Interface pendant la manche (GAME.md, sections 2, 4 et 5) : cœurs, vague, minuteur, pièces, jauge du dash.
--- Affichage seulement : le chef technique branche ces fonctions sur l'état publié par le serveur.
+-- Interface pendant la manche (GAME.md, sections 2, 4 et 5) : cœurs, vague, minuteur, pièces, jauge du dash, case Joker.
+-- Affichage seulement : RoundView branche ces fonctions sur l'état publié par le serveur ; la case Joker lit elle-même
+-- les attributs Joker et Ghost / Phoenix / ArenaKing du joueur.
 -- Tout en haut sauf la jauge du dash (centre bas) : les coins du bas sont au joystick et aux boutons mobiles.
--- La bande juste sous le haut (y ≈ 0,10 à 0,18) est aux messages d'état de l'Announcer : on n'y met rien.
--- Style « retransmission sportive », commun aux 5 arènes : maquette Figma « Interface du jeu (HUD) » (issue #14).
+-- Style « retransmission sportive » premium : panneaux en verre sombre dégradé, chiffres Montserrat, cœurs et pièce
+-- dessinés en formes (pas d'image à publier), petites particules d'interface aux gains et aux pertes.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BonusData = require(ReplicatedStorage.Shared.BonusData)
+local CardArt = require(ReplicatedStorage.Shared.CardArt)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local MAX_HEARTS = Config.Lives.Max
-local HEART = "♥"
-local LOW_TIME = 5 -- secondes : le minuteur passe en rouge
+local LOW_TIME = 5 -- secondes : le minuteur passe en rouge et bat
 local DASH_KEY = "SHIFT" -- rappel affiché sous la jauge sur PC (touche du Controller Dash)
 -- « Vague %d » → « VAGUE » : l'étiquette du badge, le numéro est écrit en dessous.
 local WAVE_TAG = string.upper((string.gsub(Texts.Wave, "%s*%%d%s*", "")))
+local JOKER_TAG = "JOKER"
 
 local MONTSERRAT = "rbxasset://fonts/families/Montserrat.json"
 local NUMBER_FONT = Font.new(MONTSERRAT, Enum.FontWeight.Heavy, Enum.FontStyle.Italic) -- chiffres
@@ -27,40 +32,63 @@ local TAG_FONT = Font.new(MONTSERRAT, Enum.FontWeight.ExtraBold) -- étiquettes 
 local WHITE = Color3.new(1, 1, 1)
 local INK = Color3.fromRGB(10, 12, 20) -- contour des textes
 local PANEL = Color3.fromRGB(11, 16, 32) -- « verre sombre »
-local PANEL_TRANSPARENCY = 0.22
-local RIM_TRANSPARENCY = 0.88 -- liseré blanc des panneaux
+local PANEL_GLASS = ColorSequence.new(Color3.fromRGB(38, 48, 86), Color3.fromRGB(9, 12, 26)) -- reflet en haut
+local PANEL_TRANSPARENCY = 0.18
+local RIM_TRANSPARENCY = 0.82 -- liseré blanc des panneaux
 local DANGER = Color3.fromRGB(255, 59, 78)
-local ACCENT = ColorSequence.new(Color3.fromRGB(255, 201, 60), Color3.fromRGB(255, 122, 26)) -- badge de vague
-local BADGE_INK = Color3.fromRGB(42, 16, 0)
-local HEART_FILL = ColorSequence.new(Color3.fromRGB(255, 122, 136), Color3.fromRGB(217, 28, 58))
-local HEART_RIM = Color3.fromRGB(74, 12, 24)
-local HEART_EMPTY = Color3.fromRGB(5, 7, 15)
+local ACCENT = ColorSequence.new(Color3.fromRGB(255, 214, 90), Color3.fromRGB(255, 112, 20)) -- badge de vague
+local BADGE_INK = Color3.fromRGB(48, 18, 0)
+-- Cœur en relief : couches de rouge de plus en plus claires vers le haut à gauche (la lumière), plus un reflet.
+-- `empty` : couleur du même calque pour un cœur perdu (opaque : pas de CanvasGroup, que certains appareils
+-- affichent sans sa transparence ni sa teinte).
+type HeartLayer = { color: Color3, empty: Color3, size: number, x: number, y: number }
+local HEART_LAYERS: { HeartLayer } = {
+	{ color = Color3.fromRGB(70, 0, 14), empty = Color3.fromRGB(20, 22, 34), size = 1, x = 0.5, y = 0.5 }, -- contour
+	{ color = Color3.fromRGB(185, 8, 32), empty = Color3.fromRGB(48, 44, 60), size = 0.84, x = 0.5, y = 0.49 }, -- ombre
+	{ color = Color3.fromRGB(228, 28, 52), empty = Color3.fromRGB(56, 52, 70), size = 0.7, x = 0.47, y = 0.45 },
+	{ color = Color3.fromRGB(250, 70, 88), empty = Color3.fromRGB(64, 60, 80), size = 0.48, x = 0.41, y = 0.39 }, -- lumière
+}
 local GOLD = Color3.fromRGB(255, 216, 77)
-local COIN_FILL = ColorSequence.new(Color3.fromRGB(255, 233, 143), Color3.fromRGB(242, 161, 0))
-local COIN_RIM = Color3.fromRGB(138, 86, 0)
+local COIN_FILL = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 245, 180)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 200, 40)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(215, 130, 0)),
+})
+local COIN_RIM = Color3.fromRGB(120, 70, 0)
 local DASH_TRACK = Color3.fromRGB(60, 64, 88)
 local DASH_CHARGING = Color3.fromRGB(47, 123, 255)
 local DASH_READY = Color3.fromRGB(77, 227, 255)
 
 local POP_OUT = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local POP_BACK = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local POP_BACK = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local GAIN_FLOAT = TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local COUNT_UP = 0.45 -- secondes : le compteur de pièces défile jusqu'au nouveau total
+
+type Heart = {
+	slot: Frame,
+	scale: UIScale,
+	layers: { { parts: { Frame }, layer: HeartLayer } },
+	shines: { Frame },
+}
 
 type Gui = {
 	screen: ScreenGui,
 	livesPanel: Frame,
+	livesRim: UIStroke,
 	livesRatio: UIAspectRatioConstraint,
-	hearts: { TextLabel },
-	heartScales: { UIScale },
-	heartFills: { UIGradient },
-	heartRims: { UIStroke },
+	hearts: { Heart },
+	badge: Frame,
+	badgeScale: UIScale,
+	badgeShine: UIGradient,
 	wave: TextLabel,
 	waveRim: UIStroke,
 	timerColumn: Frame,
 	timer: TextLabel,
+	timerScale: UIScale,
 	timerFill: Frame,
 	coins: TextLabel,
 	coinScale: UIScale,
+	coinIcon: Frame,
 	coinsPanel: Frame,
 	dashRight: UIGradient,
 	dashLeft: UIGradient,
@@ -68,22 +96,34 @@ type Gui = {
 	dashScale: UIScale,
 	dashIcon: TextLabel,
 	dashHalo: UIStroke,
+	joker: Frame,
+	jokerScale: UIScale,
+	jokerArt: ImageLabel,
+	jokerRim: UIStroke,
+	jokerName: TextLabel,
+	jokerEmpty: TextLabel,
 }
 
 local HUD = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local gui: Gui? = nil
 local shownLives = -1
+local shownMax = -1
+local lastGainFx = -math.huge -- les gains de pièces peuvent arriver en rafale : effets au plus toutes les 0,3 s
 local shownCoins = -1
+local countedCoins = 0 -- valeur affichée pendant le défilement
+local countToken = 0
 local dashWasReady = false
 local shownDash = -1
 local timerMax: number? = nil -- durée de l'étape en cours, pour la barre du temps restant
 local shownLeft = -1 -- secondes affichées par le minuteur
+local shownWave = -1
+local shownJoker = "" -- id de la carte joker affichée ("" = case vide)
 local visible = false
 
 -- Petit grossissement puis retour : un changement se remarque sans gêner.
-local function pop(scale: UIScale)
-	local out = TweenService:Create(scale, POP_OUT, { Scale = 1.2 })
+local function pop(scale: UIScale, size: number?)
+	local out = TweenService:Create(scale, POP_OUT, { Scale = size or 1.2 })
 	out.Completed:Once(function(state)
 		if state == Enum.PlaybackState.Completed then
 			TweenService:Create(scale, POP_BACK, { Scale = 1 }):Play()
@@ -159,14 +199,14 @@ local function keepRatio(object: GuiObject, ratio: number)
 	constraint.Parent = object
 end
 
-local HEART_SLOT = 1.15 -- largeur d'une case de cœur, en hauteurs de contenu
+local HEART_SLOT = 1.05 -- largeur d'une case de cœur, en hauteurs de contenu
 
 -- Rapport largeur / hauteur du panneau des vies pour n cœurs (cases + marges).
 local function livesRatio(count: number): number
-	return count * 0.95 + 0.5
+	return count * 0.95 + 0.55
 end
 
--- Panneau « verre sombre » arrondi avec un liseré clair, ancré en haut de l'écran.
+-- Panneau « verre sombre » arrondi : dégradé (reflet en haut) et liseré clair, ancré en haut de l'écran.
 -- Hauteur en Scale ; largeur ajustée au contenu (cœurs cachés, minuteur masqué : le panneau rétrécit).
 local function makePanel(parent: Instance, name: string, anchorX: number, x: number, height: number): (Frame, UIStroke)
 	local panel = Instance.new("Frame")
@@ -175,17 +215,18 @@ local function makePanel(parent: Instance, name: string, anchorX: number, x: num
 	panel.Position = UDim2.fromScale(x, 0.015)
 	panel.Size = UDim2.fromScale(0, height)
 	panel.AutomaticSize = Enum.AutomaticSize.X
-	panel.BackgroundColor3 = PANEL
+	panel.BackgroundColor3 = WHITE
 	panel.BackgroundTransparency = PANEL_TRANSPARENCY
 	panel.Parent = parent
-	addCorner(panel, 0.3)
+	addVerticalGradient(panel, PANEL_GLASS)
+	addCorner(panel, 0.35)
 	local rim = addStroke(panel, WHITE, 1.5, RIM_TRANSPARENCY)
 	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft = UDim.new(0, 6) -- marges fines en pixels : la largeur dépend du contenu
-	padding.PaddingRight = UDim.new(0, 12)
-	padding.PaddingTop = UDim.new(0.1, 0)
-	padding.PaddingBottom = UDim.new(0.1, 0)
+	padding.PaddingLeft = UDim.new(0, 12) -- marges en pixels : la largeur dépend du contenu
+	padding.PaddingRight = UDim.new(0, 14)
+	padding.PaddingTop = UDim.new(0.12, 0)
+	padding.PaddingBottom = UDim.new(0.12, 0)
 	padding.Parent = panel
 	makeList(panel, Enum.FillDirection.Horizontal, UDim.new(0, 8))
 	return panel, rim
@@ -205,6 +246,113 @@ local function centered(frame: GuiObject, size: number)
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
 	frame.Position = UDim2.fromScale(0.5, 0.5)
 	frame.Size = UDim2.fromScale(size, size)
+end
+
+-- Forme de cœur pleine dans un carré (taille et centre en fraction du parent) : deux disques sur les côtés hauts
+-- d'un carré tourné de 45°.
+local function heartShape(parent: Instance, color: Color3, size: number, x0: number, y0: number): { Frame }
+	local box = Instance.new("Frame")
+	box.Name = "Shape"
+	box.BackgroundTransparency = 1
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(x0, y0)
+	box.Size = UDim2.fromScale(size, size)
+	box.Parent = parent
+	local parts: { Frame } = {}
+	for _, x in { 0.316, 0.684 } do
+		local lobe = makeCircle(box, "Lobe", color)
+		table.insert(parts, lobe)
+		lobe.AnchorPoint = Vector2.new(0.5, 0.5)
+		lobe.Position = UDim2.fromScale(x, 0.35)
+		lobe.Size = UDim2.fromScale(0.52, 0.52)
+	end
+	local tip = Instance.new("Frame")
+	tip.Name = "Tip"
+	tip.BackgroundColor3 = color
+	tip.BorderSizePixel = 0
+	tip.AnchorPoint = Vector2.new(0.5, 0.5)
+	tip.Position = UDim2.fromScale(0.5, 0.534)
+	tip.Size = UDim2.fromScale(0.52, 0.52)
+	tip.Rotation = 45
+	tip.Parent = box
+	table.insert(parts, tip)
+	return parts
+end
+
+-- Cœur rouge en relief : contour sombre, couches de rouge éclairées en haut à gauche, reflet blanc.
+local function makeHeart(parent: Instance, order: number): Heart
+	local slot = Instance.new("Frame")
+	slot.Name = "Slot" .. order
+	slot.LayoutOrder = order
+	slot.BackgroundTransparency = 1
+	slot.Size = UDim2.fromScale(1, 1)
+	keepRatio(slot, HEART_SLOT)
+	slot.Parent = parent
+
+	local holder = Instance.new("Frame")
+	holder.Name = "Heart"
+	holder.BackgroundTransparency = 1
+	holder.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	centered(holder, 1.08)
+	holder.Parent = slot
+	local scale = addScale(holder)
+
+	local layers = {}
+	for _, layer in HEART_LAYERS do
+		table.insert(layers, { parts = heartShape(holder, layer.color, layer.size, layer.x, layer.y), layer = layer })
+	end
+	local shine = makeCircle(holder, "Shine", WHITE)
+	shine.AnchorPoint = Vector2.new(0.5, 0.5)
+	shine.BackgroundTransparency = 0.2
+	shine.Position = UDim2.fromScale(0.3, 0.3)
+	shine.Size = UDim2.fromScale(0.2, 0.11)
+	shine.Rotation = -40
+	local glint = makeCircle(holder, "Glint", WHITE)
+	glint.AnchorPoint = Vector2.new(0.5, 0.5)
+	glint.BackgroundTransparency = 0.35
+	glint.Position = UDim2.fromScale(0.44, 0.24)
+	glint.Size = UDim2.fromScale(0.06, 0.06)
+	return { slot = slot, scale = scale, layers = layers, shines = { shine, glint } }
+end
+
+-- Particules d'interface : petits éclats qui partent du centre d'un élément et s'effacent.
+local function burst(screen: ScreenGui, from: GuiObject, color: Color3, count: number, reach: number, round: boolean)
+	local center = from.AbsolutePosition + from.AbsoluteSize / 2
+	local size = math.max(from.AbsoluteSize.Y * 0.18, 4)
+	for _ = 1, count do
+		local bit = Instance.new("Frame")
+		bit.Name = "Spark"
+		bit.BorderSizePixel = 0
+		bit.BackgroundColor3 = color
+		bit.AnchorPoint = Vector2.new(0.5, 0.5)
+		bit.Position = UDim2.fromOffset(center.X, center.Y)
+		bit.Size = UDim2.fromOffset(size, size)
+		bit.Rotation = math.random(0, 90)
+		bit.ZIndex = 20
+		if round then
+			addCorner(bit, 0.5)
+		end
+		bit.Parent = screen
+		local angle = math.random() * math.pi * 2
+		local distance = reach * (0.6 + 0.6 * math.random()) * from.AbsoluteSize.Y
+		local tween = TweenService:Create(
+			bit,
+			TweenInfo.new(0.45 + 0.2 * math.random(), Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{
+				Position = UDim2.fromOffset(
+					center.X + math.cos(angle) * distance,
+					center.Y + math.sin(angle) * distance + 0.3 * distance
+				),
+				Size = UDim2.fromOffset(1, 1),
+				BackgroundTransparency = 1,
+				Rotation = bit.Rotation + math.random(-180, 180),
+			}
+		)
+		tween.Completed:Once(function()
+			bit:Destroy()
+		end)
+		tween:Play()
+	end
 end
 
 -- Une moitié de la jauge : un disque entier, coupé par sa boîte, dont un dégradé net cache une moitié.
@@ -234,107 +382,174 @@ local function makeHalf(parent: Instance, name: string, right: boolean): (UIGrad
 	return gradient, disk
 end
 
--- Pièce dorée : disque en dégradé, liseré, anneau intérieur et étoile.
+-- Pièce dorée : disque en dégradé, liseré, anneau intérieur, étoile et reflet. Dans une case carrée avec de la marge :
+-- le liseré déborde de la pièce sans être coupé par le bord du panneau.
 local function makeCoin(parent: Instance): Frame
-	local coin = makeCircle(parent, "CoinIcon", WHITE)
-	coin.LayoutOrder = 1
-	coin.Size = UDim2.fromScale(0.85, 0.85)
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.DominantAxis = Enum.DominantAxis.Height
-	ratio.Parent = coin
+	local box = Instance.new("Frame")
+	box.Name = "CoinBox"
+	box.LayoutOrder = 1
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1)
+	keepRatio(box, 1)
+	box.Parent = parent
+
+	local coin = makeCircle(box, "CoinIcon", WHITE)
+	centered(coin, 0.86)
 	addVerticalGradient(coin, COIN_FILL)
 	addStroke(coin, COIN_RIM, 2, 0).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local ring = makeCircle(coin, "Ring", WHITE)
 	ring.BackgroundTransparency = 1
-	centered(ring, 0.66)
-	addStroke(ring, COIN_RIM, 1.5, 0.3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	centered(ring, 0.68)
+	addStroke(ring, COIN_RIM, 1.5, 0.35).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local star = makeLabel(coin, "Star", 40, TAG_FONT, false)
 	star.Text = "★"
-	star.TextColor3 = Color3.fromRGB(255, 246, 201)
+	star.TextColor3 = Color3.fromRGB(255, 250, 215)
 	centered(star, 0.55)
+	local shine = makeCircle(coin, "Shine", WHITE)
+	shine.BackgroundTransparency = 0.45
+	shine.Position = UDim2.fromScale(0.2, 0.14)
+	shine.Size = UDim2.fromScale(0.24, 0.14)
+	shine.Rotation = -35
 	return coin
+end
+
+-- Case Joker : la carte épique ou légendaire tenue (son dessin, liseré de sa rareté). Vide : case en pointillé clair.
+local function makeJoker(
+	screen: ScreenGui,
+	top: number,
+	height: number
+): (Frame, UIScale, ImageLabel, UIStroke, TextLabel, TextLabel)
+	local slot = Instance.new("Frame")
+	slot.Name = "Joker"
+	slot.AnchorPoint = Vector2.new(0, 0)
+	slot.Position = UDim2.fromScale(0.02, top)
+	slot.Size = UDim2.fromScale(1, height)
+	slot.BackgroundColor3 = WHITE
+	slot.BackgroundTransparency = PANEL_TRANSPARENCY
+	slot.Parent = screen
+	keepRatio(slot, 1.5) -- dessins 600×400
+	addVerticalGradient(slot, PANEL_GLASS)
+	addCorner(slot, 0.14)
+	local rim = addStroke(slot, WHITE, 2, 0.75)
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local scale = addScale(slot)
+
+	local art = Instance.new("ImageLabel")
+	art.Name = "Art"
+	art.BackgroundTransparency = 1
+	art.ScaleType = Enum.ScaleType.Crop
+	art.Size = UDim2.fromScale(1, 1)
+	art.Visible = false
+	art.Parent = slot
+	addCorner(art, 0.14)
+
+	-- Bandeau du nom en bas de la carte.
+	local name = makeLabel(slot, "Name", 16, TAG_FONT, true)
+	name.AnchorPoint = Vector2.new(0.5, 1)
+	name.Position = UDim2.fromScale(0.5, 0.97)
+	name.Size = UDim2.fromScale(0.92, 0.24)
+	name.Visible = false
+
+	local empty = makeLabel(slot, "Empty", 16, TAG_FONT, false)
+	empty.Text = "?"
+	empty.TextTransparency = 0.6
+	centered(empty, 0.6)
+	empty.Size = UDim2.fromScale(0.5, 0.55)
+
+	-- Étiquette « JOKER » au-dessus de la case, toujours là : on sait à quoi elle sert.
+	local tag = makeLabel(slot, "Tag", 12, TAG_FONT, true)
+	tag.Text = JOKER_TAG
+	tag.AnchorPoint = Vector2.new(0, 0.5)
+	tag.Position = UDim2.fromScale(0.06, 0)
+	tag.Size = UDim2.fromScale(0.5, 0.2)
+	tag.TextXAlignment = Enum.TextXAlignment.Left
+	tag.ZIndex = 3
+	return slot, scale, art, rim, name, empty
 end
 
 local function build(screen: ScreenGui): Gui
 	-- Petit écran (téléphone) : panneaux et jauge plus grands pour rester lisibles.
 	-- Taille lue une fois, à la création : suffit pour un jeu en paysage sur téléphone.
 	local smallScreen = workspace.CurrentCamera.ViewportSize.Y < 500
-	local panelHeight = if smallScreen then 0.095 else 0.075
+	local panelHeight = if smallScreen then 0.1 else 0.08
 
-	-- Cœurs, en haut à gauche : dégradé rouge et liseré sombre ; vide = sombre à liseré clair.
-	-- Largeur fixée par setLives (rapport largeur / hauteur selon le nombre de cœurs) : la largeur automatique
-	-- compte mal les cœurs, plus hauts que leur case.
-	local livesPanel = makePanel(screen, "Lives", 0, 0.02, panelHeight)
+	-- Cœurs, en haut à gauche. Largeur fixée par setLives (rapport largeur / hauteur selon le nombre de cœurs).
+	local livesPanel, livesRim = makePanel(screen, "Lives", 0, 0.02, panelHeight)
 	livesPanel.AutomaticSize = Enum.AutomaticSize.None
 	keepRatio(livesPanel, livesRatio(MAX_HEARTS))
-	local livesPadding = livesPanel:FindFirstChildOfClass("UIPadding") :: UIPadding
-	livesPadding.PaddingLeft = UDim.new(0, 10)
 	local livesLayout = livesPanel:FindFirstChildOfClass("UIListLayout") :: UIListLayout
 	livesLayout.Padding = UDim.new(0, 2)
-	local hearts: { TextLabel } = {}
-	local heartScales: { UIScale } = {}
-	local heartFills: { UIGradient } = {}
-	local heartRims: { UIStroke } = {}
+	local hearts: { Heart } = {}
 	for i = 1, MAX_HEARTS do
-		local slot = Instance.new("Frame")
-		slot.Name = "Slot" .. i
-		slot.LayoutOrder = i
-		slot.BackgroundTransparency = 1
-		slot.Size = UDim2.fromScale(1, 1)
-		keepRatio(slot, HEART_SLOT)
-		slot.Parent = livesPanel
-		local heart = makeLabel(slot, "Heart", 80, TAG_FONT, false)
-		heart.Text = HEART
-		-- Plus haut que sa case : le symbole ♥ n'occupe qu'une partie de sa ligne de texte.
-		heart.AnchorPoint = Vector2.new(0.5, 0.5)
-		heart.Position = UDim2.fromScale(0.5, 0.5)
-		heart.Size = UDim2.fromScale(1, 1.6)
-		hearts[i] = heart
-		heartScales[i] = addScale(heart)
-		heartFills[i] = addVerticalGradient(heart, HEART_FILL)
-		heartRims[i] = addStroke(heart, HEART_RIM, 1.5, 0)
+		hearts[i] = makeHeart(livesPanel, i)
 	end
 
 	-- Tableau de vague, en haut au centre : badge orange avec le numéro, puis minuteur et barre du temps.
-	local wavePanel, waveRim = makePanel(screen, "Wave", 0.5, 0.5, panelHeight)
+	local wavePanel, waveRim = makePanel(screen, "Wave", 0.5, 0.5, panelHeight * 1.15)
+	-- Vague et pièces montent dans la bande de la barre Roblox (vide au centre et à droite) ; les cœurs restent
+	-- dessous, à gauche il y a le menu Roblox.
 	local badge = Instance.new("Frame")
 	badge.Name = "Badge"
 	badge.LayoutOrder = 1
 	badge.Size = UDim2.fromScale(1, 1)
 	badge.BackgroundColor3 = WHITE
 	badge.Parent = wavePanel
-	keepRatio(badge, 1)
-	addCorner(badge, 0.2)
+	keepRatio(badge, 1.05)
+	addCorner(badge, 0.22)
 	addVerticalGradient(badge, ACCENT)
-	makeList(badge, Enum.FillDirection.Vertical, UDim.new(0, 0))
+	addStroke(badge, Color3.fromRGB(255, 236, 170), 1.5, 0.3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local badgeScale = addScale(badge)
 	local tag = makeLabel(badge, "Tag", 14, TAG_FONT, false)
-	tag.LayoutOrder = 1
-	tag.Size = UDim2.fromScale(0.8, 0.26)
+	tag.AnchorPoint = Vector2.new(0.5, 0)
+	tag.Position = UDim2.fromScale(0.5, 0.07)
+	tag.Size = UDim2.fromScale(0.8, 0.22)
 	tag.Text = WAVE_TAG
 	tag.TextColor3 = BADGE_INK
-	tag.TextTransparency = 0.25
-	local wave = makeLabel(badge, "WaveNumber", 48, NUMBER_FONT, false)
-	wave.LayoutOrder = 2
-	wave.Size = UDim2.fromScale(1, 0.66)
+	tag.TextTransparency = 0.2
+	local wave = makeLabel(badge, "WaveNumber", 52, NUMBER_FONT, false)
+	wave.AnchorPoint = Vector2.new(0.5, 0.5)
+	wave.Position = UDim2.fromScale(0.47, 0.62) -- un peu à gauche : l'italique penche à droite
+	wave.Size = UDim2.fromScale(0.9, 0.62)
 	wave.TextColor3 = BADGE_INK
+	-- Reflet qui traverse le badge quand la vague change.
+	local sheen = Instance.new("Frame")
+	sheen.Name = "Sheen"
+	sheen.BackgroundColor3 = WHITE
+	sheen.BackgroundTransparency = 0
+	sheen.Size = UDim2.fromScale(1, 1)
+	sheen.Position = UDim2.fromScale(0, 0)
+	sheen.ZIndex = 4
+	sheen.Parent = badge
+	addCorner(sheen, 0.22)
+	local badgeShine = Instance.new("UIGradient")
+	badgeShine.Rotation = 20
+	badgeShine.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.42, 1),
+		NumberSequenceKeypoint.new(0.5, 0.35),
+		NumberSequenceKeypoint.new(0.58, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	badgeShine.Offset = Vector2.new(-1, 0)
+	badgeShine.Parent = sheen
 
 	local timerColumn = Instance.new("Frame")
 	timerColumn.Name = "TimerColumn"
 	timerColumn.LayoutOrder = 2
 	timerColumn.BackgroundTransparency = 1
 	timerColumn.Size = UDim2.fromScale(1, 1)
-	keepRatio(timerColumn, 2.4)
+	keepRatio(timerColumn, 2.3)
 	timerColumn.Visible = false
 	timerColumn.Parent = wavePanel
 	makeList(timerColumn, Enum.FillDirection.Vertical, UDim.new(0.08, 0))
-	local timer = makeLabel(timerColumn, "Timer", 44, NUMBER_FONT, true)
+	local timer = makeLabel(timerColumn, "Timer", 48, NUMBER_FONT, true)
 	timer.LayoutOrder = 1
 	timer.Size = UDim2.fromScale(1, 0.66)
-	timer.TextXAlignment = Enum.TextXAlignment.Left
+	local timerScale = addScale(timer)
 	local track = Instance.new("Frame")
 	track.Name = "TimeBar"
 	track.LayoutOrder = 2
-	track.Size = UDim2.fromScale(1, 0.12)
+	track.Size = UDim2.fromScale(1, 0.13)
 	track.BackgroundColor3 = WHITE
 	track.BackgroundTransparency = 0.85
 	track.Parent = timerColumn
@@ -345,16 +560,32 @@ local function build(screen: ScreenGui): Gui
 	timerFill.BackgroundColor3 = WHITE
 	timerFill.Parent = track
 	addCorner(timerFill, 0.5)
+	local fillShade = Instance.new("UIGradient")
+	fillShade.Transparency = NumberSequence.new(0.35, 0)
+	fillShade.Parent = timerFill
 
 	-- Pièces, en haut à droite.
 	local coinsPanel = makePanel(screen, "Coins", 1, 0.98, panelHeight)
-	makeCoin(coinsPanel)
-	local coins = makeLabel(coinsPanel, "CoinsLabel", 40, NUMBER_FONT, true)
+	-- La hauteur de la barre Roblox n'est connue qu'après son chargement : on suit ses changements.
+	local function lift()
+		local y = 8 - GuiService.TopbarInset.Height
+		wavePanel.Position = UDim2.new(0.5, 0, 0, y)
+		coinsPanel.Position = UDim2.new(0.98, 0, 0, y)
+	end
+	lift()
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(lift)
+	local coinIcon = makeCoin(coinsPanel)
+	local coins = makeLabel(coinsPanel, "CoinsLabel", 44, NUMBER_FONT, true)
 	coins.LayoutOrder = 2
-	coins.Size = UDim2.fromScale(1, 0.9)
+	coins.Size = UDim2.fromScale(1, 0.92)
 	keepRatio(coins, 2.2) -- place pour 4 ou 5 chiffres
 	coins.TextXAlignment = Enum.TextXAlignment.Left
+	coins.TextColor3 = Color3.fromRGB(255, 244, 205)
 	local coinScale = addScale(coins)
+
+	-- Case Joker sous les cœurs (le joystick est en bas à gauche : le haut de l'écran est libre).
+	local joker, jokerScale, jokerArt, jokerRim, jokerName, jokerEmpty =
+		makeJoker(screen, 0.015 + panelHeight + 0.03, if smallScreen then 0.13 else 0.1)
 
 	-- Jauge ronde du dash, centre bas (au-dessus de la barre d'accueil des téléphones).
 	-- Sur PC sans écran tactile, la touche est rappelée en dessous.
@@ -406,18 +637,21 @@ local function build(screen: ScreenGui): Gui
 	return {
 		screen = screen,
 		livesPanel = livesPanel,
+		livesRim = livesRim,
 		livesRatio = livesPanel:FindFirstChildOfClass("UIAspectRatioConstraint") :: UIAspectRatioConstraint,
 		hearts = hearts,
-		heartScales = heartScales,
-		heartFills = heartFills,
-		heartRims = heartRims,
+		badge = badge,
+		badgeScale = badgeScale,
+		badgeShine = badgeShine,
 		wave = wave,
 		waveRim = waveRim,
 		timerColumn = timerColumn,
 		timer = timer,
+		timerScale = timerScale,
 		timerFill = timerFill,
 		coins = coins,
 		coinScale = coinScale,
+		coinIcon = coinIcon,
 		coinsPanel = coinsPanel,
 		dashRight = dashRight,
 		dashLeft = dashLeft,
@@ -425,6 +659,12 @@ local function build(screen: ScreenGui): Gui
 		dashScale = dashScale,
 		dashIcon = dashIcon,
 		dashHalo = dashHalo,
+		joker = joker,
+		jokerScale = jokerScale,
+		jokerArt = jokerArt,
+		jokerRim = jokerRim,
+		jokerName = jokerName,
+		jokerEmpty = jokerEmpty,
 	}
 end
 
@@ -463,18 +703,19 @@ end
 -- « +N » doré sous le compteur, qui monte et s'efface.
 local function showGain(ui: Gui, gain: number)
 	local panel = ui.coinsPanel
-	local label = makeLabel(ui.screen, "Gain", 28, NUMBER_FONT, true)
+	local label = makeLabel(ui.screen, "Gain", 30, NUMBER_FONT, true)
 	label.Text = "+" .. gain
 	label.TextColor3 = GOLD
 	label.Rotation = 8
 	label.AnchorPoint = Vector2.new(1, 0)
 	local top = panel.Position.Y.Scale + panel.Size.Y.Scale
+	local lift = panel.Position.Y.Offset
 	local right = panel.Position.X.Scale
-	label.Position = UDim2.fromScale(right, top + 0.01)
-	label.Size = UDim2.fromScale(0.06, 0.05)
+	label.Position = UDim2.new(right, 0, top + 0.015, lift)
+	label.Size = UDim2.fromScale(0.07, 0.055)
 	local stroke = label:FindFirstChildOfClass("UIStroke")
 	local float = TweenService:Create(label, GAIN_FLOAT, {
-		Position = UDim2.fromScale(right, top - 0.01),
+		Position = UDim2.new(right, 0, top - 0.01, lift),
 		TextTransparency = 1,
 	})
 	if stroke then
@@ -486,32 +727,94 @@ local function showGain(ui: Gui, gain: number)
 	float:Play()
 end
 
+-- Cœur plein ou vide (sans animation).
+local function paintHeart(heart: Heart, full: boolean)
+	for _, entry in heart.layers do
+		for _, part in entry.parts do
+			part.BackgroundColor3 = if full then entry.layer.color else entry.layer.empty
+		end
+	end
+	for _, shine in heart.shines do
+		shine.Visible = full
+	end
+end
+
+-- Battement du dernier cœur : il bat tant qu'il ne reste qu'une vie.
+local beatToken = 0
+local function heartbeat(ui: Gui, lives: number)
+	beatToken += 1
+	if lives ~= 1 then
+		return
+	end
+	local token = beatToken
+	local scale = ui.hearts[1].scale
+	task.spawn(function()
+		while beatToken == token and gui do
+			TweenService:Create(scale, TweenInfo.new(0.12, Enum.EasingStyle.Quad), { Scale = 1.18 }):Play()
+			task.wait(0.14)
+			TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { Scale = 1 }):Play()
+			task.wait(0.65)
+		end
+	end)
+end
+
 function HUD.setLives(current: number, max: number)
 	local ui = ensureGui()
 	local maxHearts = math.clamp(math.floor(clean(max)), 0, MAX_HEARTS)
 	local lives = math.clamp(math.floor(clean(current)), 0, maxHearts)
+	if lives == shownLives and maxHearts == shownMax then
+		return -- appelée souvent : rien n'a changé
+	end
 	for i, heart in ui.hearts do
-		local full = i <= lives
-		local slot = heart.Parent :: Frame
-		slot.Visible = i <= maxHearts
-		heart.TextColor3 = if full then WHITE else HEART_EMPTY
-		heart.TextTransparency = if full then 0 else 0.4
-		ui.heartFills[i].Enabled = full
-		ui.heartRims[i].Color = if full then HEART_RIM else WHITE
-		ui.heartRims[i].Transparency = if full then 0 else 0.55
+		heart.slot.Visible = i <= maxHearts
+		paintHeart(heart, i <= lives)
 	end
 	ui.livesPanel.Visible = maxHearts > 0 -- spectateur arrivé en cours de manche : pas de pastille vide
 	ui.livesRatio.AspectRatio = livesRatio(math.max(maxHearts, 1))
-	-- Un cœur perdu : celui qui vient de se vider fait un petit saut.
-	if shownLives > lives and ui.heartScales[lives + 1] then
-		pop(ui.heartScales[lives + 1])
+	if shownLives >= 0 and visible then
+		if shownLives > lives and ui.hearts[lives + 1] then
+			-- Cœur perdu : il saute, éclate en morceaux rouges, et le panneau rougit un instant.
+			local lost = ui.hearts[lives + 1]
+			pop(lost.scale, 1.35)
+			burst(ui.screen, lost.slot, Color3.fromRGB(255, 60, 85), 8, 1.1, false)
+			ui.livesRim.Color = DANGER
+			ui.livesRim.Transparency = 0
+			TweenService:Create(ui.livesRim, TweenInfo.new(0.6), { Transparency = RIM_TRANSPARENCY }):Play()
+		elseif lives > shownLives and ui.hearts[lives] then
+			-- Vie gagnée : le nouveau cœur arrive en grossissant, avec des étincelles roses.
+			local gained = ui.hearts[lives]
+			gained.scale.Scale = 0.2
+			TweenService
+				:Create(
+					gained.scale,
+					TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Scale = 1 }
+				)
+				:Play()
+			burst(ui.screen, gained.slot, Color3.fromRGB(255, 150, 190), 10, 1, true)
+		end
 	end
+	heartbeat(ui, lives)
 	shownLives = lives
+	shownMax = maxHearts
 end
 
 function HUD.setWave(wave: number)
 	local ui = ensureGui()
-	ui.wave.Text = tostring(math.max(0, math.floor(clean(wave))))
+	local number = math.max(0, math.floor(clean(wave)))
+	if number == shownWave then
+		return
+	end
+	ui.wave.Text = tostring(number)
+	if shownWave >= 0 and visible then
+		-- Nouvelle vague : le badge saute et un reflet le traverse.
+		pop(ui.badgeScale, 1.3)
+		ui.badgeShine.Offset = Vector2.new(-1, 0)
+		TweenService:Create(ui.badgeShine, TweenInfo.new(0.6, Enum.EasingStyle.Quad), { Offset = Vector2.new(1, 0) })
+			:Play()
+		burst(ui.screen, ui.badge, Color3.fromRGB(255, 200, 70), 8, 0.9, true)
+	end
+	shownWave = number
 end
 
 function HUD.setTimer(seconds: number?)
@@ -541,20 +844,58 @@ function HUD.setTimer(seconds: number?)
 	local urgent = left <= LOW_TIME
 	ui.timer.Text = string.format("%d:%02d", left // 60, left % 60)
 	ui.timer.TextColor3 = if urgent then DANGER else WHITE
-	ui.timerFill.Size = UDim2.fromScale(if total > 0 then left / total else 0, 1)
-	ui.timerFill.BackgroundColor3 = if urgent then DANGER else WHITE
+	TweenService:Create(
+		ui.timerFill,
+		TweenInfo.new(0.25, Enum.EasingStyle.Linear),
+		{ Size = UDim2.fromScale(if total > 0 then left / total else 0, 1) }
+	):Play()
+	ui.timerFill.BackgroundColor3 = if urgent then DANGER else Color3.fromRGB(120, 225, 255)
 	ui.waveRim.Color = if urgent then DANGER else WHITE
-	ui.waveRim.Transparency = if urgent then 0.2 else RIM_TRANSPARENCY
+	ui.waveRim.Transparency = if urgent then 0.15 else RIM_TRANSPARENCY
+	if urgent and left > 0 then
+		pop(ui.timerScale, 1.15) -- les dernières secondes battent
+	end
 	ui.timerColumn.Visible = true
 end
 
 function HUD.setCoins(coins: number)
 	local ui = ensureGui()
 	local amount = math.max(0, math.floor(clean(coins)))
-	ui.coins.Text = tostring(amount)
-	if shownCoins >= 0 and amount > shownCoins then
+	if amount == shownCoins then
+		return
+	end
+	if shownCoins >= 0 and amount > shownCoins and visible then
+		-- Gain : le compteur défile, la pièce tourne sur elle-même et lâche des étincelles dorées.
 		pop(ui.coinScale)
-		showGain(ui, amount - shownCoins)
+		if os.clock() - lastGainFx > 0.3 then
+			lastGainFx = os.clock()
+			showGain(ui, amount - shownCoins)
+			burst(ui.screen, ui.coinIcon, GOLD, 6, 0.9, true)
+			ui.coinIcon.Size = UDim2.fromScale(0.86, 0.86) -- le retour du flip revient à la taille de départ
+			TweenService:Create(
+				ui.coinIcon,
+				TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 1, true),
+				{ Size = UDim2.fromScale(0.08, 0.86) }
+			):Play()
+		end
+		countToken += 1
+		local token = countToken
+		local from, startAt = countedCoins, os.clock()
+		task.spawn(function()
+			while countToken == token do
+				local t = math.min((os.clock() - startAt) / COUNT_UP, 1)
+				countedCoins = math.floor(from + (amount - from) * t)
+				ui.coins.Text = tostring(countedCoins)
+				if t >= 1 then
+					break
+				end
+				RunService.Heartbeat:Wait()
+			end
+		end)
+	else
+		countToken += 1
+		countedCoins = amount
+		ui.coins.Text = tostring(amount)
 	end
 	shownCoins = amount
 end
@@ -585,9 +926,87 @@ function HUD.setDashCharge(fraction: number)
 	dashWasReady = ready
 end
 
+-- Case Joker : la carte tenue tant que son effet est actif. Phénix utilisé (renaissance) : la carte s'en va et la case
+-- reste vide. Une nouvelle carte joker remplace l'ancienne.
+local function jokerHeld(): string
+	local player = Players.LocalPlayer
+	local id = player:GetAttribute("Joker")
+	if typeof(id) ~= "string" or id == "" or player:GetAttribute(id) == false then
+		return ""
+	end
+	return id
+end
+
+local function updateJoker()
+	local ui = ensureGui()
+	local id = jokerHeld()
+	if id == shownJoker then
+		return
+	end
+	local bonus = BonusData.byId[id]
+	if id ~= "" and bonus then
+		local color = BonusData.rarityColors[bonus.rarity]
+		ui.jokerArt.Image = CardArt[id] or ""
+		ui.jokerArt.Visible = true
+		ui.jokerName.Text = string.upper(bonus.name)
+		ui.jokerName.Visible = true
+		ui.jokerEmpty.Visible = false
+		ui.jokerRim.Color = color
+		ui.jokerRim.Transparency = 0
+		ui.jokerRim.Thickness = 3
+		if visible then
+			-- Arrivée : la carte tombe en grossissant, éclats de sa rareté.
+			ui.jokerScale.Scale = 1.8
+			TweenService
+				:Create(
+					ui.jokerScale,
+					TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+					{ Scale = 1 }
+				)
+				:Play()
+			task.delay(0.2, burst, ui.screen, ui.joker, color, 12, 1, false)
+		end
+	else
+		if shownJoker ~= "" and visible then
+			-- Utilisée : elle éclate et la case redevient vide.
+			local color = ui.jokerRim.Color
+			burst(ui.screen, ui.joker, color, 14, 1.2, false)
+			pop(ui.jokerScale, 1.25)
+		end
+		ui.jokerArt.Visible = false
+		ui.jokerName.Visible = false
+		ui.jokerEmpty.Visible = true
+		ui.jokerRim.Color = WHITE
+		ui.jokerRim.Transparency = 0.75
+		ui.jokerRim.Thickness = 2
+	end
+	shownJoker = id
+end
+
 function HUD.setVisible(isVisible: boolean)
+	if visible == isVisible and gui then
+		return
+	end
 	visible = isVisible
 	ensureGui().screen.Enabled = isVisible
+end
+
+function HUD.start()
+	local player = Players.LocalPlayer
+	local watched: RBXScriptConnection? = nil
+	local function watchJoker()
+		if watched then
+			watched:Disconnect()
+			watched = nil
+		end
+		local id = player:GetAttribute("Joker")
+		if typeof(id) == "string" and id ~= "" then
+			watched = player:GetAttributeChangedSignal(id):Connect(updateJoker)
+		end
+		updateJoker()
+	end
+	player:GetAttributeChangedSignal("Joker"):Connect(watchJoker)
+	watchJoker()
 end
 
 return HUD
