@@ -84,7 +84,8 @@ local function ghost<T>(p: T): T
 end
 
 -- Opération CSG (UnionAsync, SubtractAsync) : les pièces passent par le Workspace et sont détruites ensuite.
-local function csg(op: string, a: BasePart, others: { BasePart }): UnionOperation
+-- fidelity : forme de collision, précise par défaut ; Box pour ce qui ne bloque rien (plus léger).
+local function csg(op: string, a: BasePart, others: { BasePart }, fidelity: Enum.CollisionFidelity?): UnionOperation
 	a.Anchored = true
 	a.Parent = workspace
 	for _, p in others do
@@ -92,7 +93,12 @@ local function csg(op: string, a: BasePart, others: { BasePart }): UnionOperatio
 		p.Parent = workspace
 	end
 	local ok, result = pcall(function()
-		return (a :: any)[op](a, others, Enum.CollisionFidelity.PreciseConvexDecomposition, Enum.RenderFidelity.Precise)
+		return (a :: any)[op](
+			a,
+			others,
+			fidelity or Enum.CollisionFidelity.PreciseConvexDecomposition,
+			Enum.RenderFidelity.Automatic
+		)
 	end)
 	a:Destroy()
 	for _, p in others do
@@ -119,9 +125,9 @@ local function archPieces(w: number, h: number, d: number, y0: number): { Part }
 	}
 end
 
-local function arch(w: number, h: number, d: number): UnionOperation
+local function arch(w: number, h: number, d: number, fidelity: Enum.CollisionFidelity?): UnionOperation
 	local p = archPieces(w, h, d, 0)
-	return csg("UnionAsync", p[1], { p[2] })
+	return csg("UnionAsync", p[1], { p[2] }, fidelity)
 end
 
 -- Cadre d'arche : ouverture w × h (plus le demi-cercle), montants et arc d'épaisseur t, profondeur d.
@@ -249,6 +255,7 @@ end
 
 local hub = Instance.new("Model")
 hub.Name = "Hub"
+hub.ModelStreamingMode = Enum.ModelStreamingMode.Persistent -- tout le hub chargé d'un bloc : le code trouve portails et écrans
 local decor = container(hub, "Folder", "Decor")
 
 -- Sol : place en marbre clair posée sur une île flottante, muret blanc bordé d'or, barrière invisible au-dessus.
@@ -258,7 +265,8 @@ upright(decor, "Rock", 110, 8, CFrame.new(0, -11, 0), ROCK:Lerp(DARK, 0.25), Enu
 upright(decor, "Rock", 70, 11, CFrame.new(0, -20.5, 0), ROCK:Lerp(DARK, 0.5), Enum.Material.Slate)
 put(ring(141, 139, 0, 3.5), decor, "Wall", CFrame.identity, WHITE)
 put(ring(141.6, 138.4, 3.5, 3.9), decor, "WallTrim", CFrame.identity, GOLD)
-put(ring(141, 139, 3.9, 30), decor, "Barrier", CFrame.identity, WHITE).Transparency = 1
+-- Haute de 65 : saut, double saut et dash donnent ~20 studs depuis le toit de la boutique ou la colonne Inferno.
+put(ring(141, 139, 3.9, 65), decor, "Barrier", CFrame.identity, WHITE).Transparency = 1
 ghost(part(decor, "Walkway", BLOCK, Vector3.new(10, 0.1, 52), CFrame.new(0, 0, 13), LILAC))
 upright(decor, "Dais", 31, 0.5, CFrame.new(0, 0.15, PORTAL_Z), GOLD)
 upright(decor, "Dais", 29, 0.45, CFrame.new(0, 0.225, PORTAL_Z), LILAC)
@@ -281,7 +289,16 @@ spawn.Parent = hub
 local playNow = container(hub, "Model", "PlayNow")
 local gate = CFrame.lookAt(Vector3.new(0, 0.45, PORTAL_Z), Vector3.new(0, 0.45, SPAWN_Z))
 put(archFrame(12, 10, 2.5, 3), playNow, "Frame", gate, VIOLET)
-local veil = ghost(put(arch(12, 10, 0.4), playNow, "Veil", gate, Color3.fromHex("A07BFF"), Enum.Material.Neon))
+local veil = ghost(
+	put(
+		arch(12, 10, 0.4, Enum.CollisionFidelity.Box),
+		playNow,
+		"Veil",
+		gate,
+		Color3.fromHex("A07BFF"),
+		Enum.Material.Neon
+	)
+)
 veil.Transparency = 0.45
 sparkles(veil, VIOLET, 10)
 local light = Instance.new("PointLight")
@@ -309,7 +326,7 @@ end
 -- Galerie des arènes : petites arches blanches, voile éteint (Glow, allumé par le code), pierre à la couleur de l'arène.
 local portals = container(hub, "Folder", "ArenaPortals")
 local smallFrame = archFrame(6, 6, 1.5, 1.5)
-local smallGlow = arch(6, 6, 0.3)
+local smallGlow = arch(6, 6, 0.3, Enum.CollisionFidelity.Box)
 local function arenaPortal(name: string, color: string, base: CFrame): (Model, CFrame)
 	local m = container(portals, "Model", name) :: Model
 	part(m, "Base", BLOCK, Vector3.new(11, 0.6, 4), base * CFrame.new(0, 0.3, 0), WHITE)
