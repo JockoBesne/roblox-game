@@ -31,6 +31,14 @@ local function resetForRound(player: Player)
 	player:SetAttribute("InvincibleUntil", 0)
 	player:SetAttribute("Shield", false)
 	player:SetAttribute("CoinMultiplier", 1)
+	player:SetAttribute("RecoveryAt", 0)
+end
+
+-- Bonus Récupération : une perte de cœur (re)lance le compte avant qu'un cœur revienne.
+local function startRecovery(player: Player, now: number)
+	if player:GetAttribute("Recovery") == true then
+		player:SetAttribute("RecoveryAt", now + Config.Lives.RecoveryTime)
+	end
 end
 
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
@@ -81,6 +89,7 @@ function Lives.hit(player: Player): boolean
 		player:SetAttribute("Phoenix", false)
 		player:SetAttribute("Lives", 1)
 		player:SetAttribute("InvincibleUntil", now + Config.Lives.PhoenixInvincibleTime)
+		startRecovery(player, now)
 		return true
 	end
 	player:SetAttribute("Lives", lives)
@@ -88,6 +97,7 @@ function Lives.hit(player: Player): boolean
 		Round.eliminate(player)
 	else
 		player:SetAttribute("InvincibleUntil", invincibleUntil + extra)
+		startRecovery(player, now)
 	end
 	return true
 end
@@ -131,6 +141,36 @@ function Lives.init()
 		debugHit.Name = "DebugHit"
 		debugHit.OnInvoke = Lives.hit
 		debugHit.Parent = ServerStorage
+	end
+end
+
+-- Bonus Récupération : toutes les 0,5 s, rend un cœur aux joueurs dont le compte est fini.
+local function tickRecovery()
+	local now = workspace:GetServerTimeNow()
+	for _, player in Players:GetPlayers() do
+		local recoveryAt = number(player, "RecoveryAt")
+		if recoveryAt <= 0 then
+			continue
+		end
+		if player:GetAttribute("Recovery") ~= true or not Round.isPlaying(player) then
+			player:SetAttribute("RecoveryAt", 0) -- carte remplacée par un autre joker, ou joueur éliminé
+			continue
+		end
+		local lives, nextAt = LivesRules.recover(number(player, "Lives"), number(player, "MaxLives"), recoveryAt, now)
+		player:SetAttribute("Lives", lives)
+		player:SetAttribute("RecoveryAt", nextAt)
+	end
+end
+
+function Lives.start()
+	while true do
+		task.wait(0.5)
+		local ok, err = pcall(function()
+			tickRecovery()
+		end)
+		if not ok then
+			warn(`[Lives] {err}`)
+		end
 	end
 end
 

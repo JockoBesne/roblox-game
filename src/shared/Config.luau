@@ -27,6 +27,7 @@ return {
 		InvincibleTime = 1.5, -- secondes d'invincibilité après une touche
 		ReflexesTime = 0.3, -- bonus Réflexes : secondes d'invincibilité en plus, par carte
 		PhoenixInvincibleTime = 3, -- bonus Phénix : invincibilité à la renaissance
+		RecoveryTime = 20, -- bonus Récupération : secondes sans perdre de cœur avant qu'un cœur revienne
 	},
 
 	Jump = {

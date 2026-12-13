@@ -44,4 +44,36 @@ return function(t)
 		expect.falsy(counted)
 		expect.equal(lives, 0)
 	end)
+
+	local recoveryTime = Config.Lives.RecoveryTime
+
+	t.test("Récupération : rien avant l'heure, rien si aucun compte en cours", function()
+		local lives, at = LivesRules.recover(2, 3, 30, 29.9)
+		expect.equal(lives, 2)
+		expect.equal(at, 30)
+		lives, at = LivesRules.recover(2, 3, 0, 100)
+		expect.equal(lives, 2)
+		expect.equal(at, 0)
+	end)
+
+	t.test("Récupération : le cœur revient, et le compte s'arrête au maximum", function()
+		local lives, at = LivesRules.recover(2, 3, 30, 30)
+		expect.equal(lives, 3)
+		expect.equal(at, 0)
+	end)
+
+	t.test("Récupération : s'il manque encore des cœurs, le compte repart", function()
+		local lives, at = LivesRules.recover(1, 3, 30, 30.4)
+		expect.equal(lives, 2)
+		expect.equal(at, 30.4 + recoveryTime)
+	end)
+
+	t.test("Récupération : jamais au-dessus du maximum, rien pour un éliminé", function()
+		local lives, at = LivesRules.recover(3, 3, 30, 31)
+		expect.equal(lives, 3)
+		expect.equal(at, 0)
+		lives, at = LivesRules.recover(0, 3, 30, 31)
+		expect.equal(lives, 0)
+		expect.equal(at, 0)
+	end)
 end

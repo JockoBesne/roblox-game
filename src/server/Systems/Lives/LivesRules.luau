@@ -21,4 +21,18 @@ function LivesRules.hit(lives: number, invincibleUntil: number, now: number): (b
 	return true, lives - 1, now + Config.Lives.InvincibleTime
 end
 
+-- Bonus Récupération, à l'heure `now` : renvoie (vies, prochain retour de cœur ; 0 = rien en cours).
+-- Un cœur revient quand `recoveryAt` est passé, jamais au-dessus de `maxLives` ; s'il en manque encore, le compte
+-- repart pour Config.Lives.RecoveryTime. Chaque touche repousse `recoveryAt` (Lives.hit).
+function LivesRules.recover(lives: number, maxLives: number, recoveryAt: number, now: number): (number, number)
+	if recoveryAt <= 0 or now < recoveryAt then
+		return lives, recoveryAt
+	end
+	if lives <= 0 or lives >= maxLives then
+		return lives, 0 -- éliminé, ou plus rien à rendre
+	end
+	lives += 1
+	return lives, if lives < maxLives then now + Config.Lives.RecoveryTime else 0
+end
+
 return LivesRules

@@ -91,6 +91,13 @@ local list: { Bonus } = {
 		name = "Fantôme",
 		description = "Les balles te traversent pendant le dash",
 	},
+	{
+		id = "Recovery",
+		rarity = "Epic",
+		max = 1,
+		name = "Récupération",
+		description = "Un cœur perdu revient après 20 s sans être touché",
+	},
 	-- Légendaires : à partir de la vague Config.Bonuses.LegendaryFromWave.
 	{
 		id = "Phoenix",

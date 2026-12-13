@@ -58,7 +58,7 @@ end
 
 -- Retire l'effet d'une carte joker remplacée.
 local function removeJoker(player: Player, id: string)
-	if id == "Ghost" or id == "Phoenix" or id == "ArenaKing" then
+	if id == "Ghost" or id == "Phoenix" or id == "ArenaKing" or id == "Recovery" then
 		player:SetAttribute(id, false)
 	end
 	if id == "ArenaKing" then
@@ -111,6 +111,8 @@ local function apply(player: Player, id: string)
 		player:SetAttribute("Lynx", true) -- lu par Systems/Cannons
 	elseif id == "Phoenix" then
 		player:SetAttribute("Phoenix", true)
+	elseif id == "Recovery" then
+		player:SetAttribute("Recovery", true) -- lu par Systems/Lives
 	elseif id == "ExtraLife" then
 		Lives.addLife(player)
 	elseif id == "BubbleShield" then
@@ -131,6 +133,7 @@ local function reset(player: Player)
 	player:SetAttribute("InvincibleBonus", 0)
 	player:SetAttribute("Ghost", false)
 	player:SetAttribute("Phoenix", false)
+	player:SetAttribute("Recovery", false)
 	player:SetAttribute("ArenaKing", false)
 	player:SetAttribute("LongBreath", 0)
 	player:SetAttribute("Grazer", 0)
