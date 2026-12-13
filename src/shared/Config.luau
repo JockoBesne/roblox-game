@@ -73,7 +73,19 @@ return {
 		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.
 		-- Hauteur max ≈ 18 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
 		-- figures retirent le flottement), sous Movement.MaxHeight.
-		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
+		-- Le temps en l'air change avec la hauteur (0,5 à 1 s) : après le dash (repère FinDash, AnimHoldAt), la pose en
+		-- vol ralentit à AnimHoldSpeed ; au vrai contact avec le sol, elle accélère (AnimLandSpeed) :
+		-- fin du vol puis réception (repère Atterrissage, 0,86), sans saut brusque de pose.
+		Air = {
+			Pop = 1.5,
+			Gravity = 0.4,
+			Hang = 0.7,
+			AnimFrom = 0.4,
+			AnimSpeed = 0.7,
+			AnimHoldAt = 0.66,
+			AnimHoldSpeed = 0.1,
+			AnimLandSpeed = 1.8,
+		},
 	},
 
 	-- Places du jeu (Shared/Place). Hub : id de la place du hub (#129), créée le 13/12/2026 dans Aura Dodge Prototype.

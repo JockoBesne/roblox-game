@@ -79,6 +79,38 @@ local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 	task.delay(air.Hang, stop)
 end
 
+-- Pas d'air calé sur le vrai vol : pose en vol tenue après le dash, réception accélérée au contact avec le sol.
+local function airAnimation(humanoid: Humanoid)
+	local air = Config.Dash.Air
+	Animations.play("PasDAir", air.AnimSpeed, air.AnimFrom)
+	local start = os.clock()
+	local done = false
+	local landed: RBXScriptConnection
+	local function finish()
+		done = true
+		landed:Disconnect()
+	end
+	landed = humanoid.StateChanged:Connect(function(_, new)
+		if
+			os.clock() - start > 0.1
+			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
+		then
+			finish()
+			Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+		end
+	end)
+	task.delay((air.AnimHoldAt - air.AnimFrom) / air.AnimSpeed, function()
+		if not done then
+			Animations.setSpeed("PasDAir", air.AnimHoldSpeed)
+		end
+	end)
+	task.delay(3, function() -- jamais retombé (élimination, téléportation) : on lâche l'écoute
+		if not done then
+			finish()
+		end
+	end)
+end
+
 local function dash()
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -134,7 +166,7 @@ local function dash()
 	if humanoid.FloorMaterial == Enum.Material.Air then
 		-- Dash en l'air : le pas d'air de Gwendal (#91).
 		hang(root, humanoid, attachment)
-		Animations.play("PasDAir", Config.Dash.Air.AnimSpeed, Config.Dash.Air.AnimFrom)
+		airAnimation(humanoid)
 	else
 		Animations.play("Dash")
 	end
