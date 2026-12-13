@@ -5,7 +5,7 @@ return {
 
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
-		LobbyDuration = 15, -- compte à rebours de la salle d'attente, dès qu'il y a 1 joueur
+		LobbyDuration = 15, -- attente maximale du groupe venu du hub (dans l'arène), dès qu'il y a 1 joueur
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
