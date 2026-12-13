@@ -73,7 +73,7 @@ return {
 
 	-- Places du jeu (Shared/Place). Hub : id de la place du hub (#129), créée le 13/12/2026 dans Aura Dodge Prototype.
 	-- Déroulé (#130) : on arrive au hub → portail PLAY NOW → partie réservée au groupe → retour au hub.
-	Places = { Hub = 83450826270046, Match = 123021958633919 },
+	Places = { Hub = 123021958633919, Match = 128935465385843 }, -- hub = place d'arrivée du jeu
 
 	-- File d'attente du hub (#130, GAME.md section 4) : départ au bout de Duration s, ou tout de suite à MaxPlayers.
 	Queue = { Duration = 20, MaxPlayers = 12 },
