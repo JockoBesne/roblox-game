@@ -11,7 +11,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
+local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Dash"
 
@@ -35,6 +37,39 @@ local function ready(): boolean
 		return false
 	end
 	return os.clock() - lastDashAt >= Config.Dash.Duration * 2
+end
+
+-- Dash en l'air : petit rebond puis gravité réduite pendant Config.Dash.Air.Hang s (ou jusqu'à la réception).
+local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
+	local air = Config.Dash.Air
+	local lift = Instance.new("VectorForce")
+	lift.Name = "AirDashLift" -- retiré par Jump (double saut) et Figures : sinon ils monteraient en gravité réduite
+	lift.Attachment0 = attachment
+	lift.RelativeTo = Enum.ActuatorRelativeTo.World
+	lift.ApplyAtCenterOfMass = true
+	lift.Force = Vector3.new(0, root.AssemblyMass * workspace.Gravity * (1 - air.Gravity), 0)
+	lift.Parent = root
+	-- Vitesse remplacée (pas ajoutée) : même en pleine montée d'un double saut, on ne monte que de Pop.
+	local v = root.AssemblyLinearVelocity
+	root.AssemblyLinearVelocity = Vector3.new(v.X, math.sqrt(2 * workspace.Gravity * air.Gravity * air.Pop), v.Z)
+	local start = os.clock()
+	local landed: RBXScriptConnection? = nil
+	local function stop()
+		if landed then
+			landed:Disconnect()
+			landed = nil
+		end
+		lift:Destroy()
+	end
+	landed = humanoid.StateChanged:Connect(function(_, new)
+		if
+			os.clock() - start > 0.1
+			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
+		then
+			stop()
+		end
+	end)
+	task.delay(air.Hang, stop)
 end
 
 local function dash()
@@ -64,6 +99,7 @@ local function dash()
 	end
 	local direction = flat.Unit
 	lastDashAt = os.clock()
+	Figures.cancel()
 
 	local push = Instance.new("LinearVelocity")
 	push.Attachment0 = attachment
@@ -87,7 +123,13 @@ local function dash()
 	end)
 
 	CharacterFx.dash(character, true)
-	Animations.play(if humanoid.FloorMaterial == Enum.Material.Air then "AirFlip" else "Dash")
+	if humanoid.FloorMaterial == Enum.Material.Air then
+		-- Dash en l'air : le pas d'air de Gwendal (#91).
+		hang(root, humanoid, attachment)
+		Animations.play("PasDAir", Config.Dash.Air.AnimSpeed, Config.Dash.Air.AnimFrom)
+	else
+		Animations.play("Dash")
+	end
 	Net.fireServer("Dash", direction)
 end
 
@@ -108,12 +150,8 @@ function Dash.start()
 		Enum.KeyCode.ButtonB
 	)
 	ContextActionService:SetTitle(ACTION, "Dash")
-	-- Mobile : gros bouton rond, au-dessus du bouton de saut.
-	ContextActionService:SetPosition(ACTION, UDim2.new(1, -150, 1, -190))
-	local button = ContextActionService:GetButton(ACTION)
-	if button then
-		button.Size = UDim2.fromOffset(90, 90)
-	end
+	-- Mobile : gros bouton rond juste à gauche du bouton de saut.
+	TouchButtons.place(ACTION, -1.02, 0.05, 0.92)
 end
 
 return Dash

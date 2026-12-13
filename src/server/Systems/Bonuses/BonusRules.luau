@@ -9,8 +9,8 @@ local BonusRules = {}
 
 export type Owned = { [string]: number } -- id → nombre de fois pris pendant la manche
 
--- Le joueur peut-il encore recevoir ce bonus ? (cumul max, Vie en plus inutile à 5 cœurs, et légendaires :
--- seulement à partir de la vague LegendaryFromWave, une seule par manche)
+-- Le joueur peut-il encore recevoir ce bonus ? (cumul max, Vie en plus inutile à 5 cœurs, légendaires seulement à
+-- partir de la vague LegendaryFromWave). Une carte joker reste proposée quand on en a déjà une : elle la remplacerait.
 function BonusRules.eligible(bonus: BonusData.Bonus, owned: Owned, lives: number, wave: number): boolean
 	if bonus.max and (owned[bonus.id] or 0) >= bonus.max then
 		return false
@@ -18,18 +18,19 @@ function BonusRules.eligible(bonus: BonusData.Bonus, owned: Owned, lives: number
 	if bonus.id == "ExtraLife" and lives >= Config.Lives.Max then
 		return false
 	end
-	if bonus.rarity == "Legendary" then
-		if wave < Config.Bonuses.LegendaryFromWave then
-			return false
-		end
-		for id, n in owned do
-			local other = BonusData.byId[id]
-			if n > 0 and other and other.rarity == "Legendary" then
-				return false
-			end
-		end
+	if bonus.rarity == "Legendary" and wave < Config.Bonuses.LegendaryFromWave then
+		return false
 	end
 	return true
+end
+
+-- Joker remplacé quand on prend `id` alors qu'on tient le joker `current` ("" = aucun) ; nil si rien à remplacer.
+function BonusRules.replacedJoker(current: string, id: string): string?
+	local bonus = BonusData.byId[id]
+	if bonus and BonusData.isJoker(bonus) and current ~= "" and current ~= id then
+		return current
+	end
+	return nil
 end
 
 -- Tire jusqu'à `count` cartes différentes : d'abord la rareté (60/28/10/2, parmi les raretés qui ont encore un bonus

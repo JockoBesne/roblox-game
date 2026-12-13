@@ -2,7 +2,8 @@
 -- Contenu des messages et de l'état partagé entre serveur et clients.
 -- Les heures (`endsAt`, `firedAt`) sont en temps serveur : workspace:GetServerTimeNow().
 
--- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … → End (récap) → Lobby
+-- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … (Transition → Reveal toutes les
+-- 5 vagues) → End (récap, puis retour au hub)
 export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
 export type BallKind = "Normal" | "Rolling"
 
@@ -19,10 +20,18 @@ export type BallKind = "Normal" | "Rolling"
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
 --                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
+--                                    FigureUntil (number, temps serveur : fin de la figure ; voir Systems/Figures),
+--                                    LastTrickAt (number, temps serveur : dernière esquive en figure, Systems/Combo),
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
---                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses)
+--                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses),
+--                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)
+--   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
+--                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
+--                                    (boolean). Voir Systems/Queue.
+--   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
+--                                    « Rejouer » revient ; voir Systems/HubReturn).
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -42,6 +51,9 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
 -- Dash(direction: Vector3)  -- valider avec Check.direction
+-- Figure(name: string)      -- nom de la figure : Check.string, puis l'une de Shared/FigurePoses
 -- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
+-- LeaveQueue()              -- sans argument (Check.none) ; le joueur doit être dans la file
+-- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
 
 return {}

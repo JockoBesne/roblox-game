@@ -52,8 +52,8 @@ vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les 
   des titres, je grimpe dans les classements, je reviens pour le cadeau de connexion et les défis du jour.
 
 ### Ce qui rend le jeu différent
-- **Facile à comprendre, dur à maîtriser** : un seul bouton en plus de la course (le dash), mais les figures et les
-  combos récompensent les bons joueurs.
+- **Facile à comprendre, dur à maîtriser** : courir, sauter et dasher suffisent pour jouer ; le bouton des figures
+  et les combos récompensent les bons joueurs.
 - **Chaque manche est différente** grâce au tirage des bonus.
 - **On s'amuse même éliminé** : en tribune, on lance des emotes, on vote pour le prochain événement de sol et on
   fait un pronostic sur le gagnant.
@@ -155,6 +155,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Courir | ZQSD / flèches | Joystick à l'écran | Stick gauche |
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
+| Figure | V | Bouton rond | Y |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -164,20 +165,31 @@ Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift se
 - Pas d'invincibilité pendant le dash (seul le bonus épique Fantôme fait exception).
 - Le dash part tout de suite sur l'écran du joueur (pour que ce soit réactif), puis le serveur vérifie la recharge
   et la distance.
-- *Prototype* = simple glissement. *Sortie* = figures selon la direction (voir section 5).
+- Simple glissement : les figures ont leur propre touche (voir « Les figures » ci-dessous).
 
 Vitesse de course : 20.
 
 ### Le saut
-- Saut de 5 studs.
+- Saut de 6,5 studs (passé de 5 à 6,5 dans l'issue #91 : le saut de 5 paraissait trop petit).
 - Sert à passer les balles qui roulent au sol (à partir de la vague ~3), pas celles qui arrivent à hauteur de poitrine.
 - Les balles en l'air passent au-dessus du joueur qui reste au sol : elles ne touchent que celui qui saute.
 - On peut sauter pendant un dash, et après un dash on garde sa vitesse de marche. *Prototype.*
 - Double saut : seulement avec la carte Double saut (section 5). *Prototype.*
-- Saut + dash en l'air = figure aérienne (rapporte plus au combo). *Sortie.*
+
+### Les figures *(Prototype)*
+- Une touche à part, en plus du dash (décision de l'issue #91) : le dash reste un glissement rapide, les figures
+  gardent toute leur durée et restent spectaculaires.
+- 2 figures, au sol seulement. La figure fait un bond (hauteur d'un saut, ~18 studs devant, #120) et change
+  selon la direction, par rapport à la caméra : vers l'avant, en reculant ou à l'arrêt = saut roulé (saut qui finit en roulade), sur les côtés = roue
+  sautée. En l'air, la touche ne fait rien.
+- Salto arrière retiré (#116) : le personnage regarde toujours où il va, l'animation rendait mal.
+- Une figure par seconde au plus. Un nouveau geste coupe celui en cours.
+- Style seulement : la figure ne donne ni vitesse ni protection. Elle aide au combo parce qu'on est en l'air
+  (zone « tout près » plus large, voir section 5).
+- Animations faites par Gwendal, publiées au nom du groupe.
 
 ### Animations et effets *(Prototype)*
-- Dash « ninja » avec fumée et traînées, salto quand on dashe en l'air.
+- Dash « ninja » avec fumée et traînées. Dash en l'air = pas d'air (Gwendal, #91). Double saut = salto.
 - Étincelles quand on est touché, explosion à l'élimination, animation de victoire.
 
 ### Ce qu'on a volontairement retiré
@@ -262,7 +274,7 @@ Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle ba
 | Boutique, tableau des records, miroir, podium top 3 du serveur, classement mondial | Sortie |
 
 ### Le hub *(Sortie, issue #85)*
-Proposition de Paul, choix côté marketing validés par Gweny. Reste l'avis de BBCypher sur le décor.
+Proposition de Paul, choix côté marketing validés par Gweny, décor proposé par BBCypher (réponses du 12/12/2026).
 
 - **Le parcours** : hub (24 joueurs max) → file d'attente → groupe de 12 max téléporté dans un serveur de partie
   privé → la Coupe complète (Sport → Inferno) → retour au hub.
@@ -272,12 +284,28 @@ Proposition de Paul, choix côté marketing validés par Gweny. Reste l'avis de 
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests.
 - **Boutique des skins** : le catalogue de la section 9, en pièces. **Pas d'essai gratuit** : chaque objet a un
-  **aperçu animé** dans la boutique, sur l'avatar du joueur.
-- **Galerie des 5 arènes** : floutées avec un « ? » tant qu'on ne les a pas atteintes ; chacune se débloque la
-  première fois qu'on y arrive (sauvegardé).
+  **aperçu animé** dans la boutique, sur l'avatar du joueur. Deux portes d'entrée vers la même interface :
+  - **Un stand dans le hub** : un vendeur et 4 ou 5 mannequins, un par type d'objet, qui portent **nos plus beaux
+    objets, les plus chers** (légendaire, ou épique si la catégorie n'en a pas). Pas tout le catalogue, pour ne pas
+    surcharger le décor. **Parler au vendeur ouvre la boutique.**
+  - **Un bouton « Shop » toujours visible à l'écran**, pour ouvrir la boutique de n'importe où.
+  - Les mannequins sont des **personnages animés** : l'aura tourne en permanence, l'emote et la figure se jouent en
+    boucle, la traînée se montre par un dash aller-retour sur une petite estrade. Téléphone : ils ne s'animent que
+    quand un joueur est proche.
+  - **L'interface** : un onglet par type (traînées, auras, figures, compteurs, emotes), et dans chaque onglet les
+    objets rangés du commun au légendaire.
+  - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
+- **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
+  portail éteint, aperçu flouté et « ? » (celui de l'Inferno est enchaîné). Arène atteinte (sauvegardé) : le portail
+  s'allume aux couleurs de l'arène, avec son nom. **Ils montrent la progression seulement** : on ne choisit pas son
+  arène de départ, la Coupe se joue toujours en entier. *Plus tard* : toucher un portail allumé affiche une carte de
+  l'arène (nom, meilleure vague atteinte).
 - **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
   arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.
-- **Classements dans le décor** : les panneaux mondiaux de la section 7 (semaine et tous les temps).
+- **Classements dans le décor** : 2 panneaux, un de chaque côté du portail « PLAY NOW » : « Meilleur score » à
+  gauche, « Victoires » à droite. Chacun alterne entre semaine et tous les temps toutes les quelques secondes. Il
+  montre le **top 10 en gros** et, en bas, **le rang du joueur qui regarde** (« You: #57 »), ou « Not in top 100
+  yet » au-delà du 100e. Pas de défilement. *À confirmer par Paul* : le rang exact entre 11 et 100.
 
 ### Le changement d'arène *(Prototype)*
 Toutes les 5 manches, on passe à l'arène suivante (ordre en section 2) :
@@ -293,6 +321,11 @@ Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le 
 noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome to… Neon City! ». Pas de musique de
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
+
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 5 s de découverte de
+l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
+l'écran rougissent un instant. Une fois par passage dans l'Inferno (donc toutes les 5 manches), jamais pendant les
+tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
 
 ### Le début de manche
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
@@ -336,6 +369,11 @@ de la manche (pas de retour en jeu). Il garde les pièces déjà gagnées.
 - Pour tout le monde, solo compris. Si on la survit : « Arène vaincue ! », grosse récompense en pièces + titre.
 - Une manche dure donc au maximum ~17 min.
 - *Prototype* = la vague 25 met fin à la manche. *Sortie* = récompense et titre.
+- **Grand final dans l'Inferno : le vampire est vaincu** *(Sortie, issue #73)*. Quand un joueur survit à la
+  vague 25 de l'Inferno, pendant 3 à 4 s (le temps que les balles en l'air éclatent) : le vampire pousse un long cri
+  grave (impressionnant mais pas assourdissant), ses yeux clignotent de plus en plus vite puis s'éteignent d'un coup,
+  les boules de feu au-dessus de ses mains explosent en gerbe d'étincelles façon feu d'artifice, l'écran passe du
+  rouge au doré et le titre « Final Boss » s'affiche. Toujours pas d'image plein écran.
 
 ### La fin de manche
 Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à la vague 25).
@@ -413,7 +451,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Bouclier bulle | Rare | Bloque 1 balle ; le reprendre le recharge | ✅ |
 | Double dash | Rare | 2 dashs avant la recharge | |
 | Œil de lynx | Rare (1 max) | Le canon qui te vise s'allume 0,2 s plus tôt, pour toi seul | ✅ |
-| Double saut | Rare (1 max) | Un 2e saut de 5 studs en plein saut | ✅ |
+| Double saut | Rare (1 max) | Un 2e saut de 6,5 studs en plein saut | ✅ |
 | Récupération | Épique | Un cœur perdu revient après 20 s sans être touché (jauge visible, repart à zéro si touché, jamais au-dessus du maximum) | |
 | Fantôme | Épique | Les balles te traversent pendant le dash | ✅ |
 | Phénix | Légendaire | Renaît une fois avec 1 cœur | ✅ |
@@ -437,8 +475,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Rester plus de 1,5 s en l'air ne compte pas (anti-triche).
 
 **Pour la sortie** *(Sortie)* :
-- Figures selon la direction du dash : avant = roulade plongée, côté = roue, arrière = salto arrière.
-- Saut + dash = figure aérienne, qui vaut plus.
+- Les 2 figures sont en jeu dès le prototype, sur leur propre touche (section 2, « Les figures »).
 - La variété est récompensée : enchaîner des figures différentes rapporte plus que répéter la même.
 - Son de plus en plus aigu à chaque figure.
 - Le combo compte dans le score.
@@ -537,7 +574,7 @@ manche, soit ~1 000-1 500 pièces par heure.
 |---|---|---|
 | Records perso | Meilleur score, plus gros combo, victoires, manches jouées | Sortie |
 | Serveur | Podium top 3 en salle d'attente + liste Roblox en haut à droite (Niveau, Victoires) | Sortie |
-| Mondial | Panneau en salle d'attente, top 100, « Meilleur score » et « Victoires », chacun en version semaine (remise à zéro le lundi) et tous les temps | Sortie |
+| Mondial | Panneaux dans le hub : top 10 affiché + rang du joueur jusqu'au 100e (section 4), « Meilleur score » et « Victoires », chacun en version semaine (remise à zéro le lundi) et tous les temps | Sortie |
 | Récompense | Top 10 de la semaine = étoile à côté du pseudo la semaine suivante | Sortie |
 
 *Prototype* = récap de fin de manche seulement. Le classement mondial utilise un classement Roblox
@@ -630,7 +667,7 @@ réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le j
   (70 % × taux DevEx).
 
 ### La boutique en pièces
-Catégories : traînées de dash (vedette), styles de figures, style du compteur de combo, auras, emotes. Au
+Catégories : traînées de dash (vedette), styles de figures, style du compteur de combo, auras, emotes (+ skins de projectiles à la MAJ 1). Au
 lancement, un catalogue fixe de 30 objets (détail ci-dessous). Piste : une aura dorée inspirée du bonus Roi de l'arène.
 
 | Rareté | Prix | Temps de jeu pour l'avoir |
@@ -704,8 +741,8 @@ légendaires (elles ne valent que si elles sont rares).
   collée au corps, transparente, et ne cache jamais les balles. Les roches de Divine Wrath restent au ras du sol, ses
   ailes n'apparaissent qu'au moment du dernier survivant.
 
-**Styles de figures** (4 objets). Un style change d'un coup les 4 figures (roulade, roue, salto arrière, figure
-aérienne, section 5) :
+**Styles de figures** (4 objets). Un style change d'un coup les 2 figures (saut roulé, roue sautée,
+section 2) :
 
 | Rareté | Ce que le style apporte |
 |---|---|
@@ -715,16 +752,16 @@ aérienne, section 5) :
 
 | Nom | Rareté | Prix | Le visuel et le son |
 |---|---|---|---|
-| Shinobi | Commun | 500 | Figures rapides et basses façon ninja : roulade éclair, roue sans les mains, salto vrillé, réception accroupie une main au sol |
-| Free Runner | Commun | 500 | Figures façon parkour : roulade de réception, roue en appui sur une main, salto rapide, figure aérienne jambes repliées |
-| Martial Spirit | Rare | 2 000 | Figures d'arts martiaux : la roue finit en coup de pied retourné, le salto en coup de pied, la roulade en garde de combat. Son d'anime à chaque figure validée (coup dans le vide, sifflement de lame, téléportation éclair) |
-| Showstopper | Épique | 6 000 | Acrobaties exagérées : triple salto, roue en vrille, figure aérienne à deux tours. Sons d'anime, et à combo x10 une pose de héros avec flash, lignes de vitesse et son de montée de puissance |
+| Shinobi | Commun | 500 | Figures rapides et basses façon ninja : saut roulé en vrille basse avec réception accroupie une main au sol, roue sans les mains |
+| Free Runner | Commun | 500 | Figures façon parkour : saut roulé avec roulade de réception parkour, roue en appui sur une main |
+| Martial Spirit | Rare | 2 000 | Figures d'arts martiaux : la roue finit en coup de pied retourné, le saut roulé en coup de pied sauté puis garde de combat. Son d'anime à chaque figure validée (coup dans le vide, sifflement de lame, téléportation éclair) |
+| Showstopper | Épique | 6 000 | Acrobaties exagérées : saut roulé en triple vrille, roue en vrille. Sons d'anime, et à combo x10 une pose de héros avec flash, lignes de vitesse et son de montée de puissance |
 
 - Les animations ne changent jamais la durée de la figure ni la zone de touche du joueur : aucune ne doit donner
   l'impression de passer sous une balle qui touche (sinon ce serait un avantage payant).
 - Sons : créés pour nous ou pris dans la bibliothèque libre de Roblox, jamais copiés d'un anime. Moins d'une
   demi-seconde, surtout audibles près du joueur, et toujours moins forts que le son des balles.
-- Travail à prévoir : 16 animations (4 figures × 4 styles).
+- Travail à prévoir : 8 animations (2 figures × 4 styles).
 
 **Compteurs de combo** (3 objets). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
 qu'il compte :
@@ -778,6 +815,42 @@ Chaque catégorie aura sa légendaire, mais sorties une par une : chaque mise à
 | MAJ 3 | à inventer | Figures | Légendaire | |
 | Plus tard | Spirit Dragon | Traînée | Épique | Un dragon d'énergie bleu-vert jaillit au départ, suit le trajet et s'enroule autour du joueur à l'arrivée (lourd : à optimiser pour mobile) |
 | Plus tard | Power Up | Emote | Épique | Poings serrés, penché en avant, l'énergie monte autour de lui, ses vêtements flottent, le sol tremble légèrement, son de puissance qui monte |
+
+#### Skins de projectiles *(MAJ 1, issue #100)*
+Nouvelle catégorie « Projectiles », gardée pour la MAJ 1 : une catégorie entière est une meilleure annonce de mise à
+jour qu'un seul objet, et le lancement est déjà chargé. Démo existante chez Paul (Fireball et Kunai).
+
+**Qui voit le skin : seulement l'acheteur, sur son écran.** Les types de balles servent déjà de code de lecture
+(section 3) : si les autres voyaient des balles différentes, ils les prendraient pour des balles spéciales. Sur
+l'écran de l'acheteur, **toutes** les balles prennent son skin, pas seulement celles qui le visent.
+
+**Le skin garde le type de chaque balle lisible :**
+- **Il prend la couleur du type de balle.** Avec Fireball par exemple, les normales restent des boules de feu de la
+  couleur des normales, les roulantes de la couleur des roulantes, etc. Le joueur reconnaît le type d'un coup d'œil.
+- Le son du type et sa taille (rapide plus petite, grosse plus grosse) ne changent pas : le type se reconnaît aussi
+  sans la couleur (joueurs daltoniens).
+- Toujours un halo de la taille de la zone de touche (3 studs), pas de fumée qui traîne : même pour l'acheteur, un
+  skin ne rend jamais une balle plus dure à voir.
+
+| Rareté | Ce que le skin change |
+|---|---|
+| Commun | Le projectile en vol |
+| Rare | + un effet quand il touche ou éclate |
+| Épique | + les roulantes changent aussi (modèle qui roule) |
+
+| Nom | Rareté | Prix | Le visuel |
+|---|---|---|---|
+| Spirit Orb | Commun | 500 | Sphère d'énergie lumineuse avec une petite traînée, comme une boule de ki |
+| Snowball | Commun | 500 | Boule de neige qui laisse quelques flocons, à sortir avec une MAJ d'hiver |
+| Kunai | Rare | 2 000 | Lame en losange à arête lumineuse, toujours pointée dans le sens du tir. En touchant : étincelles d'acier et petit anneau de choc. Les roulantes restent des balles |
+| Fireball | Épique | 6 000 | Boule de feu avec traînée et braises. En touchant : éclair, flammes projetées, braises. Les roulantes deviennent aussi des boules de feu |
+
+- **Prix en pièces**, même grille que le reste de la boutique. La Collection Robux garde les effets de victoire et
+  d'éclatement, pour ne pas faire doublon.
+- **Aperçu animé, sans essai gratuit** : dans le stand boutique du hub (#85), un petit canon de démo tire le
+  projectile vers le mannequin, qui l'esquive. Comme personne d'autre ne voit le skin en partie, cette vitrine est
+  le seul endroit où on le montre.
+- Téléphone : jusqu'à 20 tirs en l'air, peu de particules, chaque skin vérifié à l'analyse de scène (graphiste).
 
 ### Les packs de pièces *(produits de développeur)*
 Même monnaie que les pièces gagnées. Base : 10 pièces par Robux. Onglet « Pièces » de la boutique + suggestion
@@ -849,7 +922,7 @@ Boutique du jour, caisse payante (quand ~50 cosmétiques, chances affichées, bl
 Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
-- Course, saut, dash simple (sans figures)
+- Course, saut, dash simple, et les 2 figures sur leur propre touche (ajoutées en cours de route, issue #91)
 - 4 à 10 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
@@ -935,14 +1008,15 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Cycle des arènes | Ordre fixe, 5 manches par arène, trou noir entre deux arènes, salle d'attente seulement au début ; remplace le vote (issue #72) | 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
-| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 5, vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
+| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 | Langue du jeu | Tout en anglais : arènes, interface, annonces ; traduction française plus tard | 1, 4 |
 | Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |
 | Son du trou noir | Grondement, whoosh, boom, puis « Welcome to… [arène] ! », pas de musique de transition | 4 |
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
-| Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », classements dans le décor | 4 |
+| Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
+| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, toutes les 5 manches, Prototype) + grand final « le vampire est vaincu » à la victoire de la vague 25 de l'Inferno (Sortie) ; jamais pendant les tirs | 4 |
 
 ### Encore à choisir
 | Point | Qui | Section |

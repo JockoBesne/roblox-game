@@ -2,8 +2,8 @@
 -- Saut côté joueur : double saut pour tout le monde (#68) et enchaînement saut + dash (issue #59).
 -- - Double saut : Config.Jump.AirJumps = bonds en l'air permis avant de retoucher le sol.
 --   Le 2e bond repart vers le haut de Config.Jump.DoubleJumpHeight
---   (vitesse verticale remise à neuf, même en pleine chute), avec un salto.
--- - Saut depuis le sol : animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
+--   (vitesse verticale remise à neuf, même en pleine chute), avec l'animation du saut reprise du début.
+-- - Saut depuis le sol : Config.Jump.Height studs, animation Jump ; pendant un dash, l'animation du dash laisse la place au salto.
 -- Le client simule son propre personnage : le contrôle des déplacements (Systems/Movement) borne la hauteur.
 
 local Players = game:GetService("Players")
@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
+local Figures = require(script.Parent.Figures)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local Jump = {}
@@ -41,7 +42,7 @@ local function airJump()
 	if not (character and humanoid and root and root:IsA("BasePart")) or root.Anchored or humanoid.Health <= 0 then
 		return
 	end
-	if airJumpsUsed >= Config.Jump.AirJumps or not IN_AIR[humanoid:GetState()] then
+	if airJumpsUsed >= Config.Jump.AirJumps or not IN_AIR[humanoid:GetState()] or Figures.leaping() then
 		return
 	end
 	-- JumpRequest arrive en rafale quand la touche reste enfoncée : on attend d'avoir vraiment quitté le sol,
@@ -52,10 +53,19 @@ local function airJump()
 	end
 	airJumpsUsed += 1
 	lastAirJumpAt = now
+	-- Double saut pendant le flottement du dash en l'air : gravité normale, sinon il monterait 2,5 fois plus haut.
+	local lift = root:FindFirstChild("AirDashLift")
+	if lift then
+		lift:Destroy()
+	end
 	local v = root.AssemblyLinearVelocity
 	local up = math.sqrt(2 * workspace.Gravity * Config.Jump.DoubleJumpHeight)
 	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
-	Animations.play("AirFlip")
+	-- Même animation que le saut depuis le sol, reprise du début et étirée sur ce 2e bond (plus haut).
+	Animations.stop("PasDAir")
+	Animations.stop("AirFlip")
+	local animation = Config.Animations.Jump
+	Animations.play("Jump", animation.Speed * math.sqrt(Config.Jump.Height / Config.Jump.DoubleJumpHeight), 0)
 	CharacterFx.airJump(character)
 end
 
@@ -64,6 +74,8 @@ local function onCharacter(character: Model)
 	if not (humanoid and humanoid:IsA("Humanoid")) then
 		return
 	end
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = Config.Jump.Height
 	airJumpsUsed = 0
 	humanoid.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then
@@ -72,7 +84,7 @@ local function onCharacter(character: Model)
 			if Animations.isPlaying("Dash") then
 				Animations.stop("Dash")
 				Animations.play("AirFlip")
-			else
+			elseif not Animations.figurePlaying() then
 				Animations.play("Jump")
 			end
 		elseif new == Enum.HumanoidStateType.Freefall then

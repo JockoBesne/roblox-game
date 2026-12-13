@@ -1,11 +1,15 @@
 --!strict
--- Combos de style et frôlements (GAME.md, sections 5 et 7). Première version : la figure, c'est une balle qui passe
--- tout près sans toucher pendant un dash ou en l'air (le serveur le voit avec le même calcul que les touches, dans
--- Systems/Cannons). Pas encore de figures selon la direction ni de bonus de variété.
+-- Combos et frôlements (GAME.md, sections 5 et 7). Chaque esquive compte (#107) : une balle qui passe tout près sans
+-- toucher, au sol, en sautant ou en dashant (le serveur le voit avec le même calcul que les touches, dans
+-- Systems/Cannons ; en l'air ou en dash, la zone est plus large : Config.Combo.FigureMargin).
 -- Attributs écrits sur chaque Player : Combo (number), ComboUntil (number, temps serveur : le combo retombe à zéro
 -- après). Le client affiche « Combo xN » et les annonces.
--- - Combo.graze(player, figure) : une balle vient de frôler le joueur (appelé par Cannons, qui demande à
---   Combo.performing si le joueur faisait une figure pendant que la balle passait).
+-- Hors vague (cartes, annonce, changement d'arène, manche suivante), le combo est en pause : il reste, et le délai
+-- repart à plein quand la vague suivante commence (#116). Il ne se perd que sur une touche, le délai écoulé en
+-- pleine vague, ou le retour à la salle d'attente.
+-- - Combo.graze(player, points) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande
+--   à Combo.performing si le joueur saute ou dashe, pour élargir la zone, et à Combo.trick s'il fait une figure :
+--   corps plus petit et esquive qui compte double).
 -- - Combo.reset(player) : le joueur est touché.
 -- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements.
 
@@ -19,7 +23,7 @@ local Round = require(script.Parent.Round)
 local ComboRules = require(script.ComboRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
-local Combo = {}
+local Combo = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 type Paid = { milestones: number, grazes: number }
 local paid: { [Player]: Paid } = {}
@@ -55,6 +59,11 @@ end
 
 -- Vrai si le joueur fait une figure en ce moment : il dashe, ou il est en l'air depuis moins de MaxAirTime (la
 -- hauteur vient du client : un tricheur qui flotte ne farme pas les combos).
+-- Vrai pendant un dash accepté par le serveur (Systems/Dash).
+function Combo.dashing(player: Player): boolean
+	return workspace:GetServerTimeNow() < number(player, "DashingUntil")
+end
+
 function Combo.performing(player: Player, rootY: number, floorY: number): boolean
 	local now = workspace:GetServerTimeNow()
 	if now < number(player, "DashingUntil") then
@@ -64,8 +73,18 @@ function Combo.performing(player: Player, rootY: number, floorY: number): boolea
 	return airborne(player, rootY, floorY) and (since == nil or now - since < Config.Combo.MaxAirTime)
 end
 
--- Une balle vient de frôler le joueur ; `figure` : il faisait une figure pendant qu'elle passait (Combo.performing).
-function Combo.graze(player: Player, figure: boolean)
+-- Vrai si le joueur fait une figure (clic gauche ou E, Systems/Figures) et est vraiment en l'air : balles testées sur le
+-- corps de l'animation (Figures.pose) et esquives qui comptent double.
+function Combo.trick(player: Player, rootY: number, floorY: number): boolean
+	local now = workspace:GetServerTimeNow()
+	local since = airSince[player]
+	return now < number(player, "FigureUntil")
+		and airborne(player, rootY, floorY)
+		and (since == nil or now - since < Config.Combo.MaxAirTime) -- pas de petit corps pour qui flotte
+end
+
+-- Une balle vient de frôler le joueur sans le toucher : +points au combo (1, ou Config.Combo.TrickPoints en figure).
+function Combo.graze(player: Player, points: number)
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return
 	end
@@ -76,25 +95,32 @@ function Combo.graze(player: Player, figure: boolean)
 		mine.grazes += coins
 		Lives.addCoins(player, coins)
 	end
-	if not figure then
-		return
-	end
 	local now = workspace:GetServerTimeNow()
-	local combo = number(player, "Combo") + 1
+	local previous = number(player, "Combo")
+	local combo = previous + points
 	player:SetAttribute("ComboUntil", now + ComboRules.duration(number(player, "LongBreath")))
+	if points >= Config.Combo.TrickPoints then
+		player:SetAttribute("LastTrickAt", now) -- avant Combo : le client affiche « FIGURE ×2 ! »
+	end
 	player:SetAttribute("Combo", combo) -- après ComboUntil : le client lit les deux quand Combo change
-	local coins = ComboRules.milestoneCoins(combo, mine.milestones)
+	local coins = ComboRules.milestoneCoins(previous, combo, mine.milestones)
 	mine.milestones += coins
 	Lives.addCoins(player, coins)
 end
 
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
-	if state.phase == "Starting" or state.phase == "Lobby" then
+	if state.phase == "Starting" then -- début de Coupe : combo et paliers à zéro
 		table.clear(paid)
-	end
-	if state.phase == "Starting" or state.phase == "Lobby" or previous.phase == "Wave" then
 		for _, player in Players:GetPlayers() do
-			Combo.reset(player) -- le combo ne traverse pas la pause entre deux vagues
+			Combo.reset(player)
+		end
+	elseif state.phase == "Wave" and previous.phase ~= "Wave" then
+		-- Reprise après une pause : le délai repart à plein pour enchaîner la prochaine esquive.
+		local now = workspace:GetServerTimeNow()
+		for _, player in Players:GetPlayers() do
+			if number(player, "Combo") > 0 then
+				player:SetAttribute("ComboUntil", now + ComboRules.duration(number(player, "LongBreath")))
+			end
 		end
 	end
 end
@@ -116,8 +142,9 @@ function Combo.start()
 		task.wait(0.25)
 		local now = workspace:GetServerTimeNow()
 		local floorY = Ballistics.arena().Y
+		local wave = Round.getState().phase == "Wave" -- hors vague, le combo est en pause
 		for _, player in Players:GetPlayers() do
-			if number(player, "Combo") > 0 and now >= number(player, "ComboUntil") then
+			if wave and number(player, "Combo") > 0 and now >= number(player, "ComboUntil") then
 				Combo.reset(player)
 			end
 			local character = player.Character

@@ -1,10 +1,10 @@
 --!strict
--- Déroulé d'une manche (GAME.md, section 4) : applique RoundRules au jeu.
+-- Déroulé d'une Coupe (GAME.md, section 4) : applique RoundRules au jeu, sur un serveur réservé au groupe venu du hub.
 -- - Publie l'état dans les attributs de ReplicatedStorage (Phase, Wave, EndsAt) : voir Types.luau.
--- - Au départ, les joueurs présents jouent la manche (attribut Alive = true) et vont sur Arena.SpawnPoints.
--- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de manche va
---   en tribune (Arena.Tribune.TribuneSpawn). Les manches s'enchaînent sans salle d'attente (#72) ; Lobby.LobbySpawn
---   seulement au début et quand tout le monde est parti.
+-- - On attend le groupe dans la salle d'attente (Lobby.LobbySpawn), puis les joueurs présents jouent la Coupe
+--   (attribut Alive = true) et vont sur Arena.SpawnPoints.
+-- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de Coupe va
+--   en tribune (Arena.Tribune.TribuneSpawn). Fin de Coupe : retour au hub (Systems/HubReturn).
 -- - Arènes (#72) : Models de ServerStorage.Arenas nommés par leur Theme (Config.Arena.Order). Celle en cours est
 --   sortie dans Workspace sous le nom « Arena » ; les autres systèmes la retrouvent par ce nom. Transition : le
 --   serveur aspire les joueurs vers le trou noir (le client affiche le trou noir et l'écran noir), puis en Reveal
@@ -26,7 +26,7 @@ local RoundRules = require(script.RoundRules)
 local TICK = 0.1 -- secondes entre deux vérifications
 local LIFT = Vector3.new(0, 3, 0) -- pose le personnage au-dessus du point, pas dedans
 
-local Round = {}
+local Round = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local state: RoundRules.State = RoundRules.initial()
 local spawnIndex: { [Player]: number } = {} -- joueurs de la manche en cours → leur point de départ
@@ -147,7 +147,10 @@ local function placeFor(player: Player): BasePart?
 		return spawnAt(index)
 	end
 	if state.phase == "Reveal" then
-		return spawnAt(table.find(Players:GetPlayers(), player) or 1)
+		-- Les joueurs en vie sur leur point de départ, les autres en tribune.
+		if index and player:GetAttribute("Alive") == true then
+			return spawnAt(index)
+		end
 	end
 	return findPart("Arena", "Tribune", "TribuneSpawn")
 end
@@ -171,14 +174,13 @@ local function onPhaseChanged(previous: RoundRules.State)
 			moveTo(player, placeFor(player))
 		end
 	elseif state.phase == "Transition" then
-		spawnIndex = {} -- plus personne ne joue : ni touche, ni contrôle des déplacements
-		suckUp()
+		suckUp() -- les joueurs en vie gardent leur place (pas de tirs : hors vague)
 	elseif state.phase == "Reveal" then
 		showArena(Config.Arena.Order[state.arena])
-		for index, player in Players:GetPlayers() do
+		for _, player in Players:GetPlayers() do
 			-- Posé encore figé, relâché un peu plus tard : le sol de la nouvelle arène a le temps d'arriver chez
 			-- le joueur (sinon il tombe à travers). Relâché même sans point de départ.
-			moveTo(player, spawnAt(index))
+			moveTo(player, placeFor(player))
 			local root = rootOf(player)
 			task.delay(Config.Round.RevealDuration * 0.2, function()
 				if root and root.Parent then
@@ -187,17 +189,9 @@ local function onPhaseChanged(previous: RoundRules.State)
 			end)
 		end
 	elseif state.phase == "Lobby" and previous.phase ~= "Lobby" then
+		-- Tout le monde est parti avant la fin : on repart de zéro dans la 1re arène si quelqu'un revient.
 		spawnIndex = {}
 		showArena(Config.Arena.Order[1])
-		local lobby = findPart("Lobby", "LobbySpawn")
-		for _, player in Players:GetPlayers() do
-			player:SetAttribute("Alive", false)
-			local root = rootOf(player)
-			if root then
-				root.Anchored = false -- parti du trou noir sans passer par Reveal
-			end
-			moveTo(player, lobby)
-		end
 	end
 end
 
@@ -233,9 +227,16 @@ local function apply(nextState: RoundRules.State)
 end
 
 local connections: { [Player]: { RBXScriptConnection } } = {}
+local expected = 0 -- taille du groupe venu du hub (Systems/Queue), 0 = inconnue
 
 local function onPlayerAdded(player: Player)
-	player:SetAttribute("Alive", false) -- arrivé en cours de manche : spectateur jusqu'à la suivante
+	player:SetAttribute("Alive", false) -- arrivé en cours de Coupe : spectateur (et bouton « Rejouer »)
+	-- Envoyé par le hub, modifiable par le client : ne change que l'attente du départ, bornée par LobbyDuration.
+	local data: any = player:GetJoinData().TeleportData
+	local group = if typeof(data) == "table" then data.group else nil
+	if typeof(group) == "number" and group == group then
+		expected = math.clamp(math.max(expected, math.floor(group)), 0, Config.Queue.MaxPlayers)
+	end
 	connections[player] = {
 		player.CharacterAdded:Connect(function(character)
 			-- Réapparition (chute, reset) pendant une manche : on le remet à sa place, une fois le personnage
@@ -276,7 +277,11 @@ function Round.start()
 	while true do
 		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
 		local ok, err = pcall(function()
-			local counts = { players = #Players:GetPlayers(), alive = aliveCount() }
+			local counts = {
+				players = #Players:GetPlayers(),
+				alive = aliveCount(),
+				expected = if expected > 0 then expected else nil,
+			}
 			apply(RoundRules.step(state, workspace:GetServerTimeNow(), counts))
 		end)
 		if not ok then
@@ -298,6 +303,11 @@ function Round.onPhaseChanged(listener: (previous: RoundRules.State, current: Ro
 end
 
 -- Vrai si le joueur joue la manche en cours et n'est pas éliminé.
+-- Tous les joueurs ont choisi leur carte bonus (Systems/Bonuses) : la vague suivante arrive vite.
+function Round.endPauseSoon()
+	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
+end
+
 function Round.isPlaying(player: Player): boolean
 	return spawnIndex[player] ~= nil and player:GetAttribute("Alive") == true
 end
@@ -319,6 +329,10 @@ function Round.eliminate(player: Player)
 	-- Destination choisie maintenant : si c'était le dernier en vie, la manche sera déjà en End après le délai.
 	local tribune = placeFor(player)
 	task.delay(Config.Round.EliminationDelay, function()
+		-- Changement d'arène en cours : le trou noir puis Reveal déplacent et relâchent tout le monde.
+		if state.phase == "Transition" or state.phase == "Reveal" then
+			return
+		end
 		if root and root:IsA("BasePart") then
 			root.Anchored = false
 		end

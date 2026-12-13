@@ -34,21 +34,21 @@ assert(current == nil or current == THEME, `Cette arène est « {current} », pa
 -- Centre de la boîte et largeur (X) de chaque maillage dans Blender : écrit par canon.py, ne pas modifier à la main.
 local MEASURES = {
 	-- DEBUT MESURES
-	Forest_CannonBarrel = { Vector3.new(0.161, 1.15, 3.345), 4.681 },
-	Forest_CannonBase = { Vector3.new(0.0, 1.25, 2.026), 5.582 },
-	Forest_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.6 },
+	Forest_CannonBarrel = { Vector3.new(0.141, 1.191, 3.32), 4.665 },
+	Forest_CannonBase = { Vector3.new(-0.012, 1.251, 2.014), 5.546 },
+	Forest_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.527 },
 	Gladiator_CannonBarrel = { Vector3.new(0.0, 1.15, 3.0), 4.0 },
-	Gladiator_CannonBase = { Vector3.new(0.0, 1.2, 2.817), 5.8 },
-	Gladiator_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.5 },
-	Inferno_CannonBarrel = { Vector3.new(0.0, 1.15, 3.163), 4.936 },
-	Inferno_CannonBase = { Vector3.new(0.005, 1.347, 0.65), 4.062 },
-	Inferno_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.6 },
+	Gladiator_CannonBase = { Vector3.new(0.0, 1.2, 2.817), 5.9 },
+	Gladiator_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.428 },
+	Inferno_CannonBarrel = { Vector3.new(0.0, 1.15, 3.155), 4.936 },
+	Inferno_CannonBase = { Vector3.new(0.001, 1.295, 0.65), 3.809 },
+	Inferno_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.527 },
 	Neon_CannonBarrel = { Vector3.new(0.0, 1.15, 3.0), 4.8 },
-	Neon_CannonBase = { Vector3.new(0.0, 1.3, 0.225), 4.065 },
-	Neon_CannonLight = { Vector3.new(0.0, 2.09, 3.0), 4.527 },
-	Sport_CannonBarrel = { Vector3.new(0.0, 1.15, 3.525), 4.1 },
-	Sport_CannonBase = { Vector3.new(0.0, 1.225, 2.025), 5.0 },
-	Sport_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.4 },
+	Neon_CannonBase = { Vector3.new(0.0, 1.3, 0.225), 4.015 },
+	Neon_CannonLight = { Vector3.new(0.0, 2.09, 3.0), 4.459 },
+	Sport_CannonBarrel = { Vector3.new(0.0, 1.15, 3.575), 4.1 },
+	Sport_CannonBase = { Vector3.new(0.0, 1.251, 2.04), 5.02 },
+	Sport_CannonLight = { Vector3.new(0.0, 3.4, 3.0), 4.328 },
 	-- FIN MESURES
 }
 

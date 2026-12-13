@@ -13,7 +13,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Announcer = require(script.Parent.Announcer)
 
-local Transition = {}
+local Transition = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local SIZE = 30 -- diamètre du trou noir ouvert, en studs
 local SPIN = 2 -- tours par seconde

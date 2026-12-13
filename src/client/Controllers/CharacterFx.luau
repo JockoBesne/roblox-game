@@ -6,7 +6,7 @@
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
--- - Bonus : salto et nuage au double saut, corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
+-- - Bonus : nuage au double saut, corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
 --   de l'arène, annonce à tout le serveur quand quelqu'un prend une légendaire.
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
@@ -372,7 +372,11 @@ local function watch(target: Player): { RBXScriptConnection }
 		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
 			if target:GetAttribute("Phoenix") == true then
 				announceLegendary(target, "Phoenix", "Phoenix")
-			elseif target:GetAttribute("Lives") == 1 and target:GetAttribute("Alive") == true then
+			elseif
+				target:GetAttribute("Joker") == "Phoenix" -- sinon : Phénix remplacé par une autre carte joker
+				and target:GetAttribute("Lives") == 1
+				and target:GetAttribute("Alive") == true
+			then
 				rebornAt[target] = os.clock()
 				onPhoenix(target) -- Phénix consommé en pleine manche : il vient de renaître
 			end
@@ -435,5 +439,8 @@ function CharacterFx.start()
 		add(target)
 	end
 end
+
+CharacterFx.sparks = sparks -- réutilisés par Controllers/BonusFx
+CharacterFx.shockwave = shockwave
 
 return CharacterFx

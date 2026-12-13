@@ -1,5 +1,5 @@
 --!strict
--- Animations du personnage du joueur (issue #62) : dash, saut, salto en l'air, touché, élimination, victoire.
+-- Animations du personnage du joueur (issue #62) : course, dash, saut, salto en l'air, touché, élimination, victoire.
 -- Jouées sur son propre personnage : Roblox les montre d'elles-mêmes aux autres joueurs, sans remote.
 -- Déclencheurs : Dash appelle Animations.play ; le reste suit les attributs écrits par le serveur (Types.luau).
 
@@ -10,7 +10,10 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory"
+export type Figure = "JumpOverCourt" | "RoueSautee" | "PasDAir"
+export type Name = "Dash" | "Jump" | "AirFlip" | "Hit" | "Eliminated" | "Victory" | Figure
+
+local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "PasDAir" }
 
 local Animations = {}
 
@@ -62,15 +65,42 @@ local function track(name: Name): AnimationTrack?
 	return loaded
 end
 
-function Animations.play(name: Name)
-	if name ~= "Jump" then
-		Animations.stop("Jump") -- même priorité : les deux se mélangeraient (salto, touché en plein saut)
+-- `speed` : remplace la vitesse de Config ; `from` : démarre l'animation à ce moment (secondes), par exemple juste
+-- avant le repère de saut d'une figure.
+function Animations.play(name: Name, speed: number?, from: number?)
+	if name ~= "Jump" and loadedFor == animator() then
+		-- Même priorité (Action) : deux gestes se mélangeraient (salto en pleine figure, touché en plein saut).
+		for other, t in tracks do
+			if other ~= name and t.IsPlaying then
+				t:Stop(0.1)
+			end
+		end
 	end
 	local t = track(name)
 	if t then
 		t:Play(0.05)
-		t:AdjustSpeed(Config.Animations[name].Speed)
+		if from then
+			t.TimePosition = from
+		end
+		t:AdjustSpeed(speed or Config.Animations[name].Speed)
 	end
+end
+
+-- Change la vitesse d'une animation en cours (sans la relancer).
+function Animations.setSpeed(name: Name, speed: number)
+	local t = tracks[name]
+	if t and t.IsPlaying and loadedFor == animator() then
+		t:AdjustSpeed(speed)
+	end
+end
+
+function Animations.figurePlaying(): boolean
+	for _, name: Name in FIGURES do
+		if Animations.isPlaying(name) then
+			return true
+		end
+	end
+	return false
 end
 
 function Animations.stop(name: Name)
@@ -92,7 +122,40 @@ local function phase(): unknown
 	return ReplicatedStorage:GetAttribute("Phase")
 end
 
+-- Course (#91) : le script Animate de Roblox joue la course ; on remplace son animation « run ». Animate ne relit
+-- ses animations que quand un enfant est ajouté ou retiré : on ajoute la nouvelle, puis on retire l'ancienne.
+local function useRun(character: Model)
+	local animate = character:WaitForChild("Animate", 10)
+	local run = animate and animate:WaitForChild("run", 5)
+	local old = run and run:FindFirstChildOfClass("Animation")
+	if not (run and old) or old.AnimationId == Config.Animations.Run.Id then
+		return
+	end
+	local new = old:Clone()
+	new.AnimationId = Config.Animations.Run.Id
+	new.Parent = run
+	old:Destroy()
+end
+
+-- Figures et dash en l'air démarrent en cours d'animation (TimePosition) : Roblox l'ignore tant que l'animation n'est
+-- pas téléchargée. On les charge donc dès l'arrivée du personnage, pas à la première touche.
+local function preload(character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	if humanoid and humanoid:WaitForChild("Animator", 10) and player.Character == character then
+		track("JumpOverCourt")
+		track("RoueSautee")
+		track("PasDAir")
+	end
+end
+
 function Animations.start()
+	player.CharacterAdded:Connect(useRun)
+	player.CharacterAdded:Connect(preload)
+	if player.Character then
+		task.spawn(useRun, player.Character)
+		task.spawn(preload, player.Character)
+	end
+
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (ou bouclier qui éclate).
 	player:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
 		local untilTime = player:GetAttribute("InvincibleUntil")

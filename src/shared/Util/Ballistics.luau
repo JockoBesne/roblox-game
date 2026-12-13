@@ -24,10 +24,11 @@ end
 -- Vrai si une balle allant de `from` à `to` pendant la dernière image touche un joueur dont la HumanoidRootPart est
 -- en `root` (on teste tout le trajet de l'image : une balle rapide ne traverse pas un joueur sans le toucher).
 -- Le corps est un cylindre vertical des pieds à la tête, de rayon BodyRadius. La tolérance réduit la zone de
--- touche, en largeur comme en hauteur (le saut de 5 studs passe au-dessus d'une roulante ou d'une balle à la poitrine).
+-- touche, en largeur comme en hauteur (le saut de 6,5 studs passe au-dessus d'une roulante ou d'une balle à la poitrine).
 -- `margin` agrandit la zone (frôlements : Config.Combo.NearMargin).
 function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3, margin: number?): boolean
 	local b = Config.Balls
+	local radius, below, above = b.BodyRadius, b.BodyBelow, b.BodyAbove
 	local path = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 	local length2 = path:Dot(path)
 	local t = if length2 > 0
@@ -36,10 +37,58 @@ function Ballistics.hits(from: Vector3, to: Vector3, root: Vector3, margin: numb
 	local ball = from:Lerp(to, t)
 	local reach = b.Radius - b.HitTolerance + (margin or 0)
 	local horizontal = Vector3.new(ball.X - root.X, 0, ball.Z - root.Z).Magnitude
-	if horizontal >= reach + b.BodyRadius then
+	if horizontal >= reach + radius then
 		return false
 	end
-	return ball.Y + reach > root.Y - b.BodyBelow and ball.Y - reach < root.Y + b.BodyAbove
+	return ball.Y + reach > root.Y - below and ball.Y - reach < root.Y + above
+end
+
+-- Plus petite distance entre les segments [p1, q1] et [p2, q2] (Ericson, « Real-Time Collision Detection »).
+local function segmentDistance(p1: Vector3, q1: Vector3, p2: Vector3, q2: Vector3): number
+	local d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+	local a, e, f = d1:Dot(d1), d2:Dot(d2), d2:Dot(r)
+	local s, t = 0, 0
+	if a > 1e-9 or e > 1e-9 then
+		if a <= 1e-9 then
+			t = math.clamp(f / e, 0, 1)
+		else
+			local c = d1:Dot(r)
+			if e <= 1e-9 then
+				s = math.clamp(-c / a, 0, 1)
+			else
+				local bb = d1:Dot(d2)
+				local denom = a * e - bb * bb
+				s = if denom > 1e-9 then math.clamp((bb * f - c * e) / denom, 0, 1) else 0
+				t = (bb * s + f) / e
+				if t < 0 then
+					t, s = 0, math.clamp(-c / a, 0, 1)
+				elseif t > 1 then
+					t, s = 1, math.clamp((bb - c) / a, 0, 1)
+				end
+			end
+		end
+	end
+	return ((p1 + d1 * s) - (p2 + d2 * t)).Magnitude
+end
+
+-- Comme hits, mais pendant une figure : le corps est celui de l'animation à cet instant (Shared/FigurePoses), membre
+-- par membre, dans le repère de la HumanoidRootPart `root`. `pose` : 7 nombres par membre (A, B, rayon).
+function Ballistics.hitsPose(from: Vector3, to: Vector3, root: CFrame, pose: { number }): boolean
+	local reach = Config.Balls.Radius - Config.Balls.HitTolerance
+	for i = 1, #pose - 6, 7 do
+		local a = root:PointToWorldSpace(Vector3.new(pose[i], pose[i + 1], pose[i + 2]))
+		local b = root:PointToWorldSpace(Vector3.new(pose[i + 3], pose[i + 4], pose[i + 5]))
+		if segmentDistance(from, to, a, b) < reach + pose[i + 6] then
+			return true
+		end
+	end
+	return false
+end
+
+-- Temps en l'air d'une figure : bond à la hauteur d'un saut, gravité réduite (Controllers/Figures, Systems/Figures).
+function Ballistics.figureAirTime(): number
+	local gravity = workspace.Gravity * Config.Figures.Gravity
+	return 2 * math.sqrt(2 * Config.Jump.Height / gravity)
 end
 
 -- Distance que parcourt une balle (direction unitaire, qui peut monter ou descendre) avant de sortir du cercle de
