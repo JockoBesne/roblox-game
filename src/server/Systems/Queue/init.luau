@@ -32,7 +32,15 @@ local EXPIRATION = Config.Queue.Duration + 60 -- secondes : un ticket oublié di
 
 local Queue = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
-local store = MemoryStoreService:GetSortedMap("HubQueue")
+-- Obtenue à la première utilisation, jamais au chargement : Bootstrap charge tous les modules, même ceux d'une autre
+-- place, et une copie locale (.rbxl non publié) refuse la MemoryStore (#167).
+local store: MemoryStoreSortedMap? = nil
+local function getStore(): MemoryStoreSortedMap
+	if not store then
+		store = MemoryStoreService:GetSortedMap("HubQueue")
+	end
+	return store :: MemoryStoreSortedMap
+end
 local tickets: { [Player]: Ticket } = {} -- joueurs de CE serveur dans la file, et leur ticket
 local joining: { [Player]: true } = {} -- inscription en cours (la MemoryStore répond en différé)
 -- En route vers une partie : encore sur ce serveur quelques secondes, souvent toujours dans le portail. Pas de
@@ -59,7 +67,7 @@ end
 -- Modifie le ticket commun ; nil si la MemoryStore ne répond pas ou si rien n'a changé.
 local function update(transform: (Ticket?) -> Ticket?): Ticket?
 	local ok, result = pcall(function()
-		return store:UpdateAsync(KEY, function(old)
+		return getStore():UpdateAsync(KEY, function(old)
 			return transform(asTicket(old))
 		end, EXPIRATION)
 	end)
@@ -115,7 +123,9 @@ end
 
 -- Relit le ticket commun : les autres serveurs du hub ont pu ajouter des joueurs ou le remplir (départ immédiat).
 local function poll()
-	local ok, value = pcall(store.GetAsync, store, KEY)
+	local ok, value = pcall(function()
+		return getStore():GetAsync(KEY)
+	end)
 	local fresh = if ok then asTicket(value) else nil
 	if not fresh then
 		return
