@@ -93,8 +93,7 @@ return {
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
 		-- Appui sur l'air du double saut (Gwendal) : « pouf » fait maison, source art/sons/pouf_double_saut.wav.
-		-- Vide tant qu'il n'est pas importé dans le groupe : pas de son.
-		AirStep = { Id = "", Volume = 0.7, Speed = 1 },
+		AirStep = { Id = "rbxassetid://74412846880831", Volume = 0.7, Speed = 1 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
