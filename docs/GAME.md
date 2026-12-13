@@ -9,7 +9,7 @@
 1. [Le concept](#1-le-concept)
 2. [Arène, caméra et contrôles](#2-arène-caméra-et-contrôles)
 3. [Canons et balles](#3-canons-et-balles)
-4. [Déroulé d'une manche](#4-déroulé-dune-manche)
+4. [Déroulé d'une Coupe](#4-déroulé-dune-coupe)
 5. [Vies, bonus et combos](#5-vies-bonus-et-combos)
 6. [Difficulté](#6-difficulté)
 7. [Progression](#7-progression)
@@ -36,31 +36,30 @@ vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les 
 - Chaque joueur a 3 vies. À 0, il passe en tribune comme spectateur.
 - Les vagues durent 30 s et deviennent de plus en plus difficiles : balles plus rapides, nouveaux types de balles,
   tirs multiples.
-- Entre deux vagues, chacun choisit 1 bonus parmi 3 cartes, façon roguelike. Les bonus disparaissent en fin de manche.
+- Entre deux vagues, chacun choisit 1 bonus parmi 3 cartes, façon roguelike. Les bonus disparaissent en fin de Coupe.
 - Toutes les ~3 vagues, un **événement de sol** change la partie : lave qui clignote avant d'apparaître, sol en
   glace, arène qui rétrécit.
 - But : être le dernier survivant, ou tenir jusqu'à la vague 25 pour vaincre l'arène.
-- Quand il ne reste qu'un joueur, il gagne la manche et continue en **mort subite** pour aller le plus loin possible.
+- Quand il ne reste qu'un joueur, il gagne la Coupe et continue en **mort subite** pour aller le plus loin possible.
 - De 2 à 12 joueurs, chacun pour soi. Jouable aussi en solo.
 
 ### La boucle de jeu
 - **Pendant 30 secondes** : je regarde quel canon s'allume, j'esquive, je tente une figure quand une balle passe
   tout près pour faire monter mon combo.
-- **Pendant une manche (jusqu'à ~17 min)** : je survis vague après vague, je construis ma combinaison de bonus,
-  j'essaie d'être le dernier debout.
+- **Pendant une Coupe (jusqu'à ~17 min)** : je survis vague après vague en traversant les 5 arènes, je construis
+  ma combinaison de bonus, j'essaie d'être le dernier debout.
 - **Sur plusieurs jours** : je gagne des pièces et de l'XP, je débloque des cosmétiques, des niveaux, des succès et
   des titres, je grimpe dans les classements, je reviens pour le cadeau de connexion et les défis du jour.
 
 ### Ce qui rend le jeu différent
 - **Facile à comprendre, dur à maîtriser** : courir, sauter et dasher suffisent pour jouer ; le bouton des figures
   et les combos récompensent les bons joueurs.
-- **Chaque manche est différente** grâce au tirage des bonus.
+- **Chaque Coupe est différente** grâce au tirage des bonus.
 - **On s'amuse même éliminé** : en tribune, on lance des emotes, on vote pour le prochain événement de sol et on
   fait un pronostic sur le gagnant.
 - **Le style se voit** : combo au-dessus de la tête, traînées de dash, figures. C'est ce qui donne envie d'acheter
   des cosmétiques.
-- **Une vraie salle d'attente** entre les manches : boutique, podium du serveur, miroir pour essayer ses
-  cosmétiques, tableau des records.
+- **Un vrai hub** avant et après chaque Coupe : boutique, portail PLAY NOW, galerie des arènes, classements.
 - **Du contenu neuf toutes les 3-4 semaines** : nouvelles balles, obstacles, nouvelles figures, puis un 2e mode de
   jeu (balle aux prisonniers).
 
@@ -121,8 +120,8 @@ Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur
 boutique). Une traduction française pourra venir plus tard.
 
 Les 5 arènes ont la même forme et les mêmes règles, seul le décor et le nombre de canons changent (détail en
-section 2). Les arènes s'enchaînent dans un ordre fixe, 5 manches chacune, avec un trou noir pour passer de l'une à
-l'autre (section 4, issue #72).
+section 2). Les arènes s'enchaînent dans un ordre fixe, 5 vagues chacune, avec un trou noir pour passer de l'une à
+l'autre (section 4, issues #72 et #136). Une **Coupe** = les vagues 1 à 25, de Sport jusqu'à l'Inferno.
 
 ### Références
 **À compléter** : jeux Roblox qui marchent et dont on s'inspire pour les mécaniques (pas de copie).
@@ -137,9 +136,9 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 |---|---|---|
 | Forme | Cercle plat d'environ 60 studs de diamètre | Prototype |
 | Muret | Tout autour, porte de 4 à 10 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
-| Tribune | Autour de l'arène, accueille les éliminés et les joueurs arrivés en cours de manche | Prototype (simple), Sortie (emotes, votes, pronostics) |
+| Tribune | Autour de l'arène, accueille les éliminés | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
-| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe Sport → Forêt → Néon → Gladiateur → Inferno, puis retour à Sport. 5 manches par arène. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 10) : chaque arène est plus dure que la précédente (issue #72) | Prototype |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe, une arène toutes les 5 vagues : Sport (vagues 1-5) → Forêt (6-10) → Néon (11-15) → Gladiateur (16-20) → Inferno (21-25, la victoire), #136. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 10) : chaque arène est plus dure que la précédente (issue #72) | Prototype |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -155,7 +154,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Courir | ZQSD / flèches | Joystick à l'écran | Stick gauche |
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
-| Figure | V | Bouton rond | Y |
+| Figure | Clic gauche ou E | Bouton rond | Y |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -174,22 +173,26 @@ Vitesse de course : 20.
 - Sert à passer les balles qui roulent au sol (à partir de la vague ~3), pas celles qui arrivent à hauteur de poitrine.
 - Les balles en l'air passent au-dessus du joueur qui reste au sol : elles ne touchent que celui qui saute.
 - On peut sauter pendant un dash, et après un dash on garde sa vitesse de marche. *Prototype.*
-- Double saut : seulement avec la carte Double saut (section 5). *Prototype.*
+- Double saut : seulement avec la carte Double saut (section 5). Même animation que le saut, 2e bond de 8,5 studs
+  (#124). *Prototype.*
 
 ### Les figures *(Prototype)*
 - Une touche à part, en plus du dash (décision de l'issue #91) : le dash reste un glissement rapide, les figures
   gardent toute leur durée et restent spectaculaires.
-- 2 figures, au sol seulement. La figure fait un bond (hauteur d'un saut, ~18 studs devant, #120) et change
-  selon la direction, par rapport à la caméra : vers l'avant, en reculant ou à l'arrêt = saut roulé (saut qui finit en roulade), sur les côtés = roue
-  sautée. En l'air, la touche ne fait rien.
+- 2 figures, au sol seulement. La figure fait un bond (hauteur d'un saut, ~18 studs devant, #120) en ~0,6 s
+  (#123) et change selon la direction, par rapport à la caméra : vers l'avant, en reculant ou à l'arrêt = saut
+  roulé (saut qui finit en roulade), sur les côtés = roue sautée. En l'air, la touche ne fait rien.
 - Salto arrière retiré (#116) : le personnage regarde toujours où il va, l'animation rendait mal.
 - Une figure par seconde au plus. Un nouveau geste coupe celui en cours.
-- Style seulement : la figure ne donne ni vitesse ni protection. Elle aide au combo parce qu'on est en l'air
-  (zone « tout près » plus large, voir section 5).
+- **Esquive plus facile pendant une figure** (#125, #133) : la balle touche le vrai corps de l'animation, membre
+  par membre. Replié en boule ou vertical dans la roue, le joueur est plus petit pour les balles : celles qui
+  frôlent passent à côté ou dessous (en roue tête en bas, une balle peut passer sous lui). Pas d'invincibilité.
+- Elle aide au combo : zone « tout près » la plus large, et chaque esquive compte double (section 5).
 - Animations faites par Gwendal, publiées au nom du groupe.
 
 ### Animations et effets *(Prototype)*
-- Dash « ninja » avec fumée et traînées. Dash en l'air = pas d'air (Gwendal, #91). Double saut = salto.
+- Dash « ninja » avec fumée et traînées. Dash en l'air = pas d'air qui flotte 0,7 s (Gwendal,
+  #91, #123).
 - Étincelles quand on est touché, explosion à l'élimination, animation de victoire.
 
 ### Ce qu'on a volontairement retiré
@@ -228,7 +231,8 @@ Vitesse de course : 20.
   triche). Le serveur calcule la trajectoire de chaque balle et vérifie à chaque image la distance entre chaque
   balle et chaque joueur. L'écran du joueur reçoit seulement « balle tirée d'ici, dans cette direction, à cette
   vitesse » et l'affiche : peu de réseau, pas de triche possible.
-- La zone de touche est un peu plus petite que la balle, pour compenser le petit retard du réseau.
+- La zone de touche est un peu plus petite que la balle affichée, pour compenser le petit retard du réseau et
+  rester indulgent avec les jeunes joueurs (#133).
 - Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
 - Chaque arène a ses propres balles, dans son ambiance *(Sortie)*. Ce qui ne change jamais : la taille (3 studs),
   et chaque type de balle se reconnaît à autre chose que sa couleur (forme, traînée ou son), pour rester lisible
@@ -257,23 +261,13 @@ Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle ba
 
 ---
 
-## 4. Déroulé d'une manche
+## 4. Déroulé d'une Coupe
 
-### La salle d'attente
-- Lieu à côté de l'arène. On y passe **seulement au début**, et quand tout le monde est parti.
-- On peut y sauter, dasher et faire des emotes librement.
-- Compte à rebours de 15 s, la manche démarre dès qu'il y a 1 joueur.
-- Ensuite, les manches s'enchaînent sans retour en salle d'attente : récap, puis tout le monde repart des points de
-  départ de l'arène (éliminés et nouveaux arrivants compris).
-- Un joueur qui arrive pendant une manche va en tribune et entre à la manche suivante, dans l'arène du moment.
-- **À venir** : la salle d'attente sera remplacée par un **hub** (voir juste après).
+Une **Coupe** = les vagues 1 à 25, une arène toutes les 5 vagues (section 2). Elle dure ~17 min au plus. Il n'y a
+plus de « manches » ni de nouvelle Coupe sur le même serveur : à la fin, tout le monde retourne au hub (#136, #140,
+#142). La salle d'attente d'avant est remplacée par le hub.
 
-| Élément | Quand |
-|---|---|
-| Salle vide + compte à rebours + passage en tribune | Prototype |
-| Boutique, tableau des records, miroir, podium top 3 du serveur, classement mondial | Sortie |
-
-### Le hub *(Sortie, issue #85)*
+### Le hub *(Prototype : file et départ codés, #130 #140 #142 ; Sortie : boutique, galerie, classements, issue #85)*
 Proposition de Paul, choix côté marketing validés par Gweny, décor proposé par BBCypher (réponses du 12/12/2026).
 
 - **Le parcours** : hub (24 joueurs max) → file d'attente → groupe de 12 max téléporté dans un serveur de partie
@@ -282,7 +276,8 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   jamais contre son gré.
 - **File d'attente de 20 s** : on continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
-  repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests.
+  repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
+  réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran : « Départ dans X s ».
 - **Boutique des skins** : le catalogue de la section 9, en pièces. **Pas d'essai gratuit** : chaque objet a un
   **aperçu animé** dans la boutique, sur l'avatar du joueur. Deux portes d'entrée vers la même interface :
   - **Un stand dans le hub** : un vendeur et 4 ou 5 mannequins, un par type d'objet, qui portent **nos plus beaux
@@ -308,12 +303,13 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   yet » au-delà du 100e. Pas de défilement. *À confirmer par Paul* : le rang exact entre 11 et 100.
 
 ### Le changement d'arène *(Prototype)*
-Toutes les 5 manches, on passe à l'arène suivante (ordre en section 2) :
+Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre en section 2), en **gardant ses
+vies, ses cartes et son combo** (#136) :
 1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
 2. Pendant le noir, l'arène change.
 3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. Les joueurs se
    baladent, pas de tirs.
-4. Compte à rebours, puis 5 nouvelles manches.
+4. La vague suivante démarre dans la nouvelle arène.
 
 Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
 
@@ -324,10 +320,10 @@ Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'ar
 
 **Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 5 s de découverte de
 l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
-l'écran rougissent un instant. Une fois par passage dans l'Inferno (donc toutes les 5 manches), jamais pendant les
+l'écran rougissent un instant. Une fois par Coupe (à l'arrivée dans l'Inferno, vague 21), jamais pendant les
 tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
 
-### Le début de manche
+### Le début de la Coupe
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
 2. « Prêt… Partez ! » en 3 s.
 
@@ -337,7 +333,7 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 3. Fin de vague : les canons s'arrêtent, les balles en l'air éclatent.
 4. Pièces versées pour la vague survécue (montants en section 7).
 
-### La pause entre deux vagues (10 s)
+### La pause entre deux vagues (8 s)
 - Choix d'un bonus parmi 3 cartes (détails en section 5).
 - Annonce d'une nouvelle balle (« Nouvelle balle ! ») ou d'un événement de sol à venir.
 
@@ -348,8 +344,12 @@ Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le
 - Arène qui rétrécit.
 
 ### Les éliminés
-À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune jusqu'à la fin
-de la manche (pas de retour en jeu). Il garde les pièces déjà gagnées.
+À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune (pas de retour
+en jeu). Il garde les pièces déjà gagnées. Deux choix (#130, #142) :
+- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut).
+- **Petit bouton « Rejouer »** en haut à droite : retour au hub, directement dans la file d'attente.
+
+Dans les deux cas, la Coupe compte dans ses statistiques.
 
 ### La tribune *(Sortie)*
 - Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
@@ -359,24 +359,25 @@ de la manche (pas de retour en jeu). Il garde les pièces déjà gagnées.
 - Mini-jeux en tribune : en MAJ, si l'attente s'avère trop longue.
 
 ### Le dernier survivant *(multijoueur)*
-- Quand il ne reste qu'1 joueur vivant : annonce « Dernier survivant ! », il **gagne** la manche (couronne).
+- Quand il ne reste qu'1 joueur vivant : annonce « Dernier survivant ! », il **gagne** la Coupe (couronne).
 - Il continue en **mort subite** : vitesse et cadence remontent sans plafond, il tombe en général en 2 ou 3 vagues.
   *(Sortie)*
-- La manche ne se **termine** que quand il perd sa dernière vie (ou survit à la vague 25). Le ralenti et
+- La Coupe ne se **termine** que quand il perd sa dernière vie (ou survit à la vague 25). Le ralenti et
   « [Pseudo] gagne ! » arrivent à ce moment-là.
 
 ### La vague 25 : vague finale
 - Pour tout le monde, solo compris. Si on la survit : « Arène vaincue ! », grosse récompense en pièces + titre.
-- Une manche dure donc au maximum ~17 min.
-- *Prototype* = la vague 25 met fin à la manche. *Sortie* = récompense et titre.
+- Une Coupe dure donc au maximum ~17 min.
+- *Prototype* = la vague 25 met fin à la Coupe. *Sortie* = récompense et titre.
 - **Grand final dans l'Inferno : le vampire est vaincu** *(Sortie, issue #73)*. Quand un joueur survit à la
   vague 25 de l'Inferno, pendant 3 à 4 s (le temps que les balles en l'air éclatent) : le vampire pousse un long cri
   grave (impressionnant mais pas assourdissant), ses yeux clignotent de plus en plus vite puis s'éteignent d'un coup,
   les boules de feu au-dessus de ses mains explosent en gerbe d'étincelles façon feu d'artifice, l'écran passe du
   rouge au doré et le titre « Final Boss » s'affiche. Toujours pas d'image plein écran.
 
-### La fin de manche
-Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à la vague 25).
+### La fin de la Coupe
+Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à la vague 25). Le récap s'appelle
+« Fin de la Coupe » (#142).
 
 | Moment | Détail | Quand |
 |---|---|---|
@@ -385,8 +386,8 @@ Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à l
 | Récap (8 s) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord la victoire ou l'élimination | Prototype |
 | Récap complet | + score, meilleur combo, « Nouveau record ! » | Sortie |
 | Classement | Ordre d'élimination, podium mis à jour, pronostics payés | Sortie |
-| Couronne | Le gagnant la porte en salle d'attente jusqu'à la manche suivante | Sortie |
-| Retour | Automatique en salle d'attente, compte à rebours 15 s | Prototype |
+| Couronne | Le gagnant la porte dans le hub | Sortie |
+| Retour | Automatique au hub pour tout le monde, après le récap | Prototype |
 
 En solo : pas de « gagne », juste le récap et le record perso.
 
@@ -422,16 +423,17 @@ En solo : pas de « gagne », juste le récap et le record perso.
 ## 5. Vies, bonus et combos
 
 ### Les vies *(Prototype)*
-- 3 vies par manche, affichées en cœurs en haut de l'écran.
+- 3 vies par Coupe, affichées en cœurs en haut de l'écran.
 - Après une touche : 1,5 s d'invincibilité, le personnage clignote.
 - Pas de régénération. Seuls les bonus « Vie en plus » et « Récupération » rendent des cœurs (maximum 5).
 
 ### Le choix des bonus
-- Pendant la pause de 10 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
-- Chacun choisit pour soi, sans attendre les autres. Pas de choix au bout de 10 s = carte au hasard.
-- Les bonus durent toute la manche, se cumulent, et disparaissent à la fin.
+- Pendant la pause de 8 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
+- Chacun choisit pour soi. Pas de choix au bout de 8 s = carte au hasard. Quand tout le monde a choisi, la vague
+  suivante arrive 1,5 s plus tard (#132).
+- Les bonus durent toute la Coupe (on les garde en changeant d'arène), se cumulent, et disparaissent à la fin.
 - Rien ne s'achète : pas de relance de cartes payante.
-- *Prototype* = 3 cartes, 10 s, choix auto, 13 bonus (✅ dans la liste). *Sortie* = rareté par couleur, icônes des bonus au-dessus de
+- *Prototype* = 3 cartes, 8 s, choix auto, 13 bonus (✅ dans la liste). *Sortie* = rareté par couleur, icônes des bonus au-dessus de
   la tête.
 
 **Chances par carte** : commune 60 %, rare 28 %, épique 10 %, légendaire 2 %.
@@ -446,7 +448,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Ressort | Commune (×3 max) | Bond +2 studs | |
 | Souffle long | Commune (×3 max) | Le combo tient 2 s de plus par carte | ✅ |
 | Réflexes | Commune (×3 max) | +0,3 s d'invincibilité après une touche | ✅ |
-| Frôleur | Commune (×3 max) | +1 pièce par carte quand une balle frôle, 30 pièces au plus par manche | ✅ |
+| Frôleur | Commune (×3 max) | +1 pièce par carte quand une balle frôle, 30 pièces au plus par Coupe | ✅ |
 | Vie en plus | Rare | +1 cœur, jusqu'à 5, peut être repris | ✅ |
 | Bouclier bulle | Rare | Bloque 1 balle ; le reprendre le recharge | ✅ |
 | Double dash | Rare | 2 dashs avant la recharge | |
@@ -458,7 +460,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Bouclier éternel | Légendaire | Bulle rechargée toutes les 20 s | |
 | Roi de l'arène | Légendaire | Pièces ×2 (cumul avec Tirelire) + aura dorée | ✅ (aura dorée : Sortie) |
 
-**Règles des légendaires** : à partir de la vague 8, 1 maximum par joueur et par manche, annonce à tout le serveur
+**Règles des légendaires** : à partir de la vague 8, 1 maximum par joueur et par Coupe, annonce à tout le serveur
 + effet doré.
 
 **Exceptions voulues** : Récupération est la seule exception à « pas de régénération », Fantôme la seule exception à
@@ -466,12 +468,22 @@ En solo : pas de « gagne », juste le récap et le record perso.
 
 ### Les combos de style
 **Déjà en jeu** *(Prototype)* :
-- Une **figure** = une balle passe tout près (moins de 2,5 studs) pendant un dash ou un saut, sans te toucher.
-  Sauter une balle roulante au dernier moment compte aussi.
+- Une **esquive de style** = une balle passe tout près sans te toucher. « Tout près » dépend de ce qu'on fait
+  (#133), large exprès pour qu'un enfant se sente fort et enchaîne des combos :
+
+  | Ce qu'on fait | Distance « tout près » | Points de combo |
+  |---|---|---|
+  | Au sol | 5 studs | +1 |
+  | En sautant | 7 studs | +1 |
+  | En dash | 10 studs | +1 |
+  | Pendant une figure (clic gauche ou E) | 10 studs | **+2** |
+
+  Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
-- Retour à zéro si on est touché, après 5 s sans figure, ou à la fin de la vague.
-- Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par manche (section 7).
+- Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
+  changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
+- Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
 - Rester plus de 1,5 s en l'air ne compte pas (anti-triche).
 
 **Pour la sortie** *(Sortie)* :
@@ -517,8 +529,8 @@ les tirs multiples, qui reviennent de plus en plus souvent :
 
 ### D'une arène à l'autre *(Prototype)*
 En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 10 dans l'Inferno
-(section 2). Rythme : environ 30 min par arène (5 manches de ~6 min), donc ~2 h pour atteindre l'Inferno. À
-discuter après le Team Test (#51).
+(section 2). Rythme : une arène toutes les 5 vagues (~3 min 30), donc ~14 min pour atteindre l'Inferno et ~17 min
+pour une Coupe complète (#136). À discuter après le Team Test (#51).
 
 ### Adaptation au nombre de joueurs *(Prototype)*
 - Chaque joueur vivant en plus = **+25 % de tirs**.
@@ -546,25 +558,25 @@ si on quitte ou si le jeu plante.
 | Vague survécue | 10 |
 | Paliers vague 5 / 10 / 15 / 20 | +25 / +50 / +75 / +100 |
 | Vague 25 survécue | +500 |
-| Gagner la manche (multijoueur) | +50 |
-| Paliers de combo | 5 à 15, plafonné à 50 par manche |
-| Bonus Frôleur | 1 par frôlement, plafonné à 30 par manche |
+| Gagner la Coupe (multijoueur) | +50 |
+| Paliers de combo | 5 à 15, plafonné à 50 par Coupe |
+| Bonus Frôleur | 1 par frôlement, plafonné à 30 par Coupe |
 | Pronostic juste (en tribune) | +10 |
 
 Tirelire et Roi de l'arène multiplient le total. **Repère** : un joueur moyen (vague 8) gagne ~100-130 pièces par
-manche, soit ~1 000-1 500 pièces par heure.
+Coupe, soit ~1 000-1 500 pièces par heure.
 
 ### Le niveau du joueur *(Sortie)*
-- XP gagnée seulement en jouant : 10 XP par vague survécue, 20 XP par manche jouée jusqu'au bout (même éliminé),
+- XP gagnée seulement en jouant : 10 XP par vague survécue, 20 XP par Coupe jouée jusqu'au bout (même éliminé),
   +50 au gagnant.
-- Niveau affiché à côté du pseudo (salle d'attente, classements).
-- Rythme : niveau 2 dès la 1re manche, niveau 10 en ~3 h, niveau 50 en ~50 h, maximum 100 au lancement.
+- Niveau affiché à côté du pseudo (hub, classements).
+- Rythme : niveau 2 dès la 1re Coupe, niveau 10 en ~3 h, niveau 50 en ~50 h, maximum 100 au lancement.
 - Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
 - Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
 - Le niveau ne donne **aucun avantage en jeu**.
 
 ### Le score et les records
-**Score d'une manche** (sans plafond, affiché au récap) :
+**Score d'une Coupe** (sans plafond, affiché au récap) :
 - 1 000 points par vague survécue
 - chaque figure validée = 10 × le combo en cours
 - à la vague 25 : 500 points par cœur restant
@@ -572,12 +584,12 @@ manche, soit ~1 000-1 500 pièces par heure.
 
 | Classement | Contenu | Quand |
 |---|---|---|
-| Records perso | Meilleur score, plus gros combo, victoires, manches jouées | Sortie |
-| Serveur | Podium top 3 en salle d'attente + liste Roblox en haut à droite (Niveau, Victoires) | Sortie |
+| Records perso | Meilleur score, plus gros combo, victoires, Coupes jouées | Sortie |
+| Serveur | Podium top 3 dans le hub + liste Roblox en haut à droite (Niveau, Victoires) | Sortie |
 | Mondial | Panneaux dans le hub : top 10 affiché + rang du joueur jusqu'au 100e (section 4), « Meilleur score » et « Victoires », chacun en version semaine (remise à zéro le lundi) et tous les temps | Sortie |
 | Récompense | Top 10 de la semaine = étoile à côté du pseudo la semaine suivante | Sortie |
 
-*Prototype* = récap de fin de manche seulement. Le classement mondial utilise un classement Roblox
+*Prototype* = récap de fin de Coupe seulement. Le classement mondial utilise un classement Roblox
 (OrderedDataStore) par tableau. Version semaine = un classement par numéro de semaine, donc la remise à zéro du
 lundi se fait toute seule.
 
@@ -585,8 +597,8 @@ lundi se fait toute seule.
 - ~15 succès au lancement, chacun = un badge Roblox visible sur le profil. 2-3 nouveaux à chaque mise à jour.
 - Certains succès donnent un **titre** : un texte sous le pseudo, un seul porté à la fois, choisi en salle
   d'attente. **Jamais vendu.**
-- Liste : 1re manche, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
-  x20, toutes les figures en une manche ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50 et 100.
+- Liste : 1re Coupe, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
+  x20, toutes les figures en une Coupe ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50 et 100.
 - **11 succès donnent un titre** (1 facile, 5 moyens, 5 rares). Les autres donnent seulement le badge.
 - Titres en **anglais** (comme la page du jeu), dans l'argot à la mode chez les jeunes. Ils font briller le joueur :
   de l'humour, jamais de moquerie (sauf « NPC », le titre de départ, fait pour donner envie d'en changer).
@@ -595,7 +607,7 @@ lundi se fait toute seule.
 
 | Succès | Titre | Sens |
 |---|---|---|
-| 1re manche | NPC | Le personnage sans importance : on démarre en bas de l'échelle |
+| 1re Coupe | NPC | Le personnage sans importance : on démarre en bas de l'échelle |
 | Vague 10 | Locked In | Concentré à fond |
 | Vague 20 | Built Different | D'un autre niveau |
 | Vague 25 | Final Boss | Celui qui a fini le jeu devient le boss |
@@ -603,7 +615,7 @@ lundi se fait toute seule.
 | 100 victoires | The GOAT | Le meilleur de tous les temps |
 | Niveau 100 | Infinite Aura | Le niveau maximum, l'aura sans fin |
 | Combo x20 | Aura Farmer | Il enchaîne les figures pour faire monter son aura |
-| Toutes les figures en une manche | Freestyle King | Le roi du style |
+| Toutes les figures en une Coupe | Freestyle King | Le roi du style |
 | Vague 10 sans perdre de vie | Unbothered | Les boulets passent, il reste tranquille |
 | Renaître avec Phénix | Plot Armor | Le héros qui ne peut pas mourir parce que l'histoire a besoin de lui |
 
@@ -634,18 +646,18 @@ Sans titre : vague 5, 1re figure, vague 15, 10 victoires, combo x10, niveau 50.
 | Cosmétiques | Ceux possédés + ceux équipés, par catégorie (traînée, figures, compteur de combo, aura, emotes, voix d'annonceur plus tard) |
 | Titre porté | Un seul |
 | Succès obtenus | On garde la liste dans la sauvegarde (les titres en dépendent), et le badge Roblox est attribué en plus |
-| Records perso | Meilleur score, plus gros combo, victoires, manches jouées |
+| Records perso | Meilleur score, plus gros combo, victoires, Coupes jouées |
 | Cadeau de connexion | Jour du cycle + date de la dernière récupération |
 | Défis du jour | Défis tirés, avancement, récupérés ou non |
 | Achats Robux | Offre de bienvenue déjà prise ou non, date de la 1re partie (pour la limite de 7 jours) |
 | Réglages | Volume du son et de la musique |
 
 ### Ce qu'on ne garde jamais
-Bonus, vies, combo en cours, position dans l'arène : tout repart de zéro à chaque manche.
+Bonus, vies, combo en cours, position dans l'arène : tout repart de zéro à chaque Coupe.
 
 ### Règles importantes
 - **Rien de perdu** si on quitte ou si le jeu plante : les pièces sont versées vague par vague.
-- **Quitter en cours de manche** = pas d'XP de fin de manche ni de score.
+- **Quitter en cours de Coupe** = pas d'XP de fin de Coupe ni de score.
 - La sauvegarde doit **accepter de nouveaux champs** sans casser celles des anciens joueurs (les mises à jour en
   ajouteront). Avec ProfileStore, les nouveaux champs s'ajoutent automatiquement aux anciennes sauvegardes.
 - *Prototype* : rien n'est sauvegardé. *Sortie* : tout.
@@ -782,7 +794,7 @@ qu'il compte :
 - Le compteur reste lisible par tous : les couleurs des paliers se voient toujours, et il ne grossit pas au point de
   cacher les balles.
 
-**Emotes** (7 objets). Utilisables en salle d'attente, en tribune et sur le podium, jamais pendant le jeu dans
+**Emotes** (7 objets). Utilisables dans le hub, en tribune et sur le podium, jamais pendant le jeu dans
 l'arène. Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
 
 | Rareté | Ce que l'emote apporte |
@@ -868,11 +880,11 @@ quand il manque des pièces pour un achat.
 | Pass | Prix | Contenu |
 |---|---|---|
 | Pièces x2 | 299 R | Double les pièces gagnées (se cumule avec Tirelire). Tester 399 R plus tard, quand il y aura du monde |
-| VIP | 249 R | Tag doré, pseudo en couleur, traînée de dash exclusive, coin VIP décoré en salle d'attente |
+| VIP | 249 R | Tag doré, pseudo en couleur, traînée de dash exclusive, coin VIP décoré dans le hub |
 | Emotes de tribune | 149 R | Pack de 5 emotes de supporter avec accessoire (d'autres packs en mise à jour), détail ci-dessous |
 | Serveur privé | 100 R / mois | Pas un game pass : option Roblox activée, rangée ici pour avoir tous les achats au même endroit |
 
-- **Emotes de tribune** : en tribune et en salle d'attente seulement. 149 R plutôt que 99 R : à 10 pièces par Robux,
+- **Emotes de tribune** : en tribune et dans le hub seulement. 149 R plutôt que 99 R : à 10 pièces par Robux,
   une emote commune vaut ~50 R, le pack ne doit pas faire de l'ombre aux emotes en pièces (le petit premier achat
   à 99 R reste l'offre de bienvenue). Les confettis ne vont jamais dans l'arène (ils cacheraient les balles).
 
@@ -900,15 +912,15 @@ quand il manque des pièces pour un achat.
 - **99 R** = 1 500 pièces + traînée exclusive « Première étoile » (introuvable ailleurs). Valeur ~350 R.
 - Une fois par compte, dans les **7 jours** suivant la 1re partie. Limite affichée honnêtement, sans compte à
   rebours qui clignote.
-- Montrée **une seule fois** au récap de la 1re manche, ensuite seulement une icône en boutique.
+- Montrée **une seule fois** au récap de la 1re Coupe, ensuite seulement une icône en boutique.
 
 ### Les revenus sans achat
 | Source | Fonctionnement |
 |---|---|
 | Creator Rewards (Roblox) | Roblox récompense les jeux où jouent chaque jour des joueurs qui dépensent (≥ 9,99 $). **Priorité business : faire revenir les joueurs chaque jour.** (Remplace l'ancien « revenu Premium », supprimé en juillet 2025) |
 | Cadeau Premium gratuit | Abonnés Roblox Premium : traînée exclusive « Premium » à la 1re connexion + 10 % de pièces + icône. Les autres voient « Exclusif abonnés Premium » |
-| Pubs vidéo récompensées | Au récap : pièces de la manche x2, 3 fois par jour, jamais forcées. Possibles seulement si jeu public, > 2 000 visiteurs/mois, questionnaire de maturité rempli, propriétaire 13+ vérifié par pièce d'identité, format natif Roblox. Roblox annonçait jusqu'à ~3 % des gains au début |
-| Panneaux de pub en salle d'attente | MAJ, discrets |
+| Pubs vidéo récompensées | Au récap : pièces de la Coupe x2, 3 fois par jour, jamais forcées. Possibles seulement si jeu public, > 2 000 visiteurs/mois, questionnaire de maturité rempli, propriétaire 13+ vérifié par pièce d'identité, format natif Roblox. Roblox annonçait jusqu'à ~3 % des gains au début |
+| Panneaux de pub dans le hub | MAJ, discrets |
 
 ### Plus tard (détail en section 10)
 Boutique du jour, caisse payante (quand ~50 cosmétiques, chances affichées, bloquée en Belgique), passe de saison
@@ -927,13 +939,13 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
 - 3 vies, invincibilité 1,5 s, passage en tribune
-- Salle d'attente vide + compte à rebours 15 s + arrivée en cours de manche en tribune
-- Vagues de 30 s, « Prêt… Partez ! », « Vague N », pauses de 10 s
+- Hub + portail PLAY NOW + file de 20 s (départ immédiat à 12) + partie réservée au groupe (#130, #140, #142)
+- Vagues de 30 s, « Prêt… Partez ! », « Vague N », pauses de 8 s
 - 3 cartes de bonus, choix auto, 13 bonus (liste en section 5)
 - Première version des combos (figure = frôlement pendant un dash ou un saut, paliers x5 / x10 / x15)
 - Animations et effets des personnages (dash, salto, touché, élimination, victoire)
 - Pièces par vague (affichées, pas sauvegardées), vague 25 finale
-- Fin de manche + récap simple (vague + pièces) + retour en salle d'attente
+- Fin de la Coupe + récap simple (vague + pièces) + retour au hub ; bouton « Rejouer » en tribune
 - Annonces écrites seulement
 
 **Tests à faire sur le prototype** : régler la courbe de difficulté et le +25 % par joueur, vérifier la fluidité sur
@@ -950,7 +962,7 @@ mini-jeux de tribune sont prévus en MAJ ; le test dira s'il faut les avancer.
 
 ### Étape 2 : la version de sortie
 Tout le reste du document : figures et combos, 17 bonus avec raretés et icônes, autres balles et salves, événements
-de sol, mort subite, tribune complète, salle d'attente complète, voix d'annonceur, sauvegarde, niveau, records et
+de sol, mort subite, tribune complète, hub complet, voix d'annonceur, sauvegarde, niveau, records et
 classements, succès et titres, raisons de revenir, boutique et monétisation.
 
 ### Étape 3 : les mises à jour (toutes les 3-4 semaines)
@@ -1005,7 +1017,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Point | Décision | Section |
 |---|---|---|
 | Ambiance et style visuel | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) (issue #26) | 1, 2 |
-| Cycle des arènes | Ordre fixe, 5 manches par arène, trou noir entre deux arènes, salle d'attente seulement au début ; remplace le vote (issue #72) | 2, 4 |
+| Cycle des arènes | Ordre fixe, une arène toutes les 5 vagues (une Coupe = vagues 1 à 25), trou noir entre deux arènes, hub avant et après la Coupe ; remplace le vote (issues #72, #136) | 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
 | Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
@@ -1016,7 +1028,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
 | Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
-| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, toutes les 5 manches, Prototype) + grand final « le vampire est vaincu » à la victoire de la vague 25 de l'Inferno (Sortie) ; jamais pendant les tirs | 4 |
+| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, une fois par Coupe, Prototype) + grand final « le vampire est vaincu » à la victoire de la vague 25 de l'Inferno (Sortie) ; jamais pendant les tirs | 4 |
 
 ### Encore à choisir
 | Point | Qui | Section |

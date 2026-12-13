@@ -2,6 +2,9 @@
 -- File d'attente du hub (#130) : on entre dans le portail PLAY NOW (Workspace.Hub.PlayNow.Zone, contrat #129),
 -- on attend Config.Queue.Duration secondes ou que la file soit pleine, puis tout le groupe part ensemble dans une
 -- partie neuve (serveur réservé de la place de partie, Config.Places.Match).
+-- - La file est COMMUNE à tous les serveurs du hub : un ticket partagé (Queue/Ticket) rangé dans une MemoryStore.
+--   Chaque serveur y inscrit ses joueurs, et à la fin du compte à rebours chacun envoie les siens vers le même
+--   serveur réservé (l'id du ticket). Si la MemoryStore ne répond pas, la file reste locale à ce serveur.
 -- - Un joueur revenu d'une partie par « Rejouer » (données de téléportation { queue = true }) entre directement
 --   dans la file. Ces données viennent du client et peuvent être truquées : elles ne donnent rien de plus que
 --   d'entrer dans le portail.
@@ -10,20 +13,28 @@
 -- Tant que la carte du hub n'a pas de portail, une zone provisoire est posée au centre (à retirer avec #129).
 
 local HttpService = game:GetService("HttpService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
-local QueueRules = require(script.QueueRules)
+local Ticket = require(script.Ticket)
 local Travel = require(script.Parent.Parent.Travel)
 
+type Ticket = Ticket.Ticket
+
 local TICK = 0.25 -- secondes entre deux vérifications du départ
+local POLL = 1 -- secondes entre deux lectures du ticket commun, tant qu'il y a des joueurs dans la file ici
+local KEY = "open" -- le ticket ouvert, dans la MemoryStore
+local EXPIRATION = Config.Queue.Duration + 60 -- secondes : un ticket oublié disparaît tout seul
 
 local Queue = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
-local state = QueueRules.new()
+local store = MemoryStoreService:GetSortedMap("HubQueue")
+local tickets: { [Player]: Ticket } = {} -- joueurs de CE serveur dans la file, et leur ticket
+local joining: { [Player]: true } = {} -- inscription en cours (la MemoryStore répond en différé)
 -- En route vers une partie : encore sur ce serveur quelques secondes, souvent toujours dans le portail. Pas de
 -- nouvelle file pour eux (sinon deux départs) ; libérés si le départ rate (Travel.onFailed).
 local departing: { [Player]: true } = {}
@@ -32,23 +43,92 @@ local function now(): number
 	return workspace:GetServerTimeNow()
 end
 
-local function publish()
-	ReplicatedStorage:SetAttribute("QueueCount", #state.members)
-	ReplicatedStorage:SetAttribute("QueueEndsAt", state.endsAt or 0)
+local function asTicket(value: any): Ticket?
+	if
+		typeof(value) == "table"
+		and typeof(value.id) == "string"
+		and typeof(value.endsAt) == "number"
+		and math.abs(value.endsAt - now()) < 600 -- refuse NaN, inf et les valeurs absurdes
+		and typeof(value.count) == "number"
+	then
+		return { id = value.id, endsAt = value.endsAt, count = value.count, prev = asTicket(value.prev) }
+	end
+	return nil
 end
 
-local function join(player: Player)
-	if not departing[player] and QueueRules.join(state, player, now()) then
-		player:SetAttribute("InQueue", true)
-		publish()
+-- Modifie le ticket commun ; nil si la MemoryStore ne répond pas ou si rien n'a changé.
+local function update(transform: (Ticket?) -> Ticket?): Ticket?
+	local ok, result = pcall(function()
+		return store:UpdateAsync(KEY, function(old)
+			return transform(asTicket(old))
+		end, EXPIRATION)
+	end)
+	if not ok then
+		warn("[Queue] MemoryStore indisponible :", result)
+		return nil
 	end
+	return asTicket(result)
+end
+
+-- Le ticket du premier à partir parmi les joueurs de ce serveur.
+local function publish()
+	local shown: Ticket? = nil
+	for _, ticket in tickets do
+		if not shown or ticket.endsAt < shown.endsAt then
+			shown = ticket
+		end
+	end
+	ReplicatedStorage:SetAttribute("QueueCount", if shown then shown.count else 0)
+	ReplicatedStorage:SetAttribute("QueueEndsAt", if shown then shown.endsAt else 0)
 end
 
 local function leave(player: Player)
-	if QueueRules.leave(state, player) then
-		player:SetAttribute("InQueue", false)
-		publish()
+	local ticket = tickets[player]
+	if not ticket then
+		return
 	end
+	tickets[player] = nil
+	player:SetAttribute("InQueue", false)
+	update(function(old)
+		return Ticket.leave(old, now(), ticket.id)
+	end)
+	publish()
+end
+
+local function join(player: Player)
+	if departing[player] or tickets[player] or joining[player] then
+		return
+	end
+	joining[player] = true
+	local newId = HttpService:GenerateGUID(false) -- un id neuf = un serveur de partie neuf, s'il faut un ticket neuf
+	local ticket = update(function(old)
+		return Ticket.join(old, now(), newId)
+	end) or Ticket.join(nil, now(), newId) -- repli : ticket local à ce serveur
+	joining[player] = nil
+	tickets[player] = ticket
+	player:SetAttribute("InQueue", true)
+	if player.Parent ~= Players then -- parti pendant l'inscription
+		leave(player)
+	end
+	publish()
+end
+
+-- Relit le ticket commun : les autres serveurs du hub ont pu ajouter des joueurs ou le remplir (départ immédiat).
+local function poll()
+	local ok, value = pcall(store.GetAsync, store, KEY)
+	local fresh = if ok then asTicket(value) else nil
+	if not fresh then
+		return
+	end
+	local prev = fresh.prev
+	for player, ticket in tickets do
+		if ticket.id == fresh.id then
+			tickets[player] = fresh
+		elseif prev and ticket.id == prev.id then
+			tickets[player] = prev
+		end
+	end
+	publish()
 end
 
 -- Le portail de la carte, ou une zone provisoire tant que la carte du hub ne l'a pas.
@@ -101,8 +181,8 @@ function Queue.init()
 
 	Net.on("LeaveQueue", Check.none, function(player)
 		if player:GetAttribute("InQueue") == true then
+			backOut(player, zone) -- d'abord : sinon le portail le réinscrit pendant que la MemoryStore répond
 			leave(player)
-			backOut(player, zone)
 		end
 	end, { rate = 1, burst = 2 })
 
@@ -127,19 +207,34 @@ function Queue.init()
 end
 
 function Queue.start()
+	local lastPoll = 0
 	while true do
 		task.wait(TICK)
-		if QueueRules.due(state, now()) then
-			local group: { Player } = QueueRules.take(state)
+		if next(tickets) ~= nil and os.clock() - lastPoll >= POLL then
+			lastPoll = os.clock()
+			poll()
+		end
+		-- Joueurs dont le compte à rebours est fini, par ticket : chacun part vers le serveur réservé de son ticket.
+		local groups: { [string]: { Player } } = {}
+		local t = now()
+		for player, ticket in tickets do
+			if t >= ticket.endsAt then
+				groups[ticket.id] = groups[ticket.id] or {}
+				table.insert(groups[ticket.id], player)
+			end
+		end
+		for id, group in groups do
+			local total = #group
 			for _, player in group do
+				total = math.max(total, tickets[player].count) -- joueurs de tous les serveurs du hub
+				tickets[player] = nil
 				player:SetAttribute("InQueue", false)
 				departing[player] = true
 			end
 			publish()
-			-- Un identifiant neuf = un serveur de partie neuf, réservé à ce groupe.
 			local options = Instance.new("TeleportOptions")
-			options.ReservedServerId = HttpService:GenerateGUID(false)
-			options:SetTeleportData({ group = #group }) -- la partie démarre dès que tout le groupe est là
+			options.ReservedServerId = id
+			options:SetTeleportData({ group = total }) -- la partie démarre dès que tout le groupe est là
 			Travel.send(Config.Places.Match, group, options, "départ de la file")
 		end
 	end
