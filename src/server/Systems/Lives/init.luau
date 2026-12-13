@@ -166,13 +166,13 @@ local function tickRecovery()
 	for _, player in Players:GetPlayers() do
 		tickShield(player, now)
 		local recoveryAt = number(player, "RecoveryAt")
-		if recoveryAt <= 0 then
-			continue
-		end
 		if player:GetAttribute("Recovery") ~= true or not Round.isPlaying(player) then
-			player:SetAttribute("RecoveryAt", 0) -- carte remplacée par un autre joker, ou joueur éliminé
+			if recoveryAt ~= 0 then
+				player:SetAttribute("RecoveryAt", 0) -- carte remplacée par un autre joker, ou joueur éliminé
+			end
 			continue
 		end
+		-- Aussi quand la carte vient d'être prise avec des cœurs déjà perdus : le compte démarre (LivesRules.recover).
 		local lives, nextAt = LivesRules.recover(number(player, "Lives"), number(player, "MaxLives"), recoveryAt, now)
 		player:SetAttribute("Lives", lives)
 		player:SetAttribute("RecoveryAt", nextAt)

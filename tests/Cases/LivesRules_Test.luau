@@ -47,12 +47,18 @@ return function(t)
 
 	local recoveryTime = Config.Lives.RecoveryTime
 
-	t.test("Récupération : rien avant l'heure, rien si aucun compte en cours", function()
+	t.test("Récupération : rien avant l'heure", function()
 		local lives, at = LivesRules.recover(2, 3, 30, 29.9)
 		expect.equal(lives, 2)
 		expect.equal(at, 30)
-		lives, at = LivesRules.recover(2, 3, 0, 100)
-		expect.equal(lives, 2)
+	end)
+
+	t.test("Récupération : carte prise avec des cœurs déjà perdus, le compte démarre", function()
+		local lives, at = LivesRules.recover(1, 3, 0, 100)
+		expect.equal(lives, 1)
+		expect.equal(at, 100 + recoveryTime)
+		lives, at = LivesRules.recover(3, 3, 0, 100) -- tous ses cœurs : rien à faire
+		expect.equal(lives, 3)
 		expect.equal(at, 0)
 	end)
 
