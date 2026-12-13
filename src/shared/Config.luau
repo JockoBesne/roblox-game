@@ -75,7 +75,7 @@ return {
 	-- HubLive : faux tant que le hub n'est pas prêt (carte, code publié, place de départ du jeu). Faux : aucune
 	-- téléportation (la partie reste comme avant, sans bouton « Rejouer ») ; Studio affiche quand même le bouton et
 	-- écrit ce qui se serait passé. Vrai : file du hub → partie réservée → retour au hub (#130).
-	Places = { Hub = 83450826270046, Match = 123021958633919, HubLive = false },
+	Places = { Hub = 83450826270046, Match = 123021958633919, HubLive = true },
 
 	-- File d'attente du hub (#130, GAME.md section 4) : départ au bout de Duration s, ou tout de suite à MaxPlayers.
 	Queue = { Duration = 20, MaxPlayers = 12 },
