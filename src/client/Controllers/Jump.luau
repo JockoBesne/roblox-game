@@ -28,6 +28,17 @@ local lastRequestAt = 0
 local saltoUntil = 0 -- fin prévue du salto du double saut (+ marge) : la réception ne suit que lui
 local SALTO_LENGTH = 0.7 -- durée de Animations.SaltoAvant, si elle n'est pas encore chargée
 
+-- Bonus Ressort (écrit par le serveur) : studs en plus sur chacun des deux bonds.
+local function jumpBonus(): number
+	local bonus = player:GetAttribute("JumpBonus")
+	return if typeof(bonus) == "number" then bonus else 0
+end
+
+local function setJumpHeight(humanoid: Humanoid)
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = Config.Jump.Height + jumpBonus()
+end
+
 local IN_AIR: { [Enum.HumanoidStateType]: boolean } = {
 	[Enum.HumanoidStateType.Jumping] = true,
 	[Enum.HumanoidStateType.Freefall] = true,
@@ -76,11 +87,12 @@ local function airJump()
 		lift:Destroy()
 	end
 	-- Temps en l'air de ce 2e bond, d'après la hauteur des pieds au-dessus du sol (mesurée avant de repartir).
+	-- Avec le bonus Ressort, le bond monte plus haut : le salto dure d'autant plus longtemps.
+	local height = Config.Jump.DoubleJumpHeight + jumpBonus()
 	local above = feetAboveGround(character, root, humanoid)
-	local air =
-		JumpMath.airtime(workspace.Gravity, Config.Jump.DoubleJumpHeight, above or Config.Jump.SaltoDefaultAbove)
+	local air = JumpMath.airtime(workspace.Gravity, height, above or Config.Jump.SaltoDefaultAbove)
 	local v = root.AssemblyLinearVelocity
-	local up = math.sqrt(2 * workspace.Gravity * Config.Jump.DoubleJumpHeight)
+	local up = math.sqrt(2 * workspace.Gravity * height)
 	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
 	-- Salto avant qui prend appui sur l'air (Gwendal), joué à la vitesse qui le fait finir pile à la réception.
 	-- La plateforme d'air et le ruban des pieds sont posés par Controllers/AirStepFx, vus par tous.
@@ -98,8 +110,7 @@ local function onCharacter(character: Model)
 	if not (humanoid and humanoid:IsA("Humanoid")) then
 		return
 	end
-	humanoid.UseJumpPower = false
-	humanoid.JumpHeight = Config.Jump.Height
+	setJumpHeight(humanoid)
 	airJumpsUsed = 0
 	saltoUntil = 0 -- un nouveau personnage n'hérite pas de la réception de l'ancien
 	humanoid.StateChanged:Connect(function(_, new)
@@ -143,6 +154,14 @@ function Jump.start()
 		task.spawn(onCharacter, player.Character)
 	end
 	UserInputService.JumpRequest:Connect(airJump)
+	-- Carte Ressort prise (ou manche finie) : le saut change tout de suite, sans attendre la réapparition.
+	player:GetAttributeChangedSignal("JumpBonus"):Connect(function()
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			setJumpHeight(humanoid)
+		end
+	end)
 end
 
 return Jump

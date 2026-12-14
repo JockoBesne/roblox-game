@@ -1,8 +1,8 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
--- appui sur l'air du double saut (Controllers/Jump),
+-- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash),
 -- touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
---   Sounds.play(name, speedFactor?) : rejoue le son depuis le début ; speedFactor multiplie sa vitesse.
+--   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,15 +10,16 @@ local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirStep"
+export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirStep" | "AirDash"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
 
 local players: { [Name]: AudioPlayer } = {}
 local settings: { [Name]: Setting } = {}
+local starts: { [Name]: number } = {} -- départ dans le fichier (s), si le son commence par un blanc
 
-local function make(output: AudioDeviceOutput, name: Name, setting: Setting)
+local function make(output: AudioDeviceOutput, name: Name, setting: Setting, start: number?)
 	if setting.Id == "" then
 		return -- son pas encore importé : Sounds.play ne joue rien
 	end
@@ -33,6 +34,7 @@ local function make(output: AudioDeviceOutput, name: Name, setting: Setting)
 	wire.Parent = player
 	players[name] = player
 	settings[name] = setting
+	starts[name] = start or 0
 end
 
 function Sounds.play(name: Name, speedFactor: number?)
@@ -41,7 +43,7 @@ function Sounds.play(name: Name, speedFactor: number?)
 		return
 	end
 	player:Stop()
-	player.TimePosition = 0
+	player.TimePosition = starts[name]
 	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
 	player:Play()
 end
@@ -56,6 +58,7 @@ function Sounds.init()
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
 	make(output, "AirStep", Config.Sounds.AirStep)
+	make(output, "AirDash", Config.Sounds.AirDash, Config.Sounds.AirDash.Start)
 end
 
 function Sounds.start()

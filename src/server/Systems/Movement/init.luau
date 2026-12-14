@@ -73,9 +73,12 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	end
 	local position = root.Position
 	local state = states[player]
+	-- Bonus Ressort : chacun des deux bonds (saut et double saut) monte de JumpBonus en plus.
+	local jumpBonus = player:GetAttribute("JumpBonus")
+	local extraHeight = if typeof(jumpBonus) == "number" then 2 * jumpBonus else 0
 	if not state then
 		-- Point de départ : doit être dans l'arène, sinon il servirait de refuge pour toute la manche.
-		if map and not MovementRules.inside(position, center, radius) then
+		if map and not MovementRules.inside(position, center, radius, extraHeight) then
 			position = center + Vector3.new(0, 3, 0)
 			moveTo(player, root, position, "hors de l'arène au départ")
 		end
@@ -85,13 +88,15 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 
 	local dashingUntil = player:GetAttribute("DashingUntil")
 	local dashed = typeof(dashingUntil) == "number" and dashingUntil > state.time
+	local distance = player:GetAttribute("DashDistance") -- bonus Dash long
+	local dashDistance = if not dashed then 0 elseif typeof(distance) == "number" then distance else Config.Dash.Distance
 	local moved = Vector3.new(position.X - state.position.X, 0, position.Z - state.position.Z).Magnitude
-	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, humanoid.WalkSpeed, dashed)
+	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, humanoid.WalkSpeed, dashDistance)
 	state.time = t
 	state.budget = budget
 	local reason = if not ok
 		then "trop rapide"
-		elseif map and not MovementRules.inside(position, center, radius) then "hors de l'arène"
+		elseif map and not MovementRules.inside(position, center, radius, extraHeight) then "hors de l'arène"
 		else nil
 	if not reason then
 		state.position = position

@@ -3,6 +3,8 @@
 -- Ajouter un champ = l'ajouter à template() : ProfileStore le complète dans les anciennes sauvegardes (Reconcile).
 -- Jamais de renommage ni de suppression d'un champ sans migration.
 
+local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
+
 local PlayerDataRules = {}
 
 export type Data = {
@@ -33,8 +35,11 @@ function PlayerDataRules.sanitize(data: Data)
 			raw.Owned[id] = nil
 		end
 	end
+	-- Équipé : un objet du catalogue, de cette catégorie, possédé (un id retiré du catalogue est déséquipé,
+	-- mais reste dans Owned : on ne reprend jamais un achat).
 	for category, id in raw.Equipped do
-		if typeof(category) ~= "string" or typeof(id) ~= "string" then
+		local entry = if typeof(id) == "string" then Catalog.byId[id] else nil
+		if not entry or entry.category ~= category or not raw.Owned[id] then
 			raw.Equipped[category] = nil
 		end
 	end

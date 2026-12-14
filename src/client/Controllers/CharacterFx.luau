@@ -209,8 +209,9 @@ local function fovKick()
 	tween:Play()
 end
 
--- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus).
-function CharacterFx.dash(character: Model, own: boolean)
+-- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus). `grounded` : au sol ou non, tel
+-- que Controllers/Dash l'a décidé pour son propre dash ; pour les autres joueurs, on regarde sous leurs pieds.
+function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	local part = root(character)
 	if not part then
 		return
@@ -219,17 +220,29 @@ function CharacterFx.dash(character: Model, own: boolean)
 		lastLocalDash = os.clock()
 		fovKick()
 	end
-	burst(part.Position - Vector3.new(0, 2.5, 0), {
-		texture = SMOKE,
-		count = 5,
-		color = ColorSequence.new(DUST_COLOR),
-		size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(1, 2.5),
-		}),
-		life = NumberRange.new(0.3, 0.45),
-		speed = NumberRange.new(3, 6),
-	})
+	-- Poussière seulement au sol : en l'air, le pas d'air a ses propres effets (FigureFx).
+	local onGround = grounded
+	if onGround == nil then
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local reach = (if humanoid then humanoid.HipHeight else 2) + part.Size.Y / 2 + 0.5
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { character }
+		onGround = workspace:Raycast(part.Position, Vector3.new(0, -reach, 0), params) ~= nil
+	end
+	if onGround then
+		burst(part.Position - Vector3.new(0, 2.5, 0), {
+			texture = SMOKE,
+			count = 5,
+			color = ColorSequence.new(DUST_COLOR),
+			size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(1, 2.5),
+			}),
+			life = NumberRange.new(0.3, 0.45),
+			speed = NumberRange.new(3, 6),
+		})
+	end
 	local owner = Players:GetPlayerFromCharacter(character)
 	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true
 	local lit = trails(character)
@@ -377,6 +390,9 @@ local function watch(target: Player): { RBXScriptConnection }
 		target:GetAttributeChangedSignal("ArenaKing"):Connect(function()
 			announceLegendary(target, "ArenaKing", "ArenaKing")
 			updateAura(target)
+		end),
+		target:GetAttributeChangedSignal("EternalShield"):Connect(function()
+			announceLegendary(target, "EternalShield", "EternalShield")
 		end),
 		target.CharacterAdded:Connect(function(character)
 			character:WaitForChild("UpperTorso", 10)

@@ -27,6 +27,8 @@ return {
 		InvincibleTime = 1.5, -- secondes d'invincibilité après une touche
 		ReflexesTime = 0.3, -- bonus Réflexes : secondes d'invincibilité en plus, par carte
 		PhoenixInvincibleTime = 3, -- bonus Phénix : invincibilité à la renaissance
+		RecoveryTime = 20, -- bonus Récupération : secondes sans perdre de cœur avant qu'un cœur revienne
+		EternalShieldTime = 20, -- bonus Bouclier éternel : secondes avant que la bulle revienne après une balle bloquée
 	},
 
 	Jump = {
@@ -67,12 +69,27 @@ return {
 		Duration = 0.25, -- secondes
 		Cooldown = 3, -- recharge de base ; le bonus Dash rapide la réduit (attribut DashCooldown du joueur)
 		Tolerance = 0.2, -- le serveur accepte un dash jusqu'à 0,2 s en avance (délai réseau)
+		MaxCharges = 2, -- bonus Double dash (Shared/Util/DashCharge)
+		-- Recharge minimale (bonus Dash rapide) : jamais sous 1 / limite du remote Dash (2/s), sinon des dashs seraient coupés.
+		MinCooldown = 0.5,
 		-- Dash en l'air (après un ou deux sauts) : un bond, comme si l'air comprimé sous les pieds le propulsait. Il
 		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s. Animation PasDAir de Gwendal jouée
 		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.
 		-- Hauteur max ≈ 18 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
 		-- figures retirent le flottement), sous Movement.MaxHeight.
-		Air = { Pop = 1.5, Gravity = 0.4, Hang = 0.7, AnimFrom = 0.4, AnimSpeed = 0.7 },
+		-- Le temps en l'air change avec la hauteur (0,5 à 1 s) : après le dash (repère FinDash, AnimHoldAt), la pose en
+		-- vol ralentit à AnimHoldSpeed ; au vrai contact avec le sol, elle accélère (AnimLandSpeed) :
+		-- fin du vol puis réception (repère Atterrissage, 0,86), sans saut brusque de pose.
+		Air = {
+			Pop = 1.5,
+			Gravity = 0.4,
+			Hang = 0.7,
+			AnimFrom = 0.4,
+			AnimSpeed = 0.7,
+			AnimHoldAt = 0.66,
+			AnimHoldSpeed = 0.1,
+			AnimLandSpeed = 1.8,
+		},
 	},
 
 	-- Places du jeu (Shared/Place). Hub : id de la place du hub (#129), créée le 13/12/2026 dans Aura Dodge Prototype.
@@ -95,6 +112,9 @@ return {
 		-- Appui sur l'air du double saut (Gwendal) : « pouf » fait maison, source art/sons/pouf_double_saut.wav.
 		-- Entendu par le seul joueur qui saute (comme les autres sons) : pas de vacarme quand tout le serveur saute.
 		AirStep = { Id = "rbxassetid://74412846880831", Volume = 0.25, Speed = 1.15 }, -- Speed : plus aigu (et un peu plus court)
+		-- Pas d'air (dash en l'air, Controllers/Dash), choisi par Gwendal à l'essai en jeu. Start : on saute le blanc
+		-- du début du fichier, pour que le souffle tombe pile à l'appui.
+		AirDash = { Id = "rbxassetid://9126229710", Volume = 0.5, Speed = 1, Start = 0.08 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.

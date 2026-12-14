@@ -19,13 +19,16 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
---                                    DashCooldown, DashReadyAt, DashingUntil (voir Systems/Dash),
+--                                    DashCooldown, DashStored, DashSince, DashingUntil (voir Systems/Dash),
 --                                    FigureUntil (number, temps serveur : fin de la figure ; voir Systems/Figures),
 --                                    LastTrickAt (number, temps serveur : dernière esquive en figure, Systems/Combo),
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
---                                    LongBreath, Grazer, Lynx ; voir Systems/Bonuses),
+--                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges,
+--                                    Recovery, EternalShield ; voir Systems/Bonuses), RecoveryAt et ShieldAt
+--                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
+--                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
 --                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
@@ -33,7 +36,9 @@ export type BallKind = "Normal" | "Rolling"
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
---                                    atteintes, 0 à #Config.Arena.Order). Voir Systems/PlayerData.
+--                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
+--                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide). Voir Systems/PlayerData
+--                                    et Systems/Shop.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -57,5 +62,8 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
 -- LeaveQueue()              -- sans argument (Check.none) ; le joueur doit être dans la file
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
+-- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
+-- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
+-- Unequip(category: string) -- l'une de Catalog.categories
 
 return {}
