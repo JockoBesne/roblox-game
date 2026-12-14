@@ -32,6 +32,10 @@ local SpringFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 -- Couleurs de la carte (cahier des charges).
 local MAIN = Color3.fromHex("#FF8C24")
 local OUTLINE = Color3.fromHex("#542B16")
+-- Double saut : couleurs de l'air (celles de la plateforme d'air, Controllers/AirStepFx) et verre translucide,
+-- pour que l'air semble se distordre (Glass déforme ce qu'on voit à travers, sur les réglages graphiques élevés).
+local AIR_TINT = Color3.fromRGB(235, 245, 255) -- presque incolore : on voit la déformation, pas une couleur
+local AIR_GLASS = 0.9 -- transparence des vagues d'air au plus haut ; elles s'effacent en retombant
 
 -- Réglages.
 local DURATION = 0.6
@@ -179,14 +183,17 @@ function SpringFx.build(ground: CFrame, cards: number, look: Look, seed: number?
 		})
 	end
 
-	-- Contour foncé de tout ce qui dépasse du sol : le trait du dessin animé.
-	local outline = Instance.new("Highlight")
-	outline.FillTransparency = 1
-	outline.OutlineColor = OUTLINE
-	outline.OutlineTransparency = 0
-	outline.DepthMode = Enum.HighlightDepthMode.Occluded
-	outline.Adornee = model
-	outline.Parent = model
+	-- Contour foncé de tout ce qui dépasse du sol : le trait du dessin animé. Pas en l'air : on ne doit voir que la
+	-- déformation du décor, aucun trait.
+	if not air then
+		local outline = Instance.new("Highlight")
+		outline.FillTransparency = 1
+		outline.OutlineColor = OUTLINE
+		outline.OutlineTransparency = 0
+		outline.DepthMode = Enum.HighlightDepthMode.Occluded
+		outline.Adornee = model
+		outline.Parent = model
+	end
 
 	model.Parent = workspace
 	return effect
@@ -232,7 +239,8 @@ function SpringFx.pose(e: Effect, t: number)
 		shadow.Height = 0.02
 		shadow.Transparency = if height < 0.05 or e.air then 1 else 1 - 0.7 * math.min(height / (spec.height * s), 1)
 		local thick = 2 * height
-		local length = 2 * math.pi * radius / SEGMENTS + thick * 0.9
+		-- Chevauchement : bouche les encoches au sol ; en verre translucide, il ferait des rayures sombres, d'où moins.
+		local length = 2 * math.pi * radius / SEGMENTS + thick * (if e.air then 0.25 else 0.9)
 		for k, part in wave.parts do
 			if height < 0.025 then
 				part.Transparency = 1
@@ -243,7 +251,9 @@ function SpringFx.pose(e: Effect, t: number)
 				local at = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 				local tangent = Vector3.new(-math.sin(angle), 0, math.cos(angle))
 				part.Size = Vector3.new(length, thick, thick)
-				part.Transparency = 0
+				part.Transparency = if e.air
+					then AIR_GLASS + (1 - AIR_GLASS) * 0.6 * (1 - math.min(height / (0.5 * spec.height * s), 1))
+					else 0
 				table.insert(parts, part)
 				table.insert(frames, ground * CFrame.fromMatrix(at, tangent, Vector3.yAxis))
 			end
@@ -292,7 +302,7 @@ function SpringFx.pose(e: Effect, t: number)
 			* s
 		+ first.height * s * bounce(t - first.start)
 		+ 0.35 * s
-	local lineAlpha = if t < RELEASE or t >= 0.45 then 1 else 0.1 + 0.9 * line ^ 2
+	local lineAlpha = if t < RELEASE or t >= 0.45 or e.air then 1 else 0.1 + 0.9 * line ^ 2
 	local width = (0.22 - 0.12 * line) * s
 	e.line.CFrame = CFrame.new(0, 0.05, 0) * flat
 	e.line.Radius = lineRadius
@@ -329,14 +339,7 @@ end
 
 -- Double saut : les vagues dans l'air, à plat sous les pieds `feet`.
 function SpringFx.playAir(feet: Vector3, cards: number)
-	-- Orange foncé : la lumière de l'arène délave l'orange de la carte en crème.
-	local color = MAIN:Lerp(OUTLINE, 0.3)
-	SpringFx.play(
-		CFrame.new(feet),
-		cards,
-		{ material = Enum.Material.SmoothPlastic, variant = "", color = color },
-		true
-	)
+	SpringFx.play(CFrame.new(feet), cards, { material = Enum.Material.Glass, variant = "", color = AIR_TINT }, true)
 end
 
 -- Sol sous le personnage : repère posé sur le sol (Y = normale) et son aspect, ou nil s'il est trop haut (double saut)
