@@ -1,8 +1,8 @@
 -- Habillage de l'intérieur des arènes Sport et Forêt : dessins plats sur la face intérieure du mur et marquages au
 -- sol, en blocs et cylindres lisses (peu de triangles, presque aucun appel de dessin en plus sur téléphone).
 -- Sport : buts dessinés autour des canons des panneaux 1 et 13, paniers de basket au-dessus des canons 7 et 19,
---   ballons de foot et de basket, médailles sur les panneaux bleus, étoiles sur les rouges ; au sol, surfaces de
---   réparation, points et arcs de penalty, échelles de rythme et plots de slalom.
+--   tableaux des scores, tableaux du coach, maillots numérotés, podiums avec coupe, haltères, crosses de hockey et
+--   écharpes de supporter ; au sol, surfaces de réparation, points et arcs de penalty, échelles de rythme et plots.
 -- Forêt : lierre qui pend du rebord, champignons en console, balises de sentier blanc et rouge, poteaux indicateurs ;
 --   au sol, flèches de piste (en bâtons ou en cailloux) qui font le tour, ronds de champignons et feuilles mortes.
 -- À coller dans la barre de commande de Studio (View › Command Bar), dans la place « Partie ». Relançable : il refait
@@ -238,11 +238,50 @@ local function build(theme: string, seed: number, dress: (any) -> ())
 	root.Parent = arena.Decor
 end
 
--- Étoile à cinq branches tracée en 5 traits, centre (u, v), rayon `r`.
-local function star(w, u, v, r, wd, color, layer)
-	for i = 0, 4 do
-		local a, b = math.rad(90 + 72 * i), math.rad(90 + 72 * (i + 2))
-		w.line("Etoile", u + r * math.cos(a), v + r * math.sin(a), u + r * math.cos(b), v + r * math.sin(b), wd, color, layer)
+-- Nombre en chiffres à sept segments (comme un tableau d'affichage), haut de `h`, trait `t`, centré en (u, v).
+-- Les traits verticaux vont jusqu'au milieu : le 1, le 7 et le 0 n'ont pas de trou.
+local SEGMENTS = {
+	["0"] = "abcdef",
+	["1"] = "bc",
+	["2"] = "abdeg",
+	["3"] = "abcdg",
+	["4"] = "bcfg",
+	["5"] = "acdfg",
+	["6"] = "acdefg",
+	["7"] = "abc",
+	["8"] = "abcdefg",
+	["9"] = "abcdfg",
+}
+local function digits(w, text: string, u, v, h, t, color, layer, material: Enum.Material?)
+	local cw = h / 2
+	local vl, vc = h / 2 - t, h / 4 - t / 2 -- longueur et hauteur des traits verticaux
+	for i = 1, #text do
+		local ch = text:sub(i, i)
+		local x = u + (i - (#text + 1) / 2) * cw * 1.5
+		local side = if ch == "1" then 0 else cw / 2 - t / 2 -- le 1 est centré
+		local seg = {
+			a = { x, v + h / 2 - t / 2, cw, t },
+			g = { x, v, cw, t },
+			d = { x, v - h / 2 + t / 2, cw, t },
+			f = { x - side, v + vc, t, vl },
+			b = { x + side, v + vc, t, vl },
+			e = { x - side, v - vc, t, vl },
+			c = { x + side, v - vc, t, vl },
+		}
+		for s in SEGMENTS[ch]:gmatch(".") do
+			local r = seg[s]
+			w.rect("Chiffre", r[1], r[2], r[3], r[4], color, layer, 0, material)
+		end
+	end
+end
+
+-- Flèche de (u1, v1) à (u2, v2), pointe comprise.
+local function arrow(w, u1, v1, u2, v2, wd, color, layer)
+	w.line("Fleche", u1, v1, u2, v2, wd, color, layer)
+	local a = math.atan2(v2 - v1, u2 - u1)
+	for _, s in { 1, -1 } do
+		local b = a + math.pi + s * math.rad(30)
+		w.line("Fleche", u2, v2, u2 + 0.45 * math.cos(b), v2 + 0.45 * math.sin(b), wd, color, layer)
 	end
 end
 
@@ -253,17 +292,22 @@ end
 
 build("Sport", 201, function(a)
 	local LINE = a.arena.Decor.MidLine.Color:ToHex() -- même blanc que la ligne médiane
-	local DARK = "1A1A1A"
-	local MEDALS = { { "F2C230", "D9A416" }, { "C9D1D9", "A9B3BD" }, { "C27C3A", "A5642B" } }
+	local BLUE = a.arena.Wall.WallSegment2.Color:ToHex() -- couleurs des panneaux, pour les équipes
+	local RED = a.arena.Wall.WallSegment1.Color:ToHex()
+	local NAVY, DARK, WOOD = "1E2230", "1A1A1A", "B07A45"
+	local JERSEYS = { { "FFFFFF", RED }, { RED, "FFFFFF" }, { "FFD21F", NAVY } } -- maillot, liseré et numéro
+	local NUMBERS = { "10", "7", "9", "5", "11", "8", "3", "4" }
 	for _, n in { 1, 7, 13, 19 } do
 		assert(a.cannonSeg[n], "Sport : un canon est attendu devant le panneau " .. n)
 	end
 
-	local medal = 0
+	-- Les deux moitiés du mur (panneaux 1 à 12 et 13 à 24) portent les mêmes dessins.
+	local jersey = 0
 	for n = 1, 24 do
 		a.group("Mur", "Panneau" .. n)
 		local w = a.wall(n)
-		if n == 1 or n == 13 then
+		local k = (n - 1) % 12 + 1
+		if k == 1 then
 			-- But autour du canon : fond sombre, filet, poteaux et barre transversale.
 			w.rect("Fond", 0, 4, 13, 8, "2A2F3D", 0)
 			for k = 1, 6 do
@@ -275,7 +319,7 @@ build("Sport", 201, function(a)
 			w.rect("Poteau", -6.5, 4.25, 0.5, 8.5, "FFFFFF", 2)
 			w.rect("Poteau", 6.5, 4.25, 0.5, 8.5, "FFFFFF", 2)
 			w.rect("Barre", 0, 8.25, 13.5, 0.5, "FFFFFF", 2)
-		elseif n == 7 or n == 19 then
+		elseif k == 7 then
 			-- Panier de basket au-dessus du canon : planche, carré de visée, cercle et filet.
 			w.rect("Cadre", 0, 9.3, 6.6, 3.8, "2B2F3A", 0)
 			w.rect("Planche", 0, 9.3, 6.2, 3.4, "FFFFFF", 1)
@@ -289,40 +333,109 @@ build("Sport", 201, function(a)
 			w.line("Filet", -1.4, 7.45, 0.9, 6.3, 0.15, "FFFFFF", 1)
 			w.line("Filet", 1.4, 7.45, -0.9, 6.3, 0.15, "FFFFFF", 1)
 			w.rect("Filet", 0, 6.3, 1.95, 0.15, "FFFFFF", 1)
-		elseif n == 4 or n == 16 then
-			-- Ballon de foot : pentagone au centre, cinq autres au bord, et leurs coutures.
-			w.disc("Contour", 0, 6, 7.3, DARK, 0)
-			w.disc("Ballon", 0, 6, 7, "FFFFFF", 1)
-			w.disc("Pentagone", 0, 6, 2.2, DARK, 2)
-			for k = 0, 4 do
-				local c, s = math.cos(math.rad(90 + 72 * k)), math.sin(math.rad(90 + 72 * k))
-				w.disc("Pentagone", 2.7 * c, 6 + 2.7 * s, 1.6, DARK, 2)
-				w.line("Couture", 1.05 * c, 6 + 1.05 * s, 1.95 * c, 6 + 1.95 * s, 0.15, DARK, 2)
+		elseif k == 4 then
+			-- Tableau des scores : boîtier, écran, couleurs des deux équipes et score lumineux.
+			local score = if n == 4 then { "2", "1" } else { "3", "2" }
+			w.rect("Boitier", 0, 7.4, 10, 6, "3A4150", 0)
+			w.rect("Ecran", 0, 7.4, 9.4, 5.4, "101217", 1)
+			for i, s in { -1, 1 } do
+				w.rect("Equipe", s * 2.4, 9.45, 3.2, 0.5, if s < 0 then BLUE else RED, 2)
+				digits(w, score[i], s * 2.4, 6.9, 3, 0.45, "FFD21F", 2, Enum.Material.Neon)
 			end
-		elseif n == 10 or n == 22 then
-			-- Ballon de basket : une croix et deux coutures en arc.
-			w.disc("Contour", 0, 6, 7.3, DARK, 0)
-			w.disc("Ballon", 0, 6, 7, "E87722", 1)
-			w.line("Couture", 0, 2.55, 0, 9.45, 0.2, DARK, 2)
-			w.line("Couture", -3.45, 6, 3.45, 6, 0.2, DARK, 2)
-			local curve = { { 2, 2.87 }, { 1.3, 1.2 }, { 1.15, 0 }, { 1.3, -1.2 }, { 2, -2.87 } }
-			for _, side in { -1, 1 } do
-				for k = 1, 4 do
-					local p, q = curve[k], curve[k + 1]
-					w.line("Couture", side * p[1], 6 + p[2], side * q[1], 6 + q[2], 0.2, DARK, 2)
+			w.rect("Tiret", 0, 6.9, 0.9, 0.4, "FFD21F", 2, 0, Enum.Material.Neon)
+		elseif k == 10 then
+			-- Tableau du coach : terrain à la craie, joueurs en ronds et en croix, flèches de l'action.
+			local BOARD, CHALK = "2F6B4A", "F2F2F2"
+			w.rect("Cadre", 0, 7, 9.6, 6.6, "8A6A45", 0)
+			w.rect("Tableau", 0, 7, 9, 6, BOARD, 1)
+			for _, s in { -1, 1 } do
+				w.line("Craie", -4, s * 2.5 + 7, 4, s * 2.5 + 7, 0.12, CHALK, 2)
+				w.line("Craie", s * 4, 4.5, s * 4, 9.5, 0.12, CHALK, 2)
+				w.line("Craie", s * 4, 5.8, s * 3, 5.8, 0.12, CHALK, 2)
+				w.line("Craie", s * 3, 5.8, s * 3, 8.2, 0.12, CHALK, 2)
+				w.line("Craie", s * 3, 8.2, s * 4, 8.2, 0.12, CHALK, 2)
+			end
+			w.disc("Rond", 0, 7, 1.8, CHALK, 2)
+			w.disc("Rond", 0, 7, 1.56, BOARD, 3)
+			w.line("Craie", 0, 4.5, 0, 9.5, 0.12, CHALK, 4)
+			for _, p in { { -2.3, 8.3 }, { -2.3, 5.7 }, { -1.5, 7 } } do
+				w.disc("Rond", p[1], p[2], 0.8, "5AA9FF", 4)
+				w.disc("Rond", p[1], p[2], 0.52, BOARD, 5)
+			end
+			for _, p in { { 1.6, 8.2 }, { 1.5, 5.8 }, { 2.4, 7 } } do
+				w.line("Croix", p[1] - 0.3, p[2] - 0.3, p[1] + 0.3, p[2] + 0.3, 0.16, "FF5A5A", 4)
+				w.line("Croix", p[1] - 0.3, p[2] + 0.3, p[1] + 0.3, p[2] - 0.3, 0.16, "FF5A5A", 4)
+			end
+			arrow(w, -1.8, 5.55, 0.8, 5, 0.12, "FFE066", 6)
+			arrow(w, -1.05, 7.3, 0.9, 8.6, 0.12, "FFE066", 6)
+		elseif k == 3 then
+			-- Podium 1, 2, 3, et la coupe sur la plus haute marche.
+			for _, s in { { 0, 3.4, "F2C230", "1" }, { -2.7, 2.4, "C9D1D9", "2" }, { 2.7, 1.8, "C27C3A", "3" } } do
+				w.rect("Marche", s[1], 3.2 + s[2] / 2, 2.6, s[2], s[3], 0)
+				digits(w, s[4], s[1], 3.2 + s[2] / 2, 1.3, 0.28, NAVY, 1)
+			end
+			local GOLD, SHADE = "F2C230", "C9971A"
+			w.rect("Socle", 0, 6.8, 1.5, 0.4, "5A3E26", 0)
+			w.rect("Pied", 0, 7.45, 0.35, 0.9, GOLD, 0)
+			w.rect("Noeud", 0, 7.55, 0.75, 0.22, SHADE, 1)
+			w.rect("Coupe", 0, 8.15, 1, 0.5, GOLD, 0)
+			w.rect("Coupe", 0, 8.95, 1.8, 1.1, GOLD, 0)
+			w.rect("Bord", 0, 9.55, 2.1, 0.22, SHADE, 1)
+			w.rect("Reflet", -0.45, 8.9, 0.2, 0.75, "FFE58A", 1)
+			for _, s in { -1, 1 } do
+				w.line("Anse", s * 0.85, 9.25, s * 1.4, 9.25, 0.2, GOLD, 0)
+				w.line("Anse", s * 1.4, 9.25, s * 1.4, 8.7, 0.2, GOLD, 0)
+				w.line("Anse", s * 1.4, 8.7, s * 0.55, 8.25, 0.2, GOLD, 0)
+			end
+		elseif k == 5 then
+			-- Haltère : barre, bagues et disques de fonte.
+			w.rect("Barre", 0, 6.5, 8.6, 0.35, "9AA1A9", 0)
+			for _, s in { -1, 1 } do
+				w.rect("Bague", s * 1.75, 6.5, 0.3, 0.9, "9AA1A9", 1)
+				w.rect("Disque", s * 2.35, 6.5, 0.75, 3.4, NAVY, 1)
+				w.rect("Disque", s * 3.2, 6.5, 0.65, 2.5, "323A4D", 1)
+				w.rect("Reflet", s * 2.35 - 0.2, 6.5, 0.12, 2.6, "4A5570", 2)
+			end
+		elseif k == 9 then
+			-- Crosses de hockey croisées (ruban noir au manche et à la lame) et palet.
+			for i, s in { -1, 1 } do
+				w.line("Crosse", -s * 3, 9.6, s * 1.9, 3.9, 0.36, WOOD, i - 1)
+				w.line("Lame", s * 1.75, 3.75, s * 3.5, 3.95, 0.6, WOOD, i - 1)
+				w.line("Ruban", s * 2.3, 3.81, s * 3.2, 3.92, 0.6, DARK, 2)
+				w.line("Ruban", -s * 3, 9.6, -s * 2.35, 8.85, 0.38, DARK, 2)
+			end
+			w.disc("Palet", 0, 3.3, 1.1, DARK, 0)
+		elseif k == 11 then
+			-- Écharpe de supporter bleu et blanc, avec ses franges.
+			local u1, v1, u2, v2 = -5.2, 8.4, 5.2, 6.6
+			local len = math.sqrt((u2 - u1) ^ 2 + (v2 - v1) ^ 2)
+			local du, dv = (u2 - u1) / len, (v2 - v1) / len
+			w.line("Echarpe", u1, v1, u2, v2, 1.5, BLUE, 0)
+			for i = 1, 4 do
+				local t = len * i / 5
+				w.rect("Bande", u1 + du * t, v1 + dv * t, 0.9, 1.5, "FFFFFF", 1, math.deg(math.atan2(dv, du)))
+			end
+			for _, e in { { u1, v1, -1 }, { u2, v2, 1 } } do
+				for i = -1.5, 1.5 do
+					local su, sv = e[1] - dv * 0.4 * i, e[2] + du * 0.4 * i
+					w.line("Frange", su, sv, su + du * e[3] * 0.7, sv + dv * e[3] * 0.7, 0.14, "FFFFFF", 0)
 				end
 			end
-		elseif n % 2 == 0 then
-			-- Panneau bleu : médaille d'or, d'argent ou de bronze avec son ruban.
-			medal += 1
-			local m = MEDALS[(medal - 1) % 3 + 1]
-			w.line("Ruban", -1.5, 10.4, -0.25, 7.2, 0.9, "E03C3C", 0)
-			w.line("Ruban", 1.5, 10.4, 0.25, 7.2, 0.9, "FFFFFF", 1)
-			w.disc("Medaille", 0, 6, 3.4, m[1], 2)
-			w.disc("Centre", 0, 6, 2.3, m[2], 3)
 		else
-			-- Panneau rouge : étoile blanche.
-			star(w, 0, 6, 2.8, 0.5, "FFFFFF", 0)
+			-- Maillot numéroté : manches, col en V, revers et bas de couleur.
+			jersey += 1
+			local c = JERSEYS[(jersey - 1) % 3 + 1]
+			w.rect("Maillot", 0, 5.6, 3.4, 4.2, c[1], 0)
+			for _, s in { -1, 1 } do
+				w.line("Manche", s * 1.3, 7.1, s * 2.9, 6, 1.3, c[1], 0)
+				local L = math.sqrt(1.6 ^ 2 + 1.1 ^ 2)
+				local du, dv = s * 1.6 / L, -1.1 / L
+				local cu, cv = s * 2.9 - du * 0.2, 6 - dv * 0.2
+				w.line("Revers", cu + dv * 0.65, cv - du * 0.65, cu - dv * 0.65, cv + du * 0.65, 0.28, c[2], 1)
+				w.line("Col", s * 0.65, 7.58, 0, 7.05, 0.25, c[2], 1)
+			end
+			w.rect("Bas", 0, 3.7, 3.4, 0.3, c[2], 1)
+			digits(w, NUMBERS[jersey], 0, 5.3, 2.2, 0.38, c[2], 1)
 		end
 	end
 
