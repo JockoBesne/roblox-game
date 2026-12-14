@@ -73,7 +73,8 @@ def ico(bm, center, radii, sub=2, amp=0.0, freq=1.6, seed=0.0, rot=(0, 0, 0), sh
 
 
 def tube(bm, path, radii, sides=6, wobble=0.0, seed=0.0):
-    """Membre, corne, doigt : anneaux le long de path. Rayon 0 au bout = pointe."""
+    """Membre, corne, doigt : anneaux le long de path. Rayon 0 au bout = pointe. Rayon (largeur, épaisseur) = section
+    ovale : largeur à l'horizontale, en travers du chemin (poignet aplati comme la paume)."""
     path = [Vector(p) for p in path]
     rings, side = [], None
     for i, (p, r) in enumerate(zip(path, radii)):
@@ -86,11 +87,12 @@ def tube(bm, path, radii, sides=6, wobble=0.0, seed=0.0):
         else:  # l'anneau suit le précédent : le tube ne se vrille pas
             side = (side - t * side.dot(t)).normalized()
         up = t.cross(side)  # anneau dans ce sens = faces tournées vers l'extérieur
+        rw, rt = r if isinstance(r, tuple) else (r, r)
         ring = []
         for k in range(sides):
             a = 2 * math.pi * k / sides
-            rr = r * (1 + wobble * noise.noise(p * 0.3 + Vector((k, seed, 0))))
-            ring.append(bm.verts.new(p + (side * math.cos(a) + up * math.sin(a)) * rr))
+            w = 1 + wobble * noise.noise(p * 0.3 + Vector((k, seed, 0)))
+            ring.append(bm.verts.new(p + (side * math.cos(a) * rw + up * math.sin(a) * rt) * w))
         rings.append(ring)
     for a, b in zip(rings, rings[1:]):
         if len(b) == 1:
@@ -588,29 +590,41 @@ def vampire():
             poly(bm, tri, (0, -1, 0))
     out.append(finish("Inferno_VampireWings", bm, "2A1219", recenter=False, smooth=True))
 
-    # Avant-bras + mains, paumes vers le ciel. Gauche haute, droite basse : le « 6-7 ».
+    # Avant-bras + mains, paumes vers le ciel. Gauche haute, droite basse : le « 6-7 ». Coude, avant-bras, poignet, paume
+    # et doigts fondus en une seule peau lisse (plus de cylindre coupé net collé à une boule). Le coude est une boule un
+    # peu plus grosse que le bout du bras (Body) : elle le recouvre et tourne sans laisser de jour quand le bras s'anime.
+    # Le poignet est ovale, aplati comme la paume : il entre dans la main sans bourrelet.
+    def palm_shape(d):  # paume presque carrée vue de dessus (les doigts du bord y prennent racine), plate en épaisseur
+        k = (abs(d.x / 2.9) ** 3.5 + abs(d.y / 3.0) ** 3.5) ** (2 / 3.5) + (d.z / 1.15) ** 2
+        return d / math.sqrt(k)
+
     for name, elbow, wrist in (("Inferno_VampireArmL", ELBOW_L, WRIST_L), ("Inferno_VampireArmR", ELBOW_R, WRIST_R)):
         s = 1 if wrist.x > 0 else -1
+        up = Vector((0, 0, 1))
+        fwd = Vector((s * 0.2, -1, 0)).normalized()  # doigts vers l'avant, un peu écartés du corps
+        out_ = fwd.cross(up) * -s  # côté du pouce (paume en l'air : le pouce est à l'extérieur)
+        frame = Matrix((fwd.cross(up), fwd, up)).transposed().to_euler()  # repère de la main (ellipsoïdes)
         bm = bmesh.new()
-        tube(bm, [elbow, elbow.lerp(wrist, 0.3), elbow.lerp(wrist, 0.65), wrist], [3.5, 3.8, 3.0, 2.5],
-             sides=16)  # avant-bras musclé près du coude, poignet fin
-        fwd = Vector((s * 0.12, -1, 0)).normalized()
-        side = Vector((1, 0, 0))
-        palm = wrist + fwd * 3.2 + Vector((0, 0, 0.4))
-        ico(bm, palm, (3.4, 3.6, 1.3), sub=2, rot=(0, 0, s * 0.12))
-        for k, off in enumerate((-2.4, -0.8, 0.8, 2.4)):
-            ln = 1.0 - abs(off) * 0.06
-            p0 = palm + fwd * 3 + side * off
-            p1 = p0 + fwd * 2.6 * ln + Vector((0, 0, 0.5))
-            p2 = p1 + fwd * 2.2 * ln + Vector((0, 0, 1.6))
-            p3 = p2 + fwd * 1.2 + Vector((0, 0, 2.2))  # griffe
-            ico(bm, p0 + Vector((0, 0, -0.3)), (0.85, 0.85, 0.75), sub=1)  # jointure
-            ico(bm, p1, (0.7, 0.7, 0.65), sub=1)
-            tube(bm, [p0, p1, p2, p3], [0.75, 0.62, 0.45, 0], sides=5)
-        t0 = palm - side * s * -3 + fwd * 0.5  # pouce côté intérieur
-        tube(bm, [t0, t0 + Vector((-s * 1.8, -1.8, 1)), t0 + Vector((-s * 2.4, -3.4, 2.6))], [0.8, 0.6, 0], sides=5)
-        out.append(finish(name, bm, skin, recenter=False, smooth=True))
-        print("PALM", name, [round(c, 2) for c in palm + Vector((0, 0, 1.5))],
+        ico(bm, elbow, (3.7, 3.7, 3.7), sub=3)
+        palm = wrist + fwd * 2.8 + up * 0.2
+        tube(bm, [elbow, elbow.lerp(wrist, 0.25), elbow.lerp(wrist, 0.6), wrist, palm],
+             [3.7, (3.8, 3.5), (3.1, 2.6), (2.3, 1.5), (2.5, 0.9)], sides=16)  # avant-bras musclé, poignet ovale
+        ico(bm, palm, (1, 1, 1), sub=4, rot=frame, shape=palm_shape)  # paume
+        ico(bm, palm + out_ * 1.7 - fwd * 0.9 + up * 0.2, (1.5, 1.8, 1.0), sub=2, rot=frame)  # muscle du pouce
+        for off in (-1.85, -0.62, 0.62, 1.85):
+            ln = 1.0 - 0.08 * abs(off)  # doigts du milieu plus longs
+            d = (fwd + out_ * off * 0.05).normalized()  # léger éventail
+            p0 = palm + d * 2.4 + out_ * off + up * 0.15
+            p1 = p0 + d * 2.1 * ln + up * 0.35
+            p2 = p1 + d * 1.7 * ln + up * 0.8  # doigts qui se relèvent un peu : main ouverte qui soupèse
+            p3 = p2 + d * 1.1 * ln + up * 0.9
+            tube(bm, [p0, p1, p2, p3, p3 + d * 0.5 + up * 0.9], [0.68, 0.6, 0.5, 0.36, 0], sides=8)  # griffe au bout
+        t0 = palm + out_ * 2.4 - fwd * 0.6
+        t1 = t0 + out_ * 1.2 + fwd * 1.5 + up * 0.5
+        t2 = t1 + out_ * 0.3 + fwd * 1.4 + up * 0.8
+        tube(bm, [t0, t1, t2, t2 + fwd * 0.4 + up * 0.9], [0.9, 0.72, 0.5, 0], sides=8)  # pouce vers l'avant, dehors
+        out.append(finish(name, bm, skin, recenter=False, fuse=(0.1, 2400, 0, 1, 6)))
+        print("PALM", name, [round(c, 2) for c in palm + up * 1.5],
               "ELBOW", [round(c, 2) for c in elbow])
     return out
 
@@ -752,17 +766,19 @@ OFF = Vector((0, -25, 0))  # centre du cratère, décalé vers le vampire (Studi
 RIVERS = [28, 162, 197, 232, 270, 310, 90]  # angles des coulées dans Studio (at()) ; la dernière part du vampire
 
 
+
+def rim_dist(a0):  # distance, depuis le centre de l'arène, jusqu'au bord du cratère dans la direction a0
+    d = Vector((math.cos(a0), math.sin(a0), 0))
+    b = d.dot(OFF)
+    return b + math.sqrt(b * b - OFF.length_squared + RIM * RIM)
+
+
 def mountain():
     """Le volcan sous l'arène. Repère : centre de l'arène, z = 0 à la surface de la lave. Le cratère (rayon ~150, décalé de OFF)
     est plein de lave : l'arène et le vampire sont dedans. Son bord est bas, pour que les gradins voient les
     pentes plonger de 450 studs jusqu'à la plaine. Les coulées (Neon) partent de l'île de l'arène et du vampire,
     traversent la lave, débordent par des encoches du bord et dévalent jusqu'en bas."""
     from mathutils.bvhtree import BVHTree
-
-    def rim_dist(a0):  # distance, depuis le centre de l'arène, jusqu'au bord du cratère dans la direction a0
-        d = Vector((math.cos(a0), math.sin(a0), 0))
-        b = d.dot(OFF)
-        return b + math.sqrt(b * b - OFF.length_squared + RIM * RIM)
 
     def rim_pt(a0):
         d = Vector((math.cos(a0), math.sin(a0), 0)) * rim_dist(a0) - OFF
@@ -866,11 +882,139 @@ def mountain():
             finish("Inferno_MountainLava", lava, "FF6A1A", recenter=False)]
 
 
+def lava_crust():
+    """Croûte de la mer de lave : plaques de roche refroidie séparées par des fissures où la lave (le disque Neon dessous
+    dans Studio) brille. Pour casser l'effet géométrique :
+    - les plaques sont des cellules de Voronoï aux coins arrondis, puis tordues par un même champ de bruit (warp) : les
+      deux bords d'une fissure serpentent ensemble ;
+    - les fissures vont de 0,7 à 4 studs, les plaques de grandes dalles à petits éclats (plus petits près des coulées) ;
+    - chaque plaque est un dôme bosselé (LavaCrust, sombre) bordé d'une pente encore chaude (LavaCrustHot, rouge).
+    Repère du volcan (z = 0 à la surface de la lave). Lave à nu sur les coulées, autour du vampire et au pied de l'île."""
+    import random
+
+    rnd = random.Random(7)
+
+    def nz(p, f, k):  # bruit doux, décalé par k pour avoir des champs indépendants
+        return noise.noise(Vector((p.x * f + k, p.y * f - k * 0.7, k * 0.3)))
+
+    def disp(p):  # déformation du plan, douce (pente < 1 : rien ne se replie)
+        return (Vector((nz(p, 0.045, 3.1), nz(p, 0.045, 7.7), 0)) * 7
+                + Vector((nz(p, 0.12, 1.3), nz(p, 0.12, 9.2), 0)) * 1.0
+                + Vector((nz(p, 0.45, 4.4), nz(p, 0.45, 2.6), 0)) * 0.35)
+
+    def warp(p):
+        return p + disp(p)
+
+    def unwarp(q):  # point du plan d'origine qui arrive en q
+        x = q.copy()
+        for _ in range(10):
+            x = q - disp(x)
+        return x
+
+    channels = []  # (point, demi-largeur) le long des coulées dans le cratère : même tracé que mountain()
+    for i, deg in enumerate(RIVERS):
+        a0 = math.radians(-deg)
+        out, side = Vector((math.cos(a0), math.sin(a0), 0)), Vector((-math.sin(a0), math.cos(a0), 0))
+        rim, r = rim_dist(a0), (155 if deg == 90 else 84)
+        while r < rim + 10:
+            lat = 10 * (math.sin((r - rim) * 0.025 + i * 1.7) - math.sin(i * 1.7))
+            channels.append((out * r + side * lat, 3 + 2 * min(1.0, max(0.0, (r - rim + 75) / 75)) + (1.5 if deg == 90 else 0)))
+            r += 3
+    channels.append((Vector((0, -138, 0)), 26))  # bain de lave autour du vampire (Studio at(90°, 138))
+    channels = [(unwarp(c), w) for c, w in channels]  # tout le découpage se fait dans le plan d'origine
+
+    def spacing(p):  # grandes dalles au large, petits éclats près des coulées et de l'île
+        flow = min([p.length - 84] + [(p - c).length - w for c, w in channels])
+        return (10 + 12 * smooth01(-0.35, 0.35, nz(p, 0.018, 5.5))) * (0.5 + 0.5 * smooth01(2, 30, flow)), flow
+
+    seeds = []  # semis de Poisson à espacement variable
+    for _ in range(22000):
+        p = Vector((rnd.uniform(-195, 195), rnd.uniform(-220, 170), 0))
+        if p.length < 70 or (p - OFF).length > RIM + 25:
+            continue
+        sp, flow = spacing(p)
+        if flow < 0 or any((p - q).length < (sp + sq) / 2 for q, sq in seeds):
+            continue
+        seeds.append((p, sp))
+
+    def clip(cell, o, u, lim):  # garde la part de la plaque où (p - o)·u <= lim (Sutherland-Hodgman)
+        kept = []
+        for k, p in enumerate(cell):
+            q = cell[k - 1]
+            fp, fq = (p - o).dot(u) - lim, (q - o).dot(u) - lim
+            if (fp <= 0) != (fq <= 0):
+                kept.append(q + (p - q) * (fq / (fq - fp)))
+            if fp <= 0:
+                kept.append(p)
+        return kept
+
+    def area(pts):
+        return sum(pts[k - 1].cross(pts[k]).z for k in range(len(pts))) / 2
+
+    crust, hot = bmesh.new(), bmesh.new()
+    folded = 0
+    for i, (s, _) in enumerate(seeds):
+        if rnd.random() < 0.05:
+            continue  # quelques mares de lave à nu
+        cell = [s + Vector(d) for d in ((-35, -35, 0), (35, -35, 0), (35, 35, 0), (-35, 35, 0))]  # sens direct
+        for j, (t, _) in enumerate(seeds):
+            d = t - s
+            if j != i and d.length < 55:
+                gap = 0.7 + 3.3 * smooth01(-0.3, 0.4, nz((s + t) / 2, 0.03, 8.8))  # même largeur vue des deux plaques
+                cell = clip(cell, s, d.normalized(), d.length / 2 - gap / 2)
+        w = warp(s)  # bords réels (île, cratère) ramenés dans le plan d'origine
+        b = unwarp(w.normalized() * 87)
+        cell = clip(cell, Vector(), -b.normalized(), -b.length)  # lave à nu au pied de l'île (rayon 84)
+        b = unwarp(OFF + (w - OFF).normalized() * (RIM - 4)) - OFF
+        cell = clip(cell, OFF, b.normalized(), b.length)  # s'arrête dans la roche du bord
+        for c, wd in channels:  # coulées : chenal de lave à nu, les plaques s'arrêtent sur ses rives
+            d = s - c
+            if d.length < wd + 1.5:
+                cell = []
+            elif d.length < wd + 30:
+                cell = clip(cell, c, -d.normalized(), -(wd + 0.8))
+            if len(cell) < 3:
+                break
+        if len(cell) < 3 or area(cell) < 6:
+            continue  # rien ou un éclat de moins de 6 studs²
+        rounded = []  # coins arrondis : de petites mares s'ouvrent aux carrefours des fissures
+        for k, p in enumerate(cell):
+            q, r = cell[k - 1], cell[(k + 1) % len(cell)]
+            rounded += [p + (q - p) * min(0.25, 2.5 / max((q - p).length, 1e-6)),
+                        p + (r - p) * min(0.25, 2.5 / max((r - p).length, 1e-6))]
+        outline = []  # côtés recoupés tous les 3 studs, pour que la déformation les fasse onduler
+        for k, p in enumerate(rounded):
+            q = rounded[(k + 1) % len(rounded)]
+            n = max(1, math.ceil((q - p).length / 3.0))
+            outline += [p.lerp(q, t / n) for t in range(n)]
+        c = sum(outline, Vector()) / len(outline)
+        inner = [p + (c - p).normalized() * min(1.2 + 0.5 * nz(p, 0.25, 6.6), 0.35 * (c - p).length) for p in outline]
+        h = rnd.uniform(0.3, 0.5)
+        lo = [warp(p) + Vector((0, 0, 0.06)) for p in outline]
+        up = [warp(p) + Vector((0, 0, h + 0.12 * nz(p, 0.2, 2.2))) for p in inner]
+        top = warp(c) + Vector((0, 0, h + 0.1 + 0.02 * math.sqrt(area(cell))))
+        if area(lo) <= 0 or any((up[k] - up[k - 1]).cross(top - up[k - 1]).z <= 0 for k in range(len(up))):
+            folded += 1
+            continue  # plaque repliée par la déformation : on la saute plutôt que de la montrer à l'envers
+        vl, vu = [hot.verts.new(p) for p in lo], [hot.verts.new(p) for p in up]
+        for k in range(len(vl)):
+            hot.faces.new((vl[k - 1], vl[k], vu[k], vu[k - 1]))
+        vu, vt = [crust.verts.new(p) for p in up], crust.verts.new(top)
+        for k in range(len(vu)):
+            crust.faces.new((vu[k - 1], vu[k], vt))
+    print("croûte :", len(seeds), "graines,", folded, "plaques repliées sautées")
+    for bm in (crust, hot):
+        bm.normal_update()
+        assert all(f.normal.z > -0.01 for f in bm.faces), "plaque à l'envers"
+    return [finish("Inferno_LavaCrust", crust, "1E1614", recenter=False, smooth=True),
+            finish("Inferno_LavaCrustHot", hot, "8C2A0A", recenter=False, smooth=True)]
+
+
 def preview_mountain(path):
     """Vues du volcan pour vérifier : de loin, et depuis un gradin (l'arène est figurée par des cylindres)."""
     scene = bpy.context.scene
     for o in list(scene.objects):
-        o.hide_render = not o.name.startswith("Inferno_Mountain")
+        o.hide_render = not (o.name.startswith("Inferno_Mountain") or o.name.startswith("Inferno_LavaCrust"))
 
     def stand(name, r, z0, z1, color):
         bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=r, depth=z1 - z0, location=(0, 0, (z0 + z1) / 2))
@@ -880,7 +1024,7 @@ def preview_mountain(path):
         m.diffuse_color = srgb(color)
         o.data.materials.append(m)
 
-    stand("lake", RIM + 5, -1, 0, "B8401A")
+    stand("lake", RIM + 5, -1, 0, "FF5A14")
     bpy.context.object.location.y = OFF.y
     stand("island", 84, -35, 4.95, "2A2424")
     cam = bpy.data.objects.new("camm", bpy.data.cameras.new("camm"))
@@ -901,37 +1045,208 @@ def preview_mountain(path):
         bpy.ops.render.render(write_still=True)
 
 
-def floor_cracks():
-    """Fissures de lave dans le sol de l'arène (rayon 60) : bandes plates, discrètes pour que les balles ressortent."""
+def floor_stone():
+    """Sol de l'arène (rayon 60, z = 0 au niveau du sol jouable). Le Floor de Studio garde la collision mais devient
+    invisible : ces dalles le remplacent à l'écran, leur dessus reste à ±0,07 du sol jouable.
+    - dalles de basalte serrées, à peine bombées et penchées, aux bords arrondis (FloorStone ; FloorScorch, plus sombres,
+      au bord des fissures, où elles s'affaissent) ; entre elles des joints fins où l'on voit le socle de l'île ;
+    - fissures chaudes : certains joints s'ouvrent en vraies fentes (0,15 à 1,3), ceux que croisent des tracés sinueux
+      (3 grandes qui viennent du muret et se rejoignent en Y près du centre, 3 courtes au muret, des branches) : la
+      fissure suit le bord des dalles, aucune n'est coupée. Parois rouges (FloorHot), lave orange au fond (FloorCracks) ;
+    - un même champ de bruit tord tout le dessin (warp) : aucun bord n'est droit."""
     import random
 
-    rnd = random.Random(11)
-    bm = bmesh.new()
+    from mathutils.geometry import intersect_line_line_2d
 
-    def strip(a: Vector, b: Vector, w: float):
-        d = (b - a).normalized()
-        n = Vector((-d.y, d.x, 0)) * w / 2
-        poly(bm, [a - n, a + n, b + n, b - n], (0, 0, 1))
-        lo = Vector((0, 0, -0.1))  # dessous : épaisseur de 0,1 (Studio refuse une taille nulle)
-        poly(bm, [a - n + lo, a + n + lo, b + n + lo, b - n + lo], (0, 0, -1))
+    rnd = random.Random(23)
+    R = 60.8  # rayon couvert : le muret (épaisseur 1) va de 60 à 61
+    WALL, BED = -0.5, -0.42  # bas des parois chaudes, fond de lave
 
-    for _ in range(9):
-        ang, r = rnd.uniform(0, 2 * math.pi), rnd.uniform(14, 52)
-        p = Vector((math.cos(ang) * r, math.sin(ang) * r, 0))
-        heading = rnd.uniform(0, 2 * math.pi)
-        w = 0.55
-        for _ in range(rnd.randint(5, 9)):
-            heading += rnd.uniform(-0.7, 0.7)
-            q = p + Vector((math.cos(heading), math.sin(heading), 0)) * rnd.uniform(3, 5)
-            if q.length > 57:
-                break
-            strip(p, q, w)
-            if rnd.random() < 0.3:  # petite branche
-                hb = heading + rnd.choice((-1, 1)) * rnd.uniform(0.6, 1.1)
-                strip(q, q + Vector((math.cos(hb), math.sin(hb), 0)) * 2.5, w * 0.6)
-            p, w = q, max(0.25, w * 0.9)
+    def nz(p, f, k):  # bruit doux, décalé par k pour avoir des champs indépendants
+        return noise.noise(Vector((p.x * f + k, p.y * f - k * 0.7, k * 0.3)))
+
+    def disp(p):  # déformation douce du plan (pente < 1 : rien ne se replie) ; la petite échelle dentelle les bords
+        return (Vector((nz(p, 0.09, 3.1), nz(p, 0.09, 7.7), 0)) * 1.2
+                + Vector((nz(p, 0.5, 4.4), nz(p, 0.5, 2.6), 0)) * 0.25)
+
+    def warp(p):
+        return p + disp(p)
+
+    def unwarp(q):  # point du plan d'origine qui arrive en q
+        x = q.copy()
+        for _ in range(10):
+            x = q - disp(x)
+        return x
+
+    guides = []  # tracés des fissures chaudes : [(point, largeur)] tous les ~1 stud
+
+    def trace(a, b, bend, k, width):  # de a à b, ondulé de part et d'autre ; width(t), t de 0 (a) à 1 (b)
+        d = b - a
+        n = Vector((-d.y, d.x, 0)).normalized()
+        steps_ = max(2, int(d.length))
+        pts = []
+        for i in range(steps_ + 1):
+            t = i / steps_
+            env = smooth01(0, 0.12, t) * smooth01(0, 0.12, 1 - t)  # extrémités pile en a et b
+            off = (bend * math.sin(math.pi * t) * noise.noise(Vector((t * 2.2 + k, k, 0)))
+                   + 1.2 * env * noise.noise(Vector((t * d.length * 0.12 + k, -k, 1))))
+            p = a.lerp(b, t) + n * off
+            if p.length <= R + 0.3:
+                pts.append((p, width(t)))
+        guides.append(pts)
+        return pts
+
+    def rim(a):
+        return Vector((math.cos(a), math.sin(a), 0)) * (R + 0.3)
+
+    # Dessin : 3 grandes fissures viennent du muret (la lave vient de dehors, elles y sont plus larges) et se rejoignent
+    # en Y un peu à côté du centre ; des branches s'en détachent ; 3 courtes fissures partent du muret entre elles.
+    a0 = rnd.uniform(0, 2 * math.pi)
+    hub = Vector((math.cos(a0 + 1), math.sin(a0 + 1), 0)) * rnd.uniform(4, 8)
+    mains = [trace(rim(a0 + i * 2.094 + rnd.uniform(-0.2, 0.2)), hub, 6, 1.0 + 4 * i,
+                   lambda t: 0.55 + 0.75 * (1 - t) ** 1.5) for i in range(3)]
+    for i in range(3):
+        a = a0 + i * 2.094 + 1.047 + rnd.uniform(-0.3, 0.3)
+        dev = a + math.pi + rnd.uniform(-0.4, 0.4)
+        trace(rim(a), rim(a) + Vector((math.cos(dev), math.sin(dev), 0)) * rnd.uniform(18, 26), 3, 10 + i,
+              lambda t: 0.15 + 1.0 * (1 - t) ** 0.8)
+    for i in range(5):  # branches des grandes fissures
+        pts = mains[i % 3]
+        j = int(len(pts) * rnd.uniform(0.25, 0.7))
+        p, w0 = pts[j]
+        tg = (pts[j + 1][0] - pts[j - 1][0]).normalized()
+        ang = math.atan2(tg.y, tg.x) + rnd.choice((-1, 1)) * rnd.uniform(0.7, 1.2)
+        trace(p, p + Vector((math.cos(ang), math.sin(ang), 0)) * rnd.uniform(16, 24), 3, 20 + i,
+              lambda t, w0=w0: 0.15 + 0.8 * w0 * (1 - t))
+
+    samples = [q for pts in guides for q, _ in pts]
+    segs = [(pts[k][0].xy, pts[k + 1][0].xy, pts[k][1]) for pts in guides for k in range(len(pts) - 1)]
+
+    def near(p):  # distance au tracé le plus proche
+        return math.sqrt(min((p - q).length_squared for q in samples))
+
+    seeds = []  # (point, espacement) : semis de Poisson, dalles de 6 à 10 studs
+    for _ in range(9000):
+        p = Vector((rnd.uniform(-R, R), rnd.uniform(-R, R), 0))
+        if p.length > R - 1:
+            continue
+        sp = 6 + 4 * smooth01(-0.35, 0.35, nz(p, 0.04, 5.5))
+        if any((p - q).length < (sp + sq) / 2 for q, sq in seeds):
+            continue
+        seeds.append((p, sp))
+
+    gaps = {}
+
+    def gap(i, j):  # (largeur, chaude ?) de la frontière entre les dalles i et j : la même vue des deux côtés.
+        key = (min(i, j), max(i, j))  # chaude si un tracé passe entre leurs centres : la fissure suit les joints
+        if key not in gaps:
+            a, b = seeds[i][0], seeds[j][0]
+            hit = None
+            if near((a + b) / 2) < (a - b).length / 2 + 1.5:
+                hit = next((w for p, q, w in segs if intersect_line_line_2d(a.xy, b.xy, p, q)), None)
+            gaps[key] = (hit, True) if hit else (0.17 + 0.12 * smooth01(-0.3, 0.3, nz((a + b) / 2, 0.11, 8.8)), False)
+        return gaps[key]
+
+    def dseg(p, a, b):  # distance de p au segment ab
+        ab = b - a
+        t = max(0.0, min(1.0, (p - a).dot(ab) / max(ab.length_squared, 1e-9)))
+        return (a + ab * t - p).length
+
+    def clip(cell, o, u, lim, lab):  # garde (p - o)·u <= lim ; chaque point porte l'étiquette du côté qui le suit
+        out = []
+        for k, (p, lp) in enumerate(cell):
+            q = cell[(k + 1) % len(cell)][0]
+            fp, fq = (p - o).dot(u) - lim, (q - o).dot(u) - lim
+            if fp <= 0:
+                out.append((p, lp))
+            if (fp <= 0) != (fq <= 0):
+                out.append((p + (q - p) * (fp / (fp - fq)), lab if fp <= 0 else lp))
+        return out
+
+    def area(pts):
+        return sum(pts[k - 1].cross(pts[k]).z for k in range(len(pts))) / 2
+
+    stone, scorch, hot, cracks = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+    folded = 0
+    for i, (s, _) in enumerate(seeds):
+        cell = [(s + Vector(d), -1) for d in ((-14, -14, 0), (14, -14, 0), (14, 14, 0), (-14, 14, 0))]  # sens direct
+        for j, (t, _) in enumerate(seeds):
+            d = t - s
+            if j != i and d.length < 28:
+                cell = clip(cell, s, d.normalized(), d.length / 2 - gap(i, j)[0] / 2, j)
+        b = unwarp(warp(s).normalized() * R)  # bord : sous le muret, ramené dans le plan d'origine
+        cell = clip(cell, Vector(), b.normalized(), b.length, -2)
+        if len(cell) < 3 or area([p for p, _ in cell]) < 3:
+            continue
+
+        def is_hot(lab):
+            return lab >= 0 and gap(i, lab)[1]
+
+        rounded = []  # coins aigus arrondis (les autres le sont déjà assez par le biseau)
+        for k, (p, lab) in enumerate(cell):
+            q, lq = cell[k - 1]
+            r = cell[(k + 1) % len(cell)][0]
+            uq, ur = (q - p).normalized(), (r - p).normalized()
+            if uq.dot(ur) < -0.3:
+                rounded.append((p, lab))
+                continue
+            rounded += [(p + (q - p) * min(0.3, 0.45 / max((q - p).length, 1e-6)), lq if is_hot(lq) and is_hot(lab) else -3),
+                        (p + (r - p) * min(0.3, 0.45 / max((r - p).length, 1e-6)), lab)]
+        outline = []  # côtés recoupés tous les 2,2 studs, pour que la déformation les dentelle
+        for k, (p, lab) in enumerate(rounded):
+            q = rounded[(k + 1) % len(rounded)][0]
+            n = max(1, math.ceil((q - p).length / 2.2))
+            outline += [(p.lerp(q, t / n), lab) for t in range(n)]
+        pts = [p for p, _ in outline]
+        c = sum(pts, Vector()) / len(pts)
+        b0 = 0.04 * nz(s, 0.2, 1.7) - 0.04
+        tilt = Vector((nz(s, 0.3, 9.1), nz(s, 0.3, 3.3), 0)) * 0.014  # pente de la dalle (par stud)
+        edges = [k for k, (_, lab) in enumerate(outline) if is_hot(lab)]  # côtés au bord d'une fissure
+
+        def h(p, z):  # hauteur finale d'un point de la dalle : elle s'affaisse vers sa fissure
+            d = min((dseg(p, pts[k], pts[(k + 1) % len(pts)]) for k in edges), default=9)
+            return Vector((0, 0, z + tilt.dot(p - c) - 0.12 * smooth01(2.5, 0, d)))
+
+        r0 = [warp(p) + h(p, b0 - 0.17) for p in pts]  # arête arrondie : bas du biseau
+        r1 = [warp(q) + h(q, b0 + 0.02 * nz(p, 0.7, 2.2))
+              for p in pts for q in (p + (c - p).normalized() * min(0.45, 0.4 * (c - p).length),)]
+        top = warp(c) + h(c, b0 + 0.03 + 0.005 * math.sqrt(area(pts)))  # dalle à peine bombée
+        if area(r0) <= 0 or any((r1[k] - r1[k - 1]).cross(top - r1[k - 1]).z <= 0 for k in range(len(r1))):
+            folded += 1
+            continue
+        bm = scorch if edges else stone  # dalles du bord des fissures : roussies, plus sombres
+        v0, v1, vt = [bm.verts.new(p) for p in r0], [bm.verts.new(p) for p in r1], bm.verts.new(top)
+        for k in range(len(pts)):
+            bm.faces.new((v0[k - 1], v0[k], v1[k], v1[k - 1]))
+            bm.faces.new((v1[k - 1], v1[k], vt))
+        wall = {}  # paroi chaude sous chaque côté de fissure : (haut, bas) par point du contour
+
+        def wv(k):
+            if k not in wall:
+                wall[k] = (hot.verts.new(r0[k]), hot.verts.new(Vector((r0[k].x, r0[k].y, WALL))))
+            return wall[k]
+
+        for k in edges:
+            (pt, pb), (qt, qb) = wv(k), wv((k + 1) % len(outline))
+            hot.faces.new((pt, pb, qb, qt))  # tournée vers la fissure
+            lab = outline[k][1]
+            if i < lab:  # fond de lave sous la fente (posé par une seule des deux dalles), qui déborde sous elles
+                p, q = pts[k], pts[(k + 1) % len(pts)]
+                u = (q - p).normalized()
+                n = Vector((u.y, -u.x, 0))  # vers la fissure (contour dans le sens direct)
+                w = gap(i, lab)[0]
+                p0, q0 = p - u * (0.3 + 0.7 * w), q + u * (0.3 + 0.7 * w)
+                quad = (p0 + n * (w + 0.5), q0 + n * (w + 0.5), q0 - n * 0.5, p0 - n * 0.5)
+                cracks.faces.new([cracks.verts.new(warp(v) + Vector((0, 0, BED + 0.03 * nz(v, 0.3, 1.9)))) for v in quad])
+    print("sol :", len(seeds), "dalles,", sum(1 for g in gaps.values() if g[1]), "joints chauds,", folded, "repliées sautées")
+    for bm in (stone, scorch, cracks):
+        bm.normal_update()
+        assert all(f.normal.z > -0.01 for f in bm.faces), "face à l'envers"
     # sol à z = 0 : on garde l'origine au centre de l'arène (pas de recentrage)
-    return finish("Inferno_FloorCracks", bm, "C8400F", recenter=False)
+    return [finish("Inferno_FloorStone", stone, "3A3232", recenter=False, smooth=True),
+            finish("Inferno_FloorScorch", scorch, "241C1C", recenter=False, smooth=True),
+            finish("Inferno_FloorHot", hot, "C8400F", recenter=False, smooth=True),
+            finish("Inferno_FloorCracks", cracks, "FF5A14", recenter=False)]
 
 
 def preview(objs, path):
@@ -1002,7 +1317,7 @@ def preview(objs, path):
 def main():
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o)
-    objs = vampire() + skulls() + [bat()] + zombie() + [spire()] + volcano() + [floor_cracks()] + mountain()
+    objs = vampire() + skulls() + [bat()] + zombie() + [spire()] + volcano() + floor_stone() + mountain() + lava_crust()
     for o in objs:
         o.select_set(True)
     bpy.ops.export_scene.fbx(filepath=os.path.join(HERE, "inferno.fbx"), object_types={"MESH"}, use_selection=True,

@@ -131,7 +131,7 @@ local function point(frame: CFrame, scale: number, x: number, y: number, z: numb
 	return (frame * CFrame.new(x * scale, z * scale, -y * scale)).Position
 end
 
-local function fire(parent: BasePart, size: number, light: number?)
+local function fire(parent: BasePart, size: number, light: number?, bright: number?)
 	local f = Instance.new("Fire")
 	f.Size = size
 	f.Heat = 9
@@ -142,7 +142,7 @@ local function fire(parent: BasePart, size: number, light: number?)
 		local l = Instance.new("PointLight")
 		l.Color = Color3.fromHex("FF7A2A")
 		l.Range = light
-		l.Brightness = 2
+		l.Brightness = bright or 2
 		l.Parent = parent
 	end
 end
@@ -158,16 +158,30 @@ end
 
 local BASALT, OBSIDIAN, EMBER = "2A2424", "17121A", "FF5A14"
 
--- Terrain : basalte sombre fendu de veines de lave (le sol reste calme pour bien voir les balles).
+-- Terrain : dalles de basalte en relief, fendues de vraies fissures de lave (le sol reste calme pour bien voir les
+-- balles). Le Floor garde sa collision et sa taille (contrat) mais devient invisible : les dalles le remplacent à
+-- l'écran, leur dessus reste à moins de 0,1 stud du sol jouable.
 floor.Color, floor.Material, floor.Reflectance = Color3.fromHex("3A3232"), Enum.Material.Basalt, 0
-local cracks = group(
-	CFrame.new(mid + Vector3.new(0, 0.06, 0)),
-	1,
-	{ { "FloorCracks", 1.45, 0.75, -0.05, 83.69, 75.44, 0.1 } }
-).FloorCracks
-if cracks then
-	cracks.Color, cracks.Material = Color3.fromHex("C8400F"), Enum.Material.Neon
-	cracks.Transparency, cracks.CastShadow = 0.25, false
+floor.Transparency, floor.CastShadow = 1, false
+local ground = group(CFrame.new(mid), 1, {
+	{ "FloorStone", 0.14, 0.49, -0.11, 122.12, 123.1, 0.36 },
+	{ "FloorScorch", 1.19, 0.24, -0.17, 119.03, 122.05, 0.46 },
+	{ "FloorHot", 3.46, 0.36, -0.38, 110.53, 120.92, 0.24 },
+	{ "FloorCracks", 3.81, 0.28, -0.42, 114.32, 122.22, 0.04 },
+})
+for name, look in
+	{
+		FloorStone = { "3A3232", Enum.Material.Basalt },
+		FloorScorch = { "241C1C", Enum.Material.Basalt },
+		FloorHot = { "C8400F", Enum.Material.Neon },
+		FloorCracks = { "FF5A14", Enum.Material.Neon },
+	}
+do
+	local m = ground[name]
+	if m then
+		m.Color, m.Material, m.Reflectance = Color3.fromHex(look[1]), look[2], 0
+		m.CastShadow = name == "FloorStone" or name == "FloorScorch"
+	end
 end
 
 -- Muret d'obsidienne, liseré de lave sur le dessus ; gradins de basalte, sièges rouge sombre ; canons de fer noir.
@@ -205,8 +219,8 @@ part(
 part(
 	Vector3.new(2, 310, 310),
 	CFrame.new(center.X, LAVA_Y - 1, center.Z + 25) * CYL, -- cratère décalé de 25 vers le vampire (OFF, inferno.py)
-	"D2501A",
-	Enum.Material.CrackedLava,
+	"FF5A14", -- lave en fusion : elle brille dans les fissures de la croûte (LavaCrust, plus bas)
+	Enum.Material.Neon,
 	Enum.PartType.Cylinder
 ).CastShadow =
 	false
@@ -291,8 +305,8 @@ local v = group(vFrame, V, {
 	{ "VampireCape", 0.87, 7.49, 34.4, 56.46, 16.39, 70.81 },
 	{ "VampireLining", 0.86, 2.25, 34.4, 55.72, 26.48, 70.81 },
 	{ "VampireWings", 0.0, 16.71, 44.0, 124.0, 10.98, 64.0 },
-	{ "VampireArmL", -26.47, -15.63, 32.46, 15.22, 26.51, 18.48 },
-	{ "VampireArmR", 26.53, -15.83, 23.46, 15.01, 26.11, 11.54 },
+	{ "VampireArmL", -26.78, -14.26, 31.25, 16.95, 25.9, 17.89 },
+	{ "VampireArmR", 26.77, -14.26, 24.13, 16.94, 25.9, 11.12 },
 })
 local looks = {
 	VampireBody = { "BDB5C2", Enum.Material.SmoothPlastic },
@@ -319,18 +333,18 @@ for name, look in looks do
 end
 if v.VampireEyes then
 	local glow = Instance.new("PointLight")
-	glow.Color, glow.Range, glow.Brightness = Color3.fromHex("FF2020"), 40, 3
+	glow.Color, glow.Range, glow.Brightness = Color3.fromHex("FF2020"), 16, 1 -- lueur sur le visage seulement
 	glow.Parent = v.VampireEyes
 end
 -- Reflet orangé de la lave qui éclaire le visage par en dessous (sinon il est noyé dans la nuit).
 local under = Instance.new("PointLight")
-under.Color, under.Range, under.Brightness, under.Shadows = Color3.fromHex("FF8A3A"), 60, 1.4, false
+under.Color, under.Range, under.Brightness, under.Shadows = Color3.fromHex("FF8A3A"), 50, 0.6, false
 under.Parent = hidden(CFrame.new(point(vFrame, V, 0, -28, 36)))
 -- Lumière froide de face, douce : sans elle l'ambiance rouge rend la peau rosée ; trop forte, elle écrase les
 -- ombres peintes (pièce VampireShadow) et le vampire redevient plat.
 -- Portée max 60 : placée assez près pour toucher la tête et les deux avant-bras.
 local key = Instance.new("SpotLight")
-key.Color, key.Brightness, key.Range, key.Angle, key.Shadows = Color3.fromHex("C8CCFF"), 1.6, 60, 100, false
+key.Color, key.Brightness, key.Range, key.Angle, key.Shadows = Color3.fromHex("C8CCFF"), 0.7, 60, 100, false
 key.Parent = hidden(CFrame.lookAt(point(vFrame, V, 0, -25, 41.25), point(vFrame, V, 0, -8, 36)))
 key.Parent.Name = "VampireKeyLight"
 -- Coudes : point de pivot pour l'animation « 6-7 » à venir (les avant-bras montent et descendent).
@@ -344,11 +358,11 @@ for _, side in { { "VampireArmL", -22, -5, 26 }, { "VampireArmR", 22, -5, 26 } }
 	end
 end
 -- Boules de feu au-dessus des paumes, et médaillon rouge sur la poitrine.
-for _, palm in { { -30.38, -20.18, 38.9 }, { 30.38, -20.18, 21.9 } } do
+for _, palm in { { -30.55, -19.75, 38.7 }, { 30.55, -19.75, 21.7 } } do
 	local p = point(vFrame, V, palm[1], palm[2], palm[3] + 4)
 	local ball = part(Vector3.one * 5 * V, CFrame.new(p), "FF7A1A", Enum.Material.Neon, Enum.PartType.Ball)
 	ball.Transparency = 0.15
-	fire(ball, 18, 60)
+	fire(ball, 18, 16, 0.4) -- lumière courte et faible : elle chauffe les paumes, pas tout l'avant-bras
 end
 part(Vector3.one * 2.4 * V, CFrame.new(point(vFrame, V, 0, -9.3, 33)), "C80A1E", Enum.Material.Neon, Enum.PartType.Ball)
 
@@ -379,6 +393,8 @@ local DROP = 400
 local mount = group(CFrame.new(center.X, LAVA_Y, center.Z), 1, {
 	{ "Mountain", 0.0, 0.0, -198.43, 2000.0, 2000.0, 412.94 },
 	{ "MountainLava", -35.05, 0.0, -197.85, 1669.6, 1805.6, 406.11 },
+	{ "LavaCrust", -0.37, -25.11, 0.64, 292.66, 292.84, 0.83 },
+	{ "LavaCrustHot", -0.38, -25.02, 0.33, 294.15, 294.15, 0.54 },
 })
 if mount.Mountain then
 	mount.Mountain.Material, mount.Mountain.CastShadow = Enum.Material.Basalt, false
@@ -387,6 +403,14 @@ end
 if mount.MountainLava then
 	mount.MountainLava.Material, mount.MountainLava.CastShadow = Enum.Material.Neon, false
 	mount.MountainLava.Color = Color3.fromHex("FF6A1A")
+end
+if mount.LavaCrust then -- plaques de roche refroidie qui flottent sur la lave du cratère
+	mount.LavaCrust.Material, mount.LavaCrust.CastShadow = Enum.Material.Basalt, false
+	mount.LavaCrust.Color = Color3.fromHex("1E1614")
+end
+if mount.LavaCrustHot then -- bord encore chaud des plaques : rougeoie entre la croûte et la lave
+	mount.LavaCrustHot.Material, mount.LavaCrustHot.CastShadow = Enum.Material.Neon, false
+	mount.LavaCrustHot.Color = Color3.fromHex("8C2A0A")
 end
 
 -- Un petit volcan dans la plaine, en contrebas, cratère qui fume ; trois jets de feu qui jaillissent de la lave.
