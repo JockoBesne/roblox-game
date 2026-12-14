@@ -300,13 +300,6 @@ build("Gladiator", 135, function(a)
 		end
 	end
 
-	for i = 1, 5 do
-		local p = a.freeSpot(6, 52, 5)
-		if p then
-			a.stain(CFrame.new(p), a.rng:NextNumber(4, 7), "4A3326", 0.55, "Tache" .. i)
-		end
-	end
-
 	local dust = a.emitterBox("Poussiere", 84, 1, 0.5)
 	particles(dust, "VoileDeSable", {
 		Texture = "rbxasset://textures/particles/smoke_main.dds",

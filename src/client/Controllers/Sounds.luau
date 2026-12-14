@@ -1,6 +1,7 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
--- pas d'air (Controllers/Dash), saut avec la carte Ressort (Controllers/SpringFx), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
+-- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash), saut avec la carte Ressort
+-- (Controllers/SpringFx), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 
 local Players = game:GetService("Players")
@@ -9,7 +10,7 @@ local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirDash" | "Spring"
+export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirStep" | "AirDash" | "Spring"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -19,6 +20,9 @@ local settings: { [Name]: Setting } = {}
 local starts: { [Name]: number } = {} -- départ dans le fichier (s), si le son commence par un blanc
 
 local function make(output: AudioDeviceOutput, name: Name, setting: Setting, start: number?)
+	if setting.Id == "" then
+		return -- son pas encore importé : Sounds.play ne joue rien
+	end
 	local player = Instance.new("AudioPlayer")
 	player.Name = name
 	player.Asset = setting.Id
@@ -53,6 +57,7 @@ function Sounds.init()
 	make(output, "Milestone", Config.Sounds.Milestone)
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
+	make(output, "AirStep", Config.Sounds.AirStep)
 	make(output, "AirDash", Config.Sounds.AirDash, Config.Sounds.AirDash.Start)
 	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
 end
