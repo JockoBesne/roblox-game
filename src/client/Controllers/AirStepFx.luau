@@ -7,17 +7,25 @@
 --   sous l'appui (PRESS) puis s'élargissent et s'effacent (LIFE), un éclair blanc, et pour soi des traits et bouffées d'air ;
 -- - ruban : traînée bleutée du bas des jambes aux pieds, entre RIBBON_FROM et RIBBON_TO secondes de l'animation.
 -- Téléphone : 2 pièces et 12 Beams par saut, détruits aussitôt ; les particules seulement pour son propre saut.
+-- Carte Ressort (JumpBonus > 0, #92) : à la place de la plateforme, les vagues de caoutchouc du saut au sol, dans l'air
+-- (Controllers/SpringFx) ; ruban doré ; pour soi, « boing » plus aigu qu'au sol (à la place du pouf, Controllers/Jump)
+-- et secousse de caméra plus légère.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Sounds = require(script.Parent.Sounds)
+local SpringFx = require(script.Parent.SpringFx)
 
 -- Réglages visuels.
 local DARK = Color3.fromRGB(45, 95, 190) -- liseré foncé : fait ressortir l'air sur fond clair
 local MID = Color3.fromRGB(140, 200, 255)
 local LIGHT = Color3.fromRGB(230, 246, 255)
+local SPRING_LIGHT, SPRING_MID = Color3.fromHex("#FFD34E"), Color3.fromHex("#FF8C24") -- couleurs de la carte Ressort
+local SPRING_PITCH = 1.3 -- le « boing » du double saut, plus aigu que celui du sol
+local SPRING_SHAKE = 0.6 -- secousse : part de celle du saut depuis le sol
 local PRESS = 0.05 -- secondes où la plateforme s'écrase sous l'appui
 local LIFE = 0.34 -- durée totale de la plateforme
 local RIBBON_FROM, RIBBON_TO = 0.1, 0.46 -- ruban allumé entre ces moments de l'animation (secondes, à vitesse 1)
@@ -316,7 +324,20 @@ local function play(character: Model, track: AnimationTrack)
 	lastAt[character] = now
 	-- Plateforme sous les pieds, au moment de l'appui.
 	local feet = root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2, 0)
-	platform(feet, character == player.Character)
+	local owner = Players:GetPlayerFromCharacter(character)
+	local bonus = owner and owner:GetAttribute("JumpBonus")
+	local spring = typeof(bonus) == "number" and bonus > 0
+	local cards = if typeof(bonus) == "number" then math.round(bonus / 2) else 0 -- 2 par carte, même calcul qu'au sol
+	local own = character == player.Character
+	if spring then
+		SpringFx.playAir(feet, cards) -- 0 carte (bonus < 1) : SpringFx prend la plus petite taille
+		if own then
+			Sounds.play("Spring", SPRING_PITCH)
+			task.delay(PRESS, SpringFx.shake, humanoid, SPRING_SHAKE)
+		end
+	else
+		platform(feet, own)
+	end
 	-- Ruban : suit le temps de l'animation (sa vitesse est calée sur le temps en l'air), s'éteint quand elle s'arrête.
 	-- Un seul suivi par personnage, et RIBBON_MAX secondes au plus : un salto figé ou en boucle (tricheur) ne laisse
 	-- pas de suivi qui tourne indéfiniment chez les autres joueurs.
@@ -325,6 +346,9 @@ local function play(character: Model, track: AnimationTrack)
 		previous:Disconnect()
 	end
 	local trails = legRibbons(character)
+	for _, trail in trails do
+		trail.Color = if spring then ColorSequence.new(SPRING_LIGHT, SPRING_MID) else ColorSequence.new(LIGHT, MID)
+	end
 	local startedAt = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function()

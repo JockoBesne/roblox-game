@@ -115,6 +115,9 @@ return {
 		-- Pas d'air (dash en l'air, Controllers/Dash), choisi par Gwendal à l'essai en jeu. Start : on saute le blanc
 		-- du début du fichier, pour que le souffle tombe pile à l'appui.
 		AirDash = { Id = "rbxassetid://9126229710", Volume = 0.5, Speed = 1, Start = 0.08 },
+		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
+		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
+		Spring = { Id = "rbxassetid://12222124", Volume = 0.6, Speed = 1, Start = 0.1 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
