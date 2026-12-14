@@ -6,12 +6,12 @@
 --   écharpes de supporter ; au sol, surfaces de réparation, points et arcs de penalty, échelles de rythme et plots.
 -- Forêt : lierre qui pend du rebord, champignons en console, balises de sentier blanc et rouge, poteaux indicateurs ;
 --   au sol, flèches de piste (en bâtons ou en cailloux) qui font le tour, ronds de champignons et feuilles mortes.
--- Néon : bande violette, enseignes au néon (égaliseur, cœur, éclair, vinyle, notes, étoile, bouton lecture, casque,
---   onde) et chevrons roses au-dessus des canons ; au sol, médaillon lumineux au centre, deux pistes de danse dans
---   les cases de la grille et chevrons qui font le tour.
+-- Néon : scène de concert. Treillis et deux néons tout le tour, projecteurs et leurs faisceaux, piles d'enceintes
+--   en relief et écrans (égaliseur, onde), grand écran au visage du robot DJ sous sa scène, portes de néon autour
+--   des canons ; au sol, piste de danse en damier lumineux au centre.
 -- Gladiateur : liserés dorés autour de la bande rouge, plaques en chiffres romains au-dessus des canons, trophées
---   d'armes à côté des boucliers, traits de comptage près des portes ; au sol, traces de roues, lances brisées,
---   boucliers tombés et couronne de laurier au centre.
+--   d'armes et couronnes de laurier à côté des boucliers, traits de comptage près des portes ; au sol, traces de
+--   roues, lances brisées, boucliers tombés et flaques de sang.
 -- À coller dans la barre de commande de Studio (View › Command Bar), dans la place « Partie ». Relançable : il refait
 -- <Arène>.Decor.Habillage à chaque fois.
 -- Tout est traversable (ni collision, ni toucher, ni requête), ancré et sans ombre ; au sol, rien de plus haut qu'une
@@ -635,7 +635,7 @@ build("Forest", 202, function(a)
 	end
 end)
 
--- Néon et Gladiateur : chaque dessin du mur est une liste de traits (u, v) autour du centre `u0` du panneau.
+-- Néon : images des écrans en traits (u, v).
 -- Trait de (u1, v1) à (u2, v2), allongé d'une demi-largeur aux deux bouts : les angles se rejoignent sans trou.
 local function tube(w, u1, v1, u2, v2, wd, color, layer)
 	local du, dv = u2 - u1, v2 - v1
@@ -658,112 +658,112 @@ local function glow(parts: { BasePart })
 end
 
 build("Neon", 203, function(a)
-	local rng = a.rng
 	local CYAN, VIOLET, PINK, YELLOW = "00E5FF", "9D4DFF", "FF3FD1", "FFE14D"
-	local seg1 = a.arena.Wall.WallSegment1
-	local WALL, NIGHT = seg1.Color:ToHex(), a.arena.Floor.Color:ToHex()
-	local T = 0.22 -- largeur d'un tube néon
-	-- Pièce couleur du mur posée sur un tube : fait le creux d'un dessin.
-	local function hollow(p: BasePart)
-		p.Material = seg1.Material
-	end
+	local STEEL, CAB, DARK = "9097A3", "1C1E26", "22242C"
+	local METAL = Enum.Material.Metal
 	local function lit(p: BasePart): BasePart
 		p.Material = Enum.Material.Neon
 		return p
 	end
-
-	-- Enseignes au néon, centrées en (u0, 6.3), entre v 3.6 et 9 et à moins de 3.7 studs de u0.
-	local SIGNS = {
-		function(w, u0) -- égaliseur
-			for i, h in { 1.8, 3.2, 4.6, 3.8, 2.6, 4.2, 2.2 } do
-				local u = u0 + i - 4
-				lit(w.rect("Barre", u, 3.8 + h / 2, 0.7, h, CYAN, 0))
-				lit(w.rect("Crete", u, 3.8 + h + 0.25, 0.7, 0.3, PINK, 0))
-			end
-		end,
-		function(w, u0) -- double croche
-			for _, n in { { -1.6, 4.6, -1, 8 }, { 1.4, 4.1, 2, 7.5 } } do
-				lit(w.disc("Note", u0 + n[1], n[2], 1.3, VIOLET, 0))
-				lit(w.line("Hampe", u0 + n[3], n[2], u0 + n[3], n[4], T, VIOLET, 0))
-			end
-			lit(w.line("Barre", u0 - 1.1, 7.98, u0 + 2.1, 7.48, 0.5, VIOLET, 0))
-			lit(w.line("Barre", u0 - 1.1, 7.28, u0 + 2.1, 6.78, 0.4, VIOLET, 0))
-		end,
-		function(w, u0) -- éclair
-			local pts = { { 0.6, 9 }, { -1.6, 5.8 }, { 0, 5.8 }, { -0.8, 3.6 }, { 1.8, 7 }, { 0.2, 7 }, { 1.4, 9 } }
-			for _, p in pts do
-				p[1] += u0
-			end
-			glow(poly(w, pts, T, YELLOW, 0, true))
-		end,
-		function(w, u0) -- disque vinyle
-			for i, d in { { 5, CYAN }, { 4.56 }, { 3.4, VIOLET }, { 3.06 }, { 1.5, PINK }, { 0.3 } } do
-				local p = w.disc("Vinyle", u0, 6.3, d[1], d[2] or WALL, i - 1)
-				if d[2] then
-					lit(p)
-				else
-					hollow(p)
+	-- Boîte en relief contre le mur, profonde de `depth`.
+	local function box(w, name, u, v, wd, h, depth, color, material: Enum.Material?): BasePart
+		local p = w.rect(name, u, v, wd, h, color, (depth / 2 - 0.025) / 0.05, 0, material)
+		p.Size = Vector3.new(wd, h, depth)
+		return p
+	end
+	-- Couche `k` d'un dessin plat posé sur la face avant d'une boîte profonde de `depth`.
+	local function front(depth: number, k: number): number
+		return (depth - 0.005) / 0.05 + k
+	end
+	-- Haut-parleur : anneau lumineux, membrane sombre, cache-poussière.
+	local function woofer(w, u, v, d, color)
+		lit(w.disc("Woofer", u, v, d, color, front(0.8, 0)))
+		w.disc("Membrane", u, v, d * 0.84, "0B0C10", front(0.8, 1))
+		w.disc("Cache", u, v, d * 0.3, "3A3D46", front(0.8, 2))
+	end
+	-- Pile de `floors` caissons posée au-dessus du néon du bas ; celui du haut a deux petits haut-parleurs.
+	local function stack(w, u0, floors, color)
+		local v = 0.5
+		for i = 1, floors do
+			local h = if i == floors then 1.8 else 3 -- la pile la plus haute s'arrête sous les néons (8.6)
+			box(w, "Enceinte", u0, v + h / 2, 3.2, h, 0.8, CAB)
+			if i == floors then
+				for _, s in { -1, 1 } do
+					woofer(w, u0 + s * 0.8, v + h / 2, 1.3, color)
 				end
+			else
+				woofer(w, u0, v + h / 2, 2.7, color)
 			end
-		end,
-		function(w, u0) -- cœur : deux ronds et un carré sur la pointe, le creux par-dessus
-			for layer, h in { { 3, 1.06, 7.26, 6.2, PINK }, { 2.4, 0.849, 7.189, 6.34, WALL } } do
-				local parts = {
-					w.disc("Coeur", u0 - h[2], h[3], h[1], h[5], layer - 1),
-					w.disc("Coeur", u0 + h[2], h[3], h[1], h[5], layer - 1),
-					w.rect("Coeur", u0, h[4], h[1], h[1], h[5], layer - 1, 45),
-				}
-				for _, p in parts do
-					if layer == 1 then
-						lit(p)
-					else
-						hollow(p)
-					end
-				end
-			end
-		end,
-		function(w, u0) -- bouton lecture
-			glow(poly(w, { { u0 - 3, 4.2 }, { u0 + 3, 4.2 }, { u0 + 3, 8.4 }, { u0 - 3, 8.4 } }, T, CYAN, 0, true))
-			glow(poly(w, { { u0 - 0.9, 7.6 }, { u0 - 0.9, 5 }, { u0 + 1.4, 6.3 } }, T, PINK, 0, true))
-		end,
-		function(w, u0) -- casque
-			local arc = {}
-			for k = 0, 6 do
-				local t = math.pi * k / 6
-				table.insert(arc, { u0 + 2.4 * math.cos(t), 6.2 + 2.4 * math.sin(t) })
-			end
-			glow(poly(w, arc, T, VIOLET, 0))
+			v += h
+		end
+	end
+	-- Écran : cadre en relief et dalle lumineuse ; renvoie la couche où dessiner l'image.
+	local function screen(w, u0, v0, wd, h): number
+		box(w, "Ecran", u0, v0, wd, h, 0.35, "2A2D36", METAL)
+		lit(w.rect("Ecran", u0, v0, wd - 0.6, h - 0.6, "1A1446", front(0.35, 0)))
+		return front(0.35, 1)
+	end
+	-- Projecteur accroché sous le treillis en `pu`, son faisceau jusqu'en (tu, tv).
+	local function spot(w, pu, tu, tv, color)
+		box(w, "Projecteur", pu, 9.75, 0.9, 0.9, 0.6, DARK, METAL) -- juste sous le treillis
+		lit(w.disc("Lentille", pu, 9.75, 0.6, color, front(0.6, 0)))
+		for _, b in { { 1, 0.88, 3 }, { 0.35, 0.6, 4 } } do -- halo large et pâle, cœur étroit
+			lit(w.line("Faisceau", pu, 9.2, tu, tv, b[1], color, b[3])).Transparency = b[2]
+		end
+	end
+	-- Images des écrans, centrées en (u0, v0), à l'échelle `k`, dessinées sur la couche `L`.
+	local IMAGES = {
+		function(w, u0, v0, k, L) -- visage du robot DJ
 			for _, s in { -1, 1 } do
-				lit(w.rect("Ecouteur", u0 + s * 2.4, 5.6, 1.1, 2, CYAN, 1))
-				lit(w.rect("Coussin", u0 + s * 1.75, 5.6, 0.35, 1.4, PINK, 0))
+				lit(w.rect("Oeil", u0 + s * 1.3 * k, v0 + 0.5 * k, k, 0.7 * k, CYAN, L))
+			end
+			local pts = {}
+			for _, p in { { -1.6, -0.5 }, { -1.1, -1 }, { 1.1, -1 }, { 1.6, -0.5 } } do
+				table.insert(pts, { u0 + p[1] * k, v0 + p[2] * k })
+			end
+			glow(poly(w, pts, 0.25 * k, PINK, L))
+		end,
+		function(w, u0, v0, k, L) -- égaliseur
+			for i, h in { 1.2, 2.2, 1.6, 2.8, 2, 1.4, 2.4 } do
+				local c = ({ CYAN, VIOLET, PINK })[i % 3 + 1]
+				lit(w.rect("Barre", u0 + (i - 4) * 0.85 * k, v0 + (h / 2 - 1.5) * k, 0.6 * k, h * k, c, L))
 			end
 		end,
-		function(w, u0) -- onde
+		function(w, u0, v0, k, L) -- onde sonore
 			local pts = {}
-			for k = 0, 14 do
-				local u = -3.6 + 7.2 * k / 14
-				table.insert(pts, { u0 + u, 6.3 + 1.3 * math.sin(2 * math.pi * u / 3.6) })
+			for i = 0, 8 do
+				local t = i / 8
+				table.insert(pts, { u0 + (t - 0.5) * 6 * k, v0 + math.sin(t * 4 * math.pi) * (1 - math.abs(t - 0.5) * 1.4) * 1.3 * k })
 			end
-			glow(poly(w, pts, T, CYAN, 0))
-		end,
-		function(w, u0) -- étoile
-			local pts = {}
-			for k = 0, 9 do
-				local t, r = math.pi / 2 + k * math.pi / 5, if k % 2 == 0 then 2.6 else 1.05
-				table.insert(pts, { u0 + r * math.cos(t), 6.3 + r * math.sin(t) })
-			end
-			glow(poly(w, pts, T, YELLOW, 0, true))
+			glow(poly(w, pts, 0.22 * k, CYAN, L))
 		end,
 	}
+	local COLORS = { CYAN, PINK, VIOLET }
 
-	local count = 0
+	local main = a.arena.Wall.WallSegment13 -- sous la scène du DJ
+	local others = 0
 	for n = 1, 24 do
 		a.group("Mur", "Panneau" .. n)
 		local w = a.wall(n)
-		lit(w.rect("Bande", 0, 9.6, 15.8, 0.3, VIOLET, 0))
-		local u0: number? = 0
+		-- Treillis tout le tour, en haut : deux barres et des diagonales en zigzag.
+		for _, v in { 10.3, 11.7 } do
+			box(w, "Treillis", 0, v, 15.8, 0.16, 0.25, STEEL, METAL)
+		end
+		for k = 0, 3 do
+			local v1, v2 = 10.3, 11.7
+			if k % 2 == 1 then
+				v1, v2 = v2, v1
+			end
+			local p = w.line("Treillis", -7.9 + k * 15.8 / 4, v1, -7.9 + (k + 1) * 15.8 / 4, v2, 0.12, STEEL, 2)
+			p.Size = Vector3.new(p.Size.X, 0.12, 0.12)
+			p.Material = METAL
+		end
+		-- Deux néons qui font tout le tour.
+		for _, t in { { 9.1, PINK }, { 8.7, VIOLET } } do
+			lit(w.rect("Tube", 0, t[1], 15.8, 0.2, t[2], 1)).Size = Vector3.new(15.8, 0.2, 0.15)
+		end
+
 		if a.cannonSeg[n] then
-			-- Le canon le plus proche du panneau : chevrons au-dessus, enseigne à côté s'il y a la place.
 			local cu = math.huge
 			for _, c in a.arena.Cannons:GetChildren() do
 				local u = w.u(c:GetBoundingBox().Position)
@@ -771,109 +771,44 @@ build("Neon", 203, function(a)
 					cu = u
 				end
 			end
-			local x = math.clamp(cu, -6.3, 6.3)
-			for _, v in { 8.5, 7.6 } do
-				glow(poly(w, { { x - 0.9, v + 0.45 }, { x, v - 0.35 }, { x + 0.9, v + 0.45 } }, T, PINK, 0))
+			-- Le canon sous les projecteurs : porte de néon autour, faisceau jaune au-dessus.
+			lit(w.line("Porte", math.max(cu - 3, -7.8), 6, math.min(cu + 3, 7.8), 6, 0.22, CYAN, 1))
+			for _, u in { cu - 3, cu + 3 } do
+				if math.abs(u) < 7.6 then
+					lit(w.line("Porte", u, 0.5, u, 6, 0.22, CYAN, 1))
+				end
 			end
-			u0 = if math.abs(cu) > 2.5 then cu - 6.5 * math.sign(cu) else nil
-		end
-		if u0 then
-			SIGNS[count % #SIGNS + 1](w, u0)
-			count += 1
+			local pu = math.clamp(cu, -6.6, 6.6)
+			spot(w, pu, pu, 6.3, YELLOW)
+		elseif n == 13 then -- grand écran : le visage du robot DJ
+			IMAGES[1](w, 0, 5.1, 1.7, screen(w, 0, 5.1, 13, 6.4))
+		elseif n == 12 or n == 14 then -- grosses piles d'enceintes de chaque côté du grand écran
+			local s = math.sign(w.u(main.Position))
+			stack(w, s * 4.2, 3, PINK)
+			spot(w, -s * 5.6, -s * 6.6, 5.4, CYAN)
+		else -- une pile d'enceintes, puis un écran, en alternance
+			others += 1
+			if others % 2 == 1 then
+				stack(w, 0, 2, COLORS[others // 2 % 3 + 1])
+			else
+				IMAGES[others // 2 % 3 + 1](w, 0, 5, 1, screen(w, 0, 5, 7, 4.4))
+			end
+			local s = if n % 2 == 0 then 1 else -1
+			spot(w, s * 5.6, s * 6.6, 5.4, COLORS[n % 3 + 1])
 		end
 	end
 
-	-- Points lumineux du sol (blender/details.luau) : rien ne se pose dessus.
-	for _, l in a.arena.Decor:GetDescendants() do
-		if l:IsA("Attachment") and l.Name:match("^Lueur") then
-			local p = l.WorldPosition
-			a.claim(a.at(p.X - a.center.X, p.Z - a.center.Z, 0), 1)
-		end
-	end
-
-	-- Médaillon au centre : anneaux lumineux et étoile rose.
-	assert(a.free(a.at(0, 0, 0), 7), "Neon : le centre n'est pas libre")
-	a.claim(a.at(0, 0, 0), 7)
-	a.group("Sol", "Medaillon")
-	local refl = a.arena.Floor.Reflectance
-	for _, r in { { 14, 0.08, 0, CYAN }, { 13.2, 0.04, 0.06 }, { 9, 0.04, 0.08, VIOLET }, { 8.4, 0.04, 0.1 } } do
-		local p = a.puck("Anneau", 0, 0, r[1], r[2], r[3], r[4] or NIGHT)
-		if r[4] then
-			lit(p)
-		else
-			p.Reflectance = refl
-		end
-	end
-	for k = 0, 9 do
-		local function pt(i: number): (number, number)
-			local t, r = -math.pi / 2 + i * math.pi / 5, if i % 2 == 0 then 3.4 else 1.4
-			return r * math.cos(t), r * math.sin(t)
-		end
-		local x1, z1 = pt(k)
-		local x2, z2 = pt(k + 1)
-		local dx, dz = x2 - x1, z2 - z1
-		local e = 0.15 / math.sqrt(dx * dx + dz * dz)
-		local p = lit(a.stripe("Etoile", x1 - dx * e, z1 - dz * e, x2 + dx * e, z2 + dz * e, 0.3, 0.04, PINK))
-		p.Position += Vector3.new(0, 0.12, 0)
-	end
-
-	-- Deux pistes de danse de 3 × 3 dalles, dans des cases de la grille loin l'une de l'autre.
-	local cells = {}
-	for _, x in { -42, -30, -18, -6, 6, 18, 30, 42 } do
-		for _, z in { -42, -30, -18, -6, 6, 18, 30, 42 } do
-			local p = a.at(x, z, 0)
-			if math.sqrt(x * x + z * z) <= 48 and a.free(p, 7.6) then
-				table.insert(cells, p)
-			end
-		end
-	end
-	local first = cells[rng:NextInteger(1, #cells)]
-	local picked = { first }
-	for _ = 1, 300 do
-		local c = cells[rng:NextInteger(1, #cells)]
-		if (c - first).Magnitude > 40 then
-			table.insert(picked, c)
-			break
-		end
-	end
-	assert(#picked == 2, "Neon : pas de place pour deux pistes de danse")
-	local TILES = { CYAN, VIOLET, PINK }
-	for i, c in picked do
-		a.claim(c, 5.5)
-		a.group("Sol", "PisteDeDanse" .. i)
-		for x = -1, 1 do
-			for z = -1, 1 do
-				local cf = CFrame.new(c + Vector3.new(x * 3.6, 0.025, z * 3.6))
-				local p = a.part("Dalle", Vector3.new(3.4, 0.03, 3.4), cf, TILES[(x + z + 3) % 3 + 1], Enum.Material.Neon)
-				p.Transparency = 0.5
-			end
-		end
-	end
-
-	-- Doubles chevrons roses sur un cercle de 45 studs, tous dans le même sens de tour.
-	local c35, s35 = math.cos(math.rad(35)), math.sin(math.rad(35))
-	for k = 0, 7 do
-		local ang
-		for _, shift in { 0, 7, -7, 14, -14, 21, -21 } do
-			local t = math.rad(22.5 + 45 * k + shift)
-			if a.free(a.at(45 * math.cos(t), 45 * math.sin(t), 0), 3) then
-				ang = t
-				break
-			end
-		end
-		assert(ang, "Neon : pas de place pour le chevron " .. k + 1)
-		local d, n = frame(ang)
-		local c = n * 45
-		a.claim(a.at(c.X, c.Z, 0), 3)
-		a.group("Sol", "Chevron" .. k + 1)
-		for _, s in { -0.5, 0.9 } do
-			local tip = c + d * s
-			for _, side in { 1, -1 } do
-				local back = d * c35 + n * side * s35
-				local p1, p2 = tip + back * 0.17, tip - back * 1.4
-				local p = lit(a.stripe("Chevron", p1.X, p1.Z, p2.X, p2.Z, 0.35, 0.04, PINK))
-				p.Position += Vector3.new(0, 0.045, 0)
-				p.Transparency = 0.35
+	-- Piste de danse en damier lumineux au centre : 8 × 8 cases de 4 studs, une sur deux allumée,
+	-- en diagonales de couleur. Les lignes de la grille du sol tombent entre les dalles.
+	assert(a.free(a.at(0, 0, 0), 23), "Neon : le centre n'est pas libre")
+	a.claim(a.at(0, 0, 0), 23)
+	a.group("Sol", "PisteDeDanse")
+	local TILES = { CYAN, VIOLET, PINK, YELLOW }
+	for i = 0, 7 do
+		for j = 0, 7 do
+			if (i + j) % 2 == 0 then
+				local cf = CFrame.new(a.at(-14 + 4 * i, -14 + 4 * j, 0.025))
+				a.part("Dalle", Vector3.new(3.6, 0.03, 3.6), cf, TILES[(i - j) // 2 % 4 + 1], Enum.Material.Neon).Transparency = 0.6
 			end
 		end
 	end
@@ -921,6 +856,12 @@ build("Gladiator", 204, function(a)
 		w.line("Lame", hu + du * 1.05, hv + dv * 1.05, hu + du * 4.3, hv + dv * 4.3, 0.5, STEEL, layer)
 		diamond(w, hu + du * 4.3, hv + dv * 4.3, 0.354, deg, STEEL, layer)
 	end
+	-- Feuille en relief : ovale bombé (maillage sphère étiré) long de `len`, pointé dans la direction `deg`.
+	local function leaf(w, name, u, v, len, wid, deg, color, layer)
+		local p = w.rect(name, u, v, len, wid, color, layer, deg)
+		p.Size = Vector3.new(len, wid, 0.12)
+		Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+	end
 
 	-- Trophées d'armes sur la moitié libre des panneaux à bouclier, centrés en (cu, 6.1).
 	local TROPHIES = {
@@ -940,19 +881,38 @@ build("Gladiator", 204, function(a)
 			gladius(w, cu + 1.5, 4.2, cu - 1.3, 8, 0)
 			gladius(w, cu - 1.5, 4.2, cu + 1.3, 8, 2)
 		end,
-		function(w, cu) -- couronne de laurier et ruban
+		function(w, cu) -- couronne de laurier : deux rameaux feuillus, baies dorées, nœud de ruban rouge en bas
+			local cv, R = 6.1, 2
 			for _, s in { -1, 1 } do
-				for k = 0, 5 do
-					local t = math.rad(-90 + s * (25 + 27 * k))
-					local r = if k % 2 == 0 then 2.15 else 1.75
-					local tilt = if k % 2 == 0 then 30 else -30
-					w.rect("Feuille", cu + r * math.cos(t), 6.1 + r * math.sin(t), 0.75, 0.32, LAUREL, 0, math.deg(t) + 90 + s * tilt)
+				local function pt(t: number) -- point du rameau : t = 0 en bas, 1 en haut
+					local deg = -90 + s * (12 + 148 * t)
+					return cu + R * math.cos(math.rad(deg)), cv + R * math.sin(math.rad(deg)), deg
 				end
+				for k = 0, 3 do
+					local u1, v1 = pt(k / 6)
+					local u2, v2 = pt((k + 1) / 6)
+					w.line("Tige", u1, v1, u2, v2, 0.12, "3D5426", 0)
+				end
+				for k = 0, 3 do
+					local u, v, deg = pt((k + 0.5) / 6.5)
+					local len = 1.05 - 0.06 * k
+					for i, side in { 1, -1 } do -- une feuille vers l'extérieur, une vers l'intérieur
+						local d = deg + s * 90 - s * side * 38
+						local r = math.rad(d)
+						leaf(w, "Feuille", u + math.cos(r) * len * 0.45, v + math.sin(r) * len * 0.45, len, 0.4, d, if i == 1 then LAUREL else "6E8C3C", i)
+					end
+					if k % 2 == 1 then
+						w.disc("Baie", u, v, 0.24, GOLD, 3)
+					end
+				end
+				local u, v, deg = pt(1)
+				local d = math.rad(deg + s * 90)
+				leaf(w, "Feuille", u + math.cos(d) * 0.35, v + math.sin(d) * 0.35, 0.8, 0.34, deg + s * 90, LAUREL, 1)
+				leaf(w, "Ruban", cu + 0.45 * s, cv - R + 0.1, 0.85, 0.42, s * 25, RED, 3) -- boucle du nœud
+				w.line("Ruban", cu, cv - R, cu + 0.45 * s, cv - R - 0.7, 0.24, RED, 3)
+				w.line("Ruban", cu + 0.45 * s, cv - R - 0.7, cu + 0.8 * s, cv - R - 1.3, 0.24, RED, 3)
 			end
-			for _, s in { -1, 1 } do
-				w.line("Ruban", cu, 4.35, cu + 0.6 * s, 3.5, 0.22, RED, 1)
-			end
-			w.disc("Noeud", cu, 4.35, 0.4, RED, 1)
+			w.disc("Noeud", cu, cv - R, 0.42, RED, 4)
 		end,
 		function(w, cu) -- trident et filet
 			for k = -1, 1 do
@@ -1051,22 +1011,33 @@ build("Gladiator", 204, function(a)
 		a.puck("Umbo", rel.X, rel.Z, 0.6, 0.1, 0.17, GOLD, Enum.Material.Metal)
 	end
 
-	-- Couronne de laurier dorée au centre, ouverte vers +X, nouée de rouge de l'autre côté.
-	assert(a.free(a.at(0, 0, 0), 6), "Gladiator : le centre n'est pas libre")
-	a.claim(a.at(0, 0, 0), 6)
-	a.group("Sol", "Couronne")
-	for _, s in { -1, 1 } do
-		for k = 0, 6 do
-			local t = math.pi + s * (0.35 + 0.36 * k)
-			local r = if k % 2 == 0 then 4.85 else 4.15
-			local pos = a.at(r * math.cos(t), r * math.sin(t), 0.045)
-			local tangent = Vector3.new(-math.sin(t), 0, math.cos(t)) * s
-			local tilt = if k % 2 == 0 then -0.4 else 0.4
-			a.part("Feuille", Vector3.new(0.5, 0.04, 1.2), CFrame.lookAt(pos, pos + tangent) * CFrame.Angles(0, tilt * s, 0), "8A6136")
+	-- Sang : une flaque sombre aux bords irréguliers, un cœur plus frais et brillant, des gouttes projetées d'un
+	-- côté, et une fois sur deux la traînée d'un combattant qu'on a tiré.
+	local BLOOD, FRESH = "4A0B0B", "6E1212"
+	for i = 1, 5 do
+		local p = a.freeSpot(12, 40, 3)
+		assert(p, "Gladiator : pas de place pour le sang " .. i)
+		local rel = p - a.center
+		a.group("Sol", "Sang" .. i)
+		local d = rng:NextNumber(1.6, 2.4)
+		a.puck("Flaque", rel.X, rel.Z, d, 0.02, 0.02, BLOOD)
+		for _ = 1, 4 do
+			local t, r = rng:NextNumber(0, 2 * math.pi), d * rng:NextNumber(0.3, 0.5)
+			a.puck("Flaque", rel.X + r * math.cos(t), rel.Z + r * math.sin(t), d * rng:NextNumber(0.35, 0.6), 0.02, 0.02, BLOOD)
 		end
-	end
-	for _, s in { -1, 1 } do
-		local p = a.stripe("Ruban", -4.5, 0, -5.6, 0.7 * s, 0.3, 0.03, RED)
-		p.Position += Vector3.new(0, 0.025, 0)
+		a.puck("Flaque", rel.X, rel.Z, d * 0.55, 0.02, 0.03, FRESH).Reflectance = 0.2
+		local dir = rng:NextNumber(0, 2 * math.pi)
+		for _ = 1, 6 do
+			local t, r = dir + rng:NextNumber(-0.5, 0.5), rng:NextNumber(d * 0.7, d * 1.5)
+			a.puck("Goutte", rel.X + r * math.cos(t), rel.Z + r * math.sin(t), rng:NextNumber(0.15, 0.4), 0.02, 0.02, BLOOD)
+		end
+		if i % 2 == 0 then
+			local cx, cz = -math.cos(dir), -math.sin(dir)
+			for _, seg in { { 0, 1.8, 0.5 }, { 1.8, 3.2, 0.3 } } do
+				local x1, z1 = rel.X + cx * seg[1], rel.Z + cz * seg[1]
+				local x2, z2 = rel.X + cx * seg[2], rel.Z + cz * seg[2]
+				a.stripe("Trainee", x1, z1, x2, z2, d * seg[3], 0.02, BLOOD).Position += Vector3.new(0, 0.02, 0)
+			end
+		end
 	end
 end)
