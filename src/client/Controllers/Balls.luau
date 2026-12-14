@@ -84,8 +84,10 @@ end
 
 local function onFired(data: Types.BallFired)
 	local part = makePart(data.kind)
-	part.Position = data.origin
+	-- Rangée avant d'être placée : hors du Workspace la soudure dort et la 2e couleur resterait en arrière.
+	-- CFrame et non Position : une pièce soudée à la balle (sa 2e couleur) ne suit qu'un changement de CFrame.
 	part.Parent = folder
+	part.CFrame = part.CFrame.Rotation + data.origin
 	-- Roulante : orientation de départ du modèle, gardée pour y ajouter la rotation.
 	shown[data.id] = { part = part, data = data, spin = if data.kind == "Rolling" then part.CFrame.Rotation else nil }
 end
@@ -107,7 +109,7 @@ local function update()
 					then CFrame.new(position) * CFrame.fromAxisAngle(axis.Unit, angle) * ball.spin
 					else CFrame.new(position) * ball.spin
 			else
-				ball.part.Position = position
+				ball.part.CFrame = ball.part.CFrame.Rotation + position
 			end
 		end
 	end
