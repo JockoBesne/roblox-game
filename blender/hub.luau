@@ -38,9 +38,10 @@ local ARENAS = {
 	{ "Gladiator", "C9A15A", -26 },
 }
 local INFERNO = { "Inferno", "FF5A14" }
--- Boutique à droite de l'arrivée : comptoir, et un mannequin par catégorie de part et d'autre.
+-- Boutique à droite de l'arrivée : une maison, un mannequin par catégorie dans ses vitrines (x depuis le milieu du dos,
+-- +x = à gauche vu de face).
 local SHOP_ANGLE = 24
-local MANNEQUINS = { { "Trails", -2 }, { "Auras", 10 }, { "Figures", 38 }, { "Counters", 50 }, { "Emotes", 62 } }
+local MANNEQUINS = { { "Trails", 21.5 }, { "Auras", 14 }, { "Figures", -14 }, { "Counters", -18.5 }, { "Emotes", -23 } }
 local LAMPS = { 68, 112, 140, -138, -42, -8 }
 
 -- Point de la place à l'angle a (degrés) et au rayon r, à la hauteur y, tourné vers le centre.
@@ -411,39 +412,31 @@ ghost(
 smallFrame:Destroy()
 smallGlow:Destroy()
 
--- Boutique : comptoir sous un auvent rayé, vendeur derrière, enseigne SHOP.
+-- Boutique : maison de 59 × 10 (ShopHouse de blender/objets.py, posée par objets_hub.luau), le dos contre le muret.
+-- Ici, la forme simple : corps, avant-corps de la porte, comptoir, toit. Le vendeur est derrière le comptoir de la porte,
+-- les mannequins dans les deux vitrines (estrade à 2,5 de haut, au milieu à 6,5 devant le dos).
 local shop = container(hub, "Model", "Shop")
-local stall = onRing(SHOP_ANGLE, 58, 0) -- devant = vers le centre de la place
-part(shop, "Counter", BLOCK, Vector3.new(12, 3.4, 3), stall * CFrame.new(0, 1.7, -1.5), WHITE)
-part(shop, "CounterTop", BLOCK, Vector3.new(12.6, 0.4, 3.6), stall * CFrame.new(0, 3.6, -1.5), GOLD)
-part(shop, "Back", BLOCK, Vector3.new(14, 11, 1), stall * CFrame.new(0, 5.5, 4.5), VIOLET)
-for _, x in { -6.5, 6.5 } do
-	upright(shop, "Post", 0.6, 9.8, stall * CFrame.new(x, 4.9, -3), WHITE)
+local house = onRing(SHOP_ANGLE, 61.5, 0) -- milieu du dos ; devant = vers le centre de la place
+part(shop, "Body", BLOCK, Vector3.new(59, 13.2, 10), house * CFrame.new(0, 6.6, -5), WHITE)
+for _, x in { -7.5, 7.5 } do
+	part(shop, "Porch", BLOCK, Vector3.new(2, 12.6, 1), house * CFrame.new(x, 6.3, -10.5), WHITE)
 end
-for i = 0, 4 do
-	local x = (i - 2) * 2.56
-	local stripe = stall * CFrame.new(x, 10.5, 0) * CFrame.Angles(-12 * DEG, 0, 0)
-	part(shop, "Awning", BLOCK, Vector3.new(2.56, 0.3, 8.4), stripe, if i % 2 == 0 then VIOLET else WHITE)
-end
-label(part(shop, "Sign", BLOCK, Vector3.new(7, 2.2, 0.4), stall * CFrame.new(0, 12.2, 3.9), DARK), "SHOP", GOLD)
+part(shop, "Counter", BLOCK, Vector3.new(12, 3.4, 0.6), house * CFrame.new(0, 1.7, -10.3), GOLD)
+-- Toit : pente de devant (un coin, haut vers le dos) puis le dessus jusqu'au dos.
+part(shop, "Roof", Enum.PartType.Wedge, Vector3.new(59, 5.6, 5.4), house * CFrame.new(0, 16, -8.1), VIOLET)
+part(shop, "RoofBack", BLOCK, Vector3.new(59, 5.6, 5.4), house * CFrame.new(0, 16, -2.7), VIOLET)
 stand(
 	rig("Seller", { TorsoColor = VIOLET, LeftLegColor = DARK, RightLegColor = DARK }),
 	shop,
-	stall * CFrame.new(0, 0, 1.5),
-	0
+	house * CFrame.new(0, 0, -6),
+	0.1
 )
 
--- Mannequins de vitrine, un par catégorie, sur un socle (une petite estrade pour le dash de la traînée).
+-- Mannequins de vitrine, un par catégorie : traînée et aura dans la vitrine de gauche (vue de face), la traînée au
+-- bout pour avoir la place du dash ; figure, compteur et emote dans celle de droite.
 local mannequins = container(hub, "Folder", "Mannequins")
 for _, m in MANNEQUINS do
-	local cf = onRing(m[2], 54, 0)
-	local top = if m[1] == "Trails" then 0.8 else 1
-	if m[1] == "Trails" then
-		part(decor, "Stage", BLOCK, Vector3.new(12, 0.8, 4), cf * CFrame.new(0, 0.4, 0), WHITE)
-	else
-		upright(decor, "Pedestal", 5, 1, cf * CFrame.new(0, 0.5, 0), WHITE)
-	end
-	stand(mannequin(m[1]), mannequins, cf, top)
+	stand(mannequin(m[1]), mannequins, house * CFrame.new(m[2], 0, -6.5), 2.5)
 end
 
 -- Fontaine d'aura à gauche de l'arrivée.
