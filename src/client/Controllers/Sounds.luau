@@ -1,6 +1,6 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
--- pas d'air (Controllers/Dash), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
+-- pas d'air (Controllers/Dash), saut avec la carte Ressort (Controllers/SpringFx), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 
 local Players = game:GetService("Players")
@@ -9,7 +9,7 @@ local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirDash"
+export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirDash" | "Spring"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -54,6 +54,7 @@ function Sounds.init()
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
 	make(output, "AirDash", Config.Sounds.AirDash, Config.Sounds.AirDash.Start)
+	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
 end
 
 function Sounds.start()
