@@ -788,19 +788,8 @@ local function gladiator()
 		end
 	end
 
-	-- Le sable, avec quelques taches plus sombres (le sol reste lisible : les balles se voient bien dessus).
+	-- Le sable uni (le sol reste lisible : les balles se voient bien dessus).
 	floor.Color, floor.Material, floor.Reflectance = Color3.fromHex(SAND), Enum.Material.Sand, 0
-	for _ = 1, 7 do
-		local d = rnd:NextNumber(8, 16)
-		local cf = at(rnd:NextNumber(0, math.pi * 2), rnd:NextNumber(0, R - 2 - d / 2), top - 0.03)
-		part(
-			Vector3.new(0.1, d, d),
-			cf * CFrame.Angles(0, 0, math.rad(90)),
-			"C9A46B",
-			Enum.Material.Sand,
-			Enum.PartType.Cylinder
-		)
-	end
 	-- Muret de marbre : chaperon de pierre et bandeau rouge peint côté terrain.
 	restyle(arena.Wall, MARBLE, Enum.Material.Marble)
 	for _, seg in arena.Wall:GetChildren() do
