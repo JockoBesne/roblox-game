@@ -10,6 +10,8 @@
 --   200 pièces de décor visibles et 60 sortes de maillage+matière au plus (les copies coûtent presque rien),
 --   300 000 triangles et 150 appels de dessin au plus depuis n'importe où (le reste pour les avatars),
 --   2 émetteurs de particules, une seule lumière.
+--   Mesure du 14/12 avec le décor Blender : 161k triangles, 116 appels de dessin, 77 sortes. Au-dessus du repère
+--   de 60 sortes, accepté car la mesure reste sous 150 appels (claudeDesignArene.md, section 7).
 local Players = game:GetService("Players")
 
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy, Enum.FontStyle.Italic)
