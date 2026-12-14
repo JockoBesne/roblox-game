@@ -1,10 +1,17 @@
--- Habillage de l'intérieur des arènes Sport et Forêt : dessins plats sur la face intérieure du mur et marquages au
--- sol, en blocs et cylindres lisses (peu de triangles, presque aucun appel de dessin en plus sur téléphone).
+-- Habillage de l'intérieur des arènes Sport, Forêt, Néon et Gladiateur : dessins plats sur la face intérieure du mur
+-- et marquages au sol, en blocs et cylindres lisses (peu de triangles, presque aucun appel de dessin en plus sur
+-- téléphone).
 -- Sport : buts dessinés autour des canons des panneaux 1 et 13, paniers de basket au-dessus des canons 7 et 19,
 --   tableaux des scores, tableaux du coach, maillots numérotés, podiums avec coupe, haltères, crosses de hockey et
 --   écharpes de supporter ; au sol, surfaces de réparation, points et arcs de penalty, échelles de rythme et plots.
 -- Forêt : lierre qui pend du rebord, champignons en console, balises de sentier blanc et rouge, poteaux indicateurs ;
 --   au sol, flèches de piste (en bâtons ou en cailloux) qui font le tour, ronds de champignons et feuilles mortes.
+-- Néon : bande violette, enseignes au néon (égaliseur, cœur, éclair, vinyle, notes, étoile, bouton lecture, casque,
+--   onde) et chevrons roses au-dessus des canons ; au sol, médaillon lumineux au centre, deux pistes de danse dans
+--   les cases de la grille et chevrons qui font le tour.
+-- Gladiateur : liserés dorés autour de la bande rouge, plaques en chiffres romains au-dessus des canons, trophées
+--   d'armes à côté des boucliers, traits de comptage près des portes ; au sol, traces de roues, lances brisées,
+--   boucliers tombés et couronne de laurier au centre.
 -- À coller dans la barre de commande de Studio (View › Command Bar), dans la place « Partie ». Relançable : il refait
 -- <Arène>.Decor.Habillage à chaque fois.
 -- Tout est traversable (ni collision, ni toucher, ni requête), ancré et sans ombre ; au sol, rien de plus haut qu'une
@@ -86,7 +93,7 @@ local function build(theme: string, seed: number, dress: (any) -> ())
 		table.insert(avoid, { flat(s:GetPivot().Position), 6 })
 	end
 	for _, c in arena.Cannons:GetChildren() do
-		local p = flat(c:GetPivot().Position)
+		local p = flat(c:GetBoundingBox().Position) -- le pivot est loin derrière le mur
 		table.insert(avoid, { p, 10 })
 		local best, bestDist = 0, math.huge
 		for n, s in segs do
@@ -182,6 +189,10 @@ local function build(theme: string, seed: number, dress: (any) -> ())
 		function w.shelf(name, u, v, d, h, color)
 			local cf = CFrame.fromMatrix(face + tangent * u + Vector3.yAxis * v, Vector3.yAxis, tangent)
 			return part(name, Vector3.new(h, d, d), cf, color, nil, Enum.PartType.Cylinder)
+		end
+		-- u d'un point du monde (pour se caler sur un canon).
+		function w.u(p: Vector3): number
+			return (p - face):Dot(tangent)
 		end
 		return w
 	end
@@ -621,5 +632,441 @@ build("Forest", 202, function(a)
 			local cf = CFrame.new(p + Vector3.new(0, 0.08 + h / 2, 0)) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
 			a.part("Feuille", Vector3.new(0.75, h, 0.45), cf, LEAF[rng:NextInteger(1, 3)])
 		end
+	end
+end)
+
+-- Néon et Gladiateur : chaque dessin du mur est une liste de traits (u, v) autour du centre `u0` du panneau.
+-- Trait de (u1, v1) à (u2, v2), allongé d'une demi-largeur aux deux bouts : les angles se rejoignent sans trou.
+local function tube(w, u1, v1, u2, v2, wd, color, layer)
+	local du, dv = u2 - u1, v2 - v1
+	local k = wd / 2 / math.sqrt(du * du + dv * dv)
+	return w.line("Trait", u1 - du * k, v1 - dv * k, u2 + du * k, v2 + dv * k, wd, color, layer)
+end
+-- Ligne brisée (fermée si `closed`) ; renvoie ses pièces.
+local function poly(w, pts, wd, color, layer, closed: boolean?): { BasePart }
+	local list = {}
+	for i = 1, #pts - (if closed then 0 else 1) do
+		local p, q = pts[i], pts[i % #pts + 1]
+		table.insert(list, tube(w, p[1], p[2], q[1], q[2], wd, color, layer))
+	end
+	return list
+end
+local function glow(parts: { BasePart })
+	for _, p in parts do
+		p.Material = Enum.Material.Neon
+	end
+end
+
+build("Neon", 203, function(a)
+	local rng = a.rng
+	local CYAN, VIOLET, PINK, YELLOW = "00E5FF", "9D4DFF", "FF3FD1", "FFE14D"
+	local seg1 = a.arena.Wall.WallSegment1
+	local WALL, NIGHT = seg1.Color:ToHex(), a.arena.Floor.Color:ToHex()
+	local T = 0.22 -- largeur d'un tube néon
+	-- Pièce couleur du mur posée sur un tube : fait le creux d'un dessin.
+	local function hollow(p: BasePart)
+		p.Material = seg1.Material
+	end
+	local function lit(p: BasePart): BasePart
+		p.Material = Enum.Material.Neon
+		return p
+	end
+
+	-- Enseignes au néon, centrées en (u0, 6.3), entre v 3.6 et 9 et à moins de 3.7 studs de u0.
+	local SIGNS = {
+		function(w, u0) -- égaliseur
+			for i, h in { 1.8, 3.2, 4.6, 3.8, 2.6, 4.2, 2.2 } do
+				local u = u0 + i - 4
+				lit(w.rect("Barre", u, 3.8 + h / 2, 0.7, h, CYAN, 0))
+				lit(w.rect("Crete", u, 3.8 + h + 0.25, 0.7, 0.3, PINK, 0))
+			end
+		end,
+		function(w, u0) -- double croche
+			for _, n in { { -1.6, 4.6, -1, 8 }, { 1.4, 4.1, 2, 7.5 } } do
+				lit(w.disc("Note", u0 + n[1], n[2], 1.3, VIOLET, 0))
+				lit(w.line("Hampe", u0 + n[3], n[2], u0 + n[3], n[4], T, VIOLET, 0))
+			end
+			lit(w.line("Barre", u0 - 1.1, 7.98, u0 + 2.1, 7.48, 0.5, VIOLET, 0))
+			lit(w.line("Barre", u0 - 1.1, 7.28, u0 + 2.1, 6.78, 0.4, VIOLET, 0))
+		end,
+		function(w, u0) -- éclair
+			local pts = { { 0.6, 9 }, { -1.6, 5.8 }, { 0, 5.8 }, { -0.8, 3.6 }, { 1.8, 7 }, { 0.2, 7 }, { 1.4, 9 } }
+			for _, p in pts do
+				p[1] += u0
+			end
+			glow(poly(w, pts, T, YELLOW, 0, true))
+		end,
+		function(w, u0) -- disque vinyle
+			for i, d in { { 5, CYAN }, { 4.56 }, { 3.4, VIOLET }, { 3.06 }, { 1.5, PINK }, { 0.3 } } do
+				local p = w.disc("Vinyle", u0, 6.3, d[1], d[2] or WALL, i - 1)
+				if d[2] then
+					lit(p)
+				else
+					hollow(p)
+				end
+			end
+		end,
+		function(w, u0) -- cœur : deux ronds et un carré sur la pointe, le creux par-dessus
+			for layer, h in { { 3, 1.06, 7.26, 6.2, PINK }, { 2.4, 0.849, 7.189, 6.34, WALL } } do
+				local parts = {
+					w.disc("Coeur", u0 - h[2], h[3], h[1], h[5], layer - 1),
+					w.disc("Coeur", u0 + h[2], h[3], h[1], h[5], layer - 1),
+					w.rect("Coeur", u0, h[4], h[1], h[1], h[5], layer - 1, 45),
+				}
+				for _, p in parts do
+					if layer == 1 then
+						lit(p)
+					else
+						hollow(p)
+					end
+				end
+			end
+		end,
+		function(w, u0) -- bouton lecture
+			glow(poly(w, { { u0 - 3, 4.2 }, { u0 + 3, 4.2 }, { u0 + 3, 8.4 }, { u0 - 3, 8.4 } }, T, CYAN, 0, true))
+			glow(poly(w, { { u0 - 0.9, 7.6 }, { u0 - 0.9, 5 }, { u0 + 1.4, 6.3 } }, T, PINK, 0, true))
+		end,
+		function(w, u0) -- casque
+			local arc = {}
+			for k = 0, 6 do
+				local t = math.pi * k / 6
+				table.insert(arc, { u0 + 2.4 * math.cos(t), 6.2 + 2.4 * math.sin(t) })
+			end
+			glow(poly(w, arc, T, VIOLET, 0))
+			for _, s in { -1, 1 } do
+				lit(w.rect("Ecouteur", u0 + s * 2.4, 5.6, 1.1, 2, CYAN, 1))
+				lit(w.rect("Coussin", u0 + s * 1.75, 5.6, 0.35, 1.4, PINK, 0))
+			end
+		end,
+		function(w, u0) -- onde
+			local pts = {}
+			for k = 0, 14 do
+				local u = -3.6 + 7.2 * k / 14
+				table.insert(pts, { u0 + u, 6.3 + 1.3 * math.sin(2 * math.pi * u / 3.6) })
+			end
+			glow(poly(w, pts, T, CYAN, 0))
+		end,
+		function(w, u0) -- étoile
+			local pts = {}
+			for k = 0, 9 do
+				local t, r = math.pi / 2 + k * math.pi / 5, if k % 2 == 0 then 2.6 else 1.05
+				table.insert(pts, { u0 + r * math.cos(t), 6.3 + r * math.sin(t) })
+			end
+			glow(poly(w, pts, T, YELLOW, 0, true))
+		end,
+	}
+
+	local count = 0
+	for n = 1, 24 do
+		a.group("Mur", "Panneau" .. n)
+		local w = a.wall(n)
+		lit(w.rect("Bande", 0, 9.6, 15.8, 0.3, VIOLET, 0))
+		local u0: number? = 0
+		if a.cannonSeg[n] then
+			-- Le canon le plus proche du panneau : chevrons au-dessus, enseigne à côté s'il y a la place.
+			local cu = math.huge
+			for _, c in a.arena.Cannons:GetChildren() do
+				local u = w.u(c:GetBoundingBox().Position)
+				if math.abs(u) < math.abs(cu) then
+					cu = u
+				end
+			end
+			local x = math.clamp(cu, -6.3, 6.3)
+			for _, v in { 8.5, 7.6 } do
+				glow(poly(w, { { x - 0.9, v + 0.45 }, { x, v - 0.35 }, { x + 0.9, v + 0.45 } }, T, PINK, 0))
+			end
+			u0 = if math.abs(cu) > 2.5 then cu - 6.5 * math.sign(cu) else nil
+		end
+		if u0 then
+			SIGNS[count % #SIGNS + 1](w, u0)
+			count += 1
+		end
+	end
+
+	-- Points lumineux du sol (blender/details.luau) : rien ne se pose dessus.
+	for _, l in a.arena.Decor:GetDescendants() do
+		if l:IsA("Attachment") and l.Name:match("^Lueur") then
+			local p = l.WorldPosition
+			a.claim(a.at(p.X - a.center.X, p.Z - a.center.Z, 0), 1)
+		end
+	end
+
+	-- Médaillon au centre : anneaux lumineux et étoile rose.
+	assert(a.free(a.at(0, 0, 0), 7), "Neon : le centre n'est pas libre")
+	a.claim(a.at(0, 0, 0), 7)
+	a.group("Sol", "Medaillon")
+	local refl = a.arena.Floor.Reflectance
+	for _, r in { { 14, 0.08, 0, CYAN }, { 13.2, 0.04, 0.06 }, { 9, 0.04, 0.08, VIOLET }, { 8.4, 0.04, 0.1 } } do
+		local p = a.puck("Anneau", 0, 0, r[1], r[2], r[3], r[4] or NIGHT)
+		if r[4] then
+			lit(p)
+		else
+			p.Reflectance = refl
+		end
+	end
+	for k = 0, 9 do
+		local function pt(i: number): (number, number)
+			local t, r = -math.pi / 2 + i * math.pi / 5, if i % 2 == 0 then 3.4 else 1.4
+			return r * math.cos(t), r * math.sin(t)
+		end
+		local x1, z1 = pt(k)
+		local x2, z2 = pt(k + 1)
+		local dx, dz = x2 - x1, z2 - z1
+		local e = 0.15 / math.sqrt(dx * dx + dz * dz)
+		local p = lit(a.stripe("Etoile", x1 - dx * e, z1 - dz * e, x2 + dx * e, z2 + dz * e, 0.3, 0.04, PINK))
+		p.Position += Vector3.new(0, 0.12, 0)
+	end
+
+	-- Deux pistes de danse de 3 × 3 dalles, dans des cases de la grille loin l'une de l'autre.
+	local cells = {}
+	for _, x in { -42, -30, -18, -6, 6, 18, 30, 42 } do
+		for _, z in { -42, -30, -18, -6, 6, 18, 30, 42 } do
+			local p = a.at(x, z, 0)
+			if math.sqrt(x * x + z * z) <= 48 and a.free(p, 7.6) then
+				table.insert(cells, p)
+			end
+		end
+	end
+	local first = cells[rng:NextInteger(1, #cells)]
+	local picked = { first }
+	for _ = 1, 300 do
+		local c = cells[rng:NextInteger(1, #cells)]
+		if (c - first).Magnitude > 40 then
+			table.insert(picked, c)
+			break
+		end
+	end
+	assert(#picked == 2, "Neon : pas de place pour deux pistes de danse")
+	local TILES = { CYAN, VIOLET, PINK }
+	for i, c in picked do
+		a.claim(c, 5.5)
+		a.group("Sol", "PisteDeDanse" .. i)
+		for x = -1, 1 do
+			for z = -1, 1 do
+				local cf = CFrame.new(c + Vector3.new(x * 3.6, 0.025, z * 3.6))
+				local p = a.part("Dalle", Vector3.new(3.4, 0.03, 3.4), cf, TILES[(x + z + 3) % 3 + 1], Enum.Material.Neon)
+				p.Transparency = 0.5
+			end
+		end
+	end
+
+	-- Doubles chevrons roses sur un cercle de 45 studs, tous dans le même sens de tour.
+	local c35, s35 = math.cos(math.rad(35)), math.sin(math.rad(35))
+	for k = 0, 7 do
+		local ang
+		for _, shift in { 0, 7, -7, 14, -14, 21, -21 } do
+			local t = math.rad(22.5 + 45 * k + shift)
+			if a.free(a.at(45 * math.cos(t), 45 * math.sin(t), 0), 3) then
+				ang = t
+				break
+			end
+		end
+		assert(ang, "Neon : pas de place pour le chevron " .. k + 1)
+		local d, n = frame(ang)
+		local c = n * 45
+		a.claim(a.at(c.X, c.Z, 0), 3)
+		a.group("Sol", "Chevron" .. k + 1)
+		for _, s in { -0.5, 0.9 } do
+			local tip = c + d * s
+			for _, side in { 1, -1 } do
+				local back = d * c35 + n * side * s35
+				local p1, p2 = tip + back * 0.17, tip - back * 1.4
+				local p = lit(a.stripe("Chevron", p1.X, p1.Z, p2.X, p2.Z, 0.35, 0.04, PINK))
+				p.Position += Vector3.new(0, 0.045, 0)
+				p.Transparency = 0.35
+			end
+		end
+	end
+end)
+
+build("Gladiator", 204, function(a)
+	local rng = a.rng
+	local GOLD, BRONZE, DARK, RED = "D4A537", "B0753A", "7E5426", "8E1F1A"
+	local WOOD, STEEL, LAUREL = "6B4A2B", "A9AFB7", "4F6B2E"
+	local SHIELD_LEFT = { [5] = true, [8] = true, [11] = true, [17] = true, [20] = true, [23] = true } -- bouclier à droite
+	local SHIELD_RIGHT = { [6] = true, [9] = true, [12] = true, [21] = true, [24] = true } -- (18 : mur fissuré)
+	local TALLY = { [2] = true, [14] = true }
+	-- Losange (carré sur la pointe) de côté `s`, sa diagonale dans la direction `deg`.
+	local function diamond(w, u, v, s, deg, color, layer)
+		return w.rect("Pointe", u, v, s, s, color, layer, deg + 45)
+	end
+	-- Chiffres romains (I et V seulement), hauts de 1 stud.
+	local function roman(w, text: string, u, v, color, layer)
+		local WIDTH = { I = 0.18, V = 0.7 }
+		local total = -0.22
+		for ch in text:gmatch(".") do
+			total += WIDTH[ch] + 0.22
+		end
+		local x = u - total / 2
+		for ch in text:gmatch(".") do
+			local c = x + WIDTH[ch] / 2
+			if ch == "I" then
+				w.rect("Chiffre", c, v, 0.18, 1, color, layer)
+			else
+				w.line("Chiffre", c - 0.27, v + 0.5, c, v - 0.45, 0.18, color, layer)
+				w.line("Chiffre", c + 0.27, v + 0.5, c, v - 0.45, 0.18, color, layer)
+			end
+			x += WIDTH[ch] + 0.22
+		end
+	end
+	-- Épée courte (glaive) de la garde vers la pointe : poignée, garde, pommeau, lame.
+	local function gladius(w, hu, hv, tu, tv, layer)
+		local du, dv = tu - hu, tv - hv
+		local len = math.sqrt(du * du + dv * dv)
+		du, dv = du / len, dv / len
+		local deg = math.deg(math.atan2(dv, du))
+		w.line("Poignee", hu, hv, hu + du * 0.9, hv + dv * 0.9, 0.28, WOOD, layer)
+		w.rect("Garde", hu + du * 0.95, hv + dv * 0.95, 0.3, 1.3, GOLD, layer + 1, deg)
+		w.disc("Pommeau", hu, hv, 0.45, GOLD, layer + 1)
+		w.line("Lame", hu + du * 1.05, hv + dv * 1.05, hu + du * 4.3, hv + dv * 4.3, 0.5, STEEL, layer)
+		diamond(w, hu + du * 4.3, hv + dv * 4.3, 0.354, deg, STEEL, layer)
+	end
+
+	-- Trophées d'armes sur la moitié libre des panneaux à bouclier, centrés en (cu, 6.1).
+	local TROPHIES = {
+		function(w, cu) -- lances croisées et bouclier rond
+			for i, s in { 1, -1 } do
+				local u1, u2 = cu - 1.9 * s, cu + 1.9 * s
+				w.line("Hampe", u1, 3.6, u2, 7.9, 0.2, WOOD, i - 1)
+				local deg = math.deg(math.atan2(4.3, u2 - u1))
+				local du, dv = (u2 - u1) / 5.75, 4.3 / 5.75
+				diamond(w, u2 + du * 0.35, 7.9 + dv * 0.35, 0.6, deg, STEEL, i)
+			end
+			for i, d in { { 2.6, BRONZE }, { 2.1, DARK }, { 0.6, GOLD } } do
+				w.disc("Bouclier", cu, 5.9, d[1], d[2], i + 1)
+			end
+		end,
+		function(w, cu) -- glaives croisés
+			gladius(w, cu + 1.5, 4.2, cu - 1.3, 8, 0)
+			gladius(w, cu - 1.5, 4.2, cu + 1.3, 8, 2)
+		end,
+		function(w, cu) -- couronne de laurier et ruban
+			for _, s in { -1, 1 } do
+				for k = 0, 5 do
+					local t = math.rad(-90 + s * (25 + 27 * k))
+					local r = if k % 2 == 0 then 2.15 else 1.75
+					local tilt = if k % 2 == 0 then 30 else -30
+					w.rect("Feuille", cu + r * math.cos(t), 6.1 + r * math.sin(t), 0.75, 0.32, LAUREL, 0, math.deg(t) + 90 + s * tilt)
+				end
+			end
+			for _, s in { -1, 1 } do
+				w.line("Ruban", cu, 4.35, cu + 0.6 * s, 3.5, 0.22, RED, 1)
+			end
+			w.disc("Noeud", cu, 4.35, 0.4, RED, 1)
+		end,
+		function(w, cu) -- trident et filet
+			for k = -1, 1 do
+				w.line("Filet", cu - 1.2 + k * 0.8, 3.9, cu + 1.2 + k * 0.8, 6.1, 0.08, "8A7A5A", 0)
+				w.line("Filet", cu + 1.2 + k * 0.8, 3.9, cu - 1.2 + k * 0.8, 6.1, 0.08, "8A7A5A", 0)
+			end
+			w.line("Filet", cu - 2, 6.1, cu + 2, 6.1, 0.1, "8A7A5A", 0)
+			local bu, bv, tu, tv = cu + 0.6, 3.8, cu - 0.4, 7.3
+			w.line("Hampe", bu, bv, tu, tv, 0.2, WOOD, 1)
+			local len = math.sqrt((tu - bu) ^ 2 + (tv - bv) ^ 2)
+			local du, dv = (tu - bu) / len, (tv - bv) / len
+			w.line("Traverse", tu + dv * 0.8, tv - du * 0.8, tu - dv * 0.8, tv + du * 0.8, 0.18, STEEL, 2)
+			for k = -1, 1 do
+				local su, sv = tu + dv * 0.7 * k, tv - du * 0.7 * k
+				w.line("Dent", su, sv, su + du * 0.9, sv + dv * 0.9, 0.16, STEEL, 2)
+			end
+		end,
+	}
+
+	local plates, trophy = 0, 0
+	for n = 1, 24 do
+		a.group("Mur", "Panneau" .. n)
+		local w = a.wall(n)
+		-- Liserés dorés au-dessus et au-dessous de la bande rouge.
+		w.rect("Lisere", 0, 9, 15.8, 0.12, GOLD, 0, 0, Enum.Material.Metal)
+		w.rect("Lisere", 0, 10.65, 15.8, 0.12, GOLD, 0, 0, Enum.Material.Metal)
+		if a.cannonSeg[n] then
+			-- Plaque à oreilles (tabula ansata) numérotée au-dessus du canon.
+			plates += 1
+			w.rect("Plaque", 0, 7.75, 3.8, 1.7, GOLD, 0, 0, Enum.Material.Metal)
+			for _, s in { -1, 1 } do
+				w.rect("Plaque", s * 2, 7.75, 1, 1, GOLD, 0, 45, Enum.Material.Metal)
+			end
+			w.rect("Plaque", 0, 7.75, 3.5, 1.4, "5C3D1E", 1)
+			roman(w, ({ "I", "II", "III", "IV", "V", "VI", "VII", "VIII" })[plates], 0, 7.75, GOLD, 2)
+		end
+		if SHIELD_LEFT[n] or SHIELD_RIGHT[n] then
+			trophy += 1
+			TROPHIES[(trophy - 1) % #TROPHIES + 1](w, if SHIELD_LEFT[n] then -3.6 else 3.6)
+		end
+		if TALLY[n] then
+			-- Traits de comptage gravés près de la porte : deux paquets de cinq et trois traits.
+			for _, u0 in { -5, -3.4 } do
+				for k = 0, 3 do
+					w.rect("Trait", u0 + 0.3 * k, 5.2, 0.14, 1, "6E6253", 0)
+				end
+				w.line("Trait", u0 - 0.2, 4.8, u0 + 1.1, 5.6, 0.14, "6E6253", 0)
+			end
+			for _, u in { -1.8, -1.5, -1.2 } do
+				w.rect("Trait", u, 5.2, 0.14, 1, "6E6253", 0)
+			end
+		end
+	end
+	assert(plates == 8, "Gladiator : 8 canons attendus")
+
+	-- Ornières de char : trois arcs de deux traces parallèles, effacées par endroits.
+	a.group("Sol", "Ornieres")
+	for i = 0, 2 do
+		local start = math.rad(120 * i + rng:NextNumber(0, 70))
+		for _, r in { 44.2, 45.8 } do
+			for k = 0, 9 do
+				local t1, t2 = start + math.rad(5 * k), start + math.rad(5 * k + 5)
+				local mid = a.at(r * math.cos((t1 + t2) / 2), r * math.sin((t1 + t2) / 2), 0)
+				if a.free(mid, 0.4) and rng:NextNumber() > 0.15 then
+					local p = a.stripe("Orniere", r * math.cos(t1), r * math.sin(t1), r * math.cos(t2), r * math.sin(t2), 0.3, 0.03, "B08A55")
+					p.Position += Vector3.new(0, 0.025, 0)
+				end
+			end
+		end
+	end
+
+	-- Lances brisées : la moitié avec la pointe, et le bout de la hampe un peu plus loin.
+	for i = 1, 3 do
+		local p = a.freeSpot(16, 50, 3)
+		assert(p, "Gladiator : pas de place pour la lance " .. i)
+		local rel = p - a.center
+		local t = rng:NextNumber(0, 2 * math.pi)
+		local d, n = Vector3.new(math.cos(t), 0, math.sin(t)), Vector3.new(-math.sin(t), 0, math.cos(t))
+		a.group("Sol", "Lance" .. i)
+		local s1, s2 = rel - d * 2, rel + d * 1.5
+		a.stick("Hampe", s1.X, s1.Z, s2.X, s2.Z, 0.2, 0, WOOD, Enum.Material.Wood)
+		local tip = a.at(rel.X + d.X * 1.85, rel.Z + d.Z * 1.85, 0.1)
+		a.part("Pointe", Vector3.new(0.55, 0.05, 0.55), CFrame.lookAt(tip, tip + d) * CFrame.Angles(0, math.pi / 4, 0), STEEL, Enum.Material.Metal)
+		local b1, b2 = rel - d * 2.5 + n * 0.5, rel - d * 3.6 + n * 0.8
+		a.stick("Hampe", b1.X, b1.Z, b2.X, b2.Z, 0.2, 0, WOOD, Enum.Material.Wood)
+	end
+
+	-- Boucliers ronds tombés à plat.
+	for i = 1, 2 do
+		local p = a.freeSpot(16, 50, 2)
+		assert(p, "Gladiator : pas de place pour le bouclier " .. i)
+		local rel = p - a.center
+		a.group("Sol", "Bouclier" .. i)
+		a.puck("Bouclier", rel.X, rel.Z, 2.6, 0.14, 0, BRONZE, Enum.Material.Metal)
+		a.puck("Bouclier", rel.X, rel.Z, 2.1, 0.03, 0.14, DARK)
+		a.puck("Umbo", rel.X, rel.Z, 0.6, 0.1, 0.17, GOLD, Enum.Material.Metal)
+	end
+
+	-- Couronne de laurier dorée au centre, ouverte vers +X, nouée de rouge de l'autre côté.
+	assert(a.free(a.at(0, 0, 0), 6), "Gladiator : le centre n'est pas libre")
+	a.claim(a.at(0, 0, 0), 6)
+	a.group("Sol", "Couronne")
+	for _, s in { -1, 1 } do
+		for k = 0, 6 do
+			local t = math.pi + s * (0.35 + 0.36 * k)
+			local r = if k % 2 == 0 then 4.85 else 4.15
+			local pos = a.at(r * math.cos(t), r * math.sin(t), 0.045)
+			local tangent = Vector3.new(-math.sin(t), 0, math.cos(t)) * s
+			local tilt = if k % 2 == 0 then -0.4 else 0.4
+			a.part("Feuille", Vector3.new(0.5, 0.04, 1.2), CFrame.lookAt(pos, pos + tangent) * CFrame.Angles(0, tilt * s, 0), "8A6136")
+		end
+	end
+	for _, s in { -1, 1 } do
+		local p = a.stripe("Ruban", -4.5, 0, -5.6, 0.7 * s, 0.3, 0.03, RED)
+		p.Position += Vector3.new(0, 0.025, 0)
 	end
 end)
