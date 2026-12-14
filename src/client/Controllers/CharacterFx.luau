@@ -1,8 +1,9 @@
 --!strict
 -- Effets visuels sur les personnages, vus par tous (issue #62). Affichage seulement.
--- - Dash (« flash step », #90) : petit nuage de poussière au départ, une traînée blanche droite et nette, et pour
---   son propre dash un coup de zoom de la caméra. Pas d'images fantômes : réservées au skin Phantom Step. Son propre dash part tout de suite (Controllers/Dash) ; celui des autres
---   suit l'attribut DashingUntil écrit par le serveur.
+-- - Dash (« flash step », #90) : petit nuage de poussière au départ, onde de choc et traînées du pas d'air (FigureFx),
+--   une traînée blanche droite et nette, et pour son propre dash un coup de zoom de la caméra. Pas d'images
+--   fantômes : réservées au skin Phantom Step. Son propre dash part tout de suite (Controllers/Dash) ; celui des
+--   autres suit l'attribut DashingUntil écrit par le serveur.
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
@@ -17,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
+local FigureFx = require(script.Parent.FigureFx)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -242,6 +244,7 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 			life = NumberRange.new(0.3, 0.45),
 			speed = NumberRange.new(3, 6),
 		})
+		FigureFx.groundDash(character, own) -- onde de choc et traînées bleues, comme le pas d'air
 	end
 	local owner = Players:GetPlayerFromCharacter(character)
 	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true

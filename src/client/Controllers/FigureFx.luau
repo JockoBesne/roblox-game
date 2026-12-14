@@ -251,8 +251,8 @@ local function setRing(r: Ring, radius: number, width: number, transparency: num
 	end
 end
 
--- Onde de choc au point de départ du dash, perpendiculaire à `dir`.
-local function airShock(center: Vector3, dir: Vector3)
+-- Onde de choc au point de départ du dash, perpendiculaire à `dir`. `scale` : 1 en l'air, plus petit au sol.
+local function airShock(center: Vector3, dir: Vector3, scale: number)
 	local right = dir:Cross(Vector3.yAxis)
 	right = right.Unit -- `dir` est horizontal (airDash) : jamais parallèle à la verticale
 	local anchor = fxPart(COLOR, 1)
@@ -264,17 +264,18 @@ local function airShock(center: Vector3, dir: Vector3)
 	local light = newRing(anchor, AIR_LIGHT, 0.9, 2)
 	local function render(t: number)
 		-- Largeur toujours bien plus petite que le rayon : sinon les quarts d'anneau se chevauchent en croix blanche.
+		local s = scale
 		if t < SHOCK_POP then
 			local k = t / SHOCK_POP
-			setRing(dark, lerp(1.4, 1.9, k), 0.4, 0.3)
-			setRing(mid, lerp(1.2, 1.7, k), 0.3, 0.15)
-			setRing(light, lerp(1, 1.4, k), 0.6, 0) -- claquement : anneau blanc serré et épais
+			setRing(dark, lerp(1.4, 1.9, k) * s, 0.4 * s, 0.3)
+			setRing(mid, lerp(1.2, 1.7, k) * s, 0.3 * s, 0.15)
+			setRing(light, lerp(1, 1.4, k) * s, 0.6 * s, 0) -- claquement : anneau blanc serré et épais
 		else
 			local k = outQuad((t - SHOCK_POP) / (SHOCK_LIFE - SHOCK_POP))
 			-- Le liseré foncé s'efface en dernier : c'est lui qui rend l'onde lisible sur le ciel clair.
-			setRing(dark, lerp(1.9, 5.5, k), lerp(0.4, 0.1, k), lerp(0.2, 1, k ^ 1.8))
-			setRing(mid, lerp(1.7, 5, k), lerp(0.3, 0.08, k), lerp(0.15, 1, k ^ 1.3))
-			setRing(light, lerp(1.4, 3.6, k), lerp(0.6, 0.06, k), lerp(0, 1, k * 1.6))
+			setRing(dark, lerp(1.9, 5.5, k) * s, lerp(0.4, 0.1, k) * s, lerp(0.2, 1, k ^ 1.8))
+			setRing(mid, lerp(1.7, 5, k) * s, lerp(0.3, 0.08, k) * s, lerp(0.15, 1, k ^ 1.3))
+			setRing(light, lerp(1.4, 3.6, k) * s, lerp(0.6, 0.06, k) * s, lerp(0, 1, k * 1.6))
 		end
 	end
 	render(0)
@@ -316,7 +317,18 @@ end
 -- Traînées de vitesse pendant le dash : elles partent d'un cercle AUTOUR du corps, pas du corps. Vues de derrière
 -- (caméra du joueur), des traits qui filent vers la caméra se réduisent à des points ; écartés du corps, la
 -- perspective les ouvre en rayons, comme un tunnel de vitesse. `own` : son propre dash (deux fois plus de traits).
-local function airStreaks(torso: BasePart, root: BasePart, humanoid: Humanoid, dir: Vector3, own: boolean)
+-- `scale` : taille du cercle (1 en l'air) ; `life` : durée d'émission ; `floorY` : au sol, un trait qui partirait sous
+-- le sol part à la place du côté haut du cercle.
+type StreakOptions = { scale: number, life: number, floorY: number? }
+
+local function airStreaks(
+	torso: BasePart,
+	root: BasePart,
+	humanoid: Humanoid,
+	dir: Vector3,
+	own: boolean,
+	options: StreakOptions
+)
 	local anchor = fxPart(COLOR, 1)
 	anchor.Name = "PasDAirTraits"
 	anchor.Size = Vector3.one * 0.2
@@ -332,7 +344,7 @@ local function airStreaks(torso: BasePart, root: BasePart, humanoid: Humanoid, d
 	local start = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function(dt: number)
-		if os.clock() - start >= Config.Dash.Duration or not torso.Parent or humanoid.Health <= 0 then
+		if os.clock() - start >= options.life or not torso.Parent or humanoid.Health <= 0 then
 			connection:Disconnect()
 			Debris:AddItem(anchor, 0.3) -- les traits déjà lancés finissent leur vie
 			return
@@ -351,8 +363,13 @@ local function airStreaks(torso: BasePart, root: BasePart, humanoid: Humanoid, d
 			count += 1
 			-- Angle d'or (~137,5°) d'une traînée à la suivante : réparties tout autour, jamais en paquet d'un côté.
 			local angle = count * 2.39996 + (math.random() - 0.5) * 0.6
-			local radius = lerp(STREAK_RADIUS[1], STREAK_RADIUS[2], math.random())
-			at.CFrame = CFrame.new(math.cos(angle) * radius, math.sin(angle) * radius, -math.random())
+			local radius = lerp(STREAK_RADIUS[1], STREAK_RADIUS[2], math.random()) * options.scale
+			local up = math.sin(angle) * radius -- le repère suit le dash à l'horizontale : son axe Y est la verticale
+			local floorY = options.floorY
+			if floorY and center.Y + up < floorY + 0.3 then
+				up = -up
+			end
+			at.CFrame = CFrame.new(math.cos(angle) * radius, up, -math.random())
 			if count % 3 == 0 then
 				blue:Emit(1)
 			else
@@ -362,6 +379,15 @@ local function airStreaks(torso: BasePart, root: BasePart, humanoid: Humanoid, d
 	end)
 end
 
+-- Sens du dash, toujours à l'horizontale même si le corps penche : sinon les anneaux penchent aussi.
+local function dashDirection(root: BasePart): Vector3
+	local v = root.AssemblyLinearVelocity
+	local flat = Vector3.new(v.X, 0, v.Z)
+	local look = root.CFrame.LookVector
+	local flatLook = Vector3.new(look.X, 0, look.Z)
+	return if flat.Magnitude > 10 then flat.Unit elseif flatLook.Magnitude > 0.1 then flatLook.Unit else Vector3.zAxis
+end
+
 -- Pas d'air : on attend une image que le dash ait donné sa vitesse, pour viser dans le vrai sens du dash.
 local function airDash(torso: BasePart, root: BasePart, humanoid: Humanoid, own: boolean)
 	task.defer(function()
@@ -369,17 +395,9 @@ local function airDash(torso: BasePart, root: BasePart, humanoid: Humanoid, own:
 		if not torso.Parent then
 			return
 		end
-		local v = root.AssemblyLinearVelocity
-		local flat = Vector3.new(v.X, 0, v.Z)
-		local look = root.CFrame.LookVector
-		local flatLook = Vector3.new(look.X, 0, look.Z)
-		-- Toujours à l'horizontale, même si le corps penche : sinon les anneaux penchent aussi.
-		local dir = if flat.Magnitude > 10
-			then flat.Unit
-			elseif flatLook.Magnitude > 0.1 then flatLook.Unit
-			else Vector3.zAxis
-		airShock(torso.Position, dir)
-		airStreaks(torso, root, humanoid, dir, own)
+		local dir = dashDirection(root)
+		airShock(torso.Position, dir, 1)
+		airStreaks(torso, root, humanoid, dir, own, { scale = 1, life = Config.Dash.Duration })
 	end)
 end
 
@@ -432,6 +450,34 @@ local function groundHeight(character: Model, root: BasePart, humanoid: Humanoid
 		return hit.Position.Y
 	end
 	return root.Position.Y - (humanoid.HipHeight + root.Size.Y / 2)
+end
+
+-- Dash au sol (#185) : l'effet du pas d'air, plus petit, lancé quand le corps est au plus bas (repère « Depart » de
+-- l'animation Dash). Appelé par CharacterFx.dash pour tous les joueurs : son propre dash à l'appui, celui des autres
+-- à l'attribut DashingUntil (écrit par le serveur, donc pas de rafale possible).
+local GROUND_DEPART = 0.07 -- secondes : repère « Depart » de l'animation Dash
+local GROUND_SCALE = 0.64 -- onde du dash au sol : rayon max ~3,5 studs au lieu de 5,5
+-- Traînées : même cercle qu'en l'air. Plus petit, il se cache derrière le corps vu de la caméra du joueur.
+
+function FigureFx.groundDash(character: Model, own: boolean)
+	local torso = bodyPart(character, "UpperTorso")
+	local root = bodyPart(character, "HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not (torso and root and humanoid) then
+		return
+	end
+	task.delay(GROUND_DEPART, function()
+		if not torso.Parent or humanoid.Health <= 0 then
+			return
+		end
+		local dir = dashDirection(root)
+		airShock(torso.Position, dir, GROUND_SCALE)
+		airStreaks(torso, root, humanoid, dir, own, {
+			scale = 1,
+			life = Config.Dash.Duration - GROUND_DEPART,
+			floorY = groundHeight(character, root, humanoid),
+		})
+	end)
 end
 
 local function play(character: Model, figure: Figure, track: AnimationTrack)
