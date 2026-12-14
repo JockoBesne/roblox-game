@@ -17,7 +17,8 @@
 --        avec une ombre à son pied côté intérieur (le relief se lit de loin).
 -- 1, 2 ou 3 cartes : même effet, plus grand (SCALE) et plus haut, plus de mottes.
 -- Téléphone : 3 anneaux de 20 morceaux, une bosse et 6 à 10 mottes, détruits aussitôt.
--- À faire quand la PR #169 (salto du double saut) sera fusionnée : la variante du double saut.
+-- Double saut (Controllers/AirStepFx, SpringFx.playAir) : les mêmes vagues dans l'air sous les pieds, en caoutchouc
+-- orange de la carte ; ni mottes, ni ombres, ni bosse (rien à arracher, pas de sol, le perso est au centre).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,6 +68,7 @@ export type Effect = {
 	lineDark: CylinderHandleAdornment,
 	line: CylinderHandleAdornment,
 	clumps: { Clump },
+	air: boolean, -- version du double saut, dans l'air
 }
 
 local function clamp01(x: number): number
@@ -119,7 +121,7 @@ local function ring(holder: Part, color: Color3): CylinderHandleAdornment
 	return new
 end
 
-function SpringFx.build(ground: CFrame, cards: number, look: Look, seed: number?): Effect
+function SpringFx.build(ground: CFrame, cards: number, look: Look, seed: number?, air: boolean?): Effect
 	local scale = SCALE[math.clamp(cards, 1, #SCALE)]
 	local model = Instance.new("Model")
 	model.Name = "RessortFx"
@@ -146,6 +148,7 @@ function SpringFx.build(ground: CFrame, cards: number, look: Look, seed: number?
 		lineDark = ring(holder, OUTLINE),
 		line = ring(holder, MAIN),
 		clumps = {},
+		air = air == true,
 	}
 	effect.dome.Parent = model
 	for _, spec in WAVES do
@@ -160,7 +163,7 @@ function SpringFx.build(ground: CFrame, cards: number, look: Look, seed: number?
 
 	-- Mottes du sol arrachées à la libération : vers l'extérieur et vers le haut, en tournant.
 	local random = Random.new(seed or os.clock() * 1000)
-	local count = CLUMPS[math.clamp(cards, 1, #CLUMPS)]
+	local count = if air then 0 else CLUMPS[math.clamp(cards, 1, #CLUMPS)]
 	for i = 1, count do
 		local angle = (i + random:NextNumber(-0.35, 0.35)) / count * 2 * math.pi
 		local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
@@ -206,7 +209,7 @@ function SpringFx.pose(e: Effect, t: number)
 	e.dip.Radius = (0.6 + 0.7 * press) * s
 	e.dip.InnerRadius = 0
 	e.dip.Height = 0.02
-	e.dip.Transparency = if t < RELEASE + 0.12 then 0.35 + 0.65 * after else 1
+	e.dip.Transparency = if t < RELEASE + 0.12 and not e.air then 0.35 + 0.65 * after else 1
 
 	-- 2. Vagues : anneaux de cylindres à moitié enfoncés ; hauteur visible = rayon du cylindre.
 	for i, wave in e.waves do
@@ -218,13 +221,16 @@ function SpringFx.pose(e: Effect, t: number)
 			radius = spec.from * s
 			height = 0.35 * s * press
 		end
+		if e.air then
+			height *= 0.5 -- en l'air on voit le tube entier (dessus et dessous) : moitié moins épais, même volume qu'au sol
+		end
 		-- Ombre au pied de la vague, côté intérieur : le creux qui la suit, pour qu'on lise le relief de loin.
 		local shadow = wave.shadow
 		shadow.CFrame = CFrame.new(0, 0.03, 0) * flat
 		shadow.Radius = math.max(radius - 0.5 * height, 0.05)
 		shadow.InnerRadius = math.max(radius - 1.9 * height, 0)
 		shadow.Height = 0.02
-		shadow.Transparency = if height < 0.05 then 1 else 1 - 0.7 * math.min(height / (spec.height * s), 1)
+		shadow.Transparency = if height < 0.05 or e.air then 1 else 1 - 0.7 * math.min(height / (spec.height * s), 1)
 		local thick = 2 * height
 		local length = 2 * math.pi * radius / SEGMENTS + thick * 0.9
 		for k, part in wave.parts do
@@ -246,7 +252,7 @@ function SpringFx.pose(e: Effect, t: number)
 
 	-- 3. Le centre rebondit : une bosse qui sort juste après la libération et se rentre.
 	local domeHeight = 0.8 * s * bounce(t - RELEASE - 0.02)
-	if domeHeight < 0.025 then
+	if domeHeight < 0.025 or e.air then
 		e.dome.Transparency = 1
 		table.insert(parts, e.dome)
 		table.insert(frames, hidden)
@@ -305,8 +311,8 @@ function SpringFx.destroy(e: Effect)
 end
 
 -- Joue l'effet en temps réel, puis le détruit.
-function SpringFx.play(ground: CFrame, cards: number, look: Look)
-	local effect = SpringFx.build(ground, cards, look)
+function SpringFx.play(ground: CFrame, cards: number, look: Look, air: boolean?)
+	local effect = SpringFx.build(ground, cards, look, nil, air)
 	local started = os.clock()
 	SpringFx.pose(effect, 0)
 	local connection: RBXScriptConnection
@@ -319,6 +325,18 @@ function SpringFx.play(ground: CFrame, cards: number, look: Look)
 		end
 		SpringFx.pose(effect, t)
 	end)
+end
+
+-- Double saut : les vagues dans l'air, à plat sous les pieds `feet`.
+function SpringFx.playAir(feet: Vector3, cards: number)
+	-- Orange foncé : la lumière de l'arène délave l'orange de la carte en crème.
+	local color = MAIN:Lerp(OUTLINE, 0.3)
+	SpringFx.play(
+		CFrame.new(feet),
+		cards,
+		{ material = Enum.Material.SmoothPlastic, variant = "", color = color },
+		true
+	)
 end
 
 -- Sol sous le personnage : repère posé sur le sol (Y = normale) et son aspect, ou nil s'il est trop haut (double saut)
@@ -347,9 +365,10 @@ local function groundUnder(character: Model, root: BasePart, humanoid: Humanoid)
 	return CFrame.lookAt(hit.Position, hit.Position + forward.Unit, up), look
 end
 
--- Petite secousse de la caméra à la libération : on sent la poussée du pied. Passe par Humanoid.CameraOffset,
--- que la caméra de Roblox applique d'elle-même (personne d'autre ne s'en sert dans le jeu), remis à zéro à la fin.
-local function shake(humanoid: Humanoid)
+-- Petite secousse de la caméra à la libération : on sent la poussée du pied (`factor` < 1 : plus légère, pour le
+-- double saut, Controllers/AirStepFx). Passe par Humanoid.CameraOffset, que la caméra de Roblox applique d'elle-même
+-- (personne d'autre ne s'en sert dans le jeu), remis à zéro à la fin.
+function SpringFx.shake(humanoid: Humanoid, factor: number?)
 	local started = os.clock()
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function()
@@ -359,7 +378,7 @@ local function shake(humanoid: Humanoid)
 			humanoid.CameraOffset = Vector3.zero
 			return
 		end
-		local strength = SHAKE * (1 - age / SHAKE_TIME)
+		local strength = SHAKE * (factor or 1) * (1 - age / SHAKE_TIME)
 		humanoid.CameraOffset =
 			Vector3.new(math.sin(age * 90) * strength * 0.5, -math.abs(math.cos(age * 70)) * strength, 0)
 	end)
@@ -397,7 +416,7 @@ local function onCharacter(target: Player, character: Model)
 			SpringFx.play(ground, math.round(bonus / 2), look)
 			if target == Players.LocalPlayer then
 				Sounds.play("Spring")
-				task.delay(RELEASE, shake, humanoid)
+				task.delay(RELEASE, SpringFx.shake, humanoid)
 			end
 		end
 	end)

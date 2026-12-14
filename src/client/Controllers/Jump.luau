@@ -101,8 +101,11 @@ local function airJump()
 	local length = Animations.length("SaltoAvant") or SALTO_LENGTH
 	Animations.play("SaltoAvant", if air > 0 then length / air else 1, 0)
 	saltoUntil = now + air + 0.4
-	local pitch = Config.Jump.AirStepPitch
-	Sounds.play("AirStep", 1 + (math.random() * 2 - 1) * pitch)
+	-- Avec la carte Ressort, c'est le « boing » de Controllers/AirStepFx qui sonne : les deux ensemble se brouillent.
+	if jumpBonus() <= 0 then
+		local pitch = Config.Jump.AirStepPitch
+		Sounds.play("AirStep", 1 + (math.random() * 2 - 1) * pitch)
+	end
 end
 
 local function onCharacter(character: Model)
