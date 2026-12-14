@@ -39,10 +39,6 @@ local function build(theme: string, seed: number, dress: (any) -> ())
 	local floor = arena.Floor
 	local center = floor.Position
 	local top = center.Y + math.min(floor.Size.X, floor.Size.Y, floor.Size.Z) / 2 -- dessus du sol jouable
-	local old = arena.Decor:FindFirstChild("Habillage")
-	if old then
-		old:Destroy()
-	end
 	local root = Instance.new("Model")
 	root.Name = "Habillage"
 	for _, name in { "Mur", "Sol" } do
@@ -206,9 +202,9 @@ local function build(theme: string, seed: number, dress: (any) -> ())
 		freeSpot = freeSpot,
 		center = center,
 	})
-	root.Parent = arena.Decor
 
-	-- Contrôle : tout traversable et ancré ; au sol sous la cheville, sur le mur sous le haut du rebord.
+	-- Contrôle avant de poser (en cas d'échec, l'ancien habillage reste) : tout traversable et ancré ; au sol sous
+	-- la cheville, sur le mur sous le haut du rebord.
 	local n, floorHigh, wallHigh = 0, 0, 0
 	for _, p in root:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -235,6 +231,11 @@ local function build(theme: string, seed: number, dress: (any) -> ())
 	)
 	assert(floorHigh <= ANKLE, theme .. " : un objet au sol dépasse la cheville")
 	assert(wallHigh <= REBORD, theme .. " : un dessin dépasse du rebord")
+	local old = arena.Decor:FindFirstChild("Habillage")
+	if old then
+		old:Destroy()
+	end
+	root.Parent = arena.Decor
 end
 
 -- Étoile à cinq branches tracée en 5 traits, centre (u, v), rayon `r`.
@@ -393,17 +394,20 @@ build("Forest", 202, function(a)
 		a.group("Mur", "Panneau" .. n)
 		local w = a.wall(n)
 		-- Lierre qui pend du rebord herbu (son haut est caché dessous), une feuille au bout et une sur le côté.
-		for _ = 1, rng:NextInteger(0, 2) do
+		-- Chaque brin a ses deux couches à lui (au-dessus du poteau indicateur s'il y en a un) : deux pièces plates
+		-- qui se croisent dans le même plan scintilleraient.
+		for i = 1, rng:NextInteger(0, 2) do
+			local base = 2 * (i - 1) + (if POST[n] then 3 else 0)
 			local u, len = rng:NextNumber(-6.5, 6.5), rng:NextNumber(2.5, 5)
 			local tilt = math.rad(rng:NextNumber(-8, 8))
 			local up = Vector2.new(-math.sin(tilt), math.cos(tilt)) -- axe de la liane (u, v), vers le haut
 			local mid = Vector2.new(u, 11.7) - up * len / 2
-			w.rect("Lierre", mid.X, mid.Y, rng:NextNumber(0.9, 1.5), len, IVY[rng:NextInteger(1, 3)], 0, math.deg(tilt), Enum.Material.LeafyGrass)
+			w.rect("Lierre", mid.X, mid.Y, rng:NextNumber(0.9, 1.5), len, IVY[rng:NextInteger(1, 3)], base, math.deg(tilt), Enum.Material.Grass)
 			local tip = mid - up * len / 2
-			w.rect("Feuille", tip.X, tip.Y, 0.85, 0.85, "6FA64A", 1, 45 + math.deg(tilt))
+			w.rect("Feuille", tip.X, tip.Y, 0.85, 0.85, "6FA64A", base + 1, 45 + math.deg(tilt))
 			local side = if rng:NextNumber() < 0.5 then -1 else 1
 			local t = rng:NextNumber(-0.3, 0.2) * len
-			w.rect("Feuille", mid.X + up.X * t + side * 0.75, mid.Y + up.Y * t, 0.6, 0.6, "5C9A40", 1, 45)
+			w.rect("Feuille", mid.X + up.X * t + side * 0.75, mid.Y + up.Y * t, 0.6, 0.6, "5C9A40", base + 1, 45)
 		end
 		if SHELF[n] then
 			-- Champignons en console, en petite grappe.
@@ -494,14 +498,14 @@ build("Forest", 202, function(a)
 		end
 	end
 
-	-- Feuilles mortes éparpillées, juste au-dessus des plaques d'herbe.
+	-- Feuilles mortes éparpillées, juste au-dessus des plaques d'herbe (posées à 0.065 du sol).
 	local LEAF = { "D4A444", "C8702E", "9A5A2A" }
 	a.group("Sol", "FeuillesMortes")
 	for _ = 1, 24 do
 		local p = a.freeSpot(6, 55, 0.6)
 		if p then
 			local h = rng:NextNumber(0.04, 0.06)
-			local cf = CFrame.new(p + Vector3.new(0, 0.03 + h / 2, 0)) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
+			local cf = CFrame.new(p + Vector3.new(0, 0.08 + h / 2, 0)) * CFrame.Angles(0, rng:NextNumber(0, 2 * math.pi), 0)
 			a.part("Feuille", Vector3.new(0.75, h, 0.45), cf, LEAF[rng:NextInteger(1, 3)])
 		end
 	end
