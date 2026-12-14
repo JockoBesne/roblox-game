@@ -1016,10 +1016,11 @@ build("Gladiator", 204, function(a)
 	-- sur deux, la traînée d'un combattant qu'on a tiré.
 	local BLOB = "rbxasset://textures/particles/explosion01_core_main.dds" -- tache ronde et floue, fournie par Roblox
 	local SOAKED, BLOOD, CORE = "7A3A22", "5E0F0F", "380606"
-	-- Tache floue de `w` × `l` studs (une ellipse si w ≠ l) en (x, z), tournée de `angle`, posée à `y` du sol (une
-	-- couche par hauteur : deux taches à la même hauteur scintilleraient).
+	-- Tache floue de `w` × `l` studs (une ellipse si w ≠ l) en (x, z), tournée de `angle`, posée à 0.02 + `y` du sol
+	-- (plus bas, le sable la grignote de loin). Halo, flaque et cœur, de couleurs différentes, sont à des hauteurs
+	-- différentes ; deux taches de même couleur peuvent se chevaucher à la même hauteur sans que ça se voie.
 	local function stain(name, x, z, w, l, angle, y, color, alpha)
-		local p = a.part(name, Vector3.new(w, 0.01, l), CFrame.new(a.at(x, z, y)) * CFrame.Angles(0, angle, 0), color)
+		local p = a.part(name, Vector3.new(w, 0.01, l), CFrame.new(a.at(x, z, 0.02 + y)) * CFrame.Angles(0, angle, 0), color)
 		p.Transparency = 1
 		local d = Instance.new("Decal")
 		d.Face = Enum.NormalId.Top
