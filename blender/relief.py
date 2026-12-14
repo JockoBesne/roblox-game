@@ -28,9 +28,10 @@ def mark(bm, sharp: float = SHARP) -> None:
         e[weight] = 1.0 if e.is_manifold and e.calc_face_angle(0) > sharp else 0.0
 
 
-def fuse(bm, voxel: float, tris: int, rough: float = 0.0, grain: float = 1.0):
+def fuse(bm, voxel: float, tris: int, rough: float = 0.0, grain: float = 1.0, soft: int = 0):
     """Fond les formes de bm en une peau lisse d'environ `tris` triangles et la renvoie (bm est libéré).
-    rough > 0 : surface bosselée (pierre, roche), creux et bosses de ± rough / 2, espacés d'environ `grain`."""
+    rough > 0 : surface bosselée (pierre, roche), creux et bosses de ± rough / 2, espacés d'environ `grain`.
+    soft > 0 : passes de lissage qui arrondissent les plis là où deux formes se rejoignent (poignet, doigts)."""
     bm.normal_update()  # recalc_face_normals se fie aux normales en place : périmées, il retourne des morceaux
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("_fusion")
@@ -50,6 +51,10 @@ def fuse(bm, voxel: float, tris: int, rough: float = 0.0, grain: float = 1.0):
         disp = obj.modifiers.new("rugosite", "DISPLACE")
         disp.texture = tex
         disp.strength = rough
+    if soft > 0:
+        sm = obj.modifiers.new("plis", "SMOOTH")
+        sm.factor = 0.5
+        sm.iterations = soft
     dec = obj.modifiers.new("allege", "DECIMATE")
     dg = bpy.context.evaluated_depsgraph_get()
     n = sum(len(p.vertices) - 2 for p in obj.evaluated_get(dg).data.polygons)

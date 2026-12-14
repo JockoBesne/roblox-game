@@ -6,6 +6,9 @@
 #   Gladiator  : statue de gladiateur en marbre, enseigne romaine à l'aigle d'or ;
 #                sur le terrain et les murs (#135) : glaive dans le sable, impact de balle.
 #   Inferno    : chaîne géante, cage pendue avec son squelette, gargouille aux yeux de braise.
+#   Hub        : lampadaire-lanterne, fontaine à vasque, arches des portails, cadre des classements, dessous rocheux de
+#                l'île, bannière, banc, vase taillé, cristaux, îlot volant, brasero, caisses, lambrequin, façade du
+#                comptoir (posés par blender/hub.luau).
 # Génère blender/objets_<Theme>.fbx : un maillage par objet et par couleur, <Theme>_<Objet><Couleur>
 # (on n'importe dans une copie d'arène que le fichier de son thème). Les objets sont rangés côte à côte sur X.
 # Relief (blender/relief.py) : les pièces dures ont leurs arêtes arrondies ; les créatures, la statue et la roche sont
@@ -19,6 +22,7 @@
 import math
 import os
 import random
+import re
 import sys
 
 import bmesh
@@ -40,14 +44,26 @@ COLORS = {
     "Marble": "E8E0CC", "Plinth": "BFB49C", "Bone": "EDE3C8", "Gargoyle": "5A5560", "Eye": "FF6A1A",
     "Steel": "C3CAD2", "Bronze": "B07A35", "Hilt": "5C3B22", "Sand": "D9B77E", "Soot": "2A2420", "Rubble": "A89E8A",
     "Bark": "4B3626", "Heartwood": "C9A46C", "Fungus": "DCCB9E", "Slate": "5E6259", "Grass": "6A8C40",
+    "Pearl": "F3F0F8", "Lilac": "DCD2F5", "Violet": "7B4DFF", "Aura": "B48CFF", "Rock": "6E6390", "Leaf": "5E9E4A",
+    "Cloth": "7B4DFF", "Lamp": "FFF1D6", "Crystal": "9B6BFF", "Water": "9B8CFF", "Pane": "E6F0FF", "Turf": "2E9E4F",
+    "Mist": "E9E4FF",
 }
 # Biseau des arêtes vives par objet (ou objet + couleur) : largeur, ou (largeur, segments) pour un arrondi plus fin.
 # 0,06 sinon ; 0 pour les brins d'herbe (trop fins pour un biseau).
 BEVEL = {"Blimp": 0.12, "Statue": 0.08, "Gargoyle": 0.08, "Sword": (0.012, 2), "Impact": 0.006, "Log": (0.02, 2),
-         "Pebbles": 0, "LogGrass": 0}
+         "Pebbles": 0, "LogGrass": 0, 
+         # Hub : 6 lampadaires, 5 arches… posés en nombre sur téléphone, donc biseau sur les grands volumes seulement.
+         "Lamp": 0, "Fountain": 0, "PlayArch": 0, "PlayArchViolet": 0.1,
+         "PlayArchPearl": 0.06, "BoardFrame": 0, "BoardFramePearl": 0.08, "Island": 0, "Banner": 0, "Bench": 0,
+         "BenchPearl": 0.04, "BenchViolet": 0.1, "CrystalCluster": 0, "Islet": 0, "Brazier": 0,
+         "ShopHouse": 0, "ShopHousePearl": 0.03, "SportArch": 0, "ForestArch": 0,
+         "NeonArch": 0, "GladiatorArch": 0, "InfernoArch": 0, "InfernoChains": 0,
+         "Garland": 0, "FlowerBox": 0, "InfoPanel": 0, "MistLayer": 0}
 # Détails posés à plat sur le terrain ou sur un mur (z = 0 = la surface) : tout ce qui passe dessous est coupé,
 # l'objet a l'air enfoncé dans le sable, l'herbe ou le marbre au lieu d'être posé dessus.
-BURIED = {"Sword", "Impact", "Log", "Pebbles"}
+BURIED = {"Sword", "Impact", "Log", "Pebbles", "CrystalCluster"}
+# Pièces pendues sous une surface (dessous rocheux de l'île du hub) : tout ce qui dépasse au-dessus de z = 0 est coupé.
+HUNG = {"IslandRock", "IsletRock"}
 
 
 def rot(axis: str, deg: float) -> Matrix:
@@ -153,8 +169,10 @@ def slab(bm, outline, thick: float, m=I):
         bm.faces.new((front[i], back[i], back[(i + 1) % n], front[(i + 1) % n]))
 
 
-def cloth(bm, w: float, h: float, thick: float, m=I, waves: float = 1.5, amp: float = 0.12, cols: int = 14):
-    """Étoffe qui pend : largeur w sur X, hauteur h vers le bas depuis z = 0, plis de plus en plus marqués en bas."""
+def cloth(bm, w: float, h: float, thick: float, m=I, waves: float = 1.5, amp: float = 0.12, cols: int = 14,
+          tail: float = 0.0):
+    """Étoffe qui pend : largeur w sur X, hauteur h vers le bas depuis z = 0, plis de plus en plus marqués en bas.
+    tail > 0 : bas fendu en queue d'aronde, la pointe de l'entaille remontée de tail au milieu."""
     rows = 4
     grid = []
     for side in (-1, 1):
@@ -163,7 +181,7 @@ def cloth(bm, w: float, h: float, thick: float, m=I, waves: float = 1.5, amp: fl
             v = i / rows
             layer.append([bm.verts.new(m @ V((w * (j / cols - 0.5),
                                                amp * (0.25 + v) * math.sin(2 * math.pi * waves * j / cols) + side * thick / 2,
-                                               -h * v))) for j in range(cols + 1)])
+                                               -h * v + tail * v * (1 - abs(2 * j / cols - 1))))) for j in range(cols + 1)])
         grid.append(layer)
     f, b = grid
     for i in range(rows):
@@ -313,9 +331,9 @@ def lerp(table, t: float) -> float:
     return table[-1][1]
 
 
-def ground(bm) -> None:
-    """Coupe tout ce qui passe sous z = 0 (la surface du sol ou du mur où l'objet est posé)."""
-    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, 1),
+def ground(bm, up: float = 1) -> None:
+    """Coupe tout ce qui passe sous z = 0 (la surface du sol ou du mur où l'objet est posé) ; up = -1 : au-dessus."""
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, up),
                            clear_inner=True)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_edges], context="VERTS")
     weight = bm.edges.layers.float.get(relief.LAYER)
@@ -865,6 +883,1143 @@ def gargoyle(p):
                           matrix=along((1.0, 1.1, 1.55), (1.25, 1.0, 1.55)))  # pointe de la queue
 
 
+# --- Hub ---------------------------------------------------------------------------------------------------------------
+def arcade(bm, r0: float, r1: float, depth: float, m=I, segs: int = 20, arc: float = 0.5):
+    """Voûte : part d'anneau entre les rayons r0 et r1 dans le plan XZ (de +X vers -X par le haut), épaisse de depth."""
+    rings = []
+    for i in range(segs + 1):
+        t = 2 * math.pi * arc * i / segs
+        c, s = math.cos(t), math.sin(t)
+        rings.append([(r0 * c, -depth / 2, r0 * s), (r1 * c, -depth / 2, r1 * s),
+                      (r1 * c, depth / 2, r1 * s), (r0 * c, depth / 2, r0 * s)])
+    loft(bm, rings, m)
+
+
+def arc_xz(bm, r: float, sec: float, m=I, segs: int = 20, sides: int = 8):
+    """Jonc en demi-cercle de rayon r dans le plan XZ, de +X vers -X par le haut : liseré d'arche."""
+    band(bm, r, r, sec, m @ rot("X", 90), segs=segs, sides=sides, arc=0.5)
+
+
+def crystal(bm, p0, p1, r: float, tip: float = 0.3):
+    """Cristal : prisme à six pans de p0 vers p1, taillé en pointe sur la dernière part `tip` de sa longueur."""
+    p0, p1 = V(p0), V(p1)
+    q = p0 + (p1 - p0) * (1 - tip)
+    rod(bm, p0, q, r * 0.85, r, 6)
+    rod(bm, q, p1, r, 0.01, 6)
+
+
+def star(bm, c, r: float, thick: float, m=I, points: int = 5, inner: float = 0.45):
+    """Étoile plate dans le plan XZ, pointe en haut, épaisse de thick sur Y."""
+    pts = [((r if k % 2 == 0 else r * inner) * math.cos(math.pi / 2 + math.pi * k / points),
+            (r if k % 2 == 0 else r * inner) * math.sin(math.pi / 2 + math.pi * k / points)) for k in range(2 * points)]
+    slab(bm, pts, thick, m @ T(c))
+
+
+def facing(c, d) -> Matrix:
+    """Repère posé en c dont +Y regarde dans la direction d (une plaque de slab() tournée vers d)."""
+    return T(c) @ V(d).to_track_quat("Y", "Z").to_matrix().to_4x4()
+
+
+def arch_pts(x0: float, x1: float, zs: float, rise: float, n: int = 14):
+    """Points [(x, z)] d'un arc surbaissé (demi-ellipse) de (x0, zs) à (x1, zs), haut de rise : vitrine, porte."""
+    cx, a = (x0 + x1) / 2, (x1 - x0) / 2
+    return [(cx - a * math.cos(math.pi * i / n), zs + rise * math.sin(math.pi * i / n)) for i in range(n + 1)]
+
+
+def sub(p, builder, m, salt: int = 0):
+    """Ajoute un objet tout fait (planter, crates…) à l'objet en cours, déplacé par m : mêmes couleurs, mêmes maillages.
+    salt : pour fondre à part la peau de chaque copie (sinon toutes les copies se partagent son budget de triangles)."""
+    parts = {}
+    builder(lambda color, fuse=None: parts.setdefault((color, fuse), bmesh.new()))
+    for (color, fuse), bm in parts.items():
+        bmesh.ops.transform(bm, matrix=m, verts=bm.verts)
+        relief.join(p(color) if fuse is None else p(color, (fuse[0], fuse[1] - salt) + tuple(fuse[2:])), bm)
+
+
+def lamp(p):
+    pearl, gold, glow = p("Pearl"), p("Gold"), p("Lamp")
+    box(pearl, (0, 0, 0.15), (1.6, 1.6, 0.3))  # plinthe : 1,6 stud de large, repère d'échelle de objets_hub.luau
+    lathe(pearl, [(0.3, 0), (0.3, 0.74), (0.42, 0.74), (0.5, 0.64), (0.62, 0.6), (0.9, 0.48), (1.25, 0.4),
+                  (1.5, 0.36), (1.6, 0.34), (1.6, 0)], segs=16)  # pied galbé
+    rod(pearl, (0, 0, 1.6), (0, 0, 9.6), 0.3, 0.24, 12)  # fût
+    for k in range(8):  # cannelures en relief
+        a = 2 * math.pi * (k + 0.5) / 8
+        rod(pearl, (0.28 * math.cos(a), 0.28 * math.sin(a), 2.0), (0.235 * math.cos(a), 0.235 * math.sin(a), 9.1),
+            0.05, 0.045, 6)
+    for zz, r in ((1.78, 0.37), (5.6, 0.33), (9.3, 0.3)):  # bagues
+        band(gold, r, r, 0.12, T((0, 0, zz)), segs=12, sides=6)
+    lathe(gold, [(9.45, 0), (9.45, 0.3), (9.6, 0.36), (9.75, 0.5), (9.9, 0.66), (10.08, 0.72), (10.08, 0)], segs=16)
+    for k in range(4):  # consoles en volute sous la lanterne
+        a = math.pi / 4 + math.pi * k / 2
+        d = V((math.cos(a), math.sin(a), 0))
+        tine(gold, d * 0.24 + V((0, 0, 8.3)), d * 0.5 + V((0, 0, 8.8)), d * 0.66 + V((0, 0, 9.4)),
+             d * 0.62 + V((0, 0, 9.95)), r0=0.07, r1=0.045)
+        ball(gold, d * 0.4 + V((0, 0, 8.45)), 0.09, segs=6)
+    bmesh.ops.create_cone(glow, cap_ends=True, segments=6, radius1=0.62, radius2=0.72, depth=1.4,
+                          matrix=T((0, 0, 10.8)))  # vitres
+    rod(gold, (0, 0, 10.05), (0, 0, 10.2), 0.78, 0.78, 6)  # cadre bas
+    rod(gold, (0, 0, 11.45), (0, 0, 11.6), 0.86, 0.86, 6)  # cadre haut
+    for k in range(6):  # montants aux coins
+        a = 2 * math.pi * k / 6
+        rod(gold, (0.68 * math.cos(a), 0.68 * math.sin(a), 10.15), (0.78 * math.cos(a), 0.78 * math.sin(a), 11.5),
+            0.05, 0.05, 6)
+        ball(gold, (0.98 * math.cos(a), 0.98 * math.sin(a), 11.62), 0.08, segs=6)  # pointes du toit
+    bmesh.ops.create_cone(gold, cap_ends=True, segments=6, radius1=0.98, radius2=0.18, depth=0.6,
+                          matrix=T((0, 0, 11.9)))  # toit
+    rod(gold, (0, 0, 12.2), (0, 0, 12.36), 0.2, 0.2, 10)
+    ball(gold, (0, 0, 12.5), 0.15)
+    rod(gold, (0, 0, 12.6), (0, 0, 13.0), 0.06, 0.01, 6)
+
+
+def fountain(p):
+    pearl, gold, water = p("Pearl"), p("Gold"), p("Water")
+    # Grand bassin : marche, paroi, rebord arrondi, eau à 1,6 (comme l'ancien Water de hub.luau).
+    lathe(pearl, [(0, 0), (0, 7.35), (0.3, 7.35), (0.3, 7.05), (0.4, 6.95), (1.45, 6.95), (1.55, 7.1), (1.75, 7.2),
+                  (1.9, 7.1), (1.95, 6.9), (1.95, 6.45), (1.85, 6.35), (1.5, 6.35), (1.5, 0)], segs=24)
+    disc(water, (0, 0, 1.62), (0, 0, 1), 6.36, 0.16, 24)
+    band(gold, 6.68, 6.68, 0.16, T((0, 0, 1.97)), segs=24, sides=4)  # filet d'or sur le rebord
+    band(gold, 7.2, 7.2, 0.1, T((0, 0, 0.33)), segs=24, sides=4)  # filet sur la marche
+    for k in range(8):
+        deg = 45 * k
+        box(pearl, (7.0, 0, 0.925), (0.22, 0.6, 1.05), m=rot("Z", deg))  # pilastres
+        a = math.radians(deg + 22.5)
+        n = V((math.cos(a), math.sin(a), 0))
+        disc(gold, n * 6.98 + V((0, 0, 0.92)), n, 0.24, 0.08, 12)  # médaillons
+    # Vasque haute sur son pied, avec son eau.
+    lathe(pearl, [(1.5, 0), (1.5, 1.05), (1.68, 1.05), (1.78, 0.85), (2.0, 0.62), (2.6, 0.5), (3.1, 0.52),
+                  (3.35, 0.66), (3.45, 0)], segs=16)
+    band(gold, 0.53, 0.53, 0.1, T((0, 0, 2.75)), segs=12, sides=6)
+    lathe(pearl, [(3.35, 0), (3.35, 0.7), (3.5, 1.3), (3.75, 2.0), (4.0, 2.5), (4.22, 2.72), (4.32, 2.7),
+                  (4.32, 2.5), (4.05, 2.42), (4.05, 0)], segs=24)
+    for k in range(12):  # godrons sous la vasque
+        a = 2 * math.pi * k / 12
+        d = V((math.cos(a), math.sin(a), 0))
+        rod(pearl, d * 1.32 + V((0, 0, 3.47)), d * 2.42 + V((0, 0, 3.97)), 0.1, 0.16, 6)
+    disc(water, (0, 0, 4.1), (0, 0, 1), 2.44, 0.12, 24)
+    band(gold, 2.66, 2.66, 0.1, T((0, 0, 4.34)), segs=24, sides=4)
+    # Colonnette, coupe d'or et griffes qui tiennent l'orbe (Orb de hub.luau : boule de 3,4 à 7,6).
+    rod(pearl, (0, 0, 4.0), (0, 0, 5.55), 0.36, 0.3, 12)
+    band(gold, 0.36, 0.36, 0.1, T((0, 0, 4.4)), segs=12, sides=6)
+    lathe(gold, [(5.45, 0), (5.45, 0.32), (5.62, 0.42), (5.9, 0.66), (6.12, 0.9), (6.28, 1.08), (6.28, 0)], segs=16)
+    for k in range(6):
+        a = 2 * math.pi * (k + 0.5) / 6
+        d = V((math.cos(a), math.sin(a), 0))
+        tine(gold, d * 1.0 + V((0, 0, 6.2)), d * 1.72 + V((0, 0, 6.95)), d * 1.8 + V((0, 0, 7.65)),
+             d * 1.6 + V((0, 0, 8.3)), r0=0.16, r1=0.05)
+        ball(gold, d * 1.6 + V((0, 0, 8.3)), 0.06, segs=6)
+
+
+# --- Portails d'arène, un par carte ------------------------------------------------------------------------------------
+# z = 0 : le sol. Chaque portail apporte son socle (0,6 de haut, 11 × 4) qui remplace le Base de hub.luau (caché).
+# Ouverture laissée libre pour le voile Glow : x ±3 jusqu'à z = SPRING, puis demi-cercle de rayon 3 centré en (0, SPRING).
+# La pierre de l'arène (Gem, carré de 1,1 tourné de 45°) est posée par le code en (0, -1,05, 10,35) : rien devant elle,
+# un appui derrière à y ≈ -0,8. Fond et devant à la même distance de y = 0 : la pose centre l'objet sur son milieu.
+SPRING = 6.6
+
+
+def sport_arch(p):
+    """Stade : pelouse tracée, pylônes et arc en treillis, projecteurs, tableau d'affichage surmonté d'un ballon."""
+    turf, white, dark, lamp, steel = p("Turf"), p("White"), p("Dark"), p("Lamp"), p("Steel")
+    box(turf, (0, 0, 0.3), (11, 4, 0.6))
+    for c, s in (((0, 1.8, 0.62), (10.6, 0.12, 0.05)), ((0, -1.8, 0.62), (10.6, 0.12, 0.05)),
+                 ((5.24, 0, 0.62), (0.12, 3.7, 0.05)), ((-5.24, 0, 0.62), (0.12, 3.7, 0.05)),
+                 ((0, 0, 0.62), (0.12, 3.7, 0.05))):
+        box(white, c, s)  # lignes du terrain
+    band(white, 1.2, 1.2, 0.1, T((0, 0, 0.62)), segs=20, sides=4)  # rond central
+    for s in (-1, 1):
+        cx = s * 3.8
+        corners = [(cx + dx, dy) for dx, dy in ((-0.65, -0.65), (0.65, -0.65), (0.65, 0.65), (-0.65, 0.65))]
+        for x, y in corners:
+            rod(white, (x, y, 0.6), (x, y, SPRING), 0.11, 0.11, 6)
+        for k in range(6):  # pylône en treillis : ceintures et diagonales en zigzag
+            z = 0.6 + 1.2 * k
+            for i in range(4):
+                a, b = corners[i], corners[(i + 1) % 4]
+                rod(white, (*a, z), (*b, z), 0.06, 0.06, 4)
+                if k < 5:
+                    a, b = (a, b) if k % 2 else (b, a)
+                    rod(white, (*a, z), (*b, z + 1.2), 0.05, 0.05, 4)
+        box(white, (cx, 0, SPRING + 0.1), (1.6, 1.6, 0.2))
+        # mât de projecteur, tenu au pylône, tête inclinée vers l'avant avec 2 × 3 lampes
+        rod(steel, (s * 5.0, 0.4, 0.6), (s * 5.0, 0.4, 11.2), 0.13, 0.09, 6)
+        for z in (2.4, 5.4):
+            rod(steel, (s * 4.45, 0.4, z), (s * 5.0, 0.4, z + 0.6), 0.05, 0.05, 4)
+        head = T((s * 5.0, 0.1, 11.7)) @ rot("X", -20)
+        box(dark, (0, 0, 0), (2.1, 0.4, 1.4), head)
+        box(steel, (0, 0.25, 0), (0.5, 0.2, 0.5), head)
+        for i in range(3):
+            for j in range(2):
+                disc(lamp, head @ V(((i - 1) * 0.65, -0.21, (j - 0.5) * 0.6)), head.to_3x3() @ V((0, -1, 0)),
+                     0.24, 0.06, 8)
+        rod(steel, (s * 5.0, 0.1, 12.4), (s * 5.0, 0.1, 13.5), 0.03, 0.03, 4)
+        slab(turf, [(0, 0), (s * 0.9, -0.22), (0, -0.44)], 0.04, T((s * 5.0, 0.1, 13.5)))  # fanion
+    for y in (-0.55, 0.55):  # arc en treillis : deux cordes et des diagonales, sur chaque face
+        arc_xz(white, 3.25, 0.16, T((0, y, SPRING)), segs=16, sides=6)
+        arc_xz(white, 4.35, 0.16, T((0, y, SPRING)), segs=16, sides=6)
+        for k in range(9):
+            t0, t1 = math.pi * k / 9, math.pi * (k + 1) / 9
+            a, b = (3.25, 4.35) if k % 2 == 0 else (4.35, 3.25)
+            rod(white, (a * math.cos(t0), y, SPRING + a * math.sin(t0)),
+                (b * math.cos(t1), y, SPRING + b * math.sin(t1)), 0.07, 0.07, 4)
+    for k in range(10):
+        r, t = (3.25 if k % 2 == 0 else 4.35), math.pi * k / 9
+        rod(white, (r * math.cos(t), -0.55, SPRING + r * math.sin(t)),
+            (r * math.cos(t), 0.55, SPRING + r * math.sin(t)), 0.05, 0.05, 4)
+    # tableau d'affichage sur la clé de l'arc : la pierre se pose au milieu, entre deux scores lumineux
+    box(dark, (0, 0, 10.35), (3.8, 1.5, 1.9))
+    for c, s in (((0, -0.78, 11.27), (3.9, 0.1, 0.12)), ((0, -0.78, 9.43), (3.9, 0.1, 0.12)),
+                 ((1.93, -0.78, 10.35), (0.12, 0.1, 1.9)), ((-1.93, -0.78, 10.35), (0.12, 0.1, 1.9))):
+        box(white, c, s)
+    for x in (-1.4, 1.4):
+        box(lamp, (x, -0.78, 10.45), (0.75, 0.06, 1.0))
+    box(lamp, (0, -0.78, 9.62), (3.3, 0.06, 0.1))
+    ball(white, (0, 0, 11.78), 0.48, segs=12)  # ballon
+    ico = [(0, 1, 1.618), (0, -1, 1.618), (1, 1.618, 0), (-1, 1.618, 0), (1.618, 0, 1), (-1.618, 0, 1)]
+    for d in ico + [(-a, -b, -c) for a, b, c in ico]:
+        d = V(d).normalized()
+        disc(dark, V((0, 0, 11.78)) + d * 0.46, d, 0.16, 0.05, 5)
+    for s in (-1, 1):  # chariot de ballons au pied de chaque pylône
+        x0, y0 = s * 6.9, -0.3
+        for dx in (-0.85, 0.85):
+            for dy in (-0.4, 0.4):
+                rod(steel, (x0 + dx, y0 + dy, 0), (x0 + dx, y0 + dy, 1.6), 0.05, 0.05, 4)
+        for dy in (-0.4, 0.4):
+            rod(steel, (x0 - 0.85, y0 + dy, 1.6), (x0 + 0.85, y0 + dy, 1.6), 0.04, 0.04, 4)
+        for zz in (0.35, 1.0):
+            box(dark, (x0, y0, zz), (1.8, 0.9, 0.06))
+            for k in (-1, 0, 1):
+                c = V((x0 + k * 0.56, y0, zz + 0.31))
+                ball(white, c, 0.28, segs=8)
+                for d in (V((0, 0, 1)), V((0.5, -0.8, 0.3)).normalized()):
+                    disc(dark, c + d * 0.27, d, 0.1, 0.04, 5)
+
+
+def forest_arch(p):
+    """Forêt enchantée : deux troncs qui se rejoignent en voûte, racines, feuillage, runes, feux follets, champignons."""
+    bark = p("Bark", (0.1, 1300, 0.1, 0.5))
+    leaf = p("Leaf", (0.14, 800, 0.25, 0.7))
+    moss = p("Moss", (0.12, 300, 0.12, 0.6))
+    grass, rune, fungus, wisp, slate = p("Grass"), p("Rune"), p("Fungus"), p("Wisp"), p("Slate")
+    box(grass, (0, 0, 0.3), (11, 4, 0.6))
+    for x, y, r in ((-1.6, -1.2, 0.5), (0.3, -0.5, 0.55), (1.7, 0.6, 0.5), (-0.9, 1.3, 0.45)):
+        disc(slate, (x, y, 0.63), (0, 0, 1), r, 0.08, 9)  # pas japonais
+    for s in (-1, 1):
+        limb(bark, (s * 4.3, 0, 0.5), (s * 4.1, 0.1, 2.5), (s * 4.05, -0.1, 4.8), (s * 4.0, 0, 6.8),
+             (s * 3.4, 0, 8.8), (s * 2.0, 0, 10.0), (0, 0, 10.45), r0=0.95, r1=0.5, segs=10)
+        limb(bark, (s * 5.0, 0.6, 0.5), (s * 4.7, 0.7, 3.0), (s * 4.8, 0.4, 6.0), (s * 4.3, 0.5, 8.7),
+             (s * 3.0, 0.5, 10.3), (s * 1.0, 0.5, 11.0), r0=0.55, r1=0.3, segs=8)  # tronc jumeau, derrière
+        limb(bark, (s * 3.6, 0, 8.7), (s * 5.2, -0.3, 9.7), (s * 6.0, -0.2, 10.9), r0=0.35, r1=0.12, segs=6)
+        for end in ((s * 5.6, -1.5, 0.45), (s * 5.4, 1.6, 0.45), (s * 3.3, -1.6, 0.45)):  # racines
+            limb(bark, (s * 4.3, 0, 1.0), (s * 4.3 + (end[0] - s * 4.3) * 0.6, end[1] * 0.6, 0.7), end,
+                 r0=0.42, r1=0.14, segs=6)
+        for c, r in (((s * 5.0, -0.2, 0.55), (1.2, 1.3, 0.35)), ((s * 3.6, 0.9, 0.5), (0.8, 0.8, 0.3))):
+            ball(moss, c, r)
+        for c, r in (((s * 5.6, 0.2, 10.5), 1.5), ((s * 3.6, 0.0, 11.4), 1.6), ((s * 1.6, 0.3, 12.2), 1.4),
+                     ((s * 6.2, 0.4, 8.8), 1.1), ((s * 5.0, -0.6, 12.4), 1.1), ((s * 3.0, 1.0, 12.6), 1.2)):
+            ball(leaf, c, r)
+        for z0, dz in ((10.6, 3.0), (11.0, 2.2)):  # lianes qui pendent devant le tronc
+            x = s * (3.35 if dz > 2.5 else 4.6)
+            tine(grass, (x, -0.75, z0), (x + s * 0.05, -0.85, z0 - dz / 2), (x, -0.8, z0 - dz), r0=0.07, r1=0.03,
+                 segs=4)
+            for k in range(3):
+                ball(grass, (x + s * 0.12 * (-1) ** k, -0.85, z0 - 0.5 - k * dz / 3.5), (0.17, 0.05, 0.11), segs=5)
+        for z in (2.0, 3.6, 5.2):  # runes gravées qui luisent, enfoncées dans l'écorce
+            x = s * 4.08
+            box(rune, (x, -0.9, z), (0.07, 0.5, 0.75))
+            box(rune, (x + s * 0.17, -0.9, z + 0.16), (0.3, 0.5, 0.07), turn=rot("Y", 35 * s))
+            box(rune, (x - s * 0.17, -0.9, z - 0.18), (0.3, 0.5, 0.07), turn=rot("Y", -35 * s))
+        for c, h, r in (((s * 5.1, -1.45, 0.6), 0.55, 0.42), ((s * 5.6, -1.0, 0.6), 0.35, 0.28),
+                        ((s * 4.6, -1.7, 0.6), 0.25, 0.2)):  # champignons au pied
+            rod(fungus, c, (c[0], c[1], c[2] + h), r * 0.32, r * 0.28, 5)
+            lathe(fungus, [(c[2] + h - 0.05, r), (c[2] + h + 0.12, r * 0.85), (c[2] + h + 0.25, r * 0.4),
+                           (c[2] + h + 0.28, 0)], T((c[0], c[1], 0)), segs=8)
+        ball(fungus, (s * 4.75, -0.45, 3.9), (0.45, 0.4, 0.09), segs=10)  # amadouvier sur le tronc
+        ball(fungus, (s * 4.65, -0.4, 4.3), (0.32, 0.3, 0.07), segs=8)
+    ball(bark, (0, -0.3, 10.4), (0.95, 0.55, 0.95))  # nœud où se pose la pierre
+    for c in ((5.7, -1.3, 6.4), (-5.9, -1.1, 5.6), (2.7, -1.4, 11.3), (-2.5, -1.5, 11.6), (6.4, -0.9, 3.8),
+              (-6.3, -1.0, 3.2), (0.4, -1.2, 13.7), (-4.4, -1.6, 8.0)):
+        ball(wisp, c, 0.13, segs=5)  # feux follets
+    stump, moss2 = p("Bark", (0.1, 500, 0.1, 0.5)), p("Moss", (0.12, 160, 0.12, 0.6))
+    for s in (-1, 1):  # souche coupée, mousse et champignons à côté de chaque tronc
+        x0, y0 = s * 6.8, -0.2
+        rod(stump, (x0, y0, 0), (x0, y0, 1.1), 0.75, 0.62, 12)
+        for k in range(5):  # racines
+            d = V((math.cos(2 * math.pi * (k + 0.3) / 5), math.sin(2 * math.pi * (k + 0.3) / 5), 0))
+            limb(stump, V((x0, y0, 0.45)) + d * 0.55, V((x0, y0, 0.2)) + d * 1.0, V((x0, y0, 0.1)) + d * 1.3,
+                 r0=0.22, r1=0.08, segs=6)
+        disc(fungus, (x0, y0, 1.11), (0, 0, 1), 0.56, 0.04, 12)  # bois coupé
+        ball(moss2, (x0 - s * 0.5, y0 - 0.4, 0.55), (0.38, 0.32, 0.42))
+        for c, h, r in (((x0 + s * 0.15, y0 - 0.1, 1.12), 0.4, 0.3), ((x0 - s * 0.25, y0 + 0.2, 1.12), 0.25, 0.2),
+                        ((x0 + s * 0.95, y0 - 0.85, 0), 0.45, 0.32), ((x0 + s * 1.2, y0 - 0.3, 0), 0.28, 0.22)):
+            rod(fungus, c, (c[0], c[1], c[2] + h), r * 0.32, r * 0.28, 5)
+            lathe(fungus, [(c[2] + h - 0.05, r), (c[2] + h + 0.12, r * 0.85), (c[2] + h + 0.25, r * 0.4),
+                           (c[2] + h + 0.28, 0)], T((c[0], c[1], 0)), segs=8)
+
+
+def neon_arch(p):
+    """Neon City : arche anguleuse noire bordée de tubes cyan et magenta, enseigne, panneaux et antennes."""
+    dark, cyan, magenta, steel = p("Dark"), p("Cyan"), p("Magenta"), p("Steel")
+    box(dark, (0, 0, 0.3), (11, 4, 0.6))
+    for x in (-4.5, -1.5, 1.5, 4.5):  # sol quadrillé
+        box(cyan, (x, 0, 0.62), (0.06, 3.9, 0.05))
+    for y in (-1.3, 0, 1.3):
+        box(cyan, (0, y, 0.62), (10.9, 0.06, 0.05))
+    box(magenta, (0, -1.98, 0.45), (11, 0.06, 0.12))
+    outer = [(4.65 * math.cos(math.pi * k / 4), 4.65 * math.sin(math.pi * k / 4)) for k in range(5)]
+    inner = [(3.4 * math.cos(math.pi * k / 4), 3.4 * math.sin(math.pi * k / 4)) for k in range(5)]
+    slab(dark, [(x, z + SPRING) for x, z in outer + inner[::-1]], 1.5)  # arche à pans coupés
+    for y in (-0.8, 0.8):
+        for (x0, z0), (x1, z1) in zip(inner, inner[1:]):
+            rod(cyan, (x0 * 1.03, y, z0 * 1.03 + SPRING), (x1 * 1.03, y, z1 * 1.03 + SPRING), 0.07, 0.07, 5)
+        for (x0, z0), (x1, z1) in zip(outer, outer[1:]):
+            rod(magenta, (x0 * 0.97, y, z0 * 0.97 + SPRING), (x1 * 0.97, y, z1 * 0.97 + SPRING), 0.07, 0.07, 5)
+    for s in (-1, 1):
+        x = s * 4.02
+        box(dark, (x, 0, 3.6), (1.26, 1.5, 6.0))  # montant
+        box(steel, (x, 0, 0.75), (1.5, 1.7, 0.3))
+        for y in (-0.8, 0.8):
+            rod(cyan, (s * 3.48, y, 0.9), (s * 3.48, y, SPRING), 0.07, 0.07, 5)
+            rod(magenta, (s * 4.56, y, 0.9), (s * 4.56, y, SPRING), 0.07, 0.07, 5)
+            for z in (2.0, 3.0, 4.0):
+                box(magenta, (x, y * 1.02, z), (0.7, 0.05, 0.12))
+        # panneau publicitaire accroché sur le côté, cadre cyan et bandes magenta
+        box(dark, (s * 5.2, -0.2, 4.6), (0.9, 0.25, 3.4))
+        for c, sz in (((s * 5.2, -0.35, 6.32), (0.95, 0.06, 0.08)), ((s * 5.2, -0.35, 2.88), (0.95, 0.06, 0.08)),
+                      ((s * 4.75, -0.35, 4.6), (0.06, 0.06, 3.4)), ((s * 5.65, -0.35, 4.6), (0.06, 0.06, 3.4))):
+            box(cyan, c, sz)
+        for k in range(4):
+            box(magenta, (s * 5.2, -0.35, 3.4 + k * 0.75), (0.6, 0.05, 0.3))
+        rod(steel, (s * 4.65, -0.2, 5.8), (s * 5.0, -0.2, 5.8), 0.04, 0.04, 4)
+        rod(steel, (s * 4.65, -0.2, 3.4), (s * 5.0, -0.2, 3.4), 0.04, 0.04, 4)
+        # antennes sur l'épaule de l'arche, pointes magenta
+        rod(steel, (s * 3.0, 0.2, 10.0), (s * 3.6, 0.2, 12.6), 0.06, 0.03, 4)
+        ball(magenta, (s * 3.6, 0.2, 12.65), 0.13, segs=6)
+        rod(steel, (s * 3.7, -0.2, 9.4), (s * 4.7, -0.2, 11.0), 0.05, 0.03, 4)
+        ball(cyan, (s * 4.7, -0.2, 11.05), 0.1, segs=6)
+    # enseigne holographique au sommet : la pierre se pose au milieu
+    box(dark, (0, 0, 10.4), (2.8, 1.5, 2.2))
+    for c, sz in (((0, -0.78, 11.47), (2.8, 0.06, 0.08)), ((0, -0.78, 9.33), (2.8, 0.06, 0.08)),
+                  ((1.37, -0.78, 10.4), (0.08, 0.06, 2.2)), ((-1.37, -0.78, 10.4), (0.08, 0.06, 2.2))):
+        box(cyan, c, sz)
+    for s in (-1, 1):
+        box(magenta, (s * 1.12, -0.78, 10.4), (0.12, 0.06, 1.6))
+    box(dark, (0, 0.2, 11.7), (1.6, 0.6, 0.5))
+    box(magenta, (0, -0.12, 11.7), (1.3, 0.05, 0.14))
+    for s in (-1, 1):  # borne lumineuse, son panneau et sa flèche vers l'entrée
+        x0, y0 = s * 6.9, -0.3
+        box(steel, (x0, y0, 0.08), (0.9, 0.9, 0.16))
+        box(dark, (x0, y0, 1.66), (0.45, 0.45, 3.0))
+        box(steel, (x0, y0, 3.22), (0.6, 0.6, 0.12))
+        for zz in (0.8, 1.6, 2.4):
+            box(cyan, (x0, y0, zz), (0.5, 0.5, 0.07))
+        box(magenta, (x0, y0 - 0.23, 1.6), (0.07, 0.03, 2.6))
+        ball(magenta, (x0, y0, 3.55), 0.26, segs=10)
+        box(dark, (x0 - s * 0.95, y0, 2.6), (1.3, 0.12, 0.55))
+        box(cyan, (x0 - s * 0.8, y0 - 0.07, 2.6), (0.6, 0.03, 0.1))
+        head = [(x0 - s * 1.1, 2.42), (x0 - s * 1.1, 2.78), (x0 - s * 1.45, 2.6)]
+        slab(cyan, head if s > 0 else head[::-1], 0.03, T((0, y0 - 0.07, 0)))
+
+
+def gladiator_arch(p):
+    """Colisée : arche romaine en pierre de sable, colonnes, entablement, couronne de laurier, boucliers et bannières."""
+    sand, bronze, steel, red, hilt, gold = p("Sand"), p("Bronze"), p("Steel"), p("Red"), p("Hilt"), p("Gold")
+    box(sand, (0, 0, 0.15), (11.6, 4.4, 0.3))
+    box(sand, (0, 0, 0.45), (11, 4, 0.3))  # deux marches
+    for s in (-1, 1):
+        x = s * 3.85
+        box(sand, (x, 0, 3.5), (1.7, 1.7, 5.8))  # pile
+        box(sand, (x, 0, 0.8), (1.9, 1.9, 0.4))
+        box(sand, (x, 0, SPRING - 0.15), (1.95, 1.95, 0.3))  # imposte
+        for z in (1.9, 3.2, 4.5):  # joints des pierres
+            box(sand, (x, 0, z), (1.76, 1.76, 0.07))
+        lathe(sand, [(0.6, 0.62), (0.9, 0.6), (1.0, 0.45), (9.4, 0.38), (9.55, 0.5), (9.9, 0.6), (10.1, 0.6),
+                     (10.1, 0)], T((s * 5.45, 0, 0)), segs=12)  # colonne engagée
+        for k in range(8):  # cannelures
+            a = 2 * math.pi * k / 8
+            rod(sand, (s * 5.45 + 0.4 * math.cos(a), 0.4 * math.sin(a), 1.1),
+                (s * 5.45 + 0.36 * math.cos(a), 0.36 * math.sin(a), 9.3), 0.05, 0.05, 4)
+        # bouclier rond de bronze sur la pile, deux lances croisées derrière
+        for a, b in (((s * 3.15, -0.9, 2.3), (s * 4.55, -0.9, 6.0)), ((s * 4.55, -0.9, 2.3), (s * 3.15, -0.9, 6.0))):
+            rod(hilt, a, b, 0.06, 0.06, 5)
+            d = (V(b) - V(a)).normalized()
+            rod(steel, b, V(b) + d * 0.45, 0.12, 0.01, 5)
+        disc(bronze, (x, -1.02, 4.1), (0, -1, 0), 0.72, 0.1, 16)
+        band(bronze, 0.72, 0.72, 0.1, T((x, -1.08, 4.1)) @ rot("X", 90), segs=16, sides=5)
+        ball(bronze, (x, -1.08, 4.1), (0.22, 0.12, 0.22), segs=8)
+        for k in range(6):
+            a = 2 * math.pi * k / 6
+            ball(gold, (x + 0.48 * math.cos(a), -1.1, 4.1 + 0.48 * math.sin(a)), 0.06, segs=6)
+        # bannière rouge pendue à l'entablement, devant la colonne
+        rod(gold, (s * 5.45 - 0.75, -0.95, 10.3), (s * 5.45 + 0.75, -0.95, 10.3), 0.06, 0.06, 6)
+        cloth(red, 1.3, 4.2, 0.07, T((s * 5.45, -0.98, 10.25)), tail=0.5)
+        star(gold, (0, 0, 0), 0.3, 0.05, T((s * 5.45, -1.04, 9.2)))
+    arcade(sand, 3.0, 4.5, 1.6, T((0, 0, SPRING)), segs=16)
+    for y in (-0.82, 0.82):
+        for deg in (22.5, 45, 67.5, 112.5, 135, 157.5):  # claveaux
+            box(sand, (3.75, y, 0), (1.5, 0.06, 0.07), m=T((0, 0, SPRING)) @ rot("Y", -deg))
+        arc_xz(sand, 4.55, 0.14, T((0, y, SPRING)), segs=16, sides=5)
+    slab(sand, [(-0.6, 9.4), (0.6, 9.4), (0.85, 10.5), (-0.85, 10.5)], 1.6)  # clé de voûte
+    box(sand, (0, 0, 10.95), (12.4, 1.6, 1.1))  # entablement
+    box(sand, (0, 0, 10.45), (12.2, 1.7, 0.12))
+    box(sand, (0, 0, 11.6), (12.9, 1.95, 0.25))  # corniche
+    for k in range(13):
+        box(sand, (-6.0 + k, -0.95, 11.4), (0.3, 0.22, 0.18))  # denticules
+    box(sand, (0, 0.1, 12.45), (5.2, 1.4, 1.45))  # attique
+    box(sand, (0, 0.1, 13.25), (5.5, 1.6, 0.18))
+    for k in range(14):  # couronne de laurier dorée
+        a = 2 * math.pi * k / 14
+        if abs(math.sin(a) + 1) < 0.15:
+            continue  # ouverte en bas
+        c = V((0.62 * math.cos(a), -0.68, 12.45 + 0.62 * math.sin(a)))
+        ball(gold, c, (0.2, 0.05, 0.09), turn=rot("Y", -math.degrees(a) - 60), segs=6)
+    rod(red, (-0.15, -0.68, 11.85), (-0.35, -0.68, 11.5), 0.04, 0.04, 4)  # ruban
+    rod(red, (0.15, -0.68, 11.85), (0.35, -0.68, 11.5), 0.04, 0.04, 4)
+    for s in (-1, 1):  # râtelier de lances, bouclier rond et glaives croisés
+        x0, y0 = s * 7.0, -0.2
+        for dx in (-0.75, 0.75):
+            rod(hilt, (x0 + dx, y0, 0), (x0 + dx, y0, 2.2), 0.07, 0.06, 6)
+            box(hilt, (x0 + dx, y0, 0.05), (0.14, 0.7, 0.1))
+        box(hilt, (x0, y0, 2.0), (1.7, 0.12, 0.12))
+        box(hilt, (x0, y0, 0.5), (1.7, 0.32, 0.08))
+        for dx in (-0.45, 0, 0.45):
+            a, b = V((x0 + dx, y0 - 0.12, 0.1)), V((x0 + dx, y0 - 0.02, 2.55))
+            rod(hilt, a, b, 0.045, 0.045, 5)
+            rod(steel, b, b + (b - a).normalized() * 0.4, 0.09, 0.01, 5)
+        c, n = V((x0, y0 - 0.55, 0.76)), V((0, -1, 0.35)).normalized()
+        m = facing(c, n)
+        for a in (35, -35):  # glaives derrière le bouclier
+            g = m @ T((0, -0.1, 0)) @ rot("Y", a)
+            slab(steel, [(0, -0.9), (0.065, -0.75), (0.065, 0.5), (-0.065, 0.5), (-0.065, -0.75)], 0.03, g)
+            box(bronze, (0, 0, 0.53), (0.4, 0.06, 0.07), g)
+            rod(hilt, g @ V((0, 0, 0.56)), g @ V((0, 0, 0.84)), 0.035, 0.035, 5)
+            ball(bronze, g @ V((0, 0, 0.88)), 0.06, segs=6)
+        disc(bronze, c, n, 0.7, 0.08, 16)
+        band(bronze, 0.7, 0.7, 0.08, m @ rot("X", 90), segs=16, sides=4)
+        ball(bronze, m @ V((0, 0.06, 0)), 0.2, segs=8)
+        for k in range(4):
+            a = math.pi / 4 + math.pi * k / 2
+            ball(gold, m @ V((0.48 * math.cos(a), 0.05, 0.48 * math.sin(a))), 0.06, segs=6)
+
+
+def inferno_arch(p):
+    """Inferno : arche de roche volcanique fendue de lave, cornes d'os, braseros de flammes."""
+    rock = p("Soot", (0.13, 2000, 0.3, 0.6))
+    iron, eye, bone, glow = p("Iron"), p("Eye"), p("Bone"), p("Glow")
+    box(iron, (0, 0, 0.15), (11, 4, 0.3))  # dalle de fer sous la roche : un dessous plat
+    for x, y, r in ((-4.2, -0.6, 1.3), (4.4, 0.5, 1.4), (-1.5, 1.2, 1.0), (1.8, -1.1, 1.1), (0, 0.2, 1.2),
+                    (-4.6, 1.2, 1.0), (4.0, -1.3, 1.0)):
+        ball(rock, (x, y, 0.42), (r * 1.2, r * 0.9, 0.22))  # éboulis du socle
+    for s in (-1, 1):
+        for i, z in enumerate((1.2, 2.6, 4.0, 5.4, 6.6)):  # piles de blocs
+            ball(rock, (s * (4.4 + 0.15 * (i % 2)), 0.1 * (-1) ** i, z), (1.05, 1.0, 0.85))
+    for k in range(9):  # arc de blocs, toujours à plus de 3,3 du centre
+        t = math.pi * (k + 0.5) / 9
+        ball(rock, (4.35 * math.cos(t), 0, SPRING + 4.35 * math.sin(t)), (0.95, 0.95, 0.95))
+    ball(rock, (0, -0.15, 10.4), (1.2, 0.75, 1.0))  # bloc où se pose la pierre
+    for s in (-1, 1):  # coulées de lave dans les fentes de la roche
+        tine(eye, (s * 4.3, -1.05, 1.0), (s * 4.0, -1.1, 2.4), (s * 4.5, -1.12, 3.6), (s * 4.1, -1.1, 5.0),
+             (s * 4.4, -1.08, 6.4), r0=0.13, r1=0.05, segs=5)
+        tine(eye, (s * 4.5, -1.1, 3.6), (s * 5.1, -0.95, 4.2), r0=0.09, r1=0.03, segs=4)
+        tine(eye, (s * 3.55, -0.9, 8.8), (s * 2.7, -0.95, 9.6), (s * 1.6, -0.9, 10.1), r0=0.1, r1=0.04, segs=5)
+        ball(eye, (s * 3.0, -1.6, 0.58), (0.75, 0.45, 0.06), segs=10)  # flaque de lave
+        # cornes d'os qui sortent du sommet et s'enroulent vers l'extérieur
+        tine(bone, (s * 1.6, 0.1, 10.9), (s * 2.6, 0.1, 12.6), (s * 4.0, 0.0, 13.4), (s * 5.2, -0.2, 13.0),
+             (s * 5.6, -0.4, 12.0), r0=0.48, r1=0.04, segs=8)
+        for k in range(4):  # anneaux de la corne
+            ball(bone, (s * (1.85 + 0.35 * k), 0.1, 11.3 + 0.45 * k), (0.48 - 0.05 * k, 0.5 - 0.05 * k, 0.09),
+                 turn=rot("Y", s * 30), segs=8)
+        tine(bone, (s * 4.4, 0.1, 8.9), (s * 5.5, 0.0, 9.6), (s * 5.9, -0.2, 10.7), r0=0.26, r1=0.03, segs=6)
+        # brasero de fer au pied, flammes en éclats de lave
+        x = s * 5.0
+        lathe(iron, [(0.3, 0), (0.3, 0.32), (0.45, 0.3), (0.55, 0.12), (1.5, 0.12), (1.6, 0.5), (2.0, 0.55),
+                     (2.0, 0.45), (1.75, 0.38)], T((x, -1.4, 0)), segs=8)
+        for k, (dx, dy, h) in enumerate(((0, 0, 1.1), (0.22, 0.1, 0.75), (-0.2, -0.05, 0.8), (0.05, -0.2, 0.6))):
+            crystal(eye if k else glow, (x + dx, -1.4 + dy, 1.8), (x + dx * 1.6, -1.4 + dy, 1.8 + h), 0.14, 0.6)
+    band(iron, 1.08, 1.08, 0.16, T((0, -0.9, 10.35)) @ rot("X", 90), segs=12, sides=4)  # sertissure de la pierre
+    for k in range(8):
+        a = 2 * math.pi * k / 8
+        rod(iron, (1.15 * math.cos(a), -0.9, 10.35 + 1.15 * math.sin(a)),
+            (1.55 * math.cos(a), -0.9, 10.35 + 1.55 * math.sin(a)), 0.09, 0.01, 4)  # griffes
+
+
+def links(bm, pts, a: float, b: float, sec: float, sag: float = 0.0):
+    """Chaîne de maillons ovales (demi-largeur a, demi-longueur b) le long de la ligne brisée pts, alternés à plat et
+    de chant ; chaque tronçon fléchit de sag en son milieu."""
+    path = []
+    for q0, q1 in zip(pts, pts[1:]):
+        q0, q1 = V(q0), V(q1)
+        path += [q0 + (q1 - q0) * (k / 8) - V((0, 0, sag * 4 * (k / 8) * (1 - k / 8))) for k in range(8)]
+    path.append(V(pts[-1]))
+    pitch, d, i = 2 * b - 2 * sec, 0.4, 0
+    for q0, q1 in zip(path, path[1:]):
+        seg = (q1 - q0).length
+        while d <= seg:
+            q = (q1 - q0).to_track_quat("Z", "Y").to_matrix().to_4x4()
+            band(bm, a, b, sec, T(q0 + (q1 - q0) * (d / seg)) @ q @ rot("Z", 90 * (i % 2)) @ rot("X", 90),
+                 segs=10, sides=6)
+            d, i = d + pitch, i + 1
+        d -= seg
+
+
+def inferno_chains(p):
+    """Chaînes en X devant le portail de l'Inferno, fermées par un gros cadenas (dans ArenaPortals.Inferno.Chains).
+    Même repère que inferno_arch ; le bas (plaques d'ancrage du bas) est à z = 1,325, le fond à y = -1,1."""
+    steel, iron, bronze, eye = p("Steel"), p("Iron"), p("Bronze"), p("Eye")
+    cross, lock_y = V((0, 0, 4.85)), -1.72
+    for (x0, z0), (x1, z1), y in (((-3.75, 9.0), (3.75, 1.75), -1.5), ((3.75, 9.0), (-3.75, 1.75), -1.95)):
+        links(steel, [(x0, y, z0), cross + V((0, y, 0)), (x1, y, z1)], 0.28, 0.46, 0.15, sag=0.2)
+        for x, z in ((x0, z0), (x1, z1)):  # ancrage : plaque rivetée, tige, anneau
+            box(iron, (x, -1.22, z), (0.85, 0.24, 0.85))
+            for dx in (-0.28, 0.28):
+                for dz in (-0.28, 0.28):
+                    ball(steel, (x + dx, -1.35, z + dz), (0.08, 0.05, 0.08), segs=6)
+            rod(iron, (x, -1.34, z), (x, y, z), 0.08, 0.08, 6)
+            band(steel, 0.22, 0.22, 0.09, T((x, y, z)) @ rot("X", 90), segs=10, sides=5)
+    # cadenas : anse d'acier passée entre les deux chaînes, corps de bronze cerclé de fer, serrure qui rougeoie
+    band(steel, 0.5, 0.62, 0.2, T((0, lock_y, 4.25)) @ rot("X", 90), segs=12, sides=6, arc=0.5)
+    for s in (-1, 1):
+        rod(steel, (s * 0.5, lock_y, 4.25), (s * 0.5, lock_y, 3.6), 0.1, 0.1, 6)
+        disc(iron, (s * 0.5, lock_y, 3.72), (0, 0, 1), 0.17, 0.06, 8)
+    def rounded(w, z0, z1, r_top, r_bot):
+        pts = []
+        for cx, cz, r, a0 in ((w / 2 - r_bot, z0 + r_bot, r_bot, -90), (w / 2 - r_top, z1 - r_top, r_top, 0),
+                              (-w / 2 + r_top, z1 - r_top, r_top, 90), (-w / 2 + r_bot, z0 + r_bot, r_bot, 180)):
+            pts += [(cx + r * math.cos(math.radians(a0 + 30 * k)), cz + r * math.sin(math.radians(a0 + 30 * k)))
+                    for k in range(4)]
+        return pts
+    slab(bronze, rounded(1.7, 2.0, 3.7, 0.3, 0.55), 0.75, T((0, lock_y, 0)))
+    slab(iron, rounded(1.82, 1.94, 3.76, 0.33, 0.6), 0.45, T((0, lock_y, 0)))  # cerclage sur la tranche
+    front = lock_y - 0.375
+    box(iron, (0, front - 0.03, 3.3), (1.72, 0.08, 0.3))  # bande de fer rivetée
+    for x in (-0.6, -0.2, 0.2, 0.6):
+        ball(steel, (x, front - 0.08, 3.3), (0.06, 0.04, 0.06), segs=6)
+    disc(steel, (0, front - 0.03, 2.65), (0, -1, 0), 0.34, 0.06, 12)  # entrée de serrure
+    disc(eye, (0, front - 0.07, 2.74), (0, -1, 0), 0.09, 0.04, 8)
+    slab(eye, [(-0.05, 2.7), (0.05, 2.7), (0.1, 2.45), (-0.1, 2.45)], 0.04, T((0, front - 0.07, 0)))
+    for x, z in ((-0.62, 2.3), (0.62, 2.3), (-0.62, 3.6), (0.62, 3.6)):
+        ball(steel, (x, front - 0.02, z), (0.07, 0.04, 0.07), segs=6)
+
+
+def play_arch(p):
+    """Arche PLAY NOW : mêmes ouverture et place que archFrame(12, 10, 2.5, 3), sous l'enseigne (bas à 19)."""
+    violet, pearl, gold = p("Violet"), p("Pearl"), p("Gold")
+    for s in (-1, 1):
+        x = s * 7.25
+        box(pearl, (x, 0, 0.35), (3.1, 3.6, 0.7))  # socle
+        box(gold, (x, 0, 0.78), (2.8, 3.3, 0.16))
+        box(violet, (x, 0, 5.35), (2.5, 3.0, 9.3))  # montant
+        box(gold, (x, 0, 10.02), (2.9, 3.4, 0.35))  # chapiteau
+        box(gold, (x, 0, 9.7), (2.65, 3.15, 0.14))
+        for y in (-1, 1):
+            box(pearl, (x, y * 1.52, 5.2), (1.5, 0.08, 6.6))  # cadre nacré
+            box(violet, (x, y * 1.56, 5.2), (1.2, 0.06, 6.3))
+            for zz in (2.6, 5.2, 7.8):
+                ball(gold, (x, y * 1.6, zz), (0.2, 0.08, 0.2), segs=6)  # clous d'or
+    arcade(violet, 6.0, 8.5, 3.0, T((0, 0, 10.0)), segs=24)
+    for y in (-1.52, 1.52):
+        arc_xz(gold, 8.6, 0.2, T((0, y, 10.0)), segs=24, sides=6)
+        arc_xz(gold, 5.92, 0.14, T((0, y, 10.0)), segs=24, sides=6)
+        for k in (1, 2, 3, 5, 6, 7):
+            t = math.pi * k / 8
+            ball(gold, (7.25 * math.cos(t), y * 1.03, 10.0 + 7.25 * math.sin(t)), (0.24, 0.08, 0.24), segs=8)
+    slab(gold, [(-1.0, 15.8), (1.0, 15.8), (1.4, 18.9), (-1.4, 18.9)], 3.4)  # clé de voûte
+    for y in (-1, 1):
+        box(violet, (0, y * 1.72, 17.35), (0.95, 0.1, 0.95), turn=rot("Y", 45))  # losange
+
+
+def board_frame(p):
+    """Grand panneau des classements : deux Screens de 16 × 18 côte à côte entre trois pilastres (milieux à x = ±9,1,
+    écrans de x = 1,1 à 17,1, z de 5 à 23, milieu à y = 0, face avant à y = -0,2).
+    Profondeur de -1,1 à 1,1 : le milieu de la boîte englobante est le plan des écrans."""
+    pearl, gold, violet = p("Pearl"), p("Gold"), p("Violet")
+    box(pearl, (0, 0, 0.7), (38.0, 2.0, 1.4))  # socle
+    box(gold, (0, 0, 1.47), (37.7, 1.85, 0.14))
+    box(pearl, (0, 0.6, 12.4), (36.4, 0.8, 22.0))  # dos
+    for s in (-1, 1):
+        c = s * 9.1  # milieu de l'écran
+        box(violet, (c, 0.1, 3.2), (14.0, 0.2, 2.4))  # bandeau sous l'écran, et sa médaille
+        disc(gold, (c, -0.05, 3.2), (0, -1, 0), 0.75, 0.1, 20)
+        star(violet, (c, -0.13, 3.2), 0.48, 0.06)
+        for xx in (0.95, 17.25):  # baguette de l'écran
+            rod(gold, (s * xx, -0.15, 4.85), (s * xx, -0.15, 23.15), 0.15, 0.15, 8)
+        for zz in (4.85, 23.15):
+            rod(gold, (s * 0.95, -0.15, zz), (s * 17.25, -0.15, zz), 0.15, 0.15, 8)
+        slab(pearl, [(c + 4.5 * math.cos(math.pi * i / 16), 24.1 + 4.5 * math.sin(math.pi * i / 16))
+                     for i in range(17)], 0.8)  # fronton
+        for y in (-0.42, 0.42):
+            arc_xz(gold, 4.5, 0.14, T((c, y, 24.1)), segs=16, sides=6)
+        star(gold, (c, 0, 26.0), 1.2, 0.95)
+    for x in (-18.2, 0, 18.2):  # pilastres
+        box(pearl, (x, 0, 12.4), (1.6, 2.0, 22.0))
+        box(gold, (x, 0, 23.25), (1.9, 2.2, 0.35))  # chapiteau
+        for y in (-1, 1):
+            box(pearl, (x, y * 1.02, 12.2), (0.8, 0.08, 17.0))  # panneau en relief
+        lathe(gold, [(24.1, 0), (24.1, 0.35), (24.3, 0.3), (24.55, 0.42), (24.8, 0.3), (25.0, 0.1), (25.25, 0)],
+              m=T((x, 0, 0)), segs=12)  # pommeau
+    box(pearl, (0, 0, 23.8), (38.6, 2.2, 0.6))  # corniche
+    box(gold, (0, 0, 23.47), (38.3, 2.1, 0.1))
+
+
+# Profil du dessous de l'île : rayon selon la hauteur, et l'inverse (hauteur de la paroi à un rayon donné).
+ISLAND_R = [(-26, 0), (-25, 4), (-22, 14), (-18, 28), (-14, 42), (-10, 55), (-6, 63.5), (-3, 69.3), (1, 70)]
+ISLAND_Z = [(r, z) for z, r in ISLAND_R]
+
+
+def island(p):
+    """Dessous rocheux de l'île du hub (remplace les trois cylindres Rock) : le haut, coupé à z = 0, va sous le sol."""
+    rock, glow = p("Rock", (0.8, 3000, 1.6, 6.0)), p("Crystal")
+    rng = random.Random(7)
+    lathe(rock, [(1, 0)] + ISLAND_R[::-1], segs=48)
+    for k in range(14):  # rochers en saillie
+        a = 2 * math.pi * k / 14 + rng.uniform(-0.2, 0.2)
+        z = rng.uniform(-20, -5)
+        r = lerp(ISLAND_R, z)
+        ball(rock, (r * math.cos(a), r * math.sin(a), z), (rng.uniform(5, 9), rng.uniform(5, 9), rng.uniform(3, 5)),
+             turn=rot("Z", math.degrees(a)))
+    for k in range(9):  # stalactites
+        a, d = rng.uniform(0, 2 * math.pi), rng.uniform(8, 48)
+        z = lerp(ISLAND_Z, d)
+        rod(rock, (d * math.cos(a), d * math.sin(a), z + 1), (d * math.cos(a), d * math.sin(a), z - rng.uniform(5, 10)),
+            rng.uniform(2, 3.5), 0.3, 8)
+    for k in range(7):  # grappes de cristaux pendus
+        a, d = 2 * math.pi * k / 7 + rng.uniform(-0.3, 0.3), rng.uniform(12, 50)
+        c = V((d * math.cos(a), d * math.sin(a), lerp(ISLAND_Z, d) + 0.5))
+        for j in range(3):
+            tilt = V((rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), -1)).normalized()
+            crystal(glow, c + V((rng.uniform(-2, 2), rng.uniform(-2, 2), 0)), c + tilt * rng.uniform(6, 12),
+                    rng.uniform(1.1, 1.9))
+
+
+def banner(p):
+    pearl, gold, cloth_ = p("Pearl"), p("Gold"), p("Cloth")
+    box(pearl, (0, 0, 0.2), (1.5, 1.5, 0.4))  # socle
+    lathe(pearl, [(0.4, 0), (0.4, 0.62), (0.55, 0.62), (0.62, 0.5), (0.8, 0.4), (1.0, 0.36), (1.1, 0.3), (1.1, 0)],
+          segs=12)
+    rod(gold, (0, 0, 1.1), (0, 0, 15.4), 0.16, 0.13, 10)  # hampe
+    for zz in (1.2, 7.0):
+        band(gold, 0.2, 0.2, 0.08, T((0, 0, zz)), segs=12)
+    lathe(gold, [(15.4, 0), (15.4, 0.2), (15.55, 0.26), (15.7, 0.2), (15.75, 0)], segs=12)
+    ball(gold, (0, 0, 15.95), 0.24)
+    for turn in (0, 90):  # fer de lance
+        slab(gold, [(-0.06, 16.1), (0.06, 16.1), (0.2, 16.45), (0, 17.0), (-0.2, 16.45)], 0.06, rot("Z", turn))
+    rod(gold, (-1.95, 0, 14.8), (1.95, 0, 14.8), 0.09, 0.09, 8)  # traverse
+    for s in (-1, 1):
+        ball(gold, (s * 2.0, 0, 14.8), 0.16)
+        rod(gold, (s * 1.7, -0.14, 7.3), (s * 1.7, -0.14, 6.8), 0.05, 0.11, 8)  # glands aux pointes
+        ball(gold, (s * 1.7, -0.14, 7.3), 0.08)
+    cloth(cloth_, 3.4, 7.5, 0.1, T((0, -0.14, 14.72)), amp=0.08, tail=1.2, cols=16)
+    box(gold, (0, -0.14, 14.62), (3.5, 0.22, 0.24))  # fourreau doré en haut de l'étoffe
+    for y in (-0.285, 0.005):  # emblème, devant et derrière
+        star(gold, (0, y, 11.2), 0.85, 0.06)
+
+
+def bench(p):
+    pearl, gold, violet = p("Pearl"), p("Gold"), p("Violet")
+    box(pearl, (0, 0, 1.475), (5.2, 1.5, 0.35))  # assise
+    leg = [(-0.7, 0), (0.7, 0), (0.7, 0.18), (0.42, 0.3), (0.28, 0.7), (0.35, 1.05), (0.62, 1.3), (-0.62, 1.3),
+           (-0.35, 1.05), (-0.28, 0.7), (-0.42, 0.3), (-0.7, 0.18)]
+    for s in (-1, 1):
+        slab(pearl, leg, 0.32, T((s * 2.0, 0, 0)) @ rot("Z", 90))  # pied découpé
+        for y in (-1, 1):  # volutes d'or
+            c = V((s * 2.0 + s * 0.17, y * 0.45, 1.0))
+            band(gold, 0.16, 0.16, 0.07, T(c) @ rot("Y", 90), segs=10, sides=6, arc=0.8)
+            ball(gold, c, 0.07, segs=6)
+    m = T((0, 0.62, 1.65)) @ rot("X", -12)
+    back = [(-2.5, 0), (2.5, 0), (2.5, 1.0), (2.0, 1.3), (1.0, 1.45), (0, 1.5), (-1.0, 1.45), (-2.0, 1.3), (-2.5, 1.0)]
+    slab(pearl, back, 0.22, m)  # dossier
+    tine(gold, *[m @ V((u, 0, v + 0.03)) for u, v in back[2:-1]], r0=0.08, r1=0.08, segs=6)  # main courante
+    box(violet, (0, 0, 1.78), (4.8, 1.3, 0.26))  # coussin
+    box(violet, (0, -0.18, 0.62), (4.4, 0.16, 0.9), m=m)  # coussin du dossier
+
+
+def planter(p):
+    pearl, leaf, violet = p("Pearl"), p("Leaf", (0.1, 1200, 0.25, 0.9)), p("Violet")
+    box(pearl, (0, 0, 0.15), (1.9, 1.9, 0.3))
+    lathe(pearl, [(0.3, 0), (0.3, 0.75), (0.42, 0.75), (0.5, 0.6), (0.65, 0.5), (0.95, 0.48), (1.05, 0.6),
+                  (1.15, 0.62), (1.3, 0.85), (1.7, 1.25), (2.2, 1.5), (2.6, 1.6), (2.75, 1.72), (2.9, 1.7),
+                  (2.9, 1.45), (2.6, 1.4), (2.6, 0)], segs=24)  # vasque
+    for k in range(12):  # godrons : lobes couchés sur le galbe (pente à 45°)
+        a = 360 * (k + 0.5) / 12
+        ball(pearl, (0, 0, 0), (0.16, 0.22, 0.42), m=rot("Z", a) @ T((1.08, 0, 1.55)) @ rot("Y", 45), segs=8, rings=6)
+    blobs = (((0, 0, 3.0), (1.6, 1.6, 1.0)), ((0.5, 0.3, 3.6), (1.1, 1.1, 0.9)), ((-0.6, -0.2, 3.5), (1.0, 1.0, 0.9)),
+             ((0.1, -0.5, 4.1), (0.8, 0.8, 0.8)), ((0.85, -0.65, 3.05), (0.7, 0.7, 0.6)),
+             ((-0.85, 0.75, 3.05), (0.7, 0.7, 0.6)))  # les deux derniers retombent sur le rebord
+    for c, r in blobs:
+        ball(leaf, c, r)
+    rng, flowers = random.Random(5), []
+    for _ in range(400):  # fleurs, seulement là où aucune autre boule du buisson ne les cache
+        j = rng.randrange(4)
+        c, r = blobs[j]
+        d = V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(0.15, 1))).normalized()
+        q = V(c) + V((d.x * r[0], d.y * r[1], d.z * r[2]))
+        if any(sum(((q[i] - c2[i]) / r2[i]) ** 2 for i in range(3)) < 1.05 for k, (c2, r2) in enumerate(blobs) if k != j):
+            continue
+        if any((q - f).length < 0.8 for f in flowers):
+            continue
+        star(violet, (0, 0, 0), 0.22, 0.07, facing(q, d), inner=0.55)
+        flowers.append(q)
+        if len(flowers) == 12:
+            break
+
+
+def crystal_cluster(p):
+    rock, glow = p("Rock", (0.08, 900, 0.25, 0.7)), p("Crystal")
+    rng = random.Random(3)
+    ball(rock, (0, 0, 0.1), (1.3, 1.2, 0.6))
+    for k in range(6):
+        a = 2 * math.pi * k / 6 + rng.uniform(-0.3, 0.3)
+        d = rng.uniform(0.6, 1.2)
+        ball(rock, (d * math.cos(a), d * math.sin(a), 0.05),
+             (rng.uniform(0.6, 1.0), rng.uniform(0.5, 0.8), rng.uniform(0.3, 0.55)), turn=rot("Z", math.degrees(a)))
+    for p0, p1, r in (((0, 0, 0.3), (0, 0.1, 4.6), 0.55), ((0.5, 0.2, 0.3), (1.6, 0.5, 3.4), 0.4),
+                      ((-0.4, 0.3, 0.3), (-1.7, 0.9, 3.0), 0.38), ((0.2, -0.5, 0.3), (0.9, -1.6, 2.6), 0.32),
+                      ((-0.3, -0.4, 0.3), (-1.2, -1.5, 2.0), 0.28), ((0.9, 0.8, 0.2), (1.7, 1.8, 1.5), 0.22),
+                      ((-1.0, -0.1, 0.2), (-2.1, -0.3, 1.3), 0.2)):
+        crystal(glow, p0, p1, r)
+
+
+def islet(p):
+    """Îlot volant : roche pendue sous un dôme d'herbe (coupée à z = 0), cristaux dessus et dessous."""
+    rock, leaf, glow = p("Rock", (0.2, 1800, 0.5, 2.0)), p("Leaf", (0.15, 700, 0.15, 1.2)), p("Crystal")
+    rng = random.Random(11)
+    lathe(rock, [(0.5, 0), (0.5, 6.0), (-1, 5.9), (-2.5, 5.0), (-4, 3.5), (-5.5, 2.0), (-6.5, 0.8), (-7.2, 0)], segs=24)
+    wall = [(-7.2, 0), (-6.5, 0.8), (-5.5, 2.0), (-4, 3.5), (-2.5, 5.0), (-1, 5.9), (0.5, 6.0)]
+    for k in range(7):  # saillies en lames, penchées comme la paroi
+        a = 2 * math.pi * k / 7 + rng.uniform(-0.25, 0.25)
+        z = rng.uniform(-4.2, -1.4)
+        r = lerp(wall, z) - 0.5
+        ball(rock, (r * math.cos(a), r * math.sin(a), z), (0.9, rng.uniform(1.3, 1.9), rng.uniform(1.6, 2.2)),
+             turn=rot("Z", math.degrees(a)) @ rot("Y", 39))
+    rod(rock, (0.6, 0.3, -6.5), (0.8, 0.4, -10.0), 1.0, 0.15, 8)  # pointe
+    ball(leaf, (0, 0, 0), (6.25, 6.25, 0.9))  # dôme d'herbe qui déborde un peu
+    for c, r in (((2.6, 1.5, 0.8), 1.1), ((-2.8, 0.8, 0.7), 0.9), ((-0.8, -3.0, 0.6), 0.8)):
+        ball(leaf, c, (r, r, r * 0.8))  # buissons
+    crystal(glow, (1.0, -1.0, 0.4), (1.4, -1.5, 3.4), 0.45)
+    crystal(glow, (1.6, -0.6, 0.4), (2.6, -0.6, 2.2), 0.3)
+    for a, d, length in ((0.4, 2.8, 3.0), (2.5, 3.2, 2.4), (4.4, 2.0, 2.8)):  # grappes pendues
+        out, side = V((math.cos(a), math.sin(a), 0)), V((-math.sin(a), math.cos(a), 0))
+        c = out * d + V((0, 0, lerp([(r, z) for z, r in wall], d) + 0.4))
+        crystal(glow, c, c + out * 0.3 + V((0, 0, -length)), 0.42)
+        crystal(glow, c + side * 0.5, c + side * 0.9 + out * 0.6 + V((0, 0, -length * 0.55)), 0.28)
+
+
+def brazier(p):
+    gold, flame = p("Gold"), p("Aura", (0.05, 1000))
+    for k in range(3):  # trépied
+        a = 2 * math.pi * k / 3
+        d = V((math.cos(a), math.sin(a), 0))
+        tine(gold, d * 0.88 + V((0, 0, 0.15)), d * 0.62 + V((0, 0, 1.0)), d * 0.52 + V((0, 0, 1.7)),
+             d * 0.7 + V((0, 0, 2.2)), r0=0.09, r1=0.06)
+        ball(gold, d * 0.92 + V((0, 0, 0.12)), (0.17, 0.17, 0.12), segs=8)  # patte
+    band(gold, 0.57, 0.57, 0.07, T((0, 0, 1.1)), segs=12, sides=6)
+    rod(gold, (0, 0, 0.5), (0, 0, 2.0), 0.08, 0.1, 8)
+    ball(gold, (0, 0, 0.5), 0.13)
+    lathe(gold, [(1.95, 0), (1.95, 0.25), (2.05, 0.5), (2.25, 0.8), (2.5, 1.0), (2.72, 1.08), (2.8, 1.12),
+                 (2.8, 0.98), (2.62, 0.92), (2.62, 0)], segs=20)  # coupe
+    band(gold, 1.1, 1.1, 0.1, T((0, 0, 2.82)), segs=20, sides=6)
+    for k in range(8):
+        a = 2 * math.pi * (k + 0.5) / 8
+        ball(gold, (0.95 * math.cos(a), 0.95 * math.sin(a), 2.42), 0.09, segs=6)
+    # Flamme d'aura immobile (Neon) : une seule pièce fondue.
+    ball(flame, (0, 0, 2.75), (0.85, 0.85, 0.3))
+    limb(flame, (0, 0, 2.8), (0.12, 0.05, 3.6), (-0.06, 0.02, 4.5), r0=0.48, r1=0.05)
+    for k in range(7):  # langues séparées, hautes et basses en alternance, qui tournent un peu
+        a = 2 * math.pi * k / 7
+        d, t = V((math.cos(a), math.sin(a), 0)), V((-math.sin(a), math.cos(a), 0))
+        h = (0.7, 1.15, 0.85, 1.3, 0.75, 1.05, 0.9)[k]
+        limb(flame, d * 0.5 + V((0, 0, 2.8)), d * 0.62 + t * 0.12 + V((0, 0, 2.8 + 0.45 * h)),
+             d * 0.6 + t * 0.3 + V((0, 0, 2.8 + 1.0 * h)), r0=0.26, r1=0.04)
+
+
+def crates(p):
+    wood, gold, violet = p("Wood"), p("Gold"), p("Violet")
+
+    def crate(c, s: float, turn: float):
+        m = T(c) @ rot("Z", turn)
+        e = s * 0.12
+        box(wood, (0, 0, s / 2), (s * 0.94, s * 0.94, s * 0.94), m)
+        for x in (-1, 1):
+            for y in (-1, 1):
+                box(wood, (x * (s - e) / 2, y * (s - e) / 2, s / 2), (e, e, s), m)  # montants
+        for z in (e / 2, s - e / 2):
+            for x in (-1, 1):
+                box(wood, (x * (s - e) / 2, 0, z), (e, s, e), m)
+            for y in (-1, 1):
+                box(wood, (0, y * (s - e) / 2, z), (s, e, e), m)
+        for y in (-1, 1):  # écharpe en diagonale
+            box(wood, (0, y * s * 0.485, s / 2), (s * 1.15, e * 0.7, e * 0.9), m, turn=rot("Y", 45))
+        for x in (-1, 1):  # coins d'or
+            for y in (-1, 1):
+                for z in (0.0, s):
+                    box(gold, (x * s / 2, y * s / 2, z + (0.06 if z == 0 else -0.06)), (e * 1.2, e * 1.2, e * 1.2), m)
+
+    crate((-0.9, 0.2, 0), 2.0, 8)
+    crate((-0.75, 0.3, 2.0), 1.4, -14)
+    g = V((1.15, -0.3, 0))
+    box(violet, g + V((0, 0, 0.55)), (1.1, 1.1, 1.1), turn=rot("Z", 20))  # paquet cadeau
+    box(gold, g + V((0, 0, 0.55)), (1.14, 0.22, 1.14), turn=rot("Z", 20))
+    box(gold, g + V((0, 0, 0.55)), (0.22, 1.14, 1.14), turn=rot("Z", 20))
+    for s in (-1, 1):  # nœud
+        band(gold, 0.24, 0.24, 0.08, T(g + V((0, 0, 1.25))) @ rot("Z", 20) @ rot("Y", s * 35) @ rot("X", 90), segs=10)
+    ball(gold, g + V((0, 0, 1.16)), 0.1)
+    rng = random.Random(2)
+    for i in range(5):  # pile de pièces
+        disc(gold, (1.5 + rng.uniform(-0.03, 0.03), 0.75, 0.05 + 0.09 * i), (0, 0, 1), 0.28, 0.08, 12)
+    for c, n in (((1.0, 1.0, 0.1), (0.3, 0.2, 1)), ((2.0, 0.6, 0.06), (0, 0, 1)), ((1.85, 1.15, 0.28), (0.9, 0.1, 0.4))):
+        disc(gold, c, n, 0.28, 0.08, 12)
+
+
+def valance(p):
+    """Lambrequin festonné au bord avant de l'auvent du SHOP : 5 festons de 2,56, violet si i est pair (comme hub.luau)."""
+    violet, pearl, gold = p("Violet"), p("Pearl"), p("Gold")
+    w = 2.56
+    for i in range(5):
+        x = (i - 2) * w
+        pts = ([(x - w / 2, 0), (x + w / 2, 0), (x + w / 2, -0.55)]
+               + [(x + w / 2 * math.cos(math.pi * k / 8), -0.55 - 0.7 * math.sin(math.pi * k / 8)) for k in range(1, 8)]
+               + [(x - w / 2, -0.55)])
+        slab(violet if i % 2 == 0 else pearl, pts, 0.14)
+        tine(gold, *[V((x + w / 2 * math.cos(math.pi * k / 8), 0, -0.55 - 0.7 * math.sin(math.pi * k / 8)))
+                     for k in range(9)], r0=0.06, r1=0.06)  # passepoil
+        ball(gold, (x, 0, -1.33), 0.09)  # gland
+        rod(gold, (x, 0, -1.38), (x, 0, -1.72), 0.04, 0.12, 8)
+    box(gold, (0, 0, -0.1), (12.85, 0.2, 0.14))
+    rod(gold, (-6.5, 0, 0.08), (6.5, 0, 0.08), 0.12, 0.12, 10)  # tringle
+    for s in (-1, 1):
+        ball(gold, (s * 6.62, 0, 0.08), 0.2)
+
+
+def counter_panel(p):
+    """Façade du comptoir : collée contre l'avant du Counter (dos à y = 0), sous le plateau doré."""
+    lilac, gold = p("Lilac"), p("Gold")
+    for x in (-4, 0, 4):
+        box(lilac, (x, -0.1, 1.7), (3.4, 0.2, 2.2))  # panneau
+        for zz in (0.6, 2.8):
+            box(gold, (x, -0.16, zz), (3.5, 0.12, 0.12))
+        for dx in (-1.7, 1.7):
+            box(gold, (x + dx, -0.16, 1.7), (0.12, 0.12, 2.32))
+        disc(gold, (x, -0.25, 1.7), (0, -1, 0), 0.55, 0.1, 20)  # pièce
+        star(lilac, (x, -0.32, 1.7), 0.34, 0.06)
+    for x in (-6, -2, 2, 6):  # colonnettes
+        rod(gold, (x, -0.12, 0.45), (x, -0.12, 2.8), 0.1, 0.1, 8)
+        ball(gold, (x, -0.12, 2.84), 0.13)
+    box(gold, (0, -0.1, 0.2), (12.0, 0.2, 0.4))  # plinthe
+    box(gold, (0, -0.13, 3.0), (12.3, 0.26, 0.1))  # filet sous la corniche
+    box(lilac, (0, -0.05, 3.225), (12.3, 0.1, 0.35))  # fond de la corniche
+    for i in range(24):  # denticules, sous le débord du plateau (CounterTop dépasse de 0,3)
+        box(lilac, (-5.75 + i * 0.5, -0.16, 3.22), (0.28, 0.22, 0.34))
+
+
+def text(bm, s: str, c, size: float, depth: float):
+    """Lettres en relief (police de Blender) dans le plan XZ, centrées en c, face vers -Y, épaisses de depth."""
+    cu = bpy.data.curves.new("_texte", "FONT")
+    cu.body, cu.size, cu.extrude, cu.resolution_u = s, size, depth / 2, 2
+    cu.align_x, cu.align_y = "CENTER", "CENTER"
+    obj = bpy.data.objects.new("_texte", cu)
+    bpy.context.scene.collection.objects.link(obj)
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    tmp = bmesh.new()
+    tmp.from_mesh(mesh)
+    bmesh.ops.transform(tmp, matrix=T(c) @ rot("X", 90), verts=tmp.verts)
+    relief.join(bm, tmp)
+    bpy.data.objects.remove(obj)
+    bpy.data.curves.remove(cu)
+    bpy.data.meshes.remove(mesh)
+
+
+def wall_lantern(gold, glow, x: float, y: float, z: float):
+    """Lanterne d'applique : platine sur le mur (face avant en y), bras en col de cygne, lanterne pendue devant."""
+    box(gold, (x, y - 0.05, z - 0.3), (0.5, 0.1, 1.0))
+    tine(gold, V((x, y - 0.1, z - 0.6)), V((x, y - 0.6, z - 0.2)), V((x, y - 1.0, z + 0.35)), V((x, y - 1.25, z + 0.3)),
+         r0=0.09, r1=0.06)
+    lc = V((x, y - 1.25, z - 0.75))
+    rod(gold, lc + V((0, 0, 1.05)), lc + V((0, 0, 0.7)), 0.03, 0.03, 4)
+    bmesh.ops.create_cone(glow, cap_ends=True, segments=6, radius1=0.3, radius2=0.38, depth=0.8, matrix=T(lc))
+    rod(gold, lc + V((0, 0, -0.47)), lc + V((0, 0, -0.38)), 0.4, 0.4, 6)
+    rod(gold, lc + V((0, 0, 0.38)), lc + V((0, 0, 0.46)), 0.46, 0.46, 6)
+    bmesh.ops.create_cone(gold, cap_ends=True, segments=6, radius1=0.5, radius2=0.08, depth=0.35,
+                          matrix=T(lc + V((0, 0, 0.63))))
+    ball(gold, lc + V((0, 0, -0.58)), 0.1, segs=6)
+
+
+def shop_house(p):
+    """Maison-boutique du hub. Façade (avant vers -Y) sur y = 0, avant-corps de la porte à y = -1, dos plat à y = 10
+    (posée par le dos), symétrique en X (59 de large, 60,2 avec la corniche).
+    Porte (x ±6,5) : comptoir de y -0,6 à 2,4, vendeur debout à y ≈ 4. Vitrines de x 10 à 27 de chaque côté (milieux
+    x = ±18,5), estrade dont le dessus est à z = 2,5, de y 1,2 à 5,8 : les mannequins y sont posés par hub.luau."""
+    pearl, lilac, violet, gold = p("Pearl"), p("Lilac"), p("Violet"), p("Gold")
+    glow, fabric, pane, crys = p("Lamp"), p("Cloth"), p("Pane"), p("Crystal")
+    W, D, TOP = 29.5, 10.0, 12.6  # demi-largeur, profondeur, haut des murs (corniche de 12,6 à 13,2)
+
+    # --- Corps : bloc du fond, puis murs autour des trois niches (porte, deux vitrines) ---
+    box(pearl, (0, 8.25, TOP / 2), (2 * W, 3.5, TOP))  # fond, de y 6,5 à 10
+    for s in (-1, 1):
+        box(pearl, (s * 19, 3.25, 1.0), (21, 6.5, 2.0))  # soubassement sous la vitrine
+        box(pearl, (s * 9.25, 3.25, 7.3), (1.5, 6.5, 10.6))  # pilastre côté porte
+        box(pearl, (s * 28.25, 3.25, 7.3), (2.5, 6.5, 10.6))  # pilastre d'angle
+        slab(pearl, [(s * 10, TOP), (s * 27, TOP)] + [(s * x, z) for x, z in reversed(arch_pts(10, 27, 9, 1.6))],
+             6.5, T((0, 3.25, 0)))  # tympan au-dessus de la vitrine
+        box(pearl, (s * 7.5, 2.75, TOP / 2), (2, 7.5, TOP))  # montants de l'avant-corps
+    slab(pearl, [(-6.5, TOP), (6.5, TOP)] + list(reversed(arch_pts(-6.5, 6.5, 8, 3))), 1.1, T((0, -0.45, 0)))
+    box(pearl, (0, 3.45, (8 + TOP) / 2), (13, 6.1, TOP - 8))  # plafond de la niche de la porte
+
+    # --- Soubassement, pilastres, entablement ---
+    for s in (-1, 1):
+        box(pearl, (s * 19, -0.15, 0.6), (21, 0.3, 1.2))
+        box(gold, (s * 19, -0.2, 1.26), (21, 0.4, 0.12))
+        box(pearl, (s * 7.5, -1.15, 0.6), (2.3, 0.3, 1.2))
+        box(gold, (s * 7.5, -1.2, 1.26), (2.3, 0.4, 0.12))
+        box(pearl, (s * (W + 0.15), D / 2, 0.6), (0.3, D, 1.2))  # flancs
+        box(gold, (s * (W + 0.2), D / 2, 1.26), (0.4, D, 0.12))
+        for x, w, y in ((9.25, 1.5, 0), (28.25, 2.5, 0), (7.5, 2.0, -1)):  # chapiteaux et cannelures
+            box(gold, (s * x, y - 0.12, 11.25), (w + 0.2, 0.24, 0.4))
+            box(gold, (s * x, y - 0.08, 2.15), (w + 0.1, 0.16, 0.2))
+            for k in (-1, 0, 1):
+                box(pearl, (s * x + k * w * 0.28, y - 0.05, 6.6), (0.16, 0.1, 8.4))
+        box(gold, (s * (W + 0.12), D / 2, 11.9), (0.24, D, 0.22))  # bandeau d'or des flancs
+        for y in [0.4 + 0.9 * i for i in range(11)]:  # denticules des flancs
+            box(pearl, (s * (W + 0.35), y, 12.45), (0.5, 0.45, 0.3))
+        for x in [9.4 + 0.9 * i for i in range(23)]:  # denticules des ailes
+            box(pearl, (s * x, -0.35, 12.45), (0.45, 0.5, 0.3))
+        for x in (12.5, 18.5, 24.5):  # rosaces de la frise
+            disc(gold, (s * x, -0.05, 12.3), (0, -1, 0), 0.22, 0.1, 8)
+    box(gold, (0, -0.12, 11.9), (2 * W, 0.24, 0.22))  # bandeau d'or
+    box(gold, (0, -1.12, 11.9), (17, 0.24, 0.22))
+    for x in [-8.55 + 0.9 * i for i in range(20)]:
+        box(pearl, (x, -1.35, 12.45), (0.45, 0.5, 0.3))
+    box(pearl, (0, (D - 0.8) / 2, 12.9), (2 * W + 1.2, D + 0.8, 0.6))  # corniche
+    box(pearl, (0, -1.4, 12.9), (18.2, 1.2, 0.6))
+
+    # --- Vitrines ---
+    win = [(10, 2.2), (27, 2.2)] + list(reversed(arch_pts(10, 27, 9, 1.6)))  # ouverture vitrée
+    for s in (-1, 1):
+        cx = s * 18.5
+        box(lilac, (cx, 3.25, 2.1), (17, 6.5, 0.2))  # sol
+        box(gold, (cx, 0.05, 2.15), (17, 0.3, 0.3))  # appui
+        box(pearl, (cx, 3.5, 2.35), (14, 4.6, 0.3))  # estrade des mannequins
+        box(gold, (cx, 1.2, 2.45), (14.1, 0.14, 0.14))
+        frame = [(10.15, 2.2)] + arch_pts(10.15, 26.85, 9, 1.6, 16) + [(26.85, 2.2)]
+        tine(gold, *[V((s * x, -0.12, z)) for x, z in frame], r0=0.2, r1=0.2)  # cadre doré
+        tine(pearl, *[V((s * x, -0.18, z)) for x, z in arch_pts(9.6, 27.4, 9, 2.1, 16)], r0=0.3, r1=0.3)  # archivolte
+        slab(gold, [(cx - 0.6, 10.3), (cx + 0.6, 10.3), (cx + 0.85, 11.75), (cx - 0.85, 11.75)], 0.6,
+             T((0, -0.15, 0)))  # clé
+        for x, z in arch_pts(10.15, 26.85, 9, 1.6, 8)[1:-1] + [(x, z) for x in (10.15, 26.85) for z in (4.0, 6.0, 8.0)]:
+            ball(glow, (s * x, -0.36, z), 0.15, segs=6, rings=4)  # ampoules
+        slab(pane, [(s * x, z) for x, z in win], 0.08, T((0, 0.25, 0)))  # vitre
+        cloth(fabric, 17, 7.8, 0.12, T((cx, 6.2, 10.0)), waves=7, amp=0.3, cols=28)  # rideau du fond
+        box(glow, (cx, 5.95, 8.8), (15, 0.15, 0.15))  # rampe lumineuse
+        rod(gold, (s * 10.3, 0.6, 9.0), (s * 26.7, 0.6, 9.0), 0.1, 0.1, 8)  # tringle
+        for x in (11.5, 25.5):  # drapés retenus par une embrasse
+            cloth(fabric, 2.6, 6.8, 0.1, T((s * x, 0.6, 8.9)), waves=1.5, amp=0.25, cols=8)
+            band(gold, 1.45, 0.35, 0.12, T((s * x, 0.6, 4.6)), segs=12, sides=4)
+
+    # --- Porte : comptoir, éventail lumineux, lambrequin, étagères ---
+    box(pearl, (0, 0.9, 1.7), (12, 3, 3.4))  # comptoir (devant à y = -0,6)
+    box(gold, (0, 0.9, 3.6), (12.6, 3.6, 0.4))
+    sub(p, counter_panel, T((0, -0.6, 0)))
+    sub(p, valance, T((0, -0.75, 8.0)))
+    door = [(-6.6, 1.35)] + arch_pts(-6.6, 6.6, 8, 3.1, 16) + [(6.6, 1.35)]
+    tine(gold, *[V((x, -1.12, z)) for x, z in door], r0=0.2, r1=0.2)
+    tine(pearl, *[V((x, -1.18, z)) for x, z in arch_pts(-7.2, 7.2, 8, 3.7, 16)], r0=0.3, r1=0.3)
+    slab(gold, [(-0.6, 10.7), (0.6, 10.7), (0.85, 12.1), (-0.85, 12.1)], 0.7, T((0, -1.2, 0)))  # clé
+    slab(glow, arch_pts(-6.5, 6.5, 8, 3), 0.1, T((0, 0.35, 0)))  # fond lumineux de l'imposte
+    slab(gold, arch_pts(-1.3, 1.3, 8, 1.0), 0.2, T((0, 0.15, 0)))
+    for k in range(1, 9):  # rayons de l'imposte
+        t = math.pi * k / 9
+        rod(gold, (1.35 * math.cos(t), 0.15, 8 + 1.05 * math.sin(t)), (6.3 * math.cos(t), 0.15, 8 + 2.9 * math.sin(t)),
+            0.09, 0.09, 6)
+    tine(gold, *[V((x, 0.15, z)) for x, z in arch_pts(-3.9, 3.9, 8, 1.95, 10)], r0=0.08, r1=0.08)
+    box(lilac, (0, 2.75, 0.04), (13, 7.5, 0.08))  # sol de la niche
+    for i in range(8):
+        for j in range(5):
+            if (i + j) % 2 == 0:
+                box(pearl, (-5.6875 + i * 1.625, -0.25 + j * 1.5, 0.05), (1.6, 1.48, 0.1))
+    box(lilac, (0, 6.45, 4.5), (12.6, 0.1, 6.5))  # lambris du fond
+    for z in (3.4, 5.6):  # étagères
+        box(gold, (0, 6.05, z), (11, 0.8, 0.14))
+        for x in (-5, 0, 5):
+            box(gold, (x, 6.35, z - 0.25), (0.14, 0.3, 0.4))
+    for x in (-4, 4):  # cristaux en bas
+        for dx, h, r in ((-0.35, 1.1, 0.2), (0.1, 1.5, 0.24), (0.45, 0.9, 0.17)):
+            crystal(crys, (x + dx, 6.05, 3.47), (x + dx * 1.6, 5.95, 3.47 + h), r)
+    for x in (-3, 3):  # cadeaux en haut
+        box(violet, (x, 6.05, 6.17), (1.0, 0.8, 1.0))
+        box(gold, (x, 6.05, 6.17), (1.04, 0.84, 0.14))
+        box(gold, (x, 6.05, 6.17), (0.14, 0.84, 1.04))
+        ball(gold, (x, 6.05, 6.75), (0.22, 0.12, 0.16), segs=8)
+    for x in (-1.2, 1.2):  # piles de pièces
+        for i in range(4):
+            disc(gold, (x, 6.05, 5.71 + 0.09 * i), (0, 0, 1), 0.3, 0.08, 10)
+
+    # --- Toit en croupe : rangs de tuiles en gradins (bord de chaque rang en saillie), sans débord au dos ---
+    X0, Y0, ZE, RUN, RISE, LIP, N = W + 0.6, -0.8, 13.2, 5.4, 5.6, 0.18, 8  # avant-toit, pente, rangs
+
+    def ring(z, lip):
+        d = (z - ZE) * RUN / RISE  # retrait de la pente à la hauteur z
+        return [(-(X0 - d + lip), Y0 + d - lip, z), (X0 - d + lip, Y0 + d - lip, z), (X0 - d + lip, D - d, z),
+                (-(X0 - d + lip), D - d, z)]
+    h = RISE / N
+    loft(violet, [ring(ZE - 0.2, LIP)] + [r for k in range(N) for r in (ring(ZE + k * h, LIP), ring(ZE + (k + 1) * h, 0))])
+    zr, dr = ZE + RISE, RUN  # faîte : ligne de y = Y0 + RUN, de x -(X0 - RUN) à X0 - RUN
+    yr, xr = Y0 + dr, X0 - dr
+    slope = RISE / RUN
+    for x in [-(X0 - 0.7) + 1.4 * i for i in range(int(2 * (X0 - 0.7) / 1.4) + 1)]:  # tuiles canal de la pente avant
+        top = min(zr - 0.25, ZE + (X0 - abs(x)) * slope - 0.35)
+        if top > ZE + 0.4:
+            rod(violet, (x, Y0 - 0.12, ZE + 0.05), (x, Y0 + (top - ZE) / slope - 0.12, top), 0.17, 0.17, 6)
+    for s in (-1, 1):
+        for y in [Y0 + 0.8 + 1.4 * i for i in range(int((D - Y0 - 1.6) / 1.4) + 1)]:  # tuiles des croupes
+            top = min(zr - 0.25, ZE + min(y - Y0, D - y) * slope - 0.35)
+            if top > ZE + 0.4:
+                rod(violet, (s * (X0 + 0.12), y, ZE + 0.05), (s * (X0 - (top - ZE) / slope + 0.12), y, top), 0.17, 0.17, 6)
+        for y0 in (Y0 - LIP, D):  # arêtiers dorés
+            rod(gold, (s * (X0 + LIP), y0, ZE), (s * xr, yr, zr + 0.1), 0.22, 0.22, 8)
+            ball(gold, (s * (X0 + LIP), y0, ZE), 0.32)
+        ball(gold, (s * xr, yr, zr + 0.2), 0.45)  # bouts du faîte, épis en cristal
+        rod(gold, (s * xr, yr, zr + 0.5), (s * xr, yr, zr + 1.0), 0.18, 0.08, 6)
+        crystal(crys, (s * xr, yr, zr + 0.9), (s * xr, yr, zr + 2.6), 0.34)
+        for dx, h2, lean in ((-0.4, 1.1, -0.3), (0.0, 1.6, 0.0), (0.4, 1.0, 0.3)):  # touffes de cristaux sur le faîte
+            crystal(crys, (s * 14 + dx, yr, zr + 0.1), (s * 14 + dx + lean, yr, zr + h2), 0.22)
+    rod(gold, (-xr, yr, zr + 0.15), (xr, yr, zr + 0.15), 0.3, 0.3, 10)  # faîte
+    box(gold, (0, Y0 - LIP - 0.06, ZE - 0.1), (2 * (X0 + LIP) + 0.12, 0.12, 0.2))  # bordure d'avant-toit
+    for s in (-1, 1):
+        box(gold, (s * (X0 + LIP + 0.06), (Y0 - LIP + D) / 2, ZE - 0.1), (0.12, D - Y0 + LIP, 0.2))
+
+    # --- Lucarnes rondes au-dessus des vitrines ---
+    for s in (-1, 1):
+        x = s * 18.5
+        slab(pearl, [(x - 1.8, ZE - 0.2), (x + 1.8, ZE - 0.2)] + list(reversed(arch_pts(x - 1.8, x + 1.8, 15.2, 1.8))),
+             4.0, T((0, 0.9, 0)))
+        arcade(violet, 1.75, 2.2, 4.2, T((x, 0.8, 15.2)), segs=12)
+        band(gold, 0.95, 0.95, 0.16, T((x, -1.15, 15.0)) @ rot("X", 90), segs=16, sides=6)
+        disc(glow, (x, -1.12, 15.0), (0, -1, 0), 0.9, 0.06, 16)
+        box(gold, (x, -1.18, 15.0), (1.8, 0.08, 0.1))
+        box(gold, (x, -1.18, 15.0), (0.1, 0.08, 1.8))
+        ball(gold, (x, -1.2, 17.25), 0.22)
+        rod(gold, (x, -1.2, 17.4), (x, -1.2, 17.9), 0.08, 0.01, 6)
+
+    # --- Fronton de l'avant-corps : pignon couvert, plaque SHOP, étoile ---
+    slab(pearl, [(-8.5, ZE), (8.5, ZE), (0, 19.4)], 6.4, T((0, 1.4, 0)))
+    slab(violet, [(-9.2, 12.95), (-8.6, 12.95), (0, 19.25), (8.6, 12.95), (9.2, 12.95), (0, 19.85)], 6.9,
+         T((0, 1.25, 0)))
+    tine(gold, V((-8.7, -1.95, 13.1)), V((0, -1.95, 19.45)), V((8.7, -1.95, 13.1)), r0=0.2, r1=0.2)
+    for sx in (-1, 1):  # tuiles canal du toit du fronton, dans le sens de la pente
+        for y in [-1.7 + 0.85 * i for i in range(8)]:
+            rod(violet, (0, y, 19.95), (sx * 9.0, y, 13.1), 0.16, 0.16, 6)
+    rod(gold, (0, -2.25, 20.0), (0, 4.6, 20.0), 0.22, 0.22, 8)  # faîtage du fronton
+    box(violet, (0, -1.85, 15.0), (8.4, 0.12, 2.0))
+    tine(gold, *[V((x, -1.92, z)) for x, z in ((-4.2, 14.0), (4.2, 14.0), (4.2, 16.0), (-4.2, 16.0), (-4.2, 14.0))],
+         r0=0.12, r1=0.12)
+    text(gold, "SHOP", (0, -1.98, 15.0), 1.9, 0.2)
+    for s in (-1, 1):
+        disc(gold, (s * 6.0, -1.85, 13.75), (0, -1, 0), 0.45, 0.12, 16)
+        ball(gold, (s * 8.7, -1.9, 13.45), 0.3)
+        crystal(crys, (s * 8.7, -1.9, 13.6), (s * 8.7, -1.9, 14.7), 0.2)
+    rod(gold, (0, -1.75, 19.6), (0, -1.75, 20.2), 0.15, 0.15, 8)
+    star(gold, (0, -1.75, 21.0), 1.1, 0.3)
+    star(glow, (0, -1.55, 21.0), 1.35, 0.12)
+
+    # --- Flancs : panneau et œil-de-bœuf ; lanternes ; jardinières et caisses fondues dans la maison ---
+    for s in (-1, 1):
+        box(lilac, (s * (W + 0.05), D / 2, 7.0), (0.1, 6, 7.5))
+        tine(gold, *[V((s * (W + 0.12), y, z)) for y, z in ((2, 3.25), (8, 3.25), (8, 10.75), (2, 10.75), (2, 3.25))],
+             r0=0.12, r1=0.12)
+        band(gold, 1.1, 1.1, 0.18, T((s * (W + 0.15), D / 2, 7.6)) @ rot("Y", 90), segs=16, sides=6)
+        disc(glow, (s * (W + 0.1), D / 2, 7.6), (1, 0, 0), 1.0, 0.06, 16)
+        wall_lantern(gold, glow, s * 7.5, -1.0, 6.8)
+        wall_lantern(gold, glow, s * 28.25, 0.0, 6.8)
+    for i, s in enumerate((-1, 1)):
+        sub(p, planter, T((s * 27.3, -2.4, 0)), salt=i)
+    sub(p, crates, T((23.0, -2.6, 0)) @ rot("Z", 8))
+
+def garland(p):
+    """Guirlande de fanions : corde dorée en chaînette entre deux boules d'attache (le haut de l'objet), écartées de
+    19 studs. objets_hub.luau l'étire sur X pour la tendre entre deux points."""
+    gold, violet = p("Gold"), p("Violet")
+    L, sag, n = 19.0, 2.0, 16
+
+    def z(x):
+        return sag * (2 * x / L) ** 2
+
+    tine(gold, *[(x, 0, z(x)) for x in (L * (i / 16 - 0.5) for i in range(17))], r0=0.08, r1=0.08, segs=4)
+    for s in (-1, 1):
+        ball(gold, (s * L / 2, 0, sag), 0.16, segs=6)
+    for i in range(n):
+        x = L * ((i + 0.5) / n - 0.5)
+        slab(violet if i % 2 else gold, [(x - 0.4, z(x - 0.4) - 0.04), (x, z(x) - 1.15), (x + 0.4, z(x + 0.4) - 0.04)],
+             0.04)
+
+
+def flower_box(p):
+    """Jardinière en planches au bord de l'allée, buisson fleuri de lilas."""
+    wood, leaf, lilac = p("Wood"), p("Leaf", (0.1, 500, 0.25, 0.9)), p("Lilac")
+    w, d, h = 3.2, 1.3, 0.9
+    box(wood, (0, 0, 0.06), (w, d, 0.12))  # fond
+    for s in (-1, 1):
+        for zz in (0.25, 0.69):  # deux planches par côté
+            box(wood, (0, s * d / 2, zz), (w, 0.1, 0.4))
+            box(wood, (s * w / 2, 0, zz), (0.1, d, 0.4))
+        for t in (-1, 1):  # montants aux coins
+            box(wood, (s * w / 2, t * d / 2, (h + 0.06) / 2), (0.18, 0.18, h + 0.06))
+    blobs = (((-0.85, 0, 1.0), (0.75, 0.6, 0.45)), ((0, 0.05, 1.1), (0.8, 0.62, 0.55)), ((0.85, 0, 1.0), (0.75, 0.6, 0.45)),
+             ((-0.4, -0.1, 1.45), (0.55, 0.45, 0.4)), ((0.45, 0.1, 1.45), (0.55, 0.45, 0.4)))
+    for c, r in blobs:
+        ball(leaf, c, r)
+    rng, flowers = random.Random(8), []
+    for _ in range(400):  # fleurs, seulement là où aucune autre boule du buisson ne les cache
+        j = rng.randrange(len(blobs))
+        c, r = blobs[j]
+        dd = V((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(0.2, 1))).normalized()
+        q = V(c) + V((dd.x * r[0], dd.y * r[1], dd.z * r[2]))
+        if any(sum(((q[i] - c2[i]) / r2[i]) ** 2 for i in range(3)) < 1.05 for k, (c2, r2) in enumerate(blobs) if k != j):
+            continue
+        if any((q - f).length < 0.55 for f in flowers):
+            continue
+        star(lilac, (0, 0, 0), 0.17, 0.06, facing(q, dd), inner=0.55)
+        flowers.append(q)
+        if len(flowers) == 11:
+            break
+
+
+def info_panel(p):
+    """Panneau d'infos près de l'arrivée, pareil devant et derrière. L'écran (Part « Screen », 6,2 × 4,2, centre à
+    4 studs du sol, posée par objets_hub.luau) se loge dans le cadre doré du côté tourné vers le Spawn."""
+    wood, gold = p("Wood"), p("Gold")
+    box(wood, (0, 0, 4.0), (7.2, 0.24, 4.8))  # planche du fond
+    for s in (-1, 1):
+        box(wood, (s * 3.75, 0, 0.15), (0.7, 0.7, 0.3))  # pieds
+        box(wood, (s * 3.75, 0, 3.4), (0.36, 0.36, 6.4))  # poteaux
+        box(wood, (0, s * 0.42, 6.75), (8.0, 0.95, 0.12), turn=rot("X", -s * 28))  # toit à deux pans
+    for y in (-0.19, 0.19):  # cadre doré
+        for zz in (1.8, 6.2):
+            box(gold, (0, y, zz), (6.6, 0.14, 0.2))
+        for s in (-1, 1):
+            box(gold, (s * 3.2, y, 4.0), (0.2, 0.14, 4.2))
+    rod(gold, (-4.05, 0, 7.02), (4.05, 0, 7.02), 0.08, 0.08, 6)  # faîtage
+    rod(gold, (0, 0, 7.0), (0, 0, 7.3), 0.05, 0.05, 6)
+    star(gold, (0, 0, 7.6), 0.42, 0.08)
+
+
+def mist_layer(p):
+    """Nappe de brume sous le bord de l'île : anneau très plat (couleur Mist, translucide dans objets_hub.luau),
+    bord ondulé. Harmoniques paires seulement : l'anneau reste centré sur l'île."""
+    bm = p("Mist")
+    n, r0 = 48, 30.0
+    top, bot, out = [], [], []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        r1 = 84 + 3 * math.cos(4 * a) + 2 * math.cos(6 * a + 1) + 1.5 * math.cos(10 * a + 2)
+        c, s = math.cos(a), math.sin(a)
+        top.append(bm.verts.new((r0 * c, r0 * s, 0.8)))
+        bot.append(bm.verts.new((r0 * c, r0 * s, -0.8)))
+        out.append(bm.verts.new((r1 * c, r1 * s, 0.25 * math.cos(8 * a))))
+    for k in range(n):
+        k2 = (k + 1) % n
+        bm.faces.new((top[k], out[k], out[k2], top[k2]))
+        bm.faces.new((bot[k], bot[k2], out[k2], out[k]))
+        bm.faces.new((top[k2], bot[k2], bot[k], top[k]))  # paroi intérieure, cachée dans la roche
+
+
 THEMES = {
     "Sport": [("Trophy", trophy), ("Blimp", blimp), ("TVCamera", tv_camera)],
     "Forest": [("RuneStone", rune_stone), ("Lantern", lantern), ("SpiritStag", spirit_stag), ("Log", log),
@@ -872,6 +2027,12 @@ THEMES = {
     "Neon": [("DJRobot", dj_robot), ("Drone", drone)],
     "Gladiator": [("Statue", statue), ("EagleStandard", eagle_standard), ("Sword", sword), ("Impact", impact)],
     "Inferno": [("Chain", chain), ("Cage", cage), ("Gargoyle", gargoyle)],
+    "Hub": [("Lamp", lamp), ("Fountain", fountain), ("PlayArch", play_arch),
+            ("BoardFrame", board_frame), ("Island", island), ("Banner", banner), ("Bench", bench),
+            ("CrystalCluster", crystal_cluster), ("Islet", islet), ("Brazier", brazier), ("ShopHouse", shop_house),
+            ("SportArch", sport_arch), ("ForestArch", forest_arch), ("NeonArch", neon_arch),
+            ("GladiatorArch", gladiator_arch), ("InfernoArch", inferno_arch), ("InfernoChains", inferno_chains),
+            ("Garland", garland), ("FlowerBox", flower_box), ("InfoPanel", info_panel), ("MistLayer", mist_layer)],
 }
 
 
@@ -883,7 +2044,7 @@ def bounds(bms):
 
 def build(theme: str):
     """p(couleur) : pièces dures ; p(couleur, (voxel, triangles[, bosses, grain])) : pièces fondues ensemble."""
-    objs, cursor = [], 0.0
+    objs, cursor, heavy = [], 0.0, []
     for name, builder in THEMES[theme]:
         hard, soft = {}, {}
         builder(lambda color, fuse=None: hard.setdefault(color, bmesh.new()) if fuse is None
@@ -892,9 +2053,12 @@ def build(theme: str):
             relief.mark(bm)
         for (color, fuse), bm in soft.items():
             relief.join(hard.setdefault(color, bmesh.new()), relief.fuse(bm, *fuse))
-        if name in BURIED:
-            for bm in hard.values():
+        for color, bm in hard.items():
+            if name in BURIED:
                 ground(bm)
+            elif name + color in HUNG:  # coupé au ras de la surface, puis refermé
+                ground(bm, -1)
+                bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
         hard = {c: bm for c, bm in hard.items() if bm.verts}
         lo, hi = bounds(hard.values())
         # posé à z = 0 (les détails enfoncés gardent leur hauteur), côte à côte sur X avec 4 studs d'écart
@@ -913,7 +2077,10 @@ def build(theme: str):
         size = [round(b - a, 1) for a, b in zip(lo, hi)]
         tris = sum(count.values())
         print(f"{theme}_{name} taille {size} triangles {tris} {count}")
-        assert tris <= 4000, f"{theme}_{name} : trop de triangles ({tris})"
+        if tris > {"ShopHouse": 40000, "InfernoChains": 6000, "SportArch": 5500, "ForestArch": 5500, "NeonArch": 5500,
+                    "GladiatorArch": 5500}.get(name, 4000):  # maison-boutique d'un seul tenant, arches et leurs accessoires
+            heavy.append(f"{theme}_{name} ({tris})")
+    assert not heavy, f"trop de triangles : {', '.join(heavy)}"
     return objs
 
 
@@ -953,7 +2120,9 @@ def main():
         objs = build(theme)
         relief.export(objs, os.path.join(HERE, f"objets_{theme}.fbx"))
         if "--preview" in argv:
-            preview(objs, argv[argv.index("--preview") + 1].replace(".png", f"_{theme}.png"))
+            focus = argv[argv.index("--focus") + 1] if "--focus" in argv else ""  # --focus "ShopHouse|Bench" : ces objets seulement
+            preview([o for o in objs if re.search(focus, o.name) and not o.name.endswith("Pane")],  # vitre ôtée : on voit dedans
+                    argv[argv.index("--preview") + 1].replace(".png", f"_{theme}.png"))
 
 
 main()
