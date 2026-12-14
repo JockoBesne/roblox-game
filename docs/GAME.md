@@ -31,7 +31,7 @@ Le jeu est né du mélange de deux idées : un jeu de sport façon balle aux pri
 vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les bonus du second.
 
 ### Le principe
-- 4 à 10 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
+- 4 à 8 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
   et avec un dash.
 - Chaque joueur a 3 vies. À 0, il passe en tribune comme spectateur.
 - Les vagues durent 30 s et deviennent de plus en plus difficiles : balles plus rapides, nouveaux types de balles,
@@ -135,10 +135,10 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Élément | Détail | Quand |
 |---|---|---|
 | Forme | Cercle plat d'environ 60 studs de diamètre | Prototype |
-| Muret | Tout autour, porte de 4 à 10 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
+| Muret | Tout autour, porte de 4 à 8 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
 | Tribune | Autour de l'arène, accueille les éliminés | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
-| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe, une arène toutes les 5 vagues : Sport (vagues 1-5) → Forêt (6-10) → Néon (11-15) → Gladiateur (16-20) → Inferno (21-25, la victoire), #136. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 10) : chaque arène est plus dure que la précédente (issue #72) | Prototype |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe, une arène toutes les 5 vagues : Sport (vagues 1-5) → Forêt (6-10) → Néon (11-15) → Gladiateur (16-20) → Inferno (21-25, la victoire), #136. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 8), et des pièges au sol dans Gladiateur et Inferno : chaque arène est plus dure que la précédente (issues #72, #127) | Prototype |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -206,7 +206,7 @@ Vitesse de course : 20.
 ## 3. Canons et balles
 
 ### Les canons *(Prototype)*
-- 4 à 10 canons selon l'arène, répartis à égale distance sur le muret :
+- 4 à 8 canons selon l'arène, répartis à égale distance sur le muret :
 
   | Arène | Sport | Forêt | Néon | Gladiateur | Inferno |
   |---|---|---|---|---|---|
@@ -234,6 +234,9 @@ Vitesse de course : 20.
 - La zone de touche est un peu plus petite que la balle affichée, pour compenser le petit retard du réseau et
   rester indulgent avec les jeunes joueurs (#133).
 - Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
+- **Ombre au sol sous chaque balle** *(Prototype, issue #146)* : un disque sombre et flou, de la taille de la
+  balle, qui la suit au sol. Sur téléphone, Roblox coupe souvent les vraies ombres : sans elle, on juge mal où
+  passe une balle en l'air par rapport à soi.
 - Chaque arène a ses propres balles, dans son ambiance *(Sortie)*. Ce qui ne change jamais : la taille (3 studs),
   et chaque type de balle se reconnaît à autre chose que sa couleur (forme, traînée ou son), pour rester lisible
   dans toutes les arènes et pour les joueurs daltoniens.
@@ -301,6 +304,14 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   gauche, « Victoires » à droite. Chacun alterne entre semaine et tous les temps toutes les quelques secondes. Il
   montre le **top 10 en gros** et, en bas, **le rang du joueur qui regarde** (« You: #57 »), ou « Not in top 100
   yet » au-delà du 100e. Pas de défilement. *À confirmer par Paul* : le rang exact entre 11 et 100.
+- **Statues des champions** *(Sortie, issue #146)* : devant le panneau « Victoires », deux statues dorées faites
+  à partir de l'avatar des joueurs, avec une plaque à leur pseudo :
+  - **« All-time champion »** : le n°1 des victoires de tous les temps. La plus grande, au centre, sur un socle
+    plus haut : la place de prestige.
+  - **« Champion of the week »** : le n°1 des victoires de la semaine, un peu plus petite, à côté. Elle change
+    chaque semaine : c'est celle qu'un nouveau joueur peut viser.
+  - Si le même joueur est n°1 des deux classements, il garde la grande statue et la petite revient au **n°2 de
+    la semaine**.
 
 ### Le changement d'arène *(Prototype)*
 Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre en section 2), en **gardant ses
@@ -336,6 +347,10 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 ### La pause entre deux vagues (8 s)
 - Choix d'un bonus parmi 3 cartes (détails en section 5).
 - Annonce d'une nouvelle balle (« Nouvelle balle ! ») ou d'un événement de sol à venir.
+- **Petite fête de fin de vague** *(Sortie, issue #146)* : au début de la pause, une fois les balles éclatées,
+  2 ou 3 petites gerbes partent du muret, aux couleurs de l'arène : confettis (Sport), pétales lumineux (Forêt),
+  étincelles (Néon), pétales de rose (Gladiateur), braises (Inferno). Discrète : peu de particules, la fin de
+  vague est déjà chargée.
 
 ### Les événements de sol *(Sortie)*
 Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le prochain.
@@ -355,13 +370,38 @@ Dans les deux cas, la Coupe compte dans ses statistiques.
 - Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
 - Vote pour le prochain événement de sol.
 - Pronostic gratuit du gagnant : quelques pièces si c'est juste. **Jamais de mise de pièces.**
-- Les spectateurs ne peuvent pas tirer sur les joueurs.
+- Lancers depuis la tribune : voir juste après. En dehors de ça, les spectateurs ne tirent pas sur les joueurs.
 - Mini-jeux en tribune : en MAJ, si l'attente s'avère trop longue.
+
+### Les lancers depuis la tribune *(issue #127, Gwendal 13/12/2026)*
+Pour que les éliminés ne s'ennuient pas et restent jusqu'à la fin de la Coupe. Dans **toutes les arènes**.
+
+- **Un lancer par vague** pour chaque éliminé. Il ne se perd pas : s'il n'est pas utilisé, il attend.
+- **Balle tirée au sort** à chaque lancer, parmi 4 :
+
+  | Balle | Ce qu'elle fait au sol |
+  |---|---|
+  | Ralentissement | Une zone qui ralentit les joueurs dedans |
+  | Feu | Une zone de feu qui **s'allume progressivement** (~1,5 s, à régler), puis enlève une vie : on a le temps de sortir |
+  | Glace | Une zone où le sol glisse |
+  | Fragmentation | La balle éclate en plusieurs petites balles, comme un tir multiple |
+
+- **Visée façon grenade, en 3e personne** : on maintient le clic (ou le doigt), le personnage arme le bras en arrière
+  et une **courbe** montre la trajectoire et le point d'arrivée. On lâche : la balle part vers ce point. Le point est
+  toujours dans l'arène (la courbe s'arrête au bord). On vise un endroit, pas un joueur.
+- **Garde-fous** pour ne jamais enfermer le dernier survivant :
+  - **3 zones de tribune au plus** en même temps dans l'arène. Au-delà, la courbe devient grise avec « Wait… » et le
+    lancer est gardé.
+  - **10 studs d'écart** au moins entre deux zones (pièges des arènes compris).
+- **Pas de pièces** pour celui qui lance : on gagne des **succès** (famille « Tribune et amis », section 7).
+- À vérifier par Paul : la caméra en 3e personne en tribune (en jeu, la vue est en 1re personne).
 
 ### Le dernier survivant *(multijoueur)*
 - Quand il ne reste qu'1 joueur vivant : annonce « Dernier survivant ! », il **gagne** la Coupe (couronne).
 - Il continue en **mort subite** : vitesse et cadence remontent sans plafond, il tombe en général en 2 ou 3 vagues.
   *(Sortie)*
+- **Projecteur** *(Sortie, issue #146)* : à ce moment, la lumière de l'arène baisse un peu et un projecteur suit
+  le survivant. Un peu seulement : en mort subite les balles accélèrent, elles doivent rester bien visibles.
 - La Coupe ne se **termine** que quand il perd sa dernière vie (ou survit à la vague 25). Le ralenti et
   « [Pseudo] gagne ! » arrivent à ce moment-là.
 
@@ -528,8 +568,22 @@ les tirs multiples, qui reviennent de plus en plus souvent :
 - tirs doubles : 20 % des tirs dès la vague 5, puis +2 points par vague au-delà de la vague 10, maximum 50 %.
 
 ### D'une arène à l'autre *(Prototype)*
-En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 10 dans l'Inferno
-(section 2). Rythme : une arène toutes les 5 vagues (~3 min 30), donc ~14 min pour atteindre l'Inferno et ~17 min
+En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 8 dans l'Inferno
+(section 2). L'Inferno est passé de 10 à 8 canons pour laisser de la place à ses pièges (#127) ; si elle paraît trop
+facile au test, on remonte à 9 ou 10.
+
+**Pièges au sol** *(issue #127, Gwendal 13/12/2026)* : en plus des canons, les deux dernières arènes ont leur
+piège, dès leur première vague. Comme toutes les zones, il prévient **1,5 s** avant de faire mal.
+
+| Arène | Piège | Ce qu'on voit | Effet | Rythme |
+|---|---|---|---|---|
+| Gladiateur (vagues 16-20) | Piques | Une grille au sol clignote, puis des piques sortent | Enlève une vie | Un toutes les ~8 s, 1 à la fois |
+| Inferno (vagues 21-25) | Geyser de lave | Le sol rougit et fume, puis un jet de lave jaillit | Enlève une vie | Un toutes les ~8 s, 2 à la fois |
+
+- Seulement pendant les vagues, jamais pendant les pauses. Ils marchent aussi en solo.
+- Ils ne comptent pas dans la limite des 3 zones de la tribune (section 4), mais gardent **10 studs d'écart** avec
+  toute autre zone : le dernier survivant n'est jamais encerclé.
+- Visuels à faire par le graphiste : les piques et le geyser. Rythme : une arène toutes les 5 vagues (~3 min 30), donc ~14 min pour atteindre l'Inferno et ~17 min
 pour une Coupe complète (#136). À discuter après le Team Test (#51).
 
 ### Adaptation au nombre de joueurs *(Prototype)*
@@ -595,9 +649,9 @@ lundi se fait toute seule.
 
 ### Succès et titres *(Sortie)*
 - ~15 succès au lancement, chacun = un badge Roblox visible sur le profil. 2-3 nouveaux à chaque mise à jour.
-- Certains succès donnent un **titre** : un texte sous le pseudo, un seul porté à la fois, choisi en salle
-  d'attente. **Jamais vendu.**
-- Liste : 1re Coupe, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
+- Certains succès donnent un **titre** : un texte sous le pseudo, un seul porté à la fois, choisi dans le
+  hub. **Jamais vendu.**
+- Liste : 1re vague, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
   x20, toutes les figures en une Coupe ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50 et 100.
 - **11 succès donnent un titre** (1 facile, 5 moyens, 5 rares). Les autres donnent seulement le badge.
 - Titres en **anglais** (comme la page du jeu), dans l'argot à la mode chez les jeunes. Ils font briller le joueur :
@@ -607,7 +661,7 @@ lundi se fait toute seule.
 
 | Succès | Titre | Sens |
 |---|---|---|
-| 1re Coupe | NPC | Le personnage sans importance : on démarre en bas de l'échelle |
+| 1re vague | NPC | Le personnage sans importance : on démarre en bas de l'échelle |
 | Vague 10 | Locked In | Concentré à fond |
 | Vague 20 | Built Different | D'un autre niveau |
 | Vague 25 | Final Boss | Celui qui a fini le jeu devient le boss |
@@ -620,6 +674,33 @@ lundi se fait toute seule.
 | Renaître avec Phénix | Plot Armor | Le héros qui ne peut pas mourir parce que l'histoire a besoin de lui |
 
 Sans titre : vague 5, 1re figure, vague 15, 10 victoires, combo x10, niveau 50.
+
+**Planche d'icônes de BBCypher** : la liste ci-dessus a grandi en **47 succès en 13 familles, plus 16 trophées
+cachés**. La couleur du cadre donne la difficulté (bronze facile, argent moyen, or rare, aura légendaire, violet
+sombre caché), le pictogramme donne la famille, une pastille donne le chiffre. La planche fait foi pour la liste
+complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la planche :
+
+- **3 succès de plus** dans la famille « Tribune et amis » (lancers depuis la tribune, section 4). « Gêner » = un
+  joueur est pris dans la zone, quelle que soit la balle.
+
+  | Pastille | Cadre | Nom | Condition |
+  |---|---|---|---|
+  | 1 | Bronze | Incoming! | Gêner un joueur avec un lancer depuis la tribune |
+  | 10 | Argent | Sharpshooter | Gêner 10 joueurs depuis la tribune |
+  | 50 | Or | Chaos Agent (titre) | Gêner 50 joueurs depuis la tribune |
+
+- **Manche → vague ou Coupe** (la manche n'existe plus, section 4). La famille « Manches » devient « Coupes ».
+
+  | Succès | Avant | Maintenant |
+  |---|---|---|
+  | NPC | 1re manche | 1re vague |
+  | Veteran | 100 manches jouées | 100 Coupes jouées |
+  | 10 victoires | Gagner 10 manches | Gagner 10 Coupes |
+  | Squad Up | Une manche avec un ami | Une Coupe avec un ami |
+  | Hat Trick (caché) | Gagner 3 des 5 manches dans le Stadium | 3 vagues de suite sans perdre de vie dans le Stadium |
+  | Glitch (caché) | Gagner une manche dans Neon City sans perdre de vie | Traverser les 5 vagues de Neon City sans perdre de vie |
+  | Thumbs Up (caché) | Gagner une manche dans le Colosseum sans perdre de vie | Traverser les 5 vagues du Colosseum sans perdre de vie |
+  | Last Gladiator (caché) | Dernier survivant d'une manche à 12 dans le Colosseum | Dernier survivant d'une Coupe à 12, dans le Colosseum |
 
 ### Les raisons de revenir *(Sortie)*
 | Système | Détail |
@@ -935,7 +1016,7 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
 - Course, saut, dash simple, et les 2 figures sur leur propre touche (ajoutées en cours de route, issue #91)
-- 4 à 10 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
+- 4 à 8 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
 - 3 vies, invincibilité 1,5 s, passage en tribune
@@ -1020,7 +1101,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Cycle des arènes | Ordre fixe, une arène toutes les 5 vagues (une Coupe = vagues 1 à 25), trou noir entre deux arènes, hub avant et après la Coupe ; remplace le vote (issues #72, #136) | 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
-| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
+| Canons, saut et balles en l'air | 4 à 8 canons selon l'arène (4, 6, 7, 8, 8 ; Inferno passé de 10 à 8, #127), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 | Langue du jeu | Tout en anglais : arènes, interface, annonces ; traduction française plus tard | 1, 4 |
 | Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |

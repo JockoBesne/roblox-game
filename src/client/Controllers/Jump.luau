@@ -23,6 +23,17 @@ local leftGroundAt = 0
 local lastAirJumpAt = 0
 local lastRequestAt = 0
 
+-- Bonus Ressort (écrit par le serveur) : studs en plus sur chacun des deux bonds.
+local function jumpBonus(): number
+	local bonus = player:GetAttribute("JumpBonus")
+	return if typeof(bonus) == "number" then bonus else 0
+end
+
+local function setJumpHeight(humanoid: Humanoid)
+	humanoid.UseJumpPower = false
+	humanoid.JumpHeight = Config.Jump.Height + jumpBonus()
+end
+
 local IN_AIR: { [Enum.HumanoidStateType]: boolean } = {
 	[Enum.HumanoidStateType.Jumping] = true,
 	[Enum.HumanoidStateType.Freefall] = true,
@@ -59,13 +70,14 @@ local function airJump()
 		lift:Destroy()
 	end
 	local v = root.AssemblyLinearVelocity
-	local up = math.sqrt(2 * workspace.Gravity * Config.Jump.DoubleJumpHeight)
+	local height = Config.Jump.DoubleJumpHeight + jumpBonus()
+	local up = math.sqrt(2 * workspace.Gravity * height)
 	root.AssemblyLinearVelocity = Vector3.new(v.X, up, v.Z)
 	-- Même animation que le saut depuis le sol, reprise du début et étirée sur ce 2e bond (plus haut).
 	Animations.stop("PasDAir")
 	Animations.stop("AirFlip")
 	local animation = Config.Animations.Jump
-	Animations.play("Jump", animation.Speed * math.sqrt(Config.Jump.Height / Config.Jump.DoubleJumpHeight), 0)
+	Animations.play("Jump", animation.Speed * math.sqrt(Config.Jump.Height / height), 0)
 	CharacterFx.airJump(character)
 end
 
@@ -74,8 +86,7 @@ local function onCharacter(character: Model)
 	if not (humanoid and humanoid:IsA("Humanoid")) then
 		return
 	end
-	humanoid.UseJumpPower = false
-	humanoid.JumpHeight = Config.Jump.Height
+	setJumpHeight(humanoid)
 	airJumpsUsed = 0
 	humanoid.StateChanged:Connect(function(_, new)
 		if new == Enum.HumanoidStateType.Jumping then
@@ -105,6 +116,14 @@ function Jump.start()
 		task.spawn(onCharacter, player.Character)
 	end
 	UserInputService.JumpRequest:Connect(airJump)
+	-- Carte Ressort prise (ou manche finie) : le saut change tout de suite, sans attendre la réapparition.
+	player:GetAttributeChangedSignal("JumpBonus"):Connect(function()
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			setJumpHeight(humanoid)
+		end
+	end)
 end
 
 return Jump

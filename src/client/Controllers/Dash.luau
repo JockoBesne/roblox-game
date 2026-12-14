@@ -1,8 +1,8 @@
 --!strict
 -- Dash côté joueur (GAME.md, section 2) : Shift au clavier, B à la manette, gros bouton rond sur mobile.
 -- Le glissement part tout de suite (le client simule son propre personnage), puis Dash(direction) prévient le
--- serveur, qui vérifie la recharge (Systems/Dash). Recharge lue dans l'attribut DashCooldown du joueur.
--- Jauge : le HUD (issue #14) lira l'attribut DashReadyAt du joueur.
+-- serveur, qui vérifie qu'il reste une charge (Systems/Dash). Même règle ici pour ne pas glisser sans charge
+-- (Shared/Util/DashCharge, attributs DashStored, DashSince, DashCooldown, DashCharges du joueur).
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -11,8 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Sounds = require(script.Parent.Sounds)
 local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Dash"
@@ -29,11 +31,17 @@ local BLOCKED: { [Enum.HumanoidStateType]: boolean } = {
 	[Enum.HumanoidStateType.Seated] = true,
 }
 
--- Prêt si le serveur a fini la recharge (DashReadyAt, même horloge que lui : pas de refus dû au délai réseau),
--- et pas de double appui avant que l'attribut n'arrive.
+local function number(name: string, default: number): number
+	local value = player:GetAttribute(name)
+	return if typeof(value) == "number" and value == value then value else default
+end
+
+-- Prêt s'il reste une charge d'après l'état publié par le serveur (même horloge que lui : pas de refus dû au délai
+-- réseau), et pas de double appui avant que le nouvel état n'arrive.
 local function ready(): boolean
-	local readyAt = player:GetAttribute("DashReadyAt")
-	if typeof(readyAt) == "number" and workspace:GetServerTimeNow() < readyAt then
+	local state = { stored = number("DashStored", 1), since = number("DashSince", 0) }
+	local now = workspace:GetServerTimeNow()
+	if not DashCharge.canDash(state, now, number("DashCooldown", Config.Dash.Cooldown), number("DashCharges", 1)) then
 		return false
 	end
 	return os.clock() - lastDashAt >= Config.Dash.Duration * 2
@@ -42,6 +50,11 @@ end
 -- Dash en l'air : petit rebond puis gravité réduite pendant Config.Dash.Air.Hang s (ou jusqu'à la réception).
 local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 	local air = Config.Dash.Air
+	-- Deux dashs en l'air de suite (bonus Double dash) : une seule portance, sinon elles s'additionnent et on monte.
+	local previous = root:FindFirstChild("AirDashLift")
+	if previous then
+		previous:Destroy()
+	end
 	local lift = Instance.new("VectorForce")
 	lift.Name = "AirDashLift" -- retiré par Jump (double saut) et Figures : sinon ils monteraient en gravité réduite
 	lift.Attachment0 = attachment
@@ -70,6 +83,53 @@ local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 		end
 	end)
 	task.delay(air.Hang, stop)
+end
+
+-- Pas d'air calé sur le vrai vol : pose en vol tenue après le dash, réception accélérée au contact avec le sol.
+local airAnimationId = 0 -- un nouveau pas d'air (Double dash) prend la main : les minuteries du précédent se taisent
+local function airAnimation(humanoid: Humanoid)
+	local air = Config.Dash.Air
+	Animations.play("PasDAir", air.AnimSpeed, air.AnimFrom)
+	airAnimationId += 1
+	local id = airAnimationId
+	local start = os.clock()
+	local done = false
+	local landed: RBXScriptConnection
+	local function finish()
+		done = true
+		landed:Disconnect()
+	end
+	landed = humanoid.StateChanged:Connect(function(_, new)
+		if
+			os.clock() - start > 0.1
+			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
+		then
+			finish()
+			if id == airAnimationId then
+				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+			end
+		end
+	end)
+	task.delay((air.AnimHoldAt - air.AnimFrom) / air.AnimSpeed, function()
+		if done or id ~= airAnimationId then
+			return
+		end
+		if humanoid.FloorMaterial == Enum.Material.Air then
+			Animations.setSpeed("PasDAir", air.AnimHoldSpeed)
+		else
+			-- Dash tout près du sol : la réception est passée avant qu'on l'écoute, on finit l'animation tout de suite.
+			finish()
+			Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+		end
+	end)
+	task.delay(3, function() -- jamais retombé (élimination, téléportation) : on lâche l'écoute
+		if not done then
+			finish()
+			if id == airAnimationId then
+				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
+			end
+		end
+	end)
 end
 
 local function dash()
@@ -107,7 +167,8 @@ local function dash()
 	push.ForceLimitMode = Enum.ForceLimitMode.PerAxis
 	local force = root.AssemblyMass * 2000 -- assez pour la vitesse voulue en 1 ou 2 images, sans projeter le décor
 	push.MaxAxesForce = Vector3.new(force, 0, force) -- horizontal seulement : la gravité reste
-	push.VectorVelocity = direction * (Config.Dash.Distance / Config.Dash.Duration)
+	local distance = number("DashDistance", Config.Dash.Distance) -- bonus Dash long, écrit par le serveur
+	push.VectorVelocity = direction * (distance / Config.Dash.Duration)
 	push.Parent = root
 	task.delay(Config.Dash.Duration, function()
 		push:Destroy()
@@ -122,11 +183,12 @@ local function dash()
 		root.AssemblyLinearVelocity = Vector3.new(after.X, v.Y, after.Z)
 	end)
 
-	CharacterFx.dash(character, true)
+	CharacterFx.dash(character, true, humanoid.FloorMaterial ~= Enum.Material.Air)
 	if humanoid.FloorMaterial == Enum.Material.Air then
 		-- Dash en l'air : le pas d'air de Gwendal (#91).
 		hang(root, humanoid, attachment)
-		Animations.play("PasDAir", Config.Dash.Air.AnimSpeed, Config.Dash.Air.AnimFrom)
+		airAnimation(humanoid)
+		Sounds.play("AirDash")
 	else
 		Animations.play("Dash")
 	end

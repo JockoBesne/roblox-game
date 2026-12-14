@@ -44,4 +44,55 @@ return function(t)
 		expect.falsy(counted)
 		expect.equal(lives, 0)
 	end)
+
+	local recoveryTime = Config.Lives.RecoveryTime
+
+	t.test("Récupération : rien avant l'heure", function()
+		local lives, at = LivesRules.recover(2, 3, 30, 29.9)
+		expect.equal(lives, 2)
+		expect.equal(at, 30)
+	end)
+
+	t.test("Récupération : carte prise avec des cœurs déjà perdus, le compte démarre", function()
+		local lives, at = LivesRules.recover(1, 3, 0, 100)
+		expect.equal(lives, 1)
+		expect.equal(at, 100 + recoveryTime)
+		lives, at = LivesRules.recover(3, 3, 0, 100) -- tous ses cœurs : rien à faire
+		expect.equal(lives, 3)
+		expect.equal(at, 0)
+	end)
+
+	t.test("Récupération : le cœur revient, et le compte s'arrête au maximum", function()
+		local lives, at = LivesRules.recover(2, 3, 30, 30)
+		expect.equal(lives, 3)
+		expect.equal(at, 0)
+	end)
+
+	t.test("Récupération : s'il manque encore des cœurs, le compte repart", function()
+		local lives, at = LivesRules.recover(1, 3, 30, 30.4)
+		expect.equal(lives, 2)
+		expect.equal(at, 30.4 + recoveryTime)
+	end)
+
+	t.test("Récupération : jamais au-dessus du maximum, rien pour un éliminé", function()
+		local lives, at = LivesRules.recover(3, 3, 30, 31)
+		expect.equal(lives, 3)
+		expect.equal(at, 0)
+		lives, at = LivesRules.recover(0, 3, 30, 31)
+		expect.equal(lives, 0)
+		expect.equal(at, 0)
+	end)
+
+	t.test("Récupération et Bouclier éternel : le compte ne tourne que pendant les vagues", function()
+		expect.equal(LivesRules.hold(30, 0.5, true), 30) -- en vague : l'échéance ne bouge pas
+		expect.equal(LivesRules.hold(30, 0.5, false), 30.5) -- pause : elle recule
+		expect.equal(LivesRules.hold(0, 0.5, false), 0) -- rien en cours
+		expect.equal(LivesRules.hold(30, 0 / 0, false), 30)
+		-- 20 s de pause en 40 pas de 0,5 s : l'échéance recule d'autant
+		local at = 30
+		for _ = 1, 40 do
+			at = LivesRules.hold(at, 0.5, false)
+		end
+		expect.equal(at, 50)
+	end)
 end
