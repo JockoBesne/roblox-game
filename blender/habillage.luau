@@ -1011,32 +1011,47 @@ build("Gladiator", 204, function(a)
 		a.puck("Umbo", rel.X, rel.Z, 0.6, 0.1, 0.17, GOLD, Enum.Material.Metal)
 	end
 
-	-- Sang : une flaque sombre aux bords irréguliers, un cœur plus frais et brillant, des gouttes projetées d'un
-	-- côté, et une fois sur deux la traînée d'un combattant qu'on a tiré.
-	local BLOOD, FRESH = "4A0B0B", "6E1212"
+	-- Sang à moitié bu par le sable : des taches floues (décalques) qui se chevauchent. Un large halo de sable
+	-- imbibé, la flaque aux bords irréguliers, un cœur plus sombre, des gouttes projetées d'un côté et, une fois
+	-- sur deux, la traînée d'un combattant qu'on a tiré.
+	local BLOB = "rbxasset://textures/particles/explosion01_core_main.dds" -- tache ronde et floue, fournie par Roblox
+	local SOAKED, BLOOD, CORE = "7A3A22", "5E0F0F", "380606"
+	-- Tache floue de `w` × `l` studs (une ellipse si w ≠ l) en (x, z), tournée de `angle`, posée à `y` du sol (une
+	-- couche par hauteur : deux taches à la même hauteur scintilleraient).
+	local function stain(name, x, z, w, l, angle, y, color, alpha)
+		local p = a.part(name, Vector3.new(w, 0.01, l), CFrame.new(a.at(x, z, y)) * CFrame.Angles(0, angle, 0), color)
+		p.Transparency = 1
+		local d = Instance.new("Decal")
+		d.Face = Enum.NormalId.Top
+		d.Texture = BLOB
+		d.Color3 = Color3.fromHex(color)
+		d.Transparency = alpha
+		d.Parent = p
+	end
+	local function spin()
+		return rng:NextNumber(0, 2 * math.pi)
+	end
 	for i = 1, 5 do
 		local p = a.freeSpot(12, 40, 3)
 		assert(p, "Gladiator : pas de place pour le sang " .. i)
 		local rel = p - a.center
 		a.group("Sol", "Sang" .. i)
-		local d = rng:NextNumber(1.6, 2.4)
-		a.puck("Flaque", rel.X, rel.Z, d, 0.02, 0.02, BLOOD)
-		for _ = 1, 4 do
-			local t, r = rng:NextNumber(0, 2 * math.pi), d * rng:NextNumber(0.3, 0.5)
-			a.puck("Flaque", rel.X + r * math.cos(t), rel.Z + r * math.sin(t), d * rng:NextNumber(0.35, 0.6), 0.02, 0.02, BLOOD)
+		local d = rng:NextNumber(1.8, 2.6)
+		stain("Imbibe", rel.X, rel.Z, d * 2.6, d * 2.1, spin(), 0.01, SOAKED, 0.55)
+		for k = 1, 4 do
+			local t, r, s = spin(), d * rng:NextNumber(0.2, 0.45), d * rng:NextNumber(0.9, 1.3)
+			stain("Flaque", rel.X + r * math.cos(t), rel.Z + r * math.sin(t), s, s * rng:NextNumber(0.6, 1), spin(), 0.01 + 0.01 * k, BLOOD, 0.3)
 		end
-		a.puck("Flaque", rel.X, rel.Z, d * 0.55, 0.02, 0.03, FRESH).Reflectance = 0.2
-		local dir = rng:NextNumber(0, 2 * math.pi)
-		for _ = 1, 6 do
-			local t, r = dir + rng:NextNumber(-0.5, 0.5), rng:NextNumber(d * 0.7, d * 1.5)
-			a.puck("Goutte", rel.X + r * math.cos(t), rel.Z + r * math.sin(t), rng:NextNumber(0.15, 0.4), 0.02, 0.02, BLOOD)
+		stain("Coeur", rel.X, rel.Z, d * 0.9, d * 0.7, spin(), 0.06, CORE, 0.2)
+		local dir = spin()
+		for _ = 1, 5 do
+			local t, r, s = dir + rng:NextNumber(-0.5, 0.5), rng:NextNumber(d * 0.8, d * 1.6), rng:NextNumber(0.4, 0.9)
+			stain("Goutte", rel.X + r * math.cos(t), rel.Z + r * math.sin(t), s, s, spin(), 0.02, BLOOD, 0.25)
 		end
 		if i % 2 == 0 then
 			local cx, cz = -math.cos(dir), -math.sin(dir)
-			for _, seg in { { 0, 1.8, 0.5 }, { 1.8, 3.2, 0.3 } } do
-				local x1, z1 = rel.X + cx * seg[1], rel.Z + cz * seg[1]
-				local x2, z2 = rel.X + cx * seg[2], rel.Z + cz * seg[2]
-				a.stripe("Trainee", x1, z1, x2, z2, d * seg[3], 0.02, BLOOD).Position += Vector3.new(0, 0.02, 0)
+			for k, seg in { { 1.2, 0.7, 0.35 }, { 2.4, 0.5, 0.45 }, { 3.5, 0.35, 0.6 } } do
+				stain("Trainee", rel.X + cx * seg[1], rel.Z + cz * seg[1], d * seg[2], 1.8, math.atan2(cx, cz), 0.01 + 0.01 * k, BLOOD, seg[3])
 			end
 		end
 	end
