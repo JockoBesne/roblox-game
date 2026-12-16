@@ -138,6 +138,7 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	card.Position = UDim2.fromScale(0.5, 0.5)
 	card.Size = UDim2.fromScale(1, 1)
 	card.Text = ""
+	card.Modal = true -- libère la souris tant que les cartes sont là (caméra libre au clic droit, première personne)
 	card.AutoButtonColor = false
 	card.BackgroundColor3 = WHITE -- teinté par le dégradé : verre sombre qui prend la couleur de rareté en bas
 	card.BackgroundTransparency = 0.08
