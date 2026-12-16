@@ -1,0 +1,84 @@
+--!strict
+-- Rappel des touches, en petit à droite de l'écran (hub et partie) : se déplacer, sauter, double saut, dash, figure.
+-- Clavier et souris seulement : sur téléphone, les boutons à l'écran suffisent ; à la manette, pas de rappel pour
+-- l'instant. Suit UserInputService.PreferredInput (un joueur qui passe du clavier au tactile le voit disparaître).
+-- Les lettres viennent de GetStringForKeyCode : un clavier AZERTY voit Z Q S D, pas W A S D.
+-- Plus tard : un menu Réglages pour changer les touches (#195).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Texts = require(ReplicatedStorage.Shared.Texts)
+
+local ControlsHint = {}
+
+local ROW_HEIGHT = 22 -- px
+local WIDTH = 190 -- px
+
+local function key(code: Enum.KeyCode): string
+	local text = UserInputService:GetStringForKeyCode(code)
+	return if text ~= "" and text ~= " " then text:upper() else code.Name
+end
+
+local function rows(): { { string } }
+	local t = Texts.Controls
+	local mouseFigure = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
+	local move = key(Enum.KeyCode.W) .. key(Enum.KeyCode.A) .. key(Enum.KeyCode.S) .. key(Enum.KeyCode.D)
+	return {
+		{ move, t.Move },
+		{ t.Space, t.Jump },
+		{ t.DoubleJumpKey, t.DoubleJump },
+		{ t.Shift, t.Dash },
+		-- Même règle que Controllers/Figures : le clic gauche ne lance une figure qu'avec une souris, sans écran tactile.
+		{ key(Enum.KeyCode.E) .. (if mouseFigure then " / " .. t.Click else ""), t.Figure },
+	}
+end
+
+local function build(): ScreenGui
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "ControlsHint"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = -1 -- sous les autres écrans (récap, cartes)
+
+	local list = rows()
+	local panel = Instance.new("Frame")
+	panel.AnchorPoint = Vector2.new(1, 0.5)
+	panel.Position = UDim2.new(1, -10, 0.62, 0)
+	panel.Size = UDim2.fromOffset(WIDTH, ROW_HEIGHT * #list + 8)
+	panel.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
+	panel.BackgroundTransparency = 0.45
+	panel.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = panel
+
+	for i, row in list do
+		for column = 1, 2 do
+			local label = Instance.new("TextLabel")
+			label.BackgroundTransparency = 1
+			label.Position = UDim2.fromOffset(if column == 1 then 8 else 82, 4 + (i - 1) * ROW_HEIGHT)
+			label.Size = UDim2.fromOffset(if column == 1 then 70 else WIDTH - 88, ROW_HEIGHT)
+			label.Font = if column == 1 then Enum.Font.FredokaOne else Enum.Font.GothamMedium
+			label.TextSize = 14
+			label.TextColor3 = if column == 1 then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
+			label.TextXAlignment = Enum.TextXAlignment.Left
+			label.TextTruncate = Enum.TextTruncate.AtEnd
+			label.Text = row[column]
+			label.Parent = panel
+		end
+	end
+	return gui
+end
+
+function ControlsHint.start()
+	local gui = build()
+	local function refresh()
+		gui.Enabled = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	end
+	refresh()
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+
+return ControlsHint
