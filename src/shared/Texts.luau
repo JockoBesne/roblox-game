@@ -107,7 +107,7 @@ return {
 		Dash = "Dash",
 		Figure = "Figure",
 		Space = "ESPACE",
-		Shift = "MAJ",
+		Shift = "SHIFT",
 		Click = "CLIC",
 	},
 }
