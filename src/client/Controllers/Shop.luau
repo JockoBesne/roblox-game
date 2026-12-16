@@ -1,10 +1,11 @@
 --!strict
--- Hub : fenêtre de la boutique en pièces (#159, GAME.md section 9). Première version simple : un bouton SHOP à
--- gauche de l'écran et le vendeur du hub (Workspace.Hub.Shop.Seller) ouvrent une fenêtre avec un onglet par
--- catégorie ; chaque objet montre son nom, sa rareté (couleur et mot), son prix et un bouton BUY / EQUIP / EQUIPPED.
+-- Hub : fenêtre de la boutique en pièces (#159, GAME.md section 9). Première version simple : parler au vendeur du
+-- hub (Workspace.Hub.Shop.Seller) ouvre une fenêtre avec un onglet par catégorie ; chaque objet montre son nom, sa
+-- rareté (couleur et mot), son prix et un bouton BUY / EQUIP / EQUIPPED. Fenêtre ouverte : le joueur ne bouge plus.
 -- Le client demande (Buy, Equip, Unequip), le serveur décide (Systems/Shop) : l'écran se redessine seulement quand
 -- les attributs Wallet, Owned et Equipped du joueur changent, jamais en supposant que la demande a marché.
 
+local ContextActionService = game:GetService("ContextActionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +22,17 @@ local LIGHT = Color3.fromRGB(240, 244, 255)
 local GREEN = Color3.fromRGB(70, 200, 110)
 local BLUE = Color3.fromRGB(60, 140, 255)
 local GREY = Color3.fromRGB(90, 96, 112)
+
+local BLOCK = "ShopOpen"
+-- Touches du dash (Controllers/Dash) et des figures (Controllers/Figures), clavier, souris et manette.
+local BLOCKED: { Enum.KeyCode | Enum.UserInputType } = {
+	Enum.KeyCode.LeftShift,
+	Enum.KeyCode.RightShift,
+	Enum.KeyCode.ButtonB,
+	Enum.KeyCode.E,
+	Enum.KeyCode.ButtonY,
+	Enum.UserInputType.MouseButton1,
+}
 
 local Shop = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -77,12 +89,6 @@ function Shop.start()
 	gui.DisplayOrder = 12 -- au-dessus du porte-monnaie et du HUD du hub, sous les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local open = button(gui, Texts.ShopTitle, BLUE)
-	open.Name = "Open"
-	open.AnchorPoint = Vector2.new(0, 0.5)
-	open.Position = UDim2.new(0, 12, 0.5, 0)
-	open.Size = UDim2.fromOffset(120, 52)
-
 	local window = Instance.new("Frame")
 	window.Name = "Window"
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -91,6 +97,7 @@ function Shop.start()
 	window.BackgroundColor3 = PANEL
 	window.BackgroundTransparency = 0.05
 	window.Visible = false
+	window.Active = true -- les touchers sur la fenêtre ne passent pas aux boutons dessous (dash, figure)
 	window.Parent = gui
 	corner(window, 16)
 	local limit = Instance.new("UISizeConstraint")
@@ -217,16 +224,27 @@ function Shop.start()
 		tabButtons[category] = tab
 	end
 
+	-- Fenêtre ouverte : le joueur ne bouge plus, ne saute plus, ne fait ni dash ni figure.
+	local controls = (require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) :: any):GetControls()
+	local prompt: ProximityPrompt? = nil
+
 	local function setOpen(visible: boolean)
 		window.Visible = visible
-		open.Visible = not visible
+		if prompt then
+			prompt.Enabled = not visible
+		end
 		if visible then
+			controls:Disable()
+			-- Au-dessus du dash (High) et des figures : avale leurs touches tant que la boutique est ouverte.
+			ContextActionService:BindActionAtPriority(BLOCK, function()
+				return Enum.ContextActionResult.Sink
+			end, false, Enum.ContextActionPriority.High.Value + 1, table.unpack(BLOCKED))
 			redraw()
+		else
+			ContextActionService:UnbindAction(BLOCK)
+			controls:Enable()
 		end
 	end
-	open.Activated:Connect(function()
-		setOpen(true)
-	end)
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)
@@ -238,22 +256,27 @@ function Shop.start()
 		end)
 	end
 
-	-- Parler au vendeur ouvre la même fenêtre (s'il est dans la carte).
+	-- La boutique s'ouvre seulement en parlant au vendeur : il faut s'approcher du stand.
 	local hub = workspace:WaitForChild("Hub", 10)
 	local stand = hub and hub:WaitForChild("Shop", 10)
 	local seller = stand and stand:WaitForChild("Seller", 10)
 	local root = seller and seller:WaitForChild("HumanoidRootPart", 10)
-	if root then
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = Texts.ShopTitle
-		prompt.ObjectText = ""
-		prompt.MaxActivationDistance = 12
-		prompt.RequiresLineOfSight = false
-		prompt.Triggered:Connect(function()
-			setOpen(true)
-		end)
-		prompt.Parent = root
+	if not root then
+		warn("[Shop] vendeur introuvable (Workspace.Hub.Shop.Seller.HumanoidRootPart) : boutique fermée")
+		return
 	end
+	local talk = Instance.new("ProximityPrompt")
+	talk.ActionText = Texts.ShopTitle
+	talk.ObjectText = ""
+	talk.MaxActivationDistance = 12
+	talk.RequiresLineOfSight = false
+	talk.KeyboardKeyCode = Enum.KeyCode.F -- E lance une figure (Controllers/Figures)
+	talk.GamepadKeyCode = Enum.KeyCode.ButtonX -- Y lance une figure, B un dash
+	talk.Triggered:Connect(function()
+		setOpen(true)
+	end)
+	talk.Parent = root
+	prompt = talk
 end
 
 return Shop
