@@ -23,13 +23,15 @@ end
 
 local function rows(): { { string } }
 	local t = Texts.Controls
+	local mouseFigure = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
 	local move = key(Enum.KeyCode.W) .. key(Enum.KeyCode.A) .. key(Enum.KeyCode.S) .. key(Enum.KeyCode.D)
 	return {
 		{ move, t.Move },
 		{ t.Space, t.Jump },
-		{ t.Space .. " ×2", t.DoubleJump },
+		{ t.DoubleJumpKey, t.DoubleJump },
 		{ t.Shift, t.Dash },
-		{ key(Enum.KeyCode.E) .. " / " .. t.Click, t.Figure },
+		-- Même règle que Controllers/Figures : le clic gauche ne lance une figure qu'avec une souris, sans écran tactile.
+		{ key(Enum.KeyCode.E) .. (if mouseFigure then " / " .. t.Click else ""), t.Figure },
 	}
 end
 

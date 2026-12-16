@@ -107,6 +107,7 @@ return {
 		Dash = "Dash",
 		Figure = "Figure",
 		Space = "ESPACE",
+		DoubleJumpKey = "ESPACE ×2",
 		Shift = "SHIFT",
 		Click = "CLIC",
 	},
