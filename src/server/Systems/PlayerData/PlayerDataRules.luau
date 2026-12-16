@@ -67,16 +67,24 @@ function PlayerDataRules.template(): Data
 	}
 end
 
+-- Même type que la valeur de départ ; un nombre est fini et positif ou nul (tous les compteurs de la sauvegarde).
+local function valid(value: any, default: any): boolean
+	if typeof(value) ~= typeof(default) then
+		return false
+	end
+	return typeof(value) ~= "number" or (value >= 0 and value < math.huge) -- faux aussi pour NaN
+end
+
 -- Sauvegarde abîmée (champ du mauvais type) : le champ repart de sa valeur de départ plutôt que de tout bloquer.
 function PlayerDataRules.sanitize(data: Data)
 	local raw = data :: any
 	for key, value in PlayerDataRules.template() :: any do
-		if typeof(raw[key]) ~= typeof(value) or raw[key] ~= raw[key] then
+		if not valid(raw[key], value) then
 			raw[key] = value
 		end
 	end
 	for key, value in emptyRun() :: any do
-		if typeof(raw.LastRun[key]) ~= typeof(value) or raw.LastRun[key] ~= raw.LastRun[key] then
+		if not valid(raw.LastRun[key], value) then
 			raw.LastRun = emptyRun()
 			break
 		end
@@ -127,7 +135,10 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
 	local level = Config.Level
 	local survived = if cup.won then cup.wave else math.max(cup.wave - 1, 0)
-	local xp = survived * level.XPPerWave + level.XPPerCup + (if cup.won then level.XPWin else 0)
+	-- Coupe finie : seulement après au moins une vague survécue (sinon mourir exprès puis « Rejouer » paierait).
+	local xp = survived * level.XPPerWave
+		+ (if survived > 0 then level.XPPerCup else 0)
+		+ (if cup.won then level.XPWin else 0)
 	local record = cup.score > data.BestScore
 	data.XP += xp
 	data.BestScore = math.max(data.BestScore, cup.score)

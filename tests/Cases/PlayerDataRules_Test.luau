@@ -99,10 +99,11 @@ return function(t)
 		t.expect.equal(data.LastRun.XP, 320)
 	end)
 
-	t.test("éliminé dès la 1re vague : 20 XP, assez pour le niveau 2", function()
+	t.test("éliminé à la vague 1 = 0 XP (pas de Coupe payée sans vague survécue)", function()
 		local data = PlayerDataRules.template()
 		PlayerDataRules.finishCup(data, { wave = 1, won = false, score = 0, coins = 0, newArena = false })
-		t.expect.equal(data.XP, 20)
+		t.expect.equal(data.XP, 0)
+		t.expect.equal(data.LastRun.XP, 0)
 		t.expect.equal(data.LastRun.Arena, 1)
 		t.expect.falsy(data.LastRun.NewRecord)
 	end)
@@ -111,8 +112,14 @@ return function(t)
 		local data: any = PlayerDataRules.template()
 		data.LastRun = { Arena = 2, Wave = "x" }
 		data.XP = 0 / 0
+		data.Coins = math.huge
+		data.BestScore = -500
+		data.Wins = 4
 		PlayerDataRules.sanitize(data)
 		t.expect.equal(data.XP, 0)
+		t.expect.equal(data.Coins, 0)
+		t.expect.equal(data.BestScore, 0)
+		t.expect.equal(data.Wins, 4)
 		t.expect.equal(data.LastRun.Wave, 0)
 		t.expect.truthy(data.LastRun.Seen)
 	end)

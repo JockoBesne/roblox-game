@@ -3,7 +3,7 @@ return function(t)
 	local Level = require(game:GetService("ReplicatedStorage").Shared.Util.Level)
 	local expect = t.expect
 
-	t.test("niveau 1 au départ, niveau 2 dès la 1re Coupe (20 XP)", function()
+	t.test("niveau 1 au départ, niveau 2 à 20 XP", function()
 		expect.equal(Level.of(0), 1)
 		expect.equal(Level.of(19), 1)
 		expect.equal(Level.of(20), 2)

@@ -1,7 +1,7 @@
 --!strict
 -- Niveau du joueur d'après son XP (GAME.md, section 7). Serveur (attribut Level) et client (barre de niveau du récap).
--- Courbe : il faut Step × (N − 1)² XP pour le niveau N. Avec Step = 20 : niveau 2 à 20 XP (toute Coupe finie en
--- donne au moins 20), niveau 10 à 1 620 XP (~3 h), niveau 50 à 48 020 XP (~50 h à ~1 000 XP/h), niveau 100 au plus.
+-- Courbe : il faut Step × (N − 1)² XP pour le niveau N. Avec Step = 20 : niveau 2 à 20 XP (toute Coupe finie après
+-- au moins une vague survécue en donne au moins 30), niveau 10 à 1 620 XP (~3 h), niveau 50 à 48 020 XP (~50 h à ~1 000 XP/h), niveau 100 au plus.
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 

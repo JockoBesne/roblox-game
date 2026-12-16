@@ -56,17 +56,22 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("BestScore", profile.Data.BestScore)
 
 	local stats = player:FindFirstChild("leaderstats")
-	local level = stats and stats:FindFirstChild(Texts.LeaderstatLevel)
-	if not level then
+	if not stats then
 		local folder = Instance.new("Folder")
 		folder.Name = "leaderstats"
+		folder.Parent = player
+		stats = folder
+	end
+	local level = (stats :: Instance):FindFirstChild(Texts.LeaderstatLevel)
+	if not (level and level:IsA("IntValue")) then
 		local value = Instance.new("IntValue")
 		value.Name = Texts.LeaderstatLevel
-		value.Parent = folder
-		folder.Parent = player
+		value.Parent = stats
 		level = value
 	end
-	(level :: IntValue).Value = Level.of(profile.Data.XP)
+	if level and level:IsA("IntValue") then
+		level.Value = Level.of(profile.Data.XP)
+	end
 end
 
 local function number(player: Player, name: string): number

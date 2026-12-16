@@ -202,9 +202,9 @@ return {
 	-- Niveau du joueur (GAME.md, section 7) : XP sauvegardée par Server.Systems.PlayerData, courbe dans Util/Level.
 	Level = {
 		XPPerWave = 10, -- par vague survécue
-		XPPerCup = 20, -- par Coupe jouée jusqu'au bout, même éliminé
+		XPPerCup = 20, -- par Coupe jouée jusqu'au bout, même éliminé, si au moins une vague survécue
 		XPWin = 50, -- en plus, au gagnant (vague finale survécue)
-		Step = 20, -- XP pour atteindre le niveau N = Step × (N − 1)² : niveau 2 à 20 XP (dès la 1re Coupe)
+		Step = 20, -- XP pour atteindre le niveau N = Step × (N − 1)² : niveau 2 à 20 XP (1re Coupe d'au moins 1 vague)
 		Max = 100,
 	},
 
