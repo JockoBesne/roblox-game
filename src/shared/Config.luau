@@ -197,6 +197,17 @@ return {
 		PerWave = 1000, -- par vague survécue
 		PerFigureCombo = 10, -- figure validée (esquive en figure) : ça × le combo en cours
 		PerHeartAtEnd = 500, -- vague finale survécue : par cœur restant
+		-- Combo compté au plus pour une figure : un tricheur qui colle aux balles ne fait pas exploser le classement
+		-- mondial du meilleur score (Systems/Leaderboards).
+		MaxFigureCombo = 50,
+	},
+
+	-- Classements mondiaux du hub (GAME.md, sections 4 et 7), Server.Systems.Leaderboards et Controllers/Leaderboards.
+	Leaderboards = {
+		RefreshSeconds = 60, -- hub : relecture des classements Roblox, partagée par tout le serveur
+		SwapSeconds = 6, -- panneau : alterne semaine / tous les temps
+		Shown = 10, -- lignes affichées sur un panneau
+		Ranked = 100, -- au-delà, « pas encore dans le top 100 »
 	},
 
 	-- Niveau du joueur (GAME.md, section 7) : XP sauvegardée par Server.Systems.PlayerData, courbe dans Util/Level.

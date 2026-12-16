@@ -1,0 +1,220 @@
+--!strict
+-- Classements mondiaux (GAME.md, sections 4 et 7) : « Meilleur score » et « Victoires », chacun en version semaine
+-- et tous les temps, dans des classements Roblox (OrderedDataStore, clé = UserId ; noms dans Shared/Util/Leaderboard).
+-- - Écriture (partie) : Systems/PlayerData appelle Leaderboards.submit à la fin de la Coupe d'un joueur, là où le
+--   score et les victoires changent. En arrière-plan, sans jamais bloquer le jeu. Une valeur ne fait que monter :
+--   BestScore tous les temps = record de la sauvegarde, semaine = meilleur score d'une Coupe de la semaine ;
+--   Wins tous les temps = victoires de la sauvegarde, semaine = +1 par Coupe gagnée cette semaine.
+-- - Lecture (hub) : toutes les Config.Leaderboards.RefreshSeconds, une lecture du top 100 par tableau et par
+--   période, partagée par tout le serveur (aucune lecture par joueur). Publié en attributs (voir Types.luau) :
+--   Leaderboards (ReplicatedStorage) = top 10 avec pseudos, Ranks (chaque Player) = son rang dans le top 100.
+-- - Studio sans accès aux API : les appels échouent, un seul avertissement, les panneaux restent vides.
+
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserService = game:GetService("UserService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
+local Place = require(ReplicatedStorage.Shared.Place)
+local Texts = require(ReplicatedStorage.Shared.Texts)
+
+type Board = Leaderboard.Board
+type Period = Leaderboard.Period
+type Entry = { key: string, value: number }
+
+local ATTEMPTS = 3
+local FIRST_DELAY = 2 -- secondes, doublé à chaque nouvel essai
+
+local Leaderboards = {}
+
+local warned = false
+local writing = 0 -- envois en cours (attendus à l'arrêt du serveur)
+local entries: { [string]: { Entry }? } = {} -- "Board.Period" → dernier top 100 lu (gardé si une lecture échoue)
+local rankOf: { [string]: { [number]: number }? } = {} -- "Board.Period" → UserId → rang
+local source: { [string]: string } = {} -- "Board.Period" → classement Roblox d'où vient le top gardé
+local names: { [number]: string } = {} -- UserId → pseudo affiché
+
+-- Appel DataStore avec nouvel essai et attente doublée ; budget épuisé = on attend comme pour un échec.
+local function call<T>(requestType: Enum.DataStoreRequestType, fn: () -> T): (boolean, T?)
+	local delay = FIRST_DELAY
+	local err: any = "budget DataStore épuisé"
+	for attempt = 1, ATTEMPTS do
+		if DataStoreService:GetRequestBudgetForRequestType(requestType) >= 1 then
+			local ok, result = pcall(fn)
+			if ok then
+				return true, result
+			end
+			err = result
+		end
+		if attempt < ATTEMPTS then
+			task.wait(delay)
+			delay *= 2
+		end
+	end
+	-- Studio sans API : un seul avertissement. En ligne : chaque échec définitif.
+	if not (warned and RunService:IsStudio()) then
+		warned = true
+		warn(`[Leaderboards] classements indisponibles : {err}`)
+	end
+	return false, nil
+end
+
+-- Écrit dans un classement : `transform` reçoit l'ancienne valeur (0 si aucune), renvoie la nouvelle ou nil (rien).
+local function update(board: Board, period: Period, userId: number, transform: (number) -> number?)
+	local name = Leaderboard.storeName(board, period, os.time())
+	call(Enum.DataStoreRequestType.SetIncrementSortedAsync, function()
+		return DataStoreService:GetOrderedDataStore(name):UpdateAsync(tostring(userId), function(old: any)
+			return transform(if typeof(old) == "number" then old else 0)
+		end)
+	end)
+end
+
+local function atLeast(value: number): (number) -> number?
+	return function(old)
+		return if value > old then value else nil -- nil : pas d'écriture
+	end
+end
+
+-- Partie, fin de Coupe d'un joueur (Systems/PlayerData), avec la sauvegarde déjà à jour (record, victoires).
+-- Au plus 4 écritures par joueur et par Coupe (budget des classements : 30 + 5 par joueur et par minute).
+function Leaderboards.submit(userId: number, score: number, won: boolean, bestScore: number, wins: number)
+	-- En parallèle : l'arrêt du serveur n'attend que la plus lente.
+	local function send(board: Board, period: Period, transform: (number) -> number?)
+		writing += 1
+		task.spawn(function()
+			update(board, period, userId, transform)
+			writing -= 1
+		end)
+	end
+	if bestScore >= 1 then
+		send("BestScore", "All", atLeast(math.floor(bestScore)))
+	end
+	if score >= 1 then
+		send("BestScore", "Week", atLeast(math.floor(score)))
+	end
+	if wins >= 1 then
+		send("Wins", "All", atLeast(math.floor(wins)))
+	end
+	if won then
+		-- ponytail: un essai qui a écrit mais renvoyé une erreur compterait 2 fois ; rare, sans enjeu.
+		send("Wins", "Week", function(old)
+			return old + 1
+		end)
+	end
+end
+
+local function readTop(name: string): { Entry }?
+	local ok, page = call(Enum.DataStoreRequestType.GetSortedAsync, function(): { Entry }
+		local pages = DataStoreService:GetOrderedDataStore(name):GetSortedAsync(false, Config.Leaderboards.Ranked)
+		return pages:GetCurrentPage() :: any
+	end)
+	return if ok then page else nil
+end
+
+-- Pseudos des joueurs affichés pas encore connus : une seule requête groupée, gardés pour la suite.
+local function resolveNames(userIds: { number })
+	local missing = {}
+	for _, userId in userIds do
+		if not names[userId] and not table.find(missing, userId) then
+			table.insert(missing, userId)
+		end
+	end
+	if #missing == 0 then
+		return
+	end
+	local ok, infos = pcall(function()
+		return UserService:GetUserInfosByUserIdsAsync(missing)
+	end)
+	if ok then
+		for _, info in infos do
+			names[info.Id] = info.DisplayName
+		end
+	end
+end
+
+local function publishRanks(player: Player)
+	local ranks = {}
+	for _, board: Board in Leaderboard.boards do
+		ranks[board] = {}
+		for _, period: Period in Leaderboard.periods do
+			local byUser = rankOf[`{board}.{period}`]
+			if byUser then
+				ranks[board][period] = byUser[player.UserId] or 0
+			end
+		end
+	end
+	player:SetAttribute("Ranks", HttpService:JSONEncode(ranks))
+end
+
+local function refresh()
+	local shown = {}
+	for _, board: Board in Leaderboard.boards do
+		for _, period: Period in Leaderboard.periods do
+			local key = `{board}.{period}`
+			local name = Leaderboard.storeName(board, period, os.time())
+			local top = readTop(name)
+			if top or source[key] ~= name then -- lecture ratée : on garde l'ancien top, sauf d'une autre semaine
+				entries[key] = top
+				rankOf[key] = top and Leaderboard.ranks(top)
+				source[key] = name
+			end
+			local kept = entries[key]
+			if kept then
+				for i = 1, math.min(Config.Leaderboards.Shown, #kept) do
+					local userId = tonumber(kept[i].key)
+					if userId then
+						table.insert(shown, userId)
+					end
+				end
+			end
+		end
+	end
+	resolveNames(shown)
+
+	local tops = {}
+	for _, board: Board in Leaderboard.boards do
+		tops[board] = {}
+		for _, period: Period in Leaderboard.periods do
+			local top = entries[`{board}.{period}`]
+			if top then
+				local rows = {}
+				for i = 1, math.min(Config.Leaderboards.Shown, #top) do
+					local userId = tonumber(top[i].key)
+					table.insert(rows, { n = userId and names[userId] or Texts.LeaderboardEmpty, v = top[i].value })
+				end
+				tops[board][period] = rows
+			end
+		end
+	end
+	ReplicatedStorage:SetAttribute("Leaderboards", HttpService:JSONEncode(tops))
+	for _, player in Players:GetPlayers() do
+		publishRanks(player)
+	end
+end
+
+function Leaderboards.init()
+	-- Partie : les dernières écritures partent avant l'arrêt du serveur (vidé après le retour au hub).
+	game:BindToClose(function()
+		local deadline = os.clock() + 25
+		while writing > 0 and os.clock() < deadline and not RunService:IsStudio() do
+			task.wait(0.5)
+		end
+	end)
+end
+
+function Leaderboards.start()
+	if Place ~= "Hub" then
+		return
+	end
+	Players.PlayerAdded:Connect(publishRanks)
+	while true do
+		refresh()
+		task.wait(Config.Leaderboards.RefreshSeconds)
+	end
+end
+
+return Leaderboards

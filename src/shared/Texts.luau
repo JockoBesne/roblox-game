@@ -54,6 +54,14 @@ return {
 	Close = "Fermer",
 	LeaderstatLevel = "Niveau", -- colonne du classement Roblox, à côté du pseudo
 
+	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
+	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
+	LeaderboardPeriods = { Week = "Cette semaine", All = "Tous les temps" },
+	LeaderboardRow = "%d. %s", -- rang, pseudo
+	LeaderboardYou = "Toi : n°%d",
+	LeaderboardNotRanked = "Pas encore dans le top %d",
+	LeaderboardEmpty = "—", -- classement indisponible (Studio sans accès aux API) ou ligne vide
+
 	-- Sauvegarde (message affiché quand le serveur renvoie le joueur)
 	DataLoadFailed = "Ta sauvegarde n'a pas pu être chargée. Reviens dans un instant !",
 
