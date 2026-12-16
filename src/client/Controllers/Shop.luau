@@ -112,6 +112,7 @@ function Shop.start()
 	square.Parent = close
 
 	local tabs = Instance.new("Frame")
+	tabs.Name = "Tabs"
 	tabs.BackgroundTransparency = 1
 	tabs.Position = UDim2.fromScale(0.03, 0.13)
 	tabs.Size = UDim2.fromScale(0.94, 0.08)
@@ -122,6 +123,7 @@ function Shop.start()
 	tabLayout.Parent = tabs
 
 	local grid = Instance.new("ScrollingFrame")
+	grid.Name = "Items"
 	grid.BackgroundTransparency = 1
 	grid.BorderSizePixel = 0
 	grid.Position = UDim2.fromScale(0.03, 0.24)
@@ -158,6 +160,7 @@ function Shop.start()
 			end
 			local rarityColor = BonusData.rarityColors[item.rarity]
 			local card = Instance.new("Frame")
+			card.Name = item.id
 			card.LayoutOrder = table.find(Catalog.rarities, item.rarity) :: number * 1000 + order -- commun → légendaire
 			card.BackgroundColor3 = CARD
 			card.Parent = grid
@@ -195,6 +198,7 @@ function Shop.start()
 					end)
 				end
 			end
+			action.Name = "Action"
 			action.Position = UDim2.fromScale(0.06, 0.58)
 			action.Size = UDim2.fromScale(0.88, 0.34)
 		end
@@ -202,10 +206,12 @@ function Shop.start()
 
 	for order, category in Catalog.categories do
 		local tab = button(tabs, category, GREY)
+		tab.Name = category
 		tab.LayoutOrder = order
 		tab.Size = UDim2.fromScale(0.19, 1)
 		tab.Activated:Connect(function()
 			current = category
+			grid.CanvasPosition = Vector2.zero -- chaque onglet s'ouvre en haut de sa liste
 			redraw()
 		end)
 		tabButtons[category] = tab
