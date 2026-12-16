@@ -7,6 +7,7 @@
 --   Réflexes (InvincibleBonus), Fantôme (Ghost), Phénix (Phoenix),
 --   Roi de l'arène (ArenaKing, pièces ×2). Attributs lus par Lives et par les contrôleurs client.
 --   Tout est remis à zéro au départ de la manche suivante et au retour en salle d'attente.
+-- Signal Bonuses.cardTaken(player) : une carte est prise (choisie, ou tirée au hasard faute de choix).
 -- Attribut Bonuses sur chaque Player : JSON { id = cumul }, pour l'affichage.
 -- Attribut Joker : id de l'épique ou légendaire tenue ("" = aucune). En prendre une autre retire l'effet de
 -- l'ancienne (BonusRules.replacedJoker) ; l'ancienne reste comptée et ne revient pas de la manche.
@@ -20,6 +21,7 @@ local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BonusRules = require(script.BonusRules)
 local Dash = require(script.Parent.Dash)
@@ -29,7 +31,10 @@ local RoundRules = require(script.Parent.Round.RoundRules)
 
 local CARDS = 3
 
-local Bonuses = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Bonuses = {
+	Place = "Match", -- partie seulement (Shared/Bootstrap)
+	cardTaken = Signal.new() :: Signal.Signal<Player>,
+}
 
 local owned: { [Player]: BonusRules.Owned } = {}
 local offers: { [Player]: { string } } = {}
@@ -124,6 +129,7 @@ local function apply(player: Player, id: string)
 		Lives.giveShield(player)
 	end
 	publish(player)
+	Bonuses.cardTaken.fire(player)
 end
 
 -- Bonus de la manche effacés (Lives remet lui-même ses attributs Shield et CoinMultiplier à zéro).

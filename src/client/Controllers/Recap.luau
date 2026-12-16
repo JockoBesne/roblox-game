@@ -1,9 +1,10 @@
 --!strict
--- Récap de fin de manche (GAME.md, section 4, « La fin de manche » : au prototype, vague atteinte et pièces gagnées).
--- Affichage seulement : c'est le serveur qui envoie le résultat.
---   Recap.show({ wave = 8, coins = 130 }) : affiche le panneau après RecapDelay, qui se cache seul à EndDuration.
---   Recap.hide()                          : le cache tout de suite.
--- L'interface est créée à la première utilisation.
+-- Récap de la Coupe dans la partie (GAME.md, section 4, « La fin de manche ») : tout ce que le joueur a fait.
+-- Affichage seulement : le serveur compte et publie l'attribut RunStats (Systems/RunStats), relié par RoundView.
+--   Recap.show(run) : affiche le panneau après RecapDelay (on voit d'abord l'élimination ou la victoire).
+--     Il reste jusqu'à « Fermer », Recap.hide() ou le retour au hub ; le bouton « Rejouer » (Controllers/Replay,
+--     en haut à droite) reste libre et utilisable.
+--   Recap.hide() : le cache tout de suite.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,158 +12,122 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local RunSummary = require(script.Parent.RunSummary)
 
 local OPEN = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local CLOSE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-
-export type Result = { wave: number, coins: number }
+local GOLD = Color3.fromRGB(255, 210, 70)
+local DARK = Color3.fromRGB(20, 24, 40)
 
 local Recap = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
-type Ui = { panel: Frame, scale: UIScale, wave: TextLabel, coins: TextLabel }
-local ui: Ui? = nil
-local shownCount = 0 -- chaque affichage a son numéro : un vieux minuteur ne cache pas un récap plus récent
-local liveTween: Tween? = nil
+local current: ScreenGui? = nil
+local shownCount = 0 -- chaque affichage a son numéro : une apparition en attente n'écrase pas un récap plus récent
 
-local function makeLabel(
-	parent: Instance,
-	name: string,
-	order: number,
-	heightScale: number,
-	maxTextSize: number
-): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.LayoutOrder = order
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextScaled = true
-	label.Size = UDim2.fromScale(0.9, heightScale)
-	label.Parent = parent
-
-	local sizeLimit = Instance.new("UITextSizeConstraint")
-	sizeLimit.MaxTextSize = maxTextSize
-	sizeLimit.Parent = label
-	return label
+local function label(parent: Instance, order: number, height: number, text: string, color: Color3): TextLabel
+	local l = Instance.new("TextLabel")
+	l.LayoutOrder = order
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.fromScale(0.9, height)
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = color
+	l.Text = text
+	l.Parent = parent
+	return l
 end
 
-local function ensureGui(): Ui
-	if ui then
-		return ui
-	end
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-	-- Un autre appel a pu créer l'interface pendant l'attente ci-dessus : pas de doublon.
-	local existing = ui
-	if existing then
-		return existing
-	end
-
+local function build(run: any): ScreenGui
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Recap"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 20 -- au-dessus du HUD, sous les annonces
-	gui.Parent = playerGui
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	-- Panneau au centre : les coins bas gauche et bas droit restent libres (joystick et boutons sur téléphone).
+	-- Panneau au centre : les coins bas gauche et bas droit restent libres (joystick et boutons sur téléphone),
+	-- le coin haut droit aussi (bouton « Rejouer »).
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	-- Sous la zone des annonces (Announcer, 23 % à 37 % de la hauteur) pour qu'« Arène vaincue ! » reste lisible.
-	panel.Position = UDim2.fromScale(0.5, 0.62)
-	panel.Size = UDim2.fromScale(0.5, 0.48)
-	panel.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromScale(0.62, 0.8)
+	panel.BackgroundColor3 = DARK
 	panel.BackgroundTransparency = 0.15
-	panel.Visible = false
 	panel.Parent = gui
-
 	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1.6
+	ratio.AspectRatio = 1.25
+	ratio.AspectType = Enum.AspectType.ScaleWithParentSize -- tient dans l'écran d'un téléphone couché
 	ratio.Parent = panel
-
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.08, 0)
+	corner.CornerRadius = UDim.new(0.06, 0)
 	corner.Parent = panel
-
 	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = Enum.FillDirection.Vertical
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0.04, 0)
+	layout.Padding = UDim.new(0.015, 0)
 	layout.Parent = panel
-
 	local scale = Instance.new("UIScale")
+	scale.Scale = 0.5
 	scale.Parent = panel
 
-	local title = makeLabel(panel, "Title", 1, 0.26, 60)
-	title.Text = Texts.RecapTitle
-	title.TextColor3 = Color3.fromRGB(255, 210, 70)
-
-	local created: Ui = {
-		panel = panel,
-		scale = scale,
-		wave = makeLabel(panel, "Wave", 2, 0.18, 40),
-		coins = makeLabel(panel, "Coins", 3, 0.18, 40),
-	}
-	ui = created
-	return created
-end
-
-local function playTween(tween: Tween)
-	if liveTween then
-		liveTween:Cancel()
+	label(panel, 1, 0.1, if run.Won == true then Texts.RecapTitle else Texts.RecapOver, GOLD)
+	RunSummary.grid(panel, run, 2, 0.55)
+	if run.NewRecord == true then
+		label(panel, 3, 0.06, Texts.HubRecapNewRecord, GOLD)
 	end
-	liveTween = tween
-	tween:Play()
-end
-
-local MAX_COUNT = 1e9 -- au-delà, c'est forcément une erreur
-
--- Nombre entier positif ou nul pour string.format("%d"), même si on reçoit 8.5, -3, NaN ou l'infini.
-local function toCount(value: number): number
-	if typeof(value) ~= "number" or value ~= value or value > MAX_COUNT then
-		return 0
+	if run.NewArena == true then
+		label(panel, 4, 0.06, Texts.HubRecapNewArena, GOLD)
 	end
-	return math.max(0, math.floor(value))
-end
 
-function Recap.show(result: Result)
-	local view = ensureGui()
-	view.wave.Text = string.format(Texts.RecapWave, toCount(result.wave))
-	view.coins.Text = string.format(Texts.RecapCoins, toCount(result.coins))
-
-	shownCount += 1
-	local myNumber = shownCount
-	-- Apparaît après RecapDelay : on voit d'abord la victoire ou l'élimination (animations et effets).
-	task.delay(Config.Round.RecapDelay, function()
-		if shownCount ~= myNumber then
-			return
-		end
-		view.scale.Scale = 0.5
-		view.panel.Visible = true
-		playTween(TweenService:Create(view.scale, OPEN, { Scale = 1 }))
+	local close = Instance.new("TextButton")
+	close.LayoutOrder = 5
+	close.Size = UDim2.fromScale(0.36, 0.08)
+	close.BackgroundColor3 = Color3.fromRGB(200, 205, 220)
+	close.Font = Enum.Font.FredokaOne
+	close.TextScaled = true
+	close.TextColor3 = DARK
+	close.Text = Texts.Close
+	close.Parent = panel
+	local closeCorner = Instance.new("UICorner")
+	closeCorner.CornerRadius = UDim.new(0.3, 0)
+	closeCorner.Parent = close
+	close.Activated:Connect(function()
+		Recap.hide()
 	end)
-	task.delay(Config.Round.EndDuration, function()
+
+	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
+	return gui
+end
+
+function Recap.show(run: any)
+	Recap.hide()
+	local myNumber = shownCount
+	task.delay(Config.Round.RecapDelay, function()
 		if shownCount == myNumber then
-			Recap.hide()
+			current = build(run)
 		end
 	end)
 end
 
 function Recap.hide()
-	local view = ui
-	shownCount += 1 -- annule l'apparition et le minuteur en cours
-	if not view or not view.panel.Visible then
+	shownCount += 1 -- annule une apparition en attente
+	local gui = current
+	current = nil
+	if not gui then
 		return
 	end
-	local tween = TweenService:Create(view.scale, CLOSE, { Scale = 0 })
-	playTween(tween)
-	tween.Completed:Connect(function(state)
-		if state == Enum.PlaybackState.Completed then
-			view.panel.Visible = false
-		end
+	local panel = gui:FindFirstChild("Panel")
+	local scale = panel and panel:FindFirstChildOfClass("UIScale")
+	if not scale then
+		gui:Destroy()
+		return
+	end
+	local tween = TweenService:Create(scale, CLOSE, { Scale = 0 })
+	tween.Completed:Connect(function()
+		gui:Destroy()
 	end)
+	tween:Play()
 end
 
 return Recap

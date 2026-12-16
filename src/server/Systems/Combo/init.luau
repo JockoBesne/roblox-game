@@ -11,6 +11,8 @@
 --   à Combo.performing si le joueur saute ou dashe, pour élargir la zone, et à Combo.trick s'il fait une figure :
 --   corps plus petit et esquive qui compte double).
 -- - Combo.reset(player) : le joueur est touché.
+-- - Signaux (Systems/RunStats) : Combo.grazed(player, combo) après chaque esquive comptée, Combo.tookOff(player)
+--   quand le serveur voit le joueur quitter le sol pendant une vague (relevé toutes les 0,25 s).
 -- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements.
 
 local Players = game:GetService("Players")
@@ -21,10 +23,15 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 local Score = require(script.Parent.Score)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local ComboRules = require(script.ComboRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
-local Combo = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Combo = {
+	Place = "Match", -- partie seulement (Shared/Bootstrap)
+	grazed = Signal.new() :: Signal.Signal<Player, number>,
+	tookOff = Signal.new() :: Signal.Signal<Player>,
+}
 
 type Paid = { milestones: number, grazes: number }
 local paid: { [Player]: Paid } = {}
@@ -104,6 +111,7 @@ function Combo.graze(player: Player, points: number)
 		player:SetAttribute("LastTrickAt", now) -- avant Combo : le client affiche « FIGURE ×2 ! »
 	end
 	player:SetAttribute("Combo", combo) -- après ComboUntil : le client lit les deux quand Combo change
+	Combo.grazed.fire(player, combo)
 	if points >= Config.Combo.TrickPoints then
 		Score.figure(player, combo) -- esquive en figure : la figure est validée
 	end
@@ -154,6 +162,9 @@ function Combo.start()
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") and airborne(player, root.Position.Y, floorY) then
+				if airSince[player] == nil and wave and Round.isPlaying(player) then
+					Combo.tookOff.fire(player)
+				end
 				airSince[player] = airSince[player] or now
 			else
 				airSince[player] = nil

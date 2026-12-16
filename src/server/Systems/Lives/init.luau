@@ -4,6 +4,7 @@
 -- - Départ de manche : 3 vies et 0 pièce pour chaque joueur de la manche.
 -- - Lives.hit(player) (appelé par les canons) retire une vie, sauf pendant 1,5 s d'invincibilité ; à 0 vie,
 --   Round.eliminate(player).
+-- - Signal Lives.hitTaken(player) : une touche a compté (bouclier compris), après l'élimination éventuelle.
 -- - Fin de vague survécue : pièces versées aux joueurs encore en jeu, et ajoutées à leur sauvegarde (PlayerData).
 
 local Players = game:GetService("Players")
@@ -12,12 +13,16 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local LivesRules = require(script.LivesRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
-local Lives = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Lives = {
+	Place = "Match", -- partie seulement (Shared/Bootstrap)
+	hitTaken = Signal.new() :: Signal.Signal<Player>,
+}
 
 local function number(player: Player, name: string): number
 	local value = player:GetAttribute(name)
@@ -61,8 +66,8 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	end
 end
 
--- Une balle touche le joueur. Renvoie vrai si la touche a compté (pour l'éclatement, les effets…).
-function Lives.hit(player: Player): boolean
+-- Une balle touche le joueur. Renvoie vrai si la touche a compté (voir Lives.hit).
+local function hit(player: Player): boolean
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return false -- on ne perd de vie que pendant une vague
 	end
@@ -104,6 +109,15 @@ function Lives.hit(player: Player): boolean
 		startRecovery(player, now)
 	end
 	return true
+end
+
+-- Une balle touche le joueur. Renvoie vrai si la touche a compté (pour l'éclatement, les effets…).
+function Lives.hit(player: Player): boolean
+	local counted = hit(player)
+	if counted then
+		Lives.hitTaken.fire(player)
+	end
+	return counted
 end
 
 -- Bonus Vie en plus : +1 cœur, jamais au-dessus de Config.Lives.Max.

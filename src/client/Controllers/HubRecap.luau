@@ -1,7 +1,8 @@
 --!strict
 -- Hub : récap de la dernière Coupe au retour (GAME.md, section 4, « Le hub », #163). Le serveur publie l'attribut
 -- LastRun (JSON, Systems/PlayerData) une seule fois, depuis la sauvegarde ; on l'affiche quand il arrive.
--- Arène et vague atteintes, pièces, score, nouveautés (record, arène), XP gagnée et barre de niveau (attribut XP).
+-- Statistiques de la Coupe (grille de Controllers/RunSummary : temps, vague, arène, score, XP, pièces, combo,
+-- esquives…), nouveautés (record, arène) et barre de niveau (attribut XP).
 -- « PLAY AGAIN » entre dans la file (remote PlayAgain), « Fermer » cache le panneau.
 
 local HttpService = game:GetService("HttpService")
@@ -9,10 +10,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local RunSummary = require(script.Parent.RunSummary)
 
 local HubRecap = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -52,13 +53,7 @@ local function button(parent: Instance, text: string, color: Color3, onClick: ()
 	return b
 end
 
--- Nombre entier positif ou nul lu dans le JSON (0 si absent ou absurde).
-local function count(value: any): number
-	if typeof(value) ~= "number" or value ~= value or value < 0 or value > 1e12 then
-		return 0
-	end
-	return math.floor(value)
-end
+local count = RunSummary.count
 
 local function show(run: any)
 	local player = Players.LocalPlayer
@@ -77,54 +72,45 @@ local function show(run: any)
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.5, 0.7)
+	panel.Size = UDim2.fromScale(0.62, 0.86)
 	panel.BackgroundColor3 = DARK
 	panel.BackgroundTransparency = 0.1
 	panel.Parent = gui
 	corner(panel, UDim.new(0.06, 0))
 	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1.1
+	ratio.AspectRatio = 1.05
+	ratio.AspectType = Enum.AspectType.ScaleWithParentSize -- tient dans l'écran d'un téléphone couché
 	ratio.Parent = panel
 	local layout = Instance.new("UIListLayout")
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0.015, 0)
+	layout.Padding = UDim.new(0.012, 0)
 	layout.Parent = panel
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0.5
 	scale.Parent = panel
 
-	local theme = Config.Arena.Order[count(run.Arena)]
-	local arenaName = theme and Texts.ArenaNames[theme] or "?"
-	label(panel, 1, 0.12, Texts.HubRecapTitle, GOLD)
-	label(panel, 2, 0.065, string.format(Texts.HubRecapArena, arenaName))
-	label(panel, 3, 0.065, string.format(Texts.RecapWave, count(run.Wave)))
-	label(panel, 4, 0.065, string.format(Texts.RecapCoins, count(run.Coins)))
-	label(panel, 5, 0.065, string.format(Texts.HubRecapScore, count(run.Score)))
+	label(panel, 1, 0.09, Texts.HubRecapTitle, GOLD)
+	RunSummary.grid(panel, run, 2, 0.46)
 	if run.NewRecord == true then
-		label(panel, 6, 0.065, Texts.HubRecapNewRecord, GOLD)
+		label(panel, 6, 0.05, Texts.HubRecapNewRecord, GOLD)
 	end
 	if run.NewArena == true then
-		label(panel, 7, 0.065, Texts.HubRecapNewArena, GOLD)
+		label(panel, 7, 0.05, Texts.HubRecapNewArena, GOLD)
 	end
 
 	-- Niveau : XP actuelle (sauvegarde) ; « Niveau supérieur ! » si cette Coupe a fait monter d'un niveau.
 	local xp = count(player:GetAttribute("XP"))
 	local gained = count(run.XP)
 	local levelUp = Level.of(xp - gained) < Level.of(xp)
-	label(
-		panel,
-		8,
-		0.065,
-		`{string.format(Texts.HubRecapLevel, Level.of(xp))}   {string.format(Texts.HubRecapXP, gained)}`
-	)
+	label(panel, 8, 0.055, string.format(Texts.HubRecapLevel, Level.of(xp))) -- XP gagnée : dans la grille
 	if levelUp then
-		label(panel, 9, 0.065, Texts.HubRecapLevelUp, GOLD)
+		label(panel, 9, 0.05, Texts.HubRecapLevelUp, GOLD)
 	end
 	local bar = Instance.new("Frame")
 	bar.LayoutOrder = 10
-	bar.Size = UDim2.fromScale(0.8, 0.045)
+	bar.Size = UDim2.fromScale(0.8, 0.035)
 	bar.BackgroundColor3 = Color3.fromRGB(60, 66, 90)
 	bar.Parent = panel
 	corner(bar, UDim.new(0.5, 0))
@@ -137,7 +123,7 @@ local function show(run: any)
 	local row = Instance.new("Frame")
 	row.LayoutOrder = 11
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.fromScale(0.9, 0.11)
+	row.Size = UDim2.fromScale(0.9, 0.09)
 	row.Parent = panel
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal

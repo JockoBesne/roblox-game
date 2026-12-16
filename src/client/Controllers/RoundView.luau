@@ -1,9 +1,11 @@
 --!strict
 -- Relie l'état de la manche (attributs écrits par le serveur, voir Types.luau) aux écrans : HUD, Announcer, Recap.
 -- - Phase, Wave, Won, EndsAt sur ReplicatedStorage (EndsAt écrit en dernier : l'écouter suffit) ;
--- - Lives, MaxLives, Coins, Alive, DashStored, DashSince, DashCooldown, DashCharges sur le joueur local.
+-- - Lives, MaxLives, Coins, Alive, DashStored, DashSince, DashCooldown, DashCharges sur le joueur local ;
+-- - RunStats sur le joueur local (récap de sa Coupe, écrit à son élimination ou à la fin) : Recap.
 -- Un joueur qui arrive en cours de manche lit tout une fois au démarrage, sans rejouer les annonces passées.
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -50,10 +52,21 @@ local function announce(current: string)
 		if ReplicatedStorage:GetAttribute("Won") == true then
 			Announcer.show(Texts.ArenaDefeated)
 		end
-		Recap.show({ wave = wave, coins = number(player, "Coins") })
 	end
-	if current ~= "End" then
-		Recap.hide() -- les manches s'enchaînent : le récap part dès l'étape suivante
+	if current == "Starting" or current == "Lobby" then
+		Recap.hide() -- nouvelle Coupe : le récap de la précédente part
+	end
+end
+
+-- Récap de sa Coupe (Systems/RunStats) : à l'élimination, ou à la fin pour ceux encore en jeu.
+local function onRunStats()
+	local raw = player:GetAttribute("RunStats")
+	if typeof(raw) ~= "string" then
+		return
+	end
+	local ok, run = pcall(HttpService.JSONDecode, HttpService, raw)
+	if ok and typeof(run) == "table" then
+		Recap.show(run)
 	end
 end
 
@@ -124,10 +137,12 @@ function RoundView.start()
 		HUD.setCoins(number(player, "Coins"))
 	end)
 	player:GetAttributeChangedSignal("Alive"):Connect(onAliveChanged)
+	player:GetAttributeChangedSignal("RunStats"):Connect(onRunStats)
 
 	-- Arrivée (éventuellement en cours de manche) : tout afficher une fois, sans annonce.
 	onRoundChanged()
 	onLivesChanged()
+	onRunStats()
 	HUD.setCoins(number(player, "Coins"))
 	RunService.RenderStepped:Connect(onFrame)
 end
