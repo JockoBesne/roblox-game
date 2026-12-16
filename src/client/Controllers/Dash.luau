@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(script.Parent.Cosmetics)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -184,6 +185,7 @@ local function dash()
 	end)
 
 	CharacterFx.dash(character, true, humanoid.FloorMaterial ~= Enum.Material.Air)
+	Cosmetics.dash(player, Config.Dash.Duration) -- traînée équipée (#160)
 	if humanoid.FloorMaterial == Enum.Material.Air then
 		-- Dash en l'air : le pas d'air de Gwendal (#91).
 		hang(root, humanoid, attachment)
