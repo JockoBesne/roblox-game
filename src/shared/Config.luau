@@ -103,13 +103,11 @@ return {
 	Camera = {
 		MinZoom = 0.5, -- studs : zoom au plus près = première personne (le jeu démarre dézoomé au maximum)
 		Fov = 70, -- champ de vision au repos (degrés)
-		SpeedFov = 6, -- degrés en plus à la vitesse d'un dash (rien en marchant)
-		DashKick = 8, -- impulsion à son propre dash
-		GrazeKick = 1.5, -- impulsion à chaque esquive : la sensation de fuite, sans gêner
+		DashKick = 8, -- degrés de champ de vision en plus à son propre dash
+		FigureKick = 5, -- degrés en plus pour une figure vers l'avant
+		FigureRoll = 4, -- degrés de penché du côté d'une roue (pas en première personne)
 		MaxKick = 14, -- impulsions cumulées au plus
-		KickFade = 0.6, -- s : une impulsion est presque retombée au bout de ce temps
-		Roll = 2.5, -- degrés : penché au plus dans un virage serré (pas en première personne)
-		Smoothing = 8, -- vitesse de lissage (plus haut = plus nerveux)
+		KickFade = 0.6, -- s : un effet est presque retombé au bout de ce temps
 	},
 
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :

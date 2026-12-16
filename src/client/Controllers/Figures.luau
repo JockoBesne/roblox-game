@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
+local Camera = require(script.Parent.Camera)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -149,6 +150,7 @@ local function figure()
 		-- Freefall et pas Jumping : le saut de Roblox imposerait sa propre vitesse (celle de Jump.Height).
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		leap(character, direction, up, air + 0.1)
+		Camera.figure(direction)
 		-- La partie en l'air de l'animation (Saut → Impact) dure exactement le bond ; on démarre juste avant le saut.
 		local timing = Config.Figures.Airborne[name]
 		if timing then

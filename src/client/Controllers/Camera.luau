@@ -1,12 +1,13 @@
 --!strict
--- Caméra du joueur (issue #96 puis demande de Paul), hub et partie.
+-- Caméra du joueur (issue #96 puis demandes de Paul), hub et partie.
 -- - Zoom : à chaque apparition elle démarre dézoomée au maximum (voir toute l'arène, retour de Gwendal) ; la molette
 --   rapproche jusqu'à la première personne (Config.Camera.MinZoom).
 -- - Clic droit (PC) : un appui, la caméra suit la souris sans tenir de bouton ; un autre, elle se fige. Mode
 --   « CameraToggle » de Roblox, réglé par le serveur (init.server.luau : le client n'a pas le droit).
--- - Dynamique : le champ de vision s'ouvre avec la vitesse (course, dash), une impulsion à chaque dash et chaque
---   esquive (Camera.kick, appelé par CharacterFx et Combo), et la caméra penche un peu dans les virages. Seul ce
---   module écrit FieldOfView : les effets passent par Camera.kick au lieu de le toucher eux-mêmes.
+-- - Effets ponctuels, qui retombent seuls : le champ de vision s'ouvre au dash (Camera.kick, appelé par CharacterFx),
+--   et la caméra suit la direction d'une figure (Camera.figure, appelé par Figures) : elle penche du côté d'une roue,
+--   s'ouvre vers l'avant pour un saut. Rien en continu (un penché permanent donnait le mal de mer). Seul ce module
+--   écrit FieldOfView.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,11 +19,9 @@ local Camera = {}
 
 local player = Players.LocalPlayer
 local settings = Config.Camera
-local DASH_SPEED = Config.Dash.Distance / Config.Dash.Duration -- studs/s : vitesse pendant un dash
 
-local kick = 0 -- degrés ajoutés, qui retombent seuls
-local speedFov = 0 -- degrés ajoutés selon la vitesse, lissés
-local roll = 0 -- radians, lissé
+local kick = 0 -- degrés de champ de vision ajoutés
+local roll = 0 -- degrés de penché
 
 local function zoomOut()
 	-- Plancher du zoom au maximum un court instant (la caméra du nouveau personnage a le temps de se brancher),
@@ -32,43 +31,38 @@ local function zoomOut()
 	player.CameraMinZoomDistance = settings.MinZoom
 end
 
--- Impulsion du champ de vision (degrés), qui retombe en Config.Camera.KickFade s environ.
+-- Impulsion du champ de vision (degrés).
 function Camera.kick(degrees: number)
 	kick = math.min(kick + degrees, settings.MaxKick)
 end
 
-local function update(dt: number)
+-- Effet d'une figure partie dans `direction` (horizontale) : penché du côté où elle part, ouverture si elle va
+-- vers l'avant de la caméra.
+function Camera.figure(direction: Vector3)
 	local camera = workspace.CurrentCamera
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	-- Caméra scriptée (cinématique) : on n'y touche pas, sinon le penché s'additionnerait image après image.
-	if
-		not camera
-		or camera.CameraType ~= Enum.CameraType.Custom
-		or not root
-		or not root:IsA("BasePart")
-		or not humanoid
-	then
+	if not camera then
 		return
 	end
-	local velocity = root.AssemblyLinearVelocity
-	local flat = Vector3.new(velocity.X, 0, velocity.Z)
-	local walk = math.max(humanoid.WalkSpeed, 1) -- vitesse de marche réelle (bonus Pieds légers compris)
+	local side = direction:Dot(camera.CFrame.RightVector)
+	local ahead = direction:Dot(camera.CFrame.LookVector)
+	roll = -side * settings.FigureRoll
+	Camera.kick(settings.FigureKick * math.max(ahead, 0.3))
+end
 
-	-- Vitesse : rien en marchant, tout l'effet à la vitesse d'un dash.
-	local fast = math.clamp((flat.Magnitude - walk) / math.max(DASH_SPEED - walk, 1), 0, 1)
-	local smooth = 1 - math.exp(-settings.Smoothing * dt)
-	speedFov += (fast * settings.SpeedFov - speedFov) * smooth
-	kick *= math.exp(-dt * 3 / settings.KickFade)
-	camera.FieldOfView = settings.Fov + speedFov + kick
-
-	-- Penché : vitesse de côté par rapport à la caméra (pas en première personne : ça donnerait mal au cœur).
+local function update(dt: number)
+	local camera = workspace.CurrentCamera
+	-- Caméra scriptée (cinématique) : on n'y touche pas, sinon le penché s'additionnerait image après image.
+	if not camera or camera.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	local fade = math.exp(-dt * 3 / settings.KickFade)
+	kick *= fade
+	roll *= fade
+	camera.FieldOfView = settings.Fov + kick
 	local firstPerson = (camera.CFrame.Position - camera.Focus.Position).Magnitude < 1
-	local side = if firstPerson then 0 else flat:Dot(camera.CFrame.RightVector) / walk
-	local target = -math.clamp(side, -1, 1) * math.rad(settings.Roll)
-	roll += (target - roll) * smooth
-	camera.CFrame *= CFrame.Angles(0, 0, roll)
+	if not firstPerson then -- en première personne, un penché donnerait mal au cœur
+		camera.CFrame *= CFrame.Angles(0, 0, math.rad(roll))
+	end
 end
 
 function Camera.start()
