@@ -128,7 +128,7 @@ local function refresh(target: Player)
 		if auraFolder then
 			for _, child in auraFolder:GetChildren() do
 				if child:IsA("Attachment") then
-					auraParts[child] = character:WaitForChild(partName(child), WAIT_PART)
+					auraParts[child] = character:FindFirstChild(partName(child)) -- parties chargées avec la racine
 				end
 			end
 		end

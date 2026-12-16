@@ -10,12 +10,12 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 
 local Equipped = {}
 
-function Equipped.decode(raw: any): { [string]: string }
+function Equipped.decode(raw: unknown): { [string]: string }
 	local result: { [string]: string } = {}
 	if typeof(raw) ~= "string" then
 		return result
 	end
-	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw :: string)
 	if not ok or typeof(data) ~= "table" then
 		return result
 	end
