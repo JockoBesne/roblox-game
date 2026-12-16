@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 local Announcer = require(script.Parent.Announcer)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(script.Parent.Cosmetics)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
@@ -245,10 +246,12 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	end
 	local owner = Players:GetPlayerFromCharacter(character)
 	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true
+	-- Traînée blanche cachée sous une traînée achetée (#160), sauf en Fantôme : sa couleur bleue montre le bonus.
+	local covered = owner ~= nil and not ghostly and Cosmetics.hasTrail(owner)
 	local lit = trails(character)
 	for _, trail in lit do
 		trail.Color = ColorSequence.new(if ghostly then GHOST_COLOR else Color3.new(1, 1, 1))
-		trail.Enabled = true
+		trail.Enabled = not covered
 	end
 	-- Fantôme : corps translucide et bleuté le temps du dash (affichage local, chaque client le fait pour tous).
 	local glow: Highlight? = nil
