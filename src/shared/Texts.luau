@@ -108,4 +108,17 @@ return {
 	},
 	ComboBroken = "Combo brisé !",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
+
+	-- Rappel des touches, à droite de l'écran (Controllers/ControlsHint), clavier et souris seulement.
+	Controls = {
+		Move = "Se déplacer",
+		Jump = "Sauter",
+		DoubleJump = "Double saut",
+		Dash = "Dash",
+		Figure = "Figure",
+		Space = "ESPACE",
+		DoubleJumpKey = "ESPACE ×2",
+		Shift = "SHIFT",
+		Click = "CLIC",
+	},
 }
