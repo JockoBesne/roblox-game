@@ -40,6 +40,16 @@ return {
 	RecapTitle = "Fin de la Coupe",
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
+	-- Récap complet (partie : Controllers/Recap à l'élimination ou à la fin ; hub : HubRecap), Controllers/RunSummary
+	RecapOver = "Ta Coupe est finie", -- titre à l'élimination (RecapTitle quand l'arène finale est vaincue)
+	RecapTime = "Temps : %s", -- minutes:secondes
+	RecapBestCombo = "Meilleur combo : x%d",
+	RecapGrazes = "Esquives : %d",
+	RecapFigures = "Figures : %d",
+	RecapDashes = "Dashs : %d",
+	RecapJumps = "Sauts : %d",
+	RecapHits = "Touches reçues : %d",
+	RecapCards = "Cartes bonus : %d",
 
 	-- Hub : récap de la dernière Coupe au retour (#163, Controllers/HubRecap) et niveau (GAME.md, section 7)
 	HubRecapTitle = "Ta dernière Coupe",

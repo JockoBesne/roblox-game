@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
+local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 
 local PlayerDataRules = {}
 
@@ -19,11 +20,19 @@ export type Run = {
 	XP: number, -- XP gagnée
 	NewRecord: boolean, -- meilleur score battu
 	NewArena: boolean, -- arène jamais atteinte avant cette Coupe
+	Stats: RunStatsRules.Counts, -- temps, combo, esquives, dashs… (Systems/RunStats) ; absent des vieilles sauvegardes
 	Seen: boolean,
 }
 
 -- Ce que la partie sait d'une Coupe finie, pour un joueur (Systems/PlayerData).
-export type Cup = { wave: number, won: boolean, score: number, coins: number, newArena: boolean }
+export type Cup = {
+	wave: number,
+	won: boolean,
+	score: number,
+	coins: number,
+	newArena: boolean,
+	stats: RunStatsRules.Counts?,
+}
 
 export type Data = {
 	Coins: number, -- porte-monnaie (les pièces de la manche en cours sont l'attribut Coins du Player)
@@ -48,6 +57,7 @@ local function emptyRun(): Run
 		XP = 0,
 		NewRecord = false,
 		NewArena = false,
+		Stats = RunStatsRules.empty(),
 		Seen = true, -- rien à montrer
 	}
 end
@@ -84,11 +94,14 @@ function PlayerDataRules.sanitize(data: Data)
 		end
 	end
 	for key, value in emptyRun() :: any do
-		if not valid(raw.LastRun[key], value) then
+		if raw.LastRun[key] == nil then
+			raw.LastRun[key] = value -- champ ajouté après cette sauvegarde (ex. : Stats)
+		elseif not valid(raw.LastRun[key], value) then
 			raw.LastRun = emptyRun()
 			break
 		end
 	end
+	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	-- Tables : seulement des clés et valeurs du bon type.
 	for id, owned in raw.Owned do
 		if typeof(id) ~= "string" or owned ~= true then
@@ -130,15 +143,18 @@ function PlayerDataRules.recordRound(data: Data, waveReached: number, won: boole
 	end
 end
 
+-- XP d'une Coupe finie à la vague `wave` (aussi montrée dans le récap de la partie, Systems/RunStats).
+function PlayerDataRules.cupXP(wave: number, won: boolean): number
+	local level = Config.Level
+	local survived = if won then wave else math.max(wave - 1, 0)
+	-- Coupe finie : seulement après au moins une vague survécue (sinon mourir exprès puis « Rejouer » paierait).
+	return survived * level.XPPerWave + (if survived > 0 then level.XPPerCup else 0) + (if won then level.XPWin else 0)
+end
+
 -- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP et récap du retour au hub.
 function PlayerDataRules.finishCup(data: Data, cup: Cup)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
-	local level = Config.Level
-	local survived = if cup.won then cup.wave else math.max(cup.wave - 1, 0)
-	-- Coupe finie : seulement après au moins une vague survécue (sinon mourir exprès puis « Rejouer » paierait).
-	local xp = survived * level.XPPerWave
-		+ (if survived > 0 then level.XPPerCup else 0)
-		+ (if cup.won then level.XPWin else 0)
+	local xp = PlayerDataRules.cupXP(cup.wave, cup.won)
 	local record = cup.score > data.BestScore
 	data.XP += xp
 	data.BestScore = math.max(data.BestScore, cup.score)
@@ -152,6 +168,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup)
 		XP = xp,
 		NewRecord = record,
 		NewArena = cup.newArena,
+		Stats = RunStatsRules.clean(cup.stats),
 		Seen = false,
 	}
 end

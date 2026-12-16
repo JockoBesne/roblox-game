@@ -26,6 +26,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local PlayerDataRules = require(script.PlayerDataRules)
+local RunStatsRules = require(script.Parent.RunStats.RunStatsRules)
 
 local PlayerData = {}
 
@@ -141,11 +142,30 @@ local function change(player: Player, apply: (PlayerDataRules.Data) -> ())
 	end
 end
 
--- Fin de Coupe pour un joueur : score et pièces de la Coupe lus sur ses attributs (Systems/Score, Systems/Lives).
+-- Statistiques de la Coupe (attribut RunStats, Systems/RunStats : écrit à l'élimination, ou à la fin de Coupe avant
+-- l'appel différé de finishCup).
+local function runStats(player: Player): RunStatsRules.Counts
+	local raw = player:GetAttribute("RunStats")
+	if typeof(raw) ~= "string" then
+		return RunStatsRules.empty()
+	end
+	local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+	return RunStatsRules.clean(if ok and typeof(decoded) == "table" then decoded.Stats else nil)
+end
+
+-- Fin de Coupe pour un joueur : score, pièces et statistiques de la Coupe lus sur ses attributs (Systems/Score,
+-- Systems/Lives, Systems/RunStats).
 local function finishCup(player: Player, wave: number, won: boolean)
-	local score, coins = number(player, "Score"), number(player, "Coins")
+	local score, coins, stats = number(player, "Score"), number(player, "Coins"), runStats(player)
 	change(player, function(data)
-		local cup = { wave = wave, won = won, score = score, coins = coins, newArena = newArena[player] == true }
+		local cup = {
+			wave = wave,
+			won = won,
+			score = score,
+			coins = coins,
+			newArena = newArena[player] == true,
+			stats = stats,
+		}
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
 		Analytics.cupFinished(player, wave, won)
@@ -194,6 +214,11 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			end
 		end)
 	end
+end
+
+-- Vrai si le joueur a atteint pendant cette Coupe une arène nouvelle pour lui (récap, Systems/RunStats).
+function PlayerData.reachedNewArena(player: Player): boolean
+	return newArena[player] == true
 end
 
 -- Pièces versées pendant la manche (en plus de l'attribut Coins de la manche, géré par Lives). `source` : d'où elles

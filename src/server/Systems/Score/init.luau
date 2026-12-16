@@ -1,15 +1,21 @@
 --!strict
 -- Score de la Coupe (GAME.md, section 7) : attribut Score sur chaque Player, écrit par le serveur seul, remis à zéro
 -- au début de la Coupe. Points : vague survécue (et cœurs restants à la vague finale), figures validées
--- (Score.figure, appelé par Systems/Combo). Systems/PlayerData garde le record (BestScore) à la fin de la Coupe.
+-- (Score.figure, appelé par Systems/Combo ; signal Score.figureScored(player) à chaque figure validée). Systems/PlayerData garde le record (BestScore) à la fin de la Coupe.
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local ScoreRules = require(script.ScoreRules)
 
-local Score = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Score = {
+	Place = "Match", -- partie seulement (Shared/Bootstrap)
+	figureScored = Signal.new() :: Signal.Signal<Player>,
+}
 
 local scoredFigure: { [Player]: number } = {} -- FigureUntil de la dernière figure comptée : une fois par figure
 
@@ -28,6 +34,7 @@ function Score.figure(player: Player, combo: number)
 	if scoredFigure[player] ~= figure then
 		scoredFigure[player] = figure
 		add(player, ScoreRules.figure(combo))
+		Score.figureScored.fire(player)
 	end
 end
 
