@@ -4,6 +4,8 @@
 -- joueur en jeu :
 -- - vitesse : budget de distance (MovementRules.step), qui tolère le lag et le dash ;
 -- - position : dans l'arène, ni sous le sol ni trop haut (seulement si la carte a Workspace.Arena.Floor).
+-- Éliminés et spectateurs pendant la manche : s'ils reviennent sur le terrain (saut par-dessus le mur de la
+-- tribune), retour à la tribune.
 -- Faute : retour à la dernière position valide et une ligne dans la console. Après StrikesBeforeLock fautes
 -- d'affilée, le serveur prend la main sur le personnage pendant LockTime (il ne bouge plus), puis la rend.
 -- Pas de bannissement : le lag fait de faux positifs, et le retour en arrière suffit à rendre la triche inutile.
@@ -17,6 +19,7 @@ local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MovementRules = require(script.MovementRules)
 local Round = require(script.Parent.Round)
+local RoundRules = require(script.Parent.Round.RoundRules)
 
 type State = { position: Vector3, time: number, budget: number, strikes: number }
 
@@ -111,6 +114,15 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	end
 end
 
+-- Un éliminé ou un spectateur sur le terrain pendant la manche repart en tribune.
+local function keepOffField(player: Player, center: Vector3, radius: number)
+	local root = parts(player)
+	local tribune = Round.tribuneSpawn()
+	if root and tribune and MovementRules.onField(root.Position, center, radius) then
+		moveTo(player, root, tribune.Position + Vector3.new(0, 3, 0), "sur le terrain sans jouer")
+	end
+end
+
 function Movement.init()
 	local function onPlayerAdded(player: Player)
 		connections[player] = player.CharacterAdded:Connect(function()
@@ -151,6 +163,9 @@ function Movement.start()
 					check(player, t, center, radius, map)
 				else
 					states[player] = nil
+					if map and RoundRules.isRunning(phase) then
+						keepOffField(player, center, radius)
+					end
 				end
 			end
 		end)
