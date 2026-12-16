@@ -1,0 +1,31 @@
+--!strict
+-- Lecture de l'attribut Equipped d'un joueur (JSON, catégorie → id, écrit par Systems/PlayerData), règle pure
+-- utilisée par Controllers/Cosmetics (#160). Ne garde que les objets du catalogue rangés dans la bonne catégorie :
+-- une valeur abîmée ou un id retiré du catalogue n'affiche rien, sans erreur. Testé dans tests/Cases/Equipped_Test.
+
+local HttpService = game:GetService("HttpService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
+
+local Equipped = {}
+
+function Equipped.decode(raw: any): { [string]: string }
+	local result: { [string]: string } = {}
+	if typeof(raw) ~= "string" then
+		return result
+	end
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, raw)
+	if not ok or typeof(data) ~= "table" then
+		return result
+	end
+	for category, id in data do
+		local item = if typeof(id) == "string" then Catalog.byId[id] else nil
+		if item and item.category == category then
+			result[category] = id
+		end
+	end
+	return result
+end
+
+return Equipped
