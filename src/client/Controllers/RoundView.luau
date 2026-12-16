@@ -142,6 +142,7 @@ function RoundView.start()
 	-- Arrivée (éventuellement en cours de manche) : tout afficher une fois, sans annonce.
 	onRoundChanged()
 	onLivesChanged()
+	onRunStats()
 	HUD.setCoins(number(player, "Coins"))
 	RunService.RenderStepped:Connect(onFrame)
 end

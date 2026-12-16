@@ -47,6 +47,8 @@ local function publish(player: Player, won: boolean)
 	local state = Round.getState()
 	mine.Time = if startedAt then math.max(0, math.floor(workspace:GetServerTimeNow() - startedAt)) else 0
 	local score = number(player, "Score")
+	-- Sauvegarde pas encore chargée (encore verrouillée par l'ancien serveur) : record et arène inconnus, pas de mention.
+	local loaded = player:GetAttribute("BestScore") ~= nil
 	player:SetAttribute(
 		"RunStats",
 		HttpService:JSONEncode({
@@ -56,8 +58,8 @@ local function publish(player: Player, won: boolean)
 			Score = score,
 			Coins = number(player, "Coins"),
 			XP = PlayerDataRules.cupXP(state.wave, won),
-			NewRecord = score > number(player, "BestScore"),
-			NewArena = PlayerData.reachedNewArena(player),
+			NewRecord = loaded and score > number(player, "BestScore"),
+			NewArena = loaded and PlayerData.reachedNewArena(player),
 			Stats = mine,
 		})
 	)
@@ -134,7 +136,8 @@ end
 function RunStats.start()
 	-- Branché dans start() et pas dans init() : prévenu après Score, Lives et PlayerData (branchés dans leur init),
 	-- donc à la fin de Coupe le score et les pièces de la dernière vague sont déjà comptés, et l'attribut est écrit
-	-- avant la sauvegarde (finishCup différé de PlayerData).
+	-- avant la sauvegarde (finishCup différé de PlayerData). Règle à garder : un système qui change le score ou les
+	-- pièces à la fin de Coupe se branche sur Round.onPhaseChanged dans son init().
 	Round.onPhaseChanged(onPhaseChanged)
 end
 

@@ -4,7 +4,7 @@
 -- (Controllers/RunSummary) : jamais de renommage sans migration.
 
 export type Counts = {
-	Time: number, -- secondes survécues, du début de la 1re vague à l'élimination ou à la fin
+	Time: number, -- durée en secondes, du début de la 1re vague à l'élimination ou à la fin (pauses comprises)
 	BestCombo: number, -- plus grand combo atteint
 	Grazes: number, -- esquives (frôlements comptés par Systems/Combo)
 	Figures: number, -- figures validées (une esquive pendant la figure, Systems/Score)

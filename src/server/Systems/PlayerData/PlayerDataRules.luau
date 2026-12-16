@@ -93,6 +93,8 @@ function PlayerDataRules.sanitize(data: Data)
 			raw[key] = value
 		end
 	end
+	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
+	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
 		if raw.LastRun[key] == nil then
 			raw.LastRun[key] = value -- champ ajouté après cette sauvegarde (ex. : Stats)
@@ -101,7 +103,6 @@ function PlayerDataRules.sanitize(data: Data)
 			break
 		end
 	end
-	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	-- Tables : seulement des clés et valeurs du bon type.
 	for id, owned in raw.Owned do
 		if typeof(id) ~= "string" or owned ~= true then
