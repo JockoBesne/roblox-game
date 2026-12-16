@@ -1,8 +1,8 @@
 --!strict
 -- Effets visuels sur les personnages, vus par tous (issue #62). Affichage seulement.
--- - Dash (« flash step », #90) : petit nuage de poussière au départ, onde de choc et traînées du pas d'air (FigureFx),
---   une traînée blanche droite et nette, et pour son propre dash un coup de zoom de la caméra. Pas d'images
---   fantômes : réservées au skin Phantom Step. Son propre dash part tout de suite (Controllers/Dash) ; celui des
+-- - Dash (« flash step », #90) : poussière basse au départ, onde de choc et traînées du pas d'air (FigureFx), deux
+--   rubans fins le long des flancs, petit impact à l'arrivée ; pour son propre dash seulement : zoom bref, impact
+--   frame et lignes de vitesse à l'écran. Pas d'images fantômes : réservées au skin Phantom Step. Son propre dash part tout de suite (Controllers/Dash) ; celui des
 --   autres suit l'attribut DashingUntil écrit par le serveur.
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
@@ -15,6 +15,7 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
@@ -26,16 +27,29 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
-local DUST_COLOR = Color3.fromRGB(205, 195, 180) -- poussière du départ du dash
 local GHOST_COLOR = Color3.fromRGB(120, 200, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
 local GHOST_TRANSPARENCY = 0.5 -- corps translucide pendant le dash Fantôme
 local GOLD = Color3.fromRGB(255, 200, 60)
-local FOV_KICK = 12 -- degrés ajoutés au champ de vision pendant son propre dash
+local FOV_KICK = 9 -- degrés ajoutés au champ de vision pendant son propre dash
+local FOV_UP, FOV_HOLD, FOV_BACK = 0.05, 0.03, 0.2 -- secondes : montée, maintien, retour
+local SKY = Color3.fromRGB(117, 213, 255) -- bleu ciel des rubans et de l'arrivée
+local RIBBON_WIDTH = 0.3 -- studs : largeur des rubans au départ (ils s'affinent jusqu'à 0)
+local RIBBON_LIFE = 0.15 -- secondes de persistance d'un point du ruban
+local RIBBON_COLOR = ColorSequence.new(Color3.new(1, 1, 1), SKY) -- blanc près du corps, bleu ciel au bout
+-- Textures VFX Studio choisies par Gwendal le 2026-12-15 (planches de ChatGPT) :
+local RING_TEXTURE = "rbxassetid://18231592394" -- « Ring_2 », anneau cassé, le même que l'onde de départ (FigureFx)
+local SPARK_LONG = "rbxassetid://15785273325" -- « SparkLong », étoile fine à 4 branches
+local DUST_TEXTURE = "rbxassetid://12713735498" -- « fx_cloud_white_3 », poussière effilochée
+local DUST_GRAY = Color3.fromRGB(200, 200, 205) -- poussière basse gris clair
 
 local CharacterFx = {}
 
 local player = Players.LocalPlayer
 local lastLocalDash = 0
+
+local function lerpNumber(a: number, b: number, k: number): number
+	return a + (b - a) * k
+end
 
 local function root(character: Model?): BasePart?
 	local part = character and character:FindFirstChild("HumanoidRootPart")
@@ -148,67 +162,278 @@ local function trails(character: Model): { Trail }
 	if #found > 0 then
 		return found
 	end
-	local function make(partName: string, half: number, width: number, life: number)
+	-- Deux rubans fins, un par flanc (pas une plaque sur tout le torse : elle faisait un drap blanc). Chaque ruban
+	-- est tendu entre deux points écartés de RIBBON_WIDTH, tourné vers la caméra, et s'affine jusqu'à 0.
+	local function make(partName: string, side: number)
 		local part = character:FindFirstChild(partName)
 		if not (part and part:IsA("BasePart")) then
 			return
 		end
+		local x = side * (part.Size.X / 2 + 0.15)
 		local top = Instance.new("Attachment")
 		top.Name = "DashTrailTop"
-		top.Position = Vector3.new(0, half, 0)
+		top.Position = Vector3.new(x, -0.2 + RIBBON_WIDTH / 2, 0)
 		top.Parent = part
 		local bottom = Instance.new("Attachment")
 		bottom.Name = "DashTrailBottom"
-		bottom.Position = Vector3.new(0, -half, 0)
+		bottom.Position = Vector3.new(x, -0.2 - RIBBON_WIDTH / 2, 0)
 		bottom.Parent = part
 		local trail = Instance.new("Trail")
 		trail.Name = "DashTrail"
 		trail.Attachment0 = top
 		trail.Attachment1 = bottom
 		trail.Enabled = false
-		trail.Lifetime = life
+		trail.Lifetime = RIBBON_LIFE
 		trail.MinLength = 0.05
+		trail.FaceCamera = true
 		trail.LightEmission = 1
-		trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
-		trail.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.15),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		trail.WidthScale = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, width),
-			NumberSequenceKeypoint.new(1, 0),
-		})
+		trail.LightInfluence = 0
+		trail.Transparency = NumberSequence.new(0.25, 1)
+		trail.WidthScale = NumberSequence.new(1, 0)
 		trail.Parent = part
 		table.insert(found, trail)
 	end
-	make("UpperTorso", 0.9, 1, 0.18)
+	make("UpperTorso", -1)
+	make("UpperTorso", 1)
 	return found
 end
 
 local fovTween: Tween? = nil
-local baseFov: number? = nil
+local baseFov: number? = nil -- valeur de repos, gardée tant qu'un zoom est en cours (deux dashs ne s'additionnent pas)
+local fovToken = 0
 
+-- Zoom bref : monte en FOV_UP, tient FOV_HOLD, revient en FOV_BACK (0,28 s en tout).
 local function fovKick()
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
-	-- Valeur de repos relue hors zoom : suit un réglage de la caméra changé entre deux dashs.
-	if not fovTween or fovTween.PlaybackState ~= Enum.PlaybackState.Playing then
-		baseFov = camera.FieldOfView
-	end
 	if fovTween then
 		fovTween:Cancel()
 	end
+	-- Valeur de repos relue hors zoom : suit un réglage de la caméra changé entre deux dashs.
 	local base = baseFov or camera.FieldOfView
-	camera.FieldOfView = base + FOV_KICK
-	local tween = TweenService:Create(
+	baseFov = base
+	fovToken += 1
+	local token = fovToken
+	local up = TweenService:Create(
 		camera,
-		TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ FieldOfView = base }
+		TweenInfo.new(FOV_UP, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ FieldOfView = base + FOV_KICK }
 	)
-	fovTween = tween
-	tween:Play()
+	fovTween = up
+	up:Play()
+	task.delay(FOV_UP + FOV_HOLD, function()
+		if token ~= fovToken then
+			return -- un autre dash a repris la main
+		end
+		local back = TweenService:Create(
+			camera,
+			TweenInfo.new(FOV_BACK, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ FieldOfView = base }
+		)
+		fovTween = back
+		back.Completed:Connect(function()
+			if token == fovToken then
+				camera.FieldOfView = base
+				baseFov = nil
+			end
+		end)
+		back:Play()
+	end)
+end
+
+-- Impact frame au départ de son propre dash (chiffres de ChatGPT, 2026-12-15) : une image noir et blanc éclaircie,
+-- une image noir et blanc contrastée (0,025 s chacune, soit une image à 60 i/s), puis retour fondu en 0,04 s.
+local IMPACT_FRAMES = {
+	{ Brightness = 0.15, Contrast = 0, Saturation = -1 },
+	{ Brightness = 0, Contrast = 0.65, Saturation = -1 },
+}
+local IMPACT_RETURN = 0.04
+local impactEffect: ColorCorrectionEffect? = nil
+
+local function impactFrame()
+	local camera = workspace.CurrentCamera
+	if not camera or impactEffect then
+		return
+	end
+	local cc = Instance.new("ColorCorrectionEffect")
+	cc.Name = "DashImpactFrame"
+	cc.Parent = camera
+	impactEffect = cc
+	task.spawn(function()
+		for _, look in IMPACT_FRAMES do
+			cc.Brightness = look.Brightness
+			cc.Contrast = look.Contrast
+			cc.Saturation = look.Saturation
+			RunService.RenderStepped:Wait()
+		end
+		local back = TweenService:Create(
+			cc,
+			TweenInfo.new(IMPACT_RETURN, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Brightness = 0, Contrast = 0, Saturation = 0 }
+		)
+		back.Completed:Connect(function()
+			cc:Destroy()
+			impactEffect = nil
+		end)
+		back:Play()
+	end)
+end
+
+-- Lignes de vitesse à l'écran pendant son propre dash (chiffres de ChatGPT, 2026-12-15) : 16 traits blancs fins,
+-- 4 à gauche, 4 à droite, 4 en haut, 4 en bas, dans l'axe du centre de l'écran. Pleins 0,035 s, effacés en 0,065 s.
+-- Zone protégée au centre : 0,18 de la largeur de l'écran, jamais traversée.
+local SCREEN_LINE_EDGES = { "L", "L", "L", "L", "R", "R", "R", "R", "T", "T", "T", "T", "B", "B", "B", "B" }
+local SCREEN_LINE_THICKNESS = 0.003 -- part de la largeur de l'écran
+local SCREEN_LINE_LENGTH = { 0.08, 0.16 } -- part de la hauteur de l'écran
+local SCREEN_LINE_SAFE = 0.18 -- largeur de la zone protégée, en part de la largeur de l'écran
+local SCREEN_LINE_TRAVEL = 0.04 -- part de la hauteur : glissement vers le centre
+local SCREEN_LINE_ACCENT = 0.035 -- secondes pleines
+local SCREEN_LINE_FADE = 0.065 -- puis effacement
+
+-- Poussière du départ au sol (chiffres de ChatGPT, 2026-12-15) : 7 grains bas, gris clair, projetés vers l'arrière
+-- et un peu sur les côtés, 5 à 12° au-dessus du sol.
+local function dashDust(position: Vector3, dir: Vector3)
+	local anchor = holder(position, 0.4)
+	-- Face avant de l'attache = arrière du dash, relevée de 8° (± 3,5° d'écart : 4,5 à 11,5°).
+	anchor.CFrame = CFrame.lookAt(position, position - dir) * CFrame.Angles(math.rad(8), 0, 0)
+	local attachment = Instance.new("Attachment")
+	attachment.Parent = anchor
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Texture = DUST_TEXTURE
+	e.Color = ColorSequence.new(DUST_GRAY)
+	-- Tailles de ChatGPT x3 : à 0,18-0,45 stud, la poussière était invisible vue de la caméra de jeu (2026-12-15).
+	e.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.7, 0.15), -- 0,55 à 0,85
+		NumberSequenceKeypoint.new(1, 1.2, 0.15), -- 1,05 à 1,35
+	})
+	e.Transparency = NumberSequence.new(0.25, 1)
+	e.Lifetime = NumberRange.new(0.1, 0.16)
+	e.Speed = NumberRange.new(10, 16)
+	e.Drag = 8
+	e.Rotation = NumberRange.new(0, 360)
+	e.EmissionDirection = Enum.NormalId.Front
+	e.SpreadAngle = Vector2.new(20, 3.5)
+	e.Parent = attachment
+	e:Emit(7)
+end
+
+-- Arrivée du dash, au vrai moment où le déplacement s'arrête. Au sol : petit anneau plat sous les pieds (même
+-- texture que l'onde de départ), blanc sur bleu ciel. En l'air : 4 étoiles fines, pas d'anneau qui enferme.
+local ARRIVAL_LIFE = 0.08 -- secondes (5 images)
+local ARRIVAL_RADIUS = { 0.25, 1.7 } -- studs
+
+local function arrivalRing(position: Vector3)
+	local plate = holder(position, ARRIVAL_LIFE + 0.05)
+	plate.Transparency = 0.999 -- à 1, la SurfaceGui disparaît aussi
+	plate.Size = Vector3.new(ARRIVAL_RADIUS[1] * 2, 0.05, ARRIVAL_RADIUS[1] * 2)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.LightInfluence = 0
+	gui.PixelsPerStud = 40
+	gui.Parent = plate
+	local labels: { ImageLabel } = {}
+	for _, layer in { { color = SKY, scale = 1.12 }, { color = Color3.new(1, 1, 1), scale = 1 } } do
+		local image = Instance.new("ImageLabel")
+		image.BackgroundTransparency = 1
+		image.Image = RING_TEXTURE
+		image.ImageColor3 = layer.color
+		image.ImageTransparency = 0.35
+		image.AnchorPoint = Vector2.new(0.5, 0.5)
+		image.Position = UDim2.fromScale(0.5, 0.5)
+		image.Size = UDim2.fromScale(layer.scale, layer.scale)
+		image.Parent = gui
+		table.insert(labels, image)
+	end
+	local info = TweenInfo.new(ARRIVAL_LIFE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local size = ARRIVAL_RADIUS[2] * 2
+	TweenService:Create(plate, info, { Size = Vector3.new(size, 0.05, size) }):Play()
+	for _, image in labels do
+		TweenService:Create(image, info, { ImageTransparency = 1 }):Play()
+	end
+end
+
+local function arrivalSparks(position: Vector3)
+	burst(position, {
+		texture = SPARK_LONG,
+		count = 4,
+		color = ColorSequence.new(Color3.new(1, 1, 1), SKY),
+		size = NumberSequence.new(0.8, 0),
+		life = NumberRange.new(0.08, 0.12),
+		speed = NumberRange.new(10, 16),
+		lightEmission = 1,
+		drag = 6,
+	})
+end
+
+-- Sens du dash à l'horizontale : la vitesse si elle est nette, sinon le regard du personnage.
+local function flatDirection(part: BasePart): Vector3
+	local v = part.AssemblyLinearVelocity
+	local flat = Vector3.new(v.X, 0, v.Z)
+	local look = Vector3.new(part.CFrame.LookVector.X, 0, part.CFrame.LookVector.Z)
+	return if flat.Magnitude > 10 then flat.Unit elseif look.Magnitude > 0.1 then look.Unit else Vector3.zAxis
+end
+
+local function screenSpeedLines()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "DashSpeedLines"
+	gui.IgnoreGuiInset = true
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = -1 -- sous l'interface du jeu
+	gui.Parent = player:WaitForChild("PlayerGui")
+	local life = SCREEN_LINE_ACCENT + SCREEN_LINE_FADE
+	local camera = workspace.CurrentCamera
+	local screen = if camera then camera.ViewportSize else gui.AbsoluteSize
+	local w, h = screen.X, screen.Y
+	local center = Vector2.new(w / 2, h / 2)
+	local safe = SCREEN_LINE_SAFE * w / 2 -- pixels : rayon de la zone protégée
+	for i, edge in SCREEN_LINE_EDGES do
+		-- 4 traits par bord, chacun dans sa part du bord (jamais deux collés).
+		local slot = ((i - 1) % 4 + 0.2 + math.random() * 0.6) / 4
+		local start = if edge == "L"
+			then Vector2.new(0, lerpNumber(0.1, 0.9, slot) * h)
+			elseif edge == "R" then Vector2.new(w, lerpNumber(0.1, 0.9, slot) * h)
+			elseif edge == "T" then Vector2.new(lerpNumber(0.1, 0.9, slot) * w, 0)
+			else Vector2.new(lerpNumber(0.1, 0.9, slot) * w, h)
+		local inward = (center - start).Unit
+		local length = lerpNumber(SCREEN_LINE_LENGTH[1], SCREEN_LINE_LENGTH[2], math.random()) * h
+		local from = start + inward * (length / 2)
+		-- Le bout intérieur du trait s'arrête au bord de la zone protégée.
+		local travel = math.min(SCREEN_LINE_TRAVEL * h, math.max((center - from).Magnitude - length / 2 - safe, 0))
+		local to = from + inward * travel
+		local line = Instance.new("Frame")
+		line.AnchorPoint = Vector2.new(0.5, 0.5) -- tourne autour de son milieu
+		line.BorderSizePixel = 0
+		line.BackgroundColor3 = Color3.new(1, 1, 1)
+		line.BackgroundTransparency = 0.05
+		line.Size = UDim2.fromOffset(length, math.max(2, SCREEN_LINE_THICKNESS * w))
+		line.Rotation = math.deg(math.atan2(inward.Y, inward.X)) -- dans l'axe du centre de l'écran
+		line.Position = UDim2.fromOffset(from.X, from.Y)
+		local stroke = Instance.new("UIStroke") -- liseré foncé : lisible sur le ciel et les arènes claires
+		stroke.Color = Color3.fromRGB(45, 95, 190)
+		stroke.Thickness = 1
+		stroke.Transparency = 0.4
+		stroke.Parent = line
+		line.Parent = gui
+		TweenService:Create(
+			line,
+			TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			{ Position = UDim2.fromOffset(to.X, to.Y) }
+		):Play()
+		local fade = TweenInfo.new(
+			SCREEN_LINE_FADE,
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.In,
+			0,
+			false,
+			SCREEN_LINE_ACCENT
+		)
+		TweenService:Create(line, fade, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+	end
+	Debris:AddItem(gui, life + 0.05)
 end
 
 -- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus). `grounded` : au sol ou non, tel
@@ -221,6 +446,8 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	if own then
 		lastLocalDash = os.clock()
 		fovKick()
+		impactFrame()
+		screenSpeedLines()
 	end
 	-- Poussière seulement au sol : en l'air, le pas d'air a ses propres effets (FigureFx).
 	local onGround = grounded
@@ -233,24 +460,49 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 		onGround = workspace:Raycast(part.Position, Vector3.new(0, -reach, 0), params) ~= nil
 	end
 	if onGround then
-		burst(part.Position - Vector3.new(0, 2.5, 0), {
-			texture = SMOKE,
-			count = 5,
-			color = ColorSequence.new(DUST_COLOR),
-			size = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(1, 2.5),
-			}),
-			life = NumberRange.new(0.3, 0.45),
-			speed = NumberRange.new(3, 6),
-		})
+		-- Une image d'attente : le dash a alors donné sa vitesse, la poussière part dans le bon sens.
+		task.defer(function()
+			RunService.Heartbeat:Wait()
+			if part.Parent then
+				local feet = part.Position - Vector3.new(0, 2.6, 0)
+				dashDust(feet, flatDirection(part))
+				burst(feet + Vector3.new(0, 0.4, 0), { -- 3 étoiles fines qui claquent au départ
+					texture = SPARK_LONG,
+					count = 3,
+					color = ColorSequence.new(Color3.new(1, 1, 1), SKY),
+					size = NumberSequence.new(0.7, 0),
+					life = NumberRange.new(0.08, 0.12),
+					speed = NumberRange.new(8, 12),
+					lightEmission = 1,
+					drag = 6,
+				})
+			end
+		end)
 		FigureFx.groundDash(character, own) -- onde de choc et traînées bleues, comme le pas d'air
 	end
+	-- Arrivée : à la fin réelle du déplacement (Config.Dash.Duration), jamais avant.
+	task.delay(Config.Dash.Duration, function()
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if not part.Parent or (humanoid and humanoid.Health <= 0) then
+			return
+		end
+		if onGround then
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Exclude
+			params.FilterDescendantsInstances = { character }
+			local hit = workspace:Raycast(part.Position, Vector3.new(0, -8, 0), params)
+			if hit then
+				arrivalRing(hit.Position + Vector3.new(0, 0.05, 0))
+				return
+			end
+		end
+		arrivalSparks(part.Position)
+	end)
 	local owner = Players:GetPlayerFromCharacter(character)
 	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true
 	local lit = trails(character)
 	for _, trail in lit do
-		trail.Color = ColorSequence.new(if ghostly then GHOST_COLOR else Color3.new(1, 1, 1))
+		trail.Color = if ghostly then ColorSequence.new(GHOST_COLOR) else RIBBON_COLOR
 		trail.Enabled = true
 	end
 	-- Fantôme : corps translucide et bleuté le temps du dash (affichage local, chaque client le fait pour tous).

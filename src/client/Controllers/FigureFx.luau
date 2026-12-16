@@ -5,7 +5,7 @@
 -- Effets faits par script et validés par Gwendal dans sa copie d'essai (animations.rbxl) :
 -- - JumpOverCourt (avant) : images rémanentes serrées et lignes de vitesse en l'air, poussière et graviers.
 -- - RoueSautee (côté) : ruban aux pieds qui dessine l'arc, images rémanentes en l'air, « pouf » sous chaque pied.
--- - PasDAir (dash en l'air) : onde de choc en anneaux de Beams au point de départ, traînées de vitesse pendant le dash.
+-- - PasDAir (dash en l'air) : onde de choc (anneau Air1 + liseré foncé) au point de départ, traînées de vitesse pendant le dash.
 -- Téléphone : les images rémanentes (copies du corps, l'effet le plus lourd) pour son propre personnage, et pour au plus
 -- MAX_OTHER_GHOSTS autres joueurs proches. Tout le reste est éphémère (Debris), sans collision ni requête.
 
@@ -179,103 +179,128 @@ local function ghostSnapshot(character: Model, root: BasePart, transparency: num
 end
 
 -- Dash en l'air (pas d'air) : effets dans les couleurs de l'air du double saut (Controllers/AirStepFx), en 3 temps.
--- 1. Onde de choc au point de départ : 3 anneaux en Beams (liseré foncé, bleu ciel, blanc) perpendiculaires au dash.
---    L'anneau blanc part petit et épais (le claquement), puis tout s'élargit et s'efface. L'onde reste sur place pendant
+-- 1. Onde de choc au point de départ : anneau blanc (texture Air1) sur un anneau foncé, perpendiculaire au dash.
+--    L'anneau part petit et éclatant (le claquement), puis tout s'élargit et s'efface. L'onde reste sur place pendant
 --    que le joueur file : on voit qu'il l'a traversée.
 -- 2. Traînées de vitesse autour du corps pendant le dash : traits blancs lumineux + un sur trois bleu ciel.
 -- 3. Rien ne reste : tout est détruit au bout de SHOCK_LIFE / Config.Dash.Duration.
 local AIR_DARK = Color3.fromRGB(45, 95, 190)
 local AIR_MID = Color3.fromRGB(140, 200, 255)
 local AIR_LIGHT = Color3.fromRGB(230, 246, 255)
-local SHOCK_POP = 0.04 -- secondes du claquement (anneau blanc petit et épais)
+local SHOCK_POP = 0.04 -- secondes du claquement (anneau blanc petit et éclatant)
 local SHOCK_LIFE = 0.22 -- durée de l'onde de choc
-local STREAK_RATE = 120 -- traînées par seconde pendant son propre dash (moitié pour les autres joueurs)
+local STREAK_RATE = 110 -- traînées par seconde pendant son propre dash (moitié pour les autres joueurs)
 local STREAK_RADIUS = { 1.6, 2.6 } -- studs : cercle autour du corps d'où partent les traînées
-local OVER = math.rad(1.5) -- chevauchement des quarts d'anneau : pas de jour entre eux
-local K = 4 / 3 * math.tan((math.pi / 2 + 2 * OVER) / 4) -- courbure d'un quart d'anneau en Beam (Bézier)
+-- Anneau : texture « Air1 » du catalogue VFX Studio (auteur Ambidect), choisie par Gwendal le 2026-12-14.
+local RING_TEXTURE = "rbxassetid://14186586240"
+local RING_DARK_SCALE = 1.08 -- l'anneau foncé dépasse un peu du blanc : liseré lisible sur les arènes claires
 
-type Ring = { atts: { { Attachment } }, beams: { Beam } }
+type Ring = { face: Part, dark: ImageLabel, light: ImageLabel }
 
 local function outQuad(t: number): number
 	t = math.clamp(t, 0, 1)
 	return 1 - (1 - t) * (1 - t)
 end
 
-local function newRing(anchor: Part, color: Color3, emission: number, z: number): Ring
-	local r: Ring = { atts = {}, beams = {} }
-	for i = 1, 4 do
-		local a0 = Instance.new("Attachment")
-		a0.Parent = anchor
-		local a1 = Instance.new("Attachment")
-		a1.Parent = anchor
+local function ringImage(gui: SurfaceGui, color: Color3, scale: number, z: number, texture: string?): ImageLabel
+	local image = Instance.new("ImageLabel")
+	image.BackgroundTransparency = 1
+	image.Image = texture or RING_TEXTURE
+	image.ImageColor3 = color
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.5, 0.5)
+	image.Size = UDim2.fromScale(scale, scale)
+	image.ZIndex = z
+	image.Parent = gui
+	return image
+end
+
+-- Plaque fine perpendiculaire au dash, l'anneau dessiné sur ses deux faces (le foncé sous le blanc).
+-- La plaque reste à 0.999 : à Transparency 1, Roblox n'affiche plus la SurfaceGui.
+local function newRing(center: Vector3, dir: Vector3): Ring
+	local face = fxPart(COLOR, 0.999)
+	face.Name = "PasDAirOnde"
+	face.CFrame = CFrame.lookAt(center, center + dir)
+	local dark: ImageLabel, light: ImageLabel
+	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = side
+		gui.LightInfluence = 0
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.Parent = face
+		dark = ringImage(gui, AIR_DARK, RING_DARK_SCALE, 1)
+		light = ringImage(gui, AIR_LIGHT, 1, 2)
+	end
+	return { face = face, dark = dark, light = light }
+end
+
+local function setRing(r: Ring, radius: number, brightness: number, lightAlpha: number, darkAlpha: number)
+	r.face.Size = Vector3.new(radius * 2, radius * 2, 0.05)
+	for _, gui in r.face:GetChildren() do
+		if gui:IsA("SurfaceGui") then
+			gui.Brightness = brightness
+			for _, image in gui:GetChildren() do
+				if image:IsA("ImageLabel") then
+					image.ImageTransparency = if image.ZIndex == 1 then darkAlpha else lightAlpha
+				end
+			end
+		end
+	end
+end
+
+-- Éclair de départ : trait lumineux étiré dans l'axe du dash, surtout en arrière du point de départ, qui ne vit que
+-- 2-3 images (« le dash coupe l'air »). Trait blanc sur un trait foncé un peu plus large (liseré).
+local FLASH_LIFE = 0.05
+local function departFlash(center: Vector3, dir: Vector3, scale: number)
+	local anchor = fxPart(COLOR, 1)
+	anchor.Name = "PasDAirEclair"
+	anchor.Size = Vector3.one * 0.2
+	anchor.CFrame = CFrame.lookAt(center, center + dir)
+	local back = Instance.new("Attachment")
+	back.Position = Vector3.new(0, 0, 7 * scale) -- +Z = derrière le sens du dash
+	back.Parent = anchor
+	local front = Instance.new("Attachment")
+	front.Position = Vector3.new(0, 0, -1.5 * scale)
+	front.Parent = anchor
+	type Layer = { color: Color3, widthScale: number, emission: number, z: number }
+	local layers: { Layer } = {
+		{ color = AIR_DARK, widthScale = 1.5, emission = 0, z = 0 },
+		{ color = AIR_LIGHT, widthScale = 1, emission = 1, z = 1 },
+	}
+	for _, layer in layers do
+		local color, widthScale, emission, z = layer.color, layer.widthScale, layer.emission, layer.z
 		local beam = Instance.new("Beam")
-		beam.Attachment0 = a0
-		beam.Attachment1 = a1
+		beam.Attachment0 = back
+		beam.Attachment1 = front
 		beam.Color = ColorSequence.new(color)
 		beam.LightEmission = emission
 		beam.LightInfluence = 0
+		beam.Brightness = if emission > 0 then 3 else 1
 		beam.FaceCamera = true
-		beam.Segments = 12
+		beam.Width0 = 0.1 * scale * widthScale -- fin à l'arrière, épais au point de départ
+		beam.Width1 = 1 * scale * widthScale
+		beam.Transparency = NumberSequence.new(0.6, 0)
 		beam.ZOffset = z
 		beam.Parent = anchor
-		r.atts[i] = { a0, a1 }
-		r.beams[i] = beam
 	end
-	return r
-end
-
--- Point de l'anneau à l'angle `angle` (plan XZ de l'ancre), orienté le long du cercle.
-local function place(attachment: Attachment, angle: number, radius: number)
-	attachment.CFrame = CFrame.fromMatrix(
-		Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius),
-		Vector3.new(-math.sin(angle), 0, math.cos(angle)),
-		Vector3.yAxis
-	)
-end
-
-local function setRing(r: Ring, radius: number, width: number, transparency: number)
-	local hidden = transparency >= 1
-	for i, pair in r.atts do
-		local angle = (i - 1) * math.pi / 2
-		place(pair[1], angle - OVER, radius)
-		place(pair[2], angle + math.pi / 2 + OVER, radius)
-	end
-	local alpha = NumberSequence.new(math.clamp(transparency, 0, 1))
-	for _, beam in r.beams do
-		beam.Enabled = not hidden
-		beam.CurveSize0 = K * radius
-		beam.CurveSize1 = K * radius
-		beam.Width0 = width
-		beam.Width1 = width
-		beam.Transparency = alpha
-	end
+	Debris:AddItem(anchor, FLASH_LIFE)
 end
 
 -- Onde de choc au point de départ du dash, perpendiculaire à `dir`. `scale` : 1 en l'air, plus petit au sol.
 local function airShock(center: Vector3, dir: Vector3, scale: number)
-	local right = dir:Cross(Vector3.yAxis)
-	right = right.Unit -- `dir` est horizontal (airDash) : jamais parallèle à la verticale
-	local anchor = fxPart(COLOR, 1)
-	anchor.Name = "PasDAirOnde"
-	anchor.Size = Vector3.one * 0.2
-	anchor.CFrame = CFrame.fromMatrix(center, right, dir) -- l'axe Y de l'ancre suit le dash : anneaux dans le plan XZ
-	local dark = newRing(anchor, AIR_DARK, 0, 0)
-	local mid = newRing(anchor, AIR_MID, 0.5, 1)
-	local light = newRing(anchor, AIR_LIGHT, 0.9, 2)
+	departFlash(center, dir, scale)
+	local ring = newRing(center, dir)
+	local anchor = ring.face
 	local function render(t: number)
-		-- Largeur toujours bien plus petite que le rayon : sinon les quarts d'anneau se chevauchent en croix blanche.
 		local s = scale
 		if t < SHOCK_POP then
-			local k = t / SHOCK_POP
-			setRing(dark, lerp(1.4, 1.9, k) * s, 0.4 * s, 0.3)
-			setRing(mid, lerp(1.2, 1.7, k) * s, 0.3 * s, 0.15)
-			setRing(light, lerp(1, 1.4, k) * s, 0.6 * s, 0) -- claquement : anneau blanc serré et épais
+			-- Claquement : anneau serré, plein et éclatant.
+			setRing(ring, lerp(1.2, 1.9, t / SHOCK_POP) * s, 2.5, 0, 0.2)
 		else
 			local k = outQuad((t - SHOCK_POP) / (SHOCK_LIFE - SHOCK_POP))
-			-- Le liseré foncé s'efface en dernier : c'est lui qui rend l'onde lisible sur le ciel clair.
-			setRing(dark, lerp(1.9, 5.5, k) * s, lerp(0.4, 0.1, k) * s, lerp(0.2, 1, k ^ 1.8))
-			setRing(mid, lerp(1.7, 5, k) * s, lerp(0.3, 0.08, k) * s, lerp(0.15, 1, k ^ 1.3))
-			setRing(light, lerp(1.4, 3.6, k) * s, lerp(0.6, 0.06, k) * s, lerp(0, 1, k * 1.6))
+			-- Le liseré foncé s'efface en dernier : c'est lui qui rend l'onde lisible sur le décor clair.
+			setRing(ring, lerp(1.9, 5.5, k) * s, lerp(1.6, 1, k), k ^ 1.5, lerp(0.2, 1, k ^ 1.8))
 		end
 	end
 	render(0)
@@ -292,22 +317,69 @@ local function airShock(center: Vector3, dir: Vector3, scale: number)
 	end)
 end
 
--- Émetteur de traînées de vitesse : trait fin qui part vers l'arrière (face Back de l'attache), lancé à la main.
+-- Onde de choc du dash au sol (planches de Gwendal, 2026-12-15) : anneau cassé posé à plat au sol, blanc sur un
+-- anneau bleu foncé un peu plus large (liseré). Texture « Ring_2 » de VFX Studio, tournée au hasard à chaque dash
+-- pour que les coupures ne tombent jamais au même endroit. Rayon 0,35 -> 3,5 studs en 0,18 s, transparence 0,1 -> 1.
+-- L'épaisseur du trait suit la texture (elle grandit avec l'anneau), on ne peut pas l'affiner à part.
+local GROUND_RING_TEXTURE = "rbxassetid://18231592394"
+local GROUND_SHOCK_LIFE = 0.18
+local GROUND_SHOCK_RADIUS = { 0.35, 3.5 }
+
+local function groundShock(floor: Vector3)
+	local plate = fxPart(COLOR, 0.999)
+	plate.Name = "DashOndeSol"
+	plate.CFrame = CFrame.new(floor + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, math.random() * 2 * math.pi, 0)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.LightInfluence = 0
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = plate
+	local dark = ringImage(gui, AIR_DARK, RING_DARK_SCALE, 1, GROUND_RING_TEXTURE)
+	local light = ringImage(gui, Color3.new(1, 1, 1), 1, 2, GROUND_RING_TEXTURE)
+	local function render(t: number)
+		local k = outQuad(t / GROUND_SHOCK_LIFE)
+		local r = lerp(GROUND_SHOCK_RADIUS[1], GROUND_SHOCK_RADIUS[2], k)
+		plate.Size = Vector3.new(r * 2, 0.05, r * 2)
+		light.ImageTransparency = lerp(0.1, 1, k)
+		dark.ImageTransparency = lerp(0.1, 1, k ^ 1.5) -- le liseré s'efface en dernier
+	end
+	render(0)
+	local start = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.Heartbeat:Connect(function()
+		local t = os.clock() - start
+		if t >= GROUND_SHOCK_LIFE then
+			connection:Disconnect()
+			plate:Destroy()
+			return
+		end
+		render(t)
+	end)
+end
+
+-- Émetteur de traînées de vitesse : trait effilé net (texture « SkinnySpark - sideways » de VFX Studio, choisie par
+-- Gwendal le 2026-12-15) qui part vers l'arrière (face Back de l'attache), lancé à la main. La texture est un trait
+-- très fin : Size règle sa longueur (~2,4 studs), son épaisseur visible reste de 0,12 à 0,2 stud.
+local STREAK_TEXTURE = "rbxassetid://7845168136"
 local function streakEmitter(color: Color3, emission: number, brightness: number): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
-	e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	e.Texture = STREAK_TEXTURE
 	e.Color = ColorSequence.new(color)
 	e.LightEmission = emission
 	e.LightInfluence = 0
 	e.Brightness = brightness
-	e.Size = NumberSequence.new(0.6, 0.2)
-	e.Squash = NumberSequence.new(3.5)
-	e.Transparency = NumberSequence.new(0, 1)
-	e.Lifetime = NumberRange.new(0.15, 0.22)
+	e.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 2.4, 0.4),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	e.Transparency = NumberSequence.new(0.1, 1)
+	e.Lifetime = NumberRange.new(0.09, 0.12) -- courtes : un coup sec, pas une aura
 	e.Speed = NumberRange.new(20, 30)
+	e.SpreadAngle = Vector2.new(4, 4) -- toutes alignées sur l'arrière du dash
 	e.Drag = 4
 	e.Orientation = Enum.ParticleOrientation.VelocityParallel
-	e.Rotation = NumberRange.new(-90) -- sans ça, l'image se couche en travers du mouvement
+	e.Rotation = NumberRange.new(0) -- la texture est déjà couchée dans l'axe du mouvement
 	e.EmissionDirection = Enum.NormalId.Back
 	e.Rate = 0
 	e.Enabled = false
@@ -319,7 +391,10 @@ end
 -- perspective les ouvre en rayons, comme un tunnel de vitesse. `own` : son propre dash (deux fois plus de traits).
 -- `scale` : taille du cercle (1 en l'air) ; `life` : durée d'émission ; `floorY` : au sol, un trait qui partirait sous
 -- le sol part à la place du côté haut du cercle.
-type StreakOptions = { scale: number, life: number, floorY: number? }
+-- `body` : au sol, les traînées partent tout près du corps, du torse aux hanches (planches du 2026-12-15).
+type StreakOptions = { scale: number, life: number, floorY: number?, body: boolean? }
+local BODY_RADIUS = { 0.5, 1 } -- studs : écart au centre du torse, sur les côtés
+local BODY_HEIGHT = { -1.4, 0.5 } -- studs : des hanches au haut du torse
 
 local function airStreaks(
 	torso: BasePart,
@@ -369,8 +444,17 @@ local function airStreaks(
 			if floorY and center.Y + up < floorY + 0.3 then
 				up = -up
 			end
-			at.CFrame = CFrame.new(math.cos(angle) * radius, up, -math.random())
-			if count % 3 == 0 then
+			if options.body then
+				local side = if math.cos(angle) < 0 then -1 else 1
+				at.CFrame = CFrame.new(
+					side * lerp(BODY_RADIUS[1], BODY_RADIUS[2], math.random()),
+					lerp(BODY_HEIGHT[1], BODY_HEIGHT[2], math.random()),
+					-math.random()
+				)
+			else
+				at.CFrame = CFrame.new(math.cos(angle) * radius, up, -math.random())
+			end
+			if count % 10 < 3 then -- 30 % bleu ciel, 70 % blanc
 				blue:Emit(1)
 			else
 				bright:Emit(1)
@@ -456,8 +540,7 @@ end
 -- l'animation Dash). Appelé par CharacterFx.dash pour tous les joueurs : son propre dash à l'appui, celui des autres
 -- à l'attribut DashingUntil (écrit par le serveur, donc pas de rafale possible).
 local GROUND_DEPART = 0.07 -- secondes : repère « Depart » de l'animation Dash
-local GROUND_SCALE = 0.64 -- onde du dash au sol : rayon max ~3,5 studs au lieu de 5,5
--- Traînées : même cercle qu'en l'air. Plus petit, il se cache derrière le corps vu de la caméra du joueur.
+local GROUND_SCALE = 0.64 -- éclair de départ du dash au sol, plus court qu'en l'air
 
 function FigureFx.groundDash(character: Model, own: boolean)
 	local torso = bodyPart(character, "UpperTorso")
@@ -471,11 +554,14 @@ function FigureFx.groundDash(character: Model, own: boolean)
 			return
 		end
 		local dir = dashDirection(root)
-		airShock(torso.Position, dir, GROUND_SCALE)
+		local floorY = groundHeight(character, root, humanoid)
+		departFlash(torso.Position, dir, GROUND_SCALE)
+		groundShock(Vector3.new(root.Position.X, floorY, root.Position.Z))
 		airStreaks(torso, root, humanoid, dir, own, {
 			scale = 1,
 			life = Config.Dash.Duration - GROUND_DEPART,
-			floorY = groundHeight(character, root, humanoid),
+			floorY = floorY,
+			body = true,
 		})
 	end)
 end
