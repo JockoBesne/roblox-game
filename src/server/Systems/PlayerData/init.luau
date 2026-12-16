@@ -192,7 +192,8 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			end
 			if arenaChanged then
 				change(player, function(data)
-					if PlayerDataRules.recordArena(data, state.arena) then
+					-- La 1re arène est ouverte d'office : l'atteindre n'est pas une nouveauté.
+					if PlayerDataRules.recordArena(data, state.arena) and state.arena > 1 then
 						newArena[player] = true
 						Analytics.arenaReached(player, state.arena, Config.Arena.Order[state.arena] or "?")
 					end

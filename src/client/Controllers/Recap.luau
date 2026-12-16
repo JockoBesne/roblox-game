@@ -49,7 +49,7 @@ local function build(run: any): ScreenGui
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.55)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.fromScale(0.62, 0.8)
 	panel.BackgroundColor3 = DARK
 	panel.BackgroundTransparency = 0.15
@@ -72,7 +72,7 @@ local function build(run: any): ScreenGui
 	scale.Parent = panel
 
 	label(panel, 1, 0.1, if run.Won == true then Texts.RecapTitle else Texts.RecapOver, GOLD)
-	RunSummary.grid(panel, run, 2, 0.6)
+	RunSummary.grid(panel, run, 2, 0.55)
 	if run.NewRecord == true then
 		label(panel, 3, 0.06, Texts.HubRecapNewRecord, GOLD)
 	end
@@ -82,7 +82,7 @@ local function build(run: any): ScreenGui
 
 	local close = Instance.new("TextButton")
 	close.LayoutOrder = 5
-	close.Size = UDim2.fromScale(0.36, 0.09)
+	close.Size = UDim2.fromScale(0.36, 0.08)
 	close.BackgroundColor3 = Color3.fromRGB(200, 205, 220)
 	close.Font = Enum.Font.FredokaOne
 	close.TextScaled = true
