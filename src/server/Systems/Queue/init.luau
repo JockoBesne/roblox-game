@@ -22,6 +22,7 @@ local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Ticket = require(script.Ticket)
+local Analytics = require(script.Parent.Parent.Analytics)
 local Travel = require(script.Parent.Parent.Travel)
 
 type Ticket = Ticket.Ticket
@@ -116,6 +117,7 @@ local function join(player: Player)
 	joining[player] = nil
 	tickets[player] = ticket
 	player:SetAttribute("InQueue", true)
+	Analytics.onboarding(player, "FileAttente")
 	if player.Parent ~= Players then -- parti pendant l'inscription
 		leave(player)
 	end

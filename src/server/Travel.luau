@@ -1,30 +1,34 @@
 --!strict
 -- Téléportation entre les places du jeu (hub ↔ partie, #130), côté serveur. Réessaie quelques fois : le service
--- de téléportation peut refuser un moment (serveurs pleins, réseau). Dans Studio, on écrit seulement ce qui se serait
--- passé : la copie locale n'appartient pas au jeu publié.
--- Un départ raté (essais épuisés, ou TeleportInitFailed plus tard) prévient les systèmes abonnés par
--- Travel.onFailed : le joueur est resté ici, il doit pouvoir repartir.
+-- de téléportation peut refuser un moment (serveurs pleins, réseau). Un refus passager signalé plus tard
+-- (TeleportInitFailed : Failure) est réessayé vite, avec les mêmes options (même serveur réservé), au plus
+-- LATE_RETRIES fois par fenêtre de RETRY_WINDOW s. Flooded n'est pas réessayé : il faudrait attendre ~15 s et le
+-- joueur arriverait dans une partie commencée ; il reprend la main (file, « Rejouer »).
+-- Dans Studio, un seul essai : d'après la doc Roblox récente, la téléportation marche en Test et Team Test d'une place
+-- publiée (à confirmer) ; une copie locale (.rbxl) échoue tout de suite, comme un départ raté.
+-- Un départ raté pour de bon prévient les systèmes abonnés par Travel.onFailed : le joueur est resté ici, il doit
+-- pouvoir repartir.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TeleportService = game:GetService("TeleportService")
 
-local ATTEMPTS = 3
+local ATTEMPTS = if RunService:IsStudio() then 1 else 3 -- appels à TeleportAsync
+local LATE_RETRIES = 2 -- nouveaux essais après un TeleportInitFailed passager, par joueur et par fenêtre…
+local RETRY_WINDOW = 120 -- …de cette durée (s) : un « Rejouer » plus tard retrouve ses essais
+local RETRY_DELAY = 2 -- s
 
 local Travel = {}
 
 local failedListeners: { (player: Player) -> () } = {}
+type Retry = { n: number, at: number }
+local lateRetries: { [Player]: Retry } = {}
 
 local function failed(player: Player)
 	for _, listener in failedListeners do
 		task.spawn(listener, player)
 	end
 end
-
-TeleportService.TeleportInitFailed:Connect(function(player, result, message)
-	warn(`[Travel] départ raté pour {player.Name} : {result.Name} {message}`)
-	failed(player)
-end)
 
 -- `listener(player)` : le départ de ce joueur a échoué, il est toujours sur ce serveur.
 function Travel.onFailed(listener: (player: Player) -> ())
@@ -34,15 +38,6 @@ end
 -- Envoie `players` ensemble sur `placeId` (en tâche de fond : ne bloque pas l'appelant).
 function Travel.send(placeId: number, players: { Player }, options: TeleportOptions?, why: string)
 	if #players == 0 then
-		return
-	end
-	if RunService:IsStudio() then
-		print(
-			`[Travel] {why} : {#players} joueur(s) iraient sur la place {placeId} (pas de téléportation dans Studio)`
-		)
-		for _, player in players do
-			failed(player) -- rien n'est parti : chacun peut recommencer
-		end
 		return
 	end
 	task.spawn(function()
@@ -71,5 +66,31 @@ function Travel.send(placeId: number, players: { Player }, options: TeleportOpti
 		end
 	end)
 end
+
+TeleportService.TeleportInitFailed:Connect(
+	function(player: Player, result: Enum.TeleportResult, message: string, placeId: number, options: TeleportOptions?)
+		warn(`[Travel] départ raté pour {player.Name} : {result.Name} {message}`)
+		local previous = lateRetries[player]
+		local entry: Retry = if previous and os.clock() - previous.at <= RETRY_WINDOW
+			then previous
+			else { n = 0, at = os.clock() }
+		lateRetries[player] = entry
+		if result ~= Enum.TeleportResult.Failure or entry.n >= LATE_RETRIES then
+			failed(player)
+			return
+		end
+		entry.n += 1
+		entry.at = os.clock()
+		task.delay(RETRY_DELAY, function()
+			if player.Parent == Players then
+				Travel.send(placeId, { player }, options, "nouvel essai")
+			end
+		end)
+	end
+)
+
+Players.PlayerRemoving:Connect(function(player)
+	lateRetries[player] = nil
+end)
 
 return Travel
