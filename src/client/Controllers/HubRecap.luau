@@ -41,6 +41,7 @@ end
 
 local function button(parent: Instance, text: string, color: Color3, onClick: () -> ()): TextButton
 	local b = Instance.new("TextButton")
+	b.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
 	b.Size = UDim2.fromScale(0.46, 1)
 	b.BackgroundColor3 = color
 	b.Font = Enum.Font.FredokaOne
