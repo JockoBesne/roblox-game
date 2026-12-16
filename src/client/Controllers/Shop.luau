@@ -24,14 +24,14 @@ local BLUE = Color3.fromRGB(60, 140, 255)
 local GREY = Color3.fromRGB(90, 96, 112)
 
 local BLOCK = "ShopOpen"
--- Touches du dash (Controllers/Dash) et des figures (Controllers/Figures), clavier, souris et manette.
+-- Touches du dash (Controllers/Dash) et des figures (Controllers/Figures), clavier et manette. Pas le clic gauche :
+-- il avalerait aussi les clics sur la fenêtre. Le voile plein écran (Backdrop) reçoit les clics hors de la fenêtre.
 local BLOCKED: { Enum.KeyCode | Enum.UserInputType } = {
 	Enum.KeyCode.LeftShift,
 	Enum.KeyCode.RightShift,
 	Enum.KeyCode.ButtonB,
 	Enum.KeyCode.E,
 	Enum.KeyCode.ButtonY,
-	Enum.UserInputType.MouseButton1,
 }
 
 local Shop = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
@@ -88,6 +88,18 @@ function Shop.start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 12 -- au-dessus du porte-monnaie et du HUD du hub, sous les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- Voile plein écran derrière la fenêtre : un clic à côté ne lance pas de figure et ferme la boutique.
+	local backdrop = Instance.new("TextButton")
+	backdrop.Name = "Backdrop"
+	backdrop.Text = ""
+	backdrop.AutoButtonColor = false
+	backdrop.BackgroundColor3 = Color3.new(0, 0, 0)
+	backdrop.BackgroundTransparency = 0.6
+	backdrop.Size = UDim2.new(1, 0, 1, 60)
+	backdrop.Position = UDim2.fromOffset(0, -60) -- remonte sous la barre de Roblox
+	backdrop.Visible = false
+	backdrop.Parent = gui
 
 	local window = Instance.new("Frame")
 	window.Name = "Window"
@@ -230,6 +242,7 @@ function Shop.start()
 
 	local function setOpen(visible: boolean)
 		window.Visible = visible
+		backdrop.Visible = visible
 		if prompt then
 			prompt.Enabled = not visible
 		end
@@ -246,6 +259,9 @@ function Shop.start()
 		end
 	end
 	close.Activated:Connect(function()
+		setOpen(false)
+	end)
+	backdrop.Activated:Connect(function()
 		setOpen(false)
 	end)
 	for _, name in { "Wallet", "Owned", "Equipped" } do
