@@ -53,6 +53,23 @@ utilisateur dès le début : il doit l'installer dans Claude, section Plugins, e
 - Avant d'écrire des RemoteEvents, des sauvegardes (DataStores) ou des achats : charger le skill correspondant.
 - Avant d'ouvrir une PR : faire relire le code par l'agent `roblox-reviewer`.
 
+### Skills du projet (`.claude/skills/`, dans git, chargés automatiquement)
+Cinq skills de [EL4CTEO/roblox-skills](https://github.com/EL4CTEO/roblox-skills) (licence MIT, copie du 01/12/2026)
+complètent roblox-dev sur ce qu'il ne couvre pas. Ne pas installer le plugin entier : ses autres skills doublent roblox-dev.
+- `roblox-monetization` : achats Robux, game passes, `ProcessReceipt`, coffres payants (PolicyService, chances en %).
+- `roblox-teleport-matchmaking` : file du hub, départs en partie, retour au hub.
+- `roblox-analytics-liveops` : statistiques joueurs, événements, réglages en direct.
+- `roblox-audio` : musique et bruitages.
+- `roblox-world-building` : décor, lumière, terrain (le graphiste).
+
+**Quand deux sources se contredisent**, suivre la première de cette liste :
+1. Ce fichier (architecture, `Net`, attributs, ProfileStore, règles git) : leurs exemples de code sont des modèles, on les
+   adapte à notre architecture (un module dans `Systems/`, remotes via `Net`, sauvegarde via `PlayerData`).
+2. Les outils Roblox du serveur MCP Studio (`get_best_practices`, skills `rbx-*`) : les plus à jour sur l'API Roblox.
+3. roblox-dev (sécurité, sauvegardes, architecture, interface, tests, performance).
+4. Les cinq skills ci-dessus, chacun seulement pour son sujet. Pour les effets visuels et les animations, c'est
+   `roblox-vfx-animation` qui compte, pas la partie « Effects » de `roblox-world-building`.
+
 ## Stack
 - Jeu Roblox en **Luau**, synchronisé avec Roblox Studio par **Rojo** (`default.project.json`).
 - `src/server` → ServerScriptService, `src/client` → StarterPlayerScripts, `src/shared` → ReplicatedStorage.
