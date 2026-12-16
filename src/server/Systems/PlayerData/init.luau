@@ -89,7 +89,10 @@ local function onPlayerAdded(player: Player)
 	if Place == "Hub" then
 		Analytics.onboarding(player, "ArriveeHub")
 	end
-	local profile: Profile? = store:StartSessionAsync(`Player_{player.UserId}`, {
+	-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces
+	-- offertes et les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
+	local source = if Catalog.studioTest then store.Mock else store
+	local profile: Profile? = source:StartSessionAsync(`Player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,

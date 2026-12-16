@@ -233,10 +233,10 @@ function Shop.start()
 	end
 
 	-- Parler au vendeur ouvre la même fenêtre (s'il est dans la carte).
-	local hub = workspace:FindFirstChild("Hub")
-	local stand = hub and hub:FindFirstChild("Shop")
-	local seller = stand and stand:FindFirstChild("Seller")
-	local root = seller and seller:FindFirstChild("HumanoidRootPart")
+	local hub = workspace:WaitForChild("Hub", 10)
+	local stand = hub and hub:WaitForChild("Shop", 10)
+	local seller = stand and stand:WaitForChild("Seller", 10)
+	local root = seller and seller:WaitForChild("HumanoidRootPart", 10)
 	if root then
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = Texts.ShopTitle
