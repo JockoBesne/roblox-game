@@ -11,7 +11,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StarterPlayer = game:GetService("StarterPlayer")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
@@ -42,12 +41,20 @@ local function update(dt: number)
 	local camera = workspace.CurrentCamera
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if not camera or not root or not root:IsA("BasePart") then
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	-- Caméra scriptée (cinématique) : on n'y touche pas, sinon le penché s'additionnerait image après image.
+	if
+		not camera
+		or camera.CameraType ~= Enum.CameraType.Custom
+		or not root
+		or not root:IsA("BasePart")
+		or not humanoid
+	then
 		return
 	end
 	local velocity = root.AssemblyLinearVelocity
 	local flat = Vector3.new(velocity.X, 0, velocity.Z)
-	local walk = StarterPlayer.CharacterWalkSpeed
+	local walk = math.max(humanoid.WalkSpeed, 1) -- vitesse de marche réelle (bonus Pieds légers compris)
 
 	-- Vitesse : rien en marchant, tout l'effet à la vitesse d'un dash.
 	local fast = math.clamp((flat.Magnitude - walk) / math.max(DASH_SPEED - walk, 1), 0, 1)
