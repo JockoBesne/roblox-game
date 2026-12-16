@@ -15,4 +15,11 @@ return function(t)
 		expect.equal(ScoreRules.figure(15), 150)
 		expect.equal(ScoreRules.figure(0), 0)
 	end)
+
+	t.test("figure : combo plafonné à 50 (classement du meilleur score protégé)", function()
+		expect.equal(ScoreRules.figure(50), 500)
+		expect.equal(ScoreRules.figure(51), 500)
+		expect.equal(ScoreRules.figure(1e9), 500)
+		expect.equal(ScoreRules.figure(-3), 0)
+	end)
 end

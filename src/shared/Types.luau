@@ -42,7 +42,10 @@ export type BallKind = "Normal" | "Rolling"
 --                                    et Systems/Shop.
 --   Partie, sur chaque Player :      Score (number : score de la Coupe en cours ; voir Systems/Score).
 --   Hub, sur chaque Player :         LastRun (string : JSON du récap de la dernière Coupe, PlayerDataRules.Run ;
---                                    écrit une fois à l'arrivée, absent s'il n'y a rien de nouveau).
+--                                    écrit une fois à l'arrivée, absent s'il n'y a rien de nouveau),
+--                                    Ranks (string : JSON, Util/Leaderboard.Ranks, rang dans les classements
+--                                    mondiaux). Sur ReplicatedStorage : Leaderboards (string : JSON,
+--                                    Util/Leaderboard.Tops, top 10 avec pseudos). Voir Systems/Leaderboards.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {

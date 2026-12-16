@@ -11,9 +11,9 @@ function ScoreRules.waveSurvived(final: boolean, lives: number): number
 	return Config.Score.PerWave + hearts * Config.Score.PerHeartAtEnd
 end
 
--- Figure validée (une esquive pendant la figure), avec le combo en cours.
+-- Figure validée (une esquive pendant la figure), avec le combo en cours (compté au plus Config.Score.MaxFigureCombo).
 function ScoreRules.figure(combo: number): number
-	return Config.Score.PerFigureCombo * math.max(math.floor(combo), 0)
+	return Config.Score.PerFigureCombo * math.clamp(math.floor(combo), 0, Config.Score.MaxFigureCombo)
 end
 
 return ScoreRules

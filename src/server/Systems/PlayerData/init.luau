@@ -6,8 +6,9 @@
 -- - Attributs sur le Player, pour l'affichage (hub et partie) : Wallet (porte-monnaie), BestArena (arènes atteintes),
 --   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), XP, Level, BestScore ; et le
 --   niveau dans le classement Roblox (leaderstats), à côté du pseudo.
--- - Fin de Coupe (partie) : records, XP et récap (LastRun). Au hub, le récap pas encore vu est publié une fois dans
---   l'attribut LastRun (JSON, Controllers/HubRecap) puis marqué vu.
+-- - Fin de Coupe (partie) : records, XP et récap (LastRun), envoyés aussi aux classements mondiaux (Leaderboards).
+--   Au hub, le récap pas encore vu est publié une fois dans l'attribut LastRun (JSON, Controllers/HubRecap) puis
+--   marqué vu.
 -- - Studio sans accès aux API : ProfileStore travaille en mémoire, rien n'est écrit.
 
 local HttpService = game:GetService("HttpService")
@@ -19,6 +20,7 @@ local ProfileStore = require(ServerStorage.Packages.ProfileStore)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local Leaderboards = require(script.Parent.Leaderboards)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local PlayerDataRules = require(script.PlayerDataRules)
@@ -141,6 +143,7 @@ local function finishCup(player: Player, wave: number, won: boolean)
 		local cup = { wave = wave, won = won, score = score, coins = coins, newArena = newArena[player] == true }
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
+		Leaderboards.submit(player.UserId, score, won, data.BestScore, data.Wins)
 	end)
 end
 

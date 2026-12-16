@@ -1,0 +1,59 @@
+--!strict
+-- Règles pures des classements mondiaux (GAME.md, sections 4 et 7) : serveur (Systems/Leaderboards) et client
+-- (Controllers/Leaderboards). Testé dans tests/Cases/Leaderboard_Test.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage.Shared.Config)
+local Texts = require(ReplicatedStorage.Shared.Texts)
+
+export type Board = "BestScore" | "Wins"
+export type Period = "Week" | "All"
+export type Row = { n: string, v: number } -- pseudo, valeur
+-- Attribut Leaderboards (ReplicatedStorage, JSON) : top affiché ; une période absente = classement indisponible.
+export type Tops = { [Board]: { [Period]: { Row } } }
+-- Attribut Ranks (chaque Player, JSON) : rang du joueur, 0 = pas dans le top Config.Leaderboards.Ranked.
+export type Ranks = { [Board]: { [Period]: number } }
+
+local Leaderboard = {}
+
+local boards: { Board } = { "BestScore", "Wins" }
+local periods: { Period } = { "Week", "All" }
+Leaderboard.boards = boards
+Leaderboard.periods = periods
+
+local DAY = 86400
+-- Semaine n° N depuis 1970, qui commence le lundi à 0 h UTC (le 1er janvier 1970 était un jeudi : +3 jours).
+function Leaderboard.week(unixTime: number): number
+	return math.floor((unixTime + 3 * DAY) / (7 * DAY))
+end
+
+-- Nom du classement Roblox (OrderedDataStore) d'un tableau : un pour tous les temps, un par semaine (la remise à
+-- zéro du lundi se fait toute seule).
+function Leaderboard.storeName(board: Board, period: Period, unixTime: number): string
+	return if period == "All" then `Leaderboard_{board}_All` else `Leaderboard_{board}_W{Leaderboard.week(unixTime)}`
+end
+
+-- Rang de chaque joueur (UserId → rang à partir de 1) d'après une page triée du classement (clé = UserId).
+-- Une clé qui n'est pas un UserId est ignorée.
+function Leaderboard.ranks(entries: { { key: string, value: number } }): { [number]: number }
+	local ranks = {}
+	for i, entry in entries do
+		local userId = tonumber(entry.key)
+		if userId then
+			ranks[userId] = i
+		end
+	end
+	return ranks
+end
+
+-- Ligne du bas d'un panneau : rang du joueur, « pas encore dans le top 100 », ou tiret si indisponible.
+function Leaderboard.rankText(rank: number?): string
+	if rank == nil then
+		return Texts.LeaderboardEmpty
+	elseif rank >= 1 then
+		return string.format(Texts.LeaderboardYou, rank)
+	end
+	return string.format(Texts.LeaderboardNotRanked, Config.Leaderboards.Ranked)
+end
+
+return Leaderboard
