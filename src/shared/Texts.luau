@@ -64,6 +64,12 @@ return {
 	Close = "Fermer",
 	LeaderstatLevel = "Niveau", -- colonne du classement Roblox, à côté du pseudo
 
+	-- Hub : boutique en pièces (#159, Controllers/Shop), en anglais. Noms des onglets et des raretés : ceux du catalogue.
+	ShopTitle = "SHOP",
+	ShopBuy = "BUY",
+	ShopEquip = "EQUIP",
+	ShopEquipped = "EQUIPPED",
+
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
 	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
 	LeaderboardPeriods = { Week = "Cette semaine", All = "Tous les temps" },
