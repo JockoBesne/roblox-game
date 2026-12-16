@@ -19,6 +19,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local ProfileStore = require(ServerStorage.Packages.ProfileStore)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Analytics = require(script.Parent.Parent.Analytics)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -88,7 +89,10 @@ local function onPlayerAdded(player: Player)
 	if Place == "Hub" then
 		Analytics.onboarding(player, "ArriveeHub")
 	end
-	local profile: Profile? = store:StartSessionAsync(`Player_{player.UserId}`, {
+	-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces
+	-- offertes et les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
+	local source = if Catalog.studioTest then store.Mock else store
+	local profile: Profile? = source:StartSessionAsync(`Player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -121,6 +125,10 @@ local function onPlayerAdded(player: Player)
 		for _, apply in waiting do
 			apply(profile.Data)
 		end
+	end
+	local test = Catalog.studioTest
+	if test then
+		profile.Data.Coins = math.max(profile.Data.Coins, test.coins) -- essais de la boutique (Shared/Catalog)
 	end
 	publish(player, profile)
 	-- Hub : récap de la dernière Coupe, montré une seule fois.

@@ -12,6 +12,10 @@ export type Item = { id: string, name: string, category: Category, rarity: Rarit
 
 local Catalog = {}
 
+-- ponytail: essais de la boutique en Studio seulement (#159) : auras à 10 pièces et 300 pièces offertes au
+-- chargement (Systems/PlayerData). Rien ne change dans le jeu publié. À retirer quand la boutique est validée.
+Catalog.studioTest = if game:GetService("RunService"):IsStudio() then { auraPrice = 10, coins = 300 } else nil
+
 Catalog.categories = { "Trails", "Auras", "Figures", "Counters", "Emotes" } :: { Category }
 Catalog.rarities = { "Common", "Rare", "Epic", "Legendary" } :: { Rarity } -- du commun au légendaire
 
@@ -64,6 +68,15 @@ Catalog.items = {
 Catalog.byId = {} :: { [string]: Item }
 for _, entry in Catalog.items do
 	Catalog.byId[entry.id] = entry
+end
+
+local test = Catalog.studioTest
+if test then
+	for _, entry in Catalog.items do
+		if entry.category == "Auras" then
+			entry.price = test.auraPrice
+		end
+	end
 end
 
 return Catalog
