@@ -139,6 +139,7 @@ function Shop.start()
 	local tabLayout = Instance.new("UIListLayout")
 	tabLayout.FillDirection = Enum.FillDirection.Horizontal
 	tabLayout.Padding = UDim.new(0.01, 0)
+	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder -- ordre du catalogue, pas l'ordre alphabétique
 	tabLayout.Parent = tabs
 
 	local grid = Instance.new("ScrollingFrame")
