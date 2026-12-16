@@ -107,7 +107,7 @@ return {
 		DashKick = 8, -- impulsion à son propre dash
 		GrazeKick = 1.5, -- impulsion à chaque esquive : la sensation de fuite, sans gêner
 		MaxKick = 14, -- impulsions cumulées au plus
-		KickFade = 0.45, -- s : une impulsion est presque retombée au bout de ce temps
+		KickFade = 0.6, -- s : une impulsion est presque retombée au bout de ce temps
 		Roll = 2.5, -- degrés : penché au plus dans un virage serré (pas en première personne)
 		Smoothing = 8, -- vitesse de lissage (plus haut = plus nerveux)
 	},

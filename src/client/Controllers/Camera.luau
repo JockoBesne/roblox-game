@@ -3,7 +3,7 @@
 -- - Zoom : à chaque apparition elle démarre dézoomée au maximum (voir toute l'arène, retour de Gwendal) ; la molette
 --   rapproche jusqu'à la première personne (Config.Camera.MinZoom).
 -- - Clic droit (PC) : un appui, la caméra suit la souris sans tenir de bouton ; un autre, elle se fige. Mode
---   « CameraToggle » de Roblox, réglé pour ce joueur.
+--   « CameraToggle » de Roblox, réglé par le serveur (init.server.luau : le client n'a pas le droit).
 -- - Dynamique : le champ de vision s'ouvre avec la vitesse (course, dash), une impulsion à chaque dash et chaque
 --   esquive (Camera.kick, appelé par CharacterFx et Combo), et la caméra penche un peu dans les virages. Seul ce
 --   module écrit FieldOfView : les effets passent par Camera.kick au lieu de le toucher eux-mêmes.
@@ -69,7 +69,6 @@ function Camera.start()
 	if player.Character then
 		task.spawn(zoomOut)
 	end
-	player.DevComputerCameraMovementMode = Enum.DevComputerCameraMovementMode.CameraToggle
 	-- Juste après la caméra de Roblox : on ajuste ce qu'elle vient de calculer pour cette image.
 	RunService:BindToRenderStep("DynamicCamera", Enum.RenderPriority.Camera.Value + 1, update)
 end
