@@ -1,6 +1,6 @@
 --!strict
 -- Hub : les portails d'arène montrent la progression (attribut BestArena, écrit par Systems/PlayerData).
--- Workspace.Hub.ArenaPortals.<Thème>, dans l'ordre de Config.Arena.Order. Arène n° i atteinte ⇔ BestArena >= i.
+-- Workspace.Hub.ArenaPortals.<Thème>, dans l'ordre de Config.Arena.Order. Arène n° i atteinte ⇔ BestArena >= i (la 1re, celle du départ, est toujours ouverte).
 -- Enfant « Lit » : ParticleEmitter, Light, Beam, SurfaceGui (Enabled) allumés si atteinte.
 -- Enfant « Locked » : pièces et décals (Transparency 0 verrouillé, 1 ouvert), SurfaceGui (Enabled) si verrouillée.
 -- Un portail ou un enfant absent de la carte est ignoré.
@@ -34,7 +34,11 @@ end
 function ArenaPortals.start()
 	task.spawn(function()
 		local player = Players.LocalPlayer
-		local portals = Workspace:WaitForChild("Hub"):WaitForChild("ArenaPortals")
+		local hub = Workspace:WaitForChild("Hub", 30)
+		local portals = hub and hub:WaitForChild("ArenaPortals", 30)
+		if not portals then
+			return -- carte du hub sans portails (copie locale incomplète)
+		end
 		local pending = false
 
 		local function refresh()
@@ -43,7 +47,8 @@ function ArenaPortals.start()
 			for i, theme in Config.Arena.Order do
 				local portal = portals:FindFirstChild(theme)
 				if portal then
-					local reached = typeof(best) == "number" and best >= i
+					-- La 1re arène est celle du départ : toujours ouverte.
+					local reached = i == 1 or (typeof(best) == "number" and best >= i)
 					local lit, locked = portal:FindFirstChild("Lit"), portal:FindFirstChild("Locked")
 					if lit then
 						setLit(lit, reached)
