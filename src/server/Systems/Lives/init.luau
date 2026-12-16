@@ -55,7 +55,7 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			if Round.isPlaying(player) then
 				local coins = LivesRules.coinsForWave(state.wave, number(player, "CoinMultiplier"))
 				player:SetAttribute("Coins", number(player, "Coins") + coins)
-				PlayerData.addCoins(player, coins) -- versées à chaque vague : rien de perdu si le joueur quitte
+				PlayerData.addCoins(player, coins, "Vague") -- versées à chaque vague : rien de perdu si le joueur quitte
 			end
 		end
 	end
@@ -118,7 +118,7 @@ function Lives.addCoins(player: Player, coins: number)
 	local total = math.floor(coins * math.max(1, number(player, "CoinMultiplier")) + 0.5)
 	if total > 0 then
 		player:SetAttribute("Coins", number(player, "Coins") + total)
-		PlayerData.addCoins(player, total)
+		PlayerData.addCoins(player, total, "Combo")
 	end
 end
 

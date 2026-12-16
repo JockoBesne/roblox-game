@@ -1,5 +1,5 @@
 --!strict
--- Retour au hub depuis une partie (#130). Dans Studio, on écrit seulement ce qui se serait passé (Server/Travel).
+-- Retour au hub depuis une partie (#130). Dans une copie locale de Studio, le départ échoue (Server/Travel) : le joueur reste.
 -- - « Rejouer » (remote Replay, sans argument) : un joueur éliminé ou en tribune retourne au hub, directement dans
 --   la file d'attente (données de téléportation { queue = true }, lues par Systems/Queue du hub).
 -- - Fin de Coupe : après le récap (EndDuration), tout le monde retourne au hub. End est la dernière étape de Round.

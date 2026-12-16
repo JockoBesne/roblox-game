@@ -18,6 +18,8 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local ProfileStore = require(ServerStorage.Packages.ProfileStore)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Analytics = require(script.Parent.Parent.Analytics)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Leaderboards = require(script.Parent.Leaderboards)
@@ -82,6 +84,9 @@ local function number(player: Player, name: string): number
 end
 
 local function onPlayerAdded(player: Player)
+	if Place == "Hub" then
+		Analytics.onboarding(player, "ArriveeHub")
+	end
 	local profile: Profile? = store:StartSessionAsync(`Player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
@@ -143,6 +148,8 @@ local function finishCup(player: Player, wave: number, won: boolean)
 		local cup = { wave = wave, won = won, score = score, coins = coins, newArena = newArena[player] == true }
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
+		Analytics.cupFinished(player, wave, won)
+		Analytics.onboarding(player, "FinDeCoupe")
 		Leaderboards.submit(player.UserId, score, won, data.BestScore, data.Wins)
 	end)
 end
@@ -156,10 +163,18 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	for _, player in Players:GetPlayers() do
 		if Round.isPlaying(player) then
 			waveReached[player] = state.wave
+			if state.phase == "Wave" and previous.phase ~= "Wave" then
+				if state.wave == 1 then
+					Analytics.onboarding(player, "PremiereVague")
+				elseif state.wave == 5 then
+					Analytics.onboarding(player, "Vague5")
+				end
+			end
 			if arenaChanged then
 				change(player, function(data)
 					if PlayerDataRules.recordArena(data, state.arena) then
 						newArena[player] = true
+						Analytics.arenaReached(player, state.arena, Config.Arena.Order[state.arena] or "?")
 					end
 				end)
 			end
@@ -181,10 +196,16 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	end
 end
 
--- Pièces versées pendant la manche (en plus de l'attribut Coins de la manche, géré par Lives).
-function PlayerData.addCoins(player: Player, amount: number)
+-- Pièces versées pendant la manche (en plus de l'attribut Coins de la manche, géré par Lives). `source` : d'où elles
+-- viennent, pour les statistiques ("Vague", "Combo").
+function PlayerData.addCoins(player: Player, amount: number, source: string)
 	change(player, function(data)
+		local before = data.Coins
 		PlayerDataRules.addCoins(data, amount)
+		local gained = data.Coins - before -- ce que la sauvegarde a vraiment accepté (arrondi, valeurs refusées)
+		if gained > 0 then
+			Analytics.coinsEarned(player, gained, data.Coins, source)
+		end
 	end)
 end
 
