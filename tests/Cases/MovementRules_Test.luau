@@ -60,6 +60,15 @@ return function(t)
 		expect.falsy(MovementRules.inside(Vector3.new(0, -8, 0), center, radius, 0)) -- sous le sol
 	end)
 
+	t.test("terrain strict : dedans oui ; au bord, dans la marge, trop haut ou dessous non", function()
+		local center = Vector3.new(0, 10, 0)
+		expect.truthy(MovementRules.onField(Vector3.new(5, 13, 0), center, 30))
+		expect.falsy(MovementRules.onField(Vector3.new(30, 13, 0), center, 30)) -- sur le mur
+		expect.falsy(MovementRules.onField(Vector3.new(33, 13, 0), center, 30)) -- tribune proche, dans la marge
+		expect.falsy(MovementRules.onField(Vector3.new(5, 50, 0), center, 30)) -- gradins hauts au-dessus du terrain
+		expect.falsy(MovementRules.onField(Vector3.new(5, 5, 0), center, 30))
+	end)
+
 	t.test("arène : Ressort ×3 permet de monter plus haut, pas sans la carte", function()
 		local center, radius = Vector3.zero, 60
 		-- 3 + (6,5 + 6) + (8,5 + 6) + 1,5 = 31,5 : saut, double saut et dash en l'air avec JumpBonus = 6
