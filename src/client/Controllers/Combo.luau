@@ -18,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
+local Camera = require(script.Parent.Camera)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Sounds = require(script.Parent.Sounds)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -473,6 +474,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 				else
 					Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
 				end
+				Camera.kick(Config.Camera.GrazeKick) -- petite poussée du champ de vision : la sensation de fuite
 			end
 		end
 		if trick then

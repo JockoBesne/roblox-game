@@ -99,6 +99,19 @@ return {
 	-- File d'attente du hub (#130, GAME.md section 4) : départ au bout de Duration s, ou tout de suite à MaxPlayers.
 	Queue = { Duration = 20, MaxPlayers = 12 },
 
+	-- Caméra du joueur (Controllers/Camera) : zoom jusqu'à la première personne, champ de vision qui suit la vitesse.
+	Camera = {
+		MinZoom = 0.5, -- studs : zoom au plus près = première personne (le jeu démarre dézoomé au maximum)
+		Fov = 70, -- champ de vision au repos (degrés)
+		SpeedFov = 6, -- degrés en plus à la vitesse d'un dash (rien en marchant)
+		DashKick = 8, -- impulsion à son propre dash
+		GrazeKick = 1.5, -- impulsion à chaque esquive : la sensation de fuite, sans gêner
+		MaxKick = 14, -- impulsions cumulées au plus
+		KickFade = 0.6, -- s : une impulsion est presque retombée au bout de ce temps
+		Roll = 2.5, -- degrés : penché au plus dans un virage serré (pas en première personne)
+		Smoothing = 8, -- vitesse de lissage (plus haut = plus nerveux)
+	},
+
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
 	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
 	Sounds = {

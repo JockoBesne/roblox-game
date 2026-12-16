@@ -18,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
+local Camera = require(script.Parent.Camera)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(script.Parent.Cosmetics)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -29,7 +30,6 @@ local DUST_COLOR = Color3.fromRGB(205, 195, 180) -- poussière du départ du das
 local GHOST_COLOR = Color3.fromRGB(120, 200, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
 local GHOST_TRANSPARENCY = 0.5 -- corps translucide pendant le dash Fantôme
 local GOLD = Color3.fromRGB(255, 200, 60)
-local FOV_KICK = 12 -- degrés ajoutés au champ de vision pendant son propre dash
 
 local CharacterFx = {}
 
@@ -184,32 +184,6 @@ local function trails(character: Model): { Trail }
 	return found
 end
 
-local fovTween: Tween? = nil
-local baseFov: number? = nil
-
-local function fovKick()
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	-- Valeur de repos relue hors zoom : suit un réglage de la caméra changé entre deux dashs.
-	if not fovTween or fovTween.PlaybackState ~= Enum.PlaybackState.Playing then
-		baseFov = camera.FieldOfView
-	end
-	if fovTween then
-		fovTween:Cancel()
-	end
-	local base = baseFov or camera.FieldOfView
-	camera.FieldOfView = base + FOV_KICK
-	local tween = TweenService:Create(
-		camera,
-		TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ FieldOfView = base }
-	)
-	fovTween = tween
-	tween:Play()
-end
-
 -- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus). `grounded` : au sol ou non, tel
 -- que Controllers/Dash l'a décidé pour son propre dash ; pour les autres joueurs, on regarde sous leurs pieds.
 function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
@@ -219,7 +193,7 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	end
 	if own then
 		lastLocalDash = os.clock()
-		fovKick()
+		Camera.kick(Config.Camera.DashKick)
 	end
 	-- Poussière seulement au sol : en l'air, le pas d'air a ses propres effets (FigureFx).
 	local onGround = grounded
