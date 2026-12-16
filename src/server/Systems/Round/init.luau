@@ -153,7 +153,7 @@ local function placeFor(player: Player): BasePart?
 			return spawnAt(index)
 		end
 	end
-	return findPart("Arena", "Tribune", "TribuneSpawn")
+	return Round.tribuneSpawn()
 end
 
 local function aliveCount(): number
@@ -307,6 +307,11 @@ end
 -- Tous les joueurs ont choisi leur carte bonus (Systems/Bonuses) : la vague suivante arrive vite.
 function Round.endPauseSoon()
 	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
+end
+
+-- Point d'apparition de la tribune de l'arène en cours (nil sans carte).
+function Round.tribuneSpawn(): BasePart?
+	return findPart("Arena", "Tribune", "TribuneSpawn")
 end
 
 function Round.isPlaying(player: Player): boolean
