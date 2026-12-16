@@ -60,4 +60,60 @@ return function(t)
 		t.expect.equal(data.BestArena, 0)
 		t.expect.falsy(PlayerDataRules.template().Owned == PlayerDataRules.template().Owned)
 	end)
+
+	t.test("arène atteinte : vrai seulement pour une arène nouvelle", function()
+		local data = PlayerDataRules.template()
+		t.expect.truthy(PlayerDataRules.recordArena(data, 2))
+		t.expect.falsy(PlayerDataRules.recordArena(data, 2))
+		t.expect.falsy(PlayerDataRules.recordArena(data, 1))
+	end)
+
+	t.test("fin de Coupe, éliminé : XP des vagues survécues + Coupe, record et récap à montrer", function()
+		local data = PlayerDataRules.template()
+		PlayerDataRules.finishCup(data, { wave = 8, won = false, score = 7300, coins = 95, newArena = true })
+		t.expect.equal(data.XP, 7 * 10 + 20)
+		t.expect.equal(data.BestScore, 7300)
+		t.expect.equal(data.RoundsPlayed, 1)
+		t.expect.deepEqual(data.LastRun, {
+			Arena = 2,
+			Wave = 8,
+			Won = false,
+			Score = 7300,
+			Coins = 95,
+			XP = 90,
+			NewRecord = true,
+			NewArena = true,
+			Seen = false,
+		})
+	end)
+
+	t.test("fin de Coupe gagnée : 25 vagues + Coupe + victoire ; score plus bas : pas de record", function()
+		local data = PlayerDataRules.template()
+		data.BestScore = 99999
+		PlayerDataRules.finishCup(data, { wave = 25, won = true, score = 28000, coins = 900, newArena = false })
+		t.expect.equal(data.XP, 250 + 20 + 50)
+		t.expect.equal(data.BestScore, 99999)
+		t.expect.equal(data.Wins, 1)
+		t.expect.equal(data.LastRun.Arena, 5)
+		t.expect.falsy(data.LastRun.NewRecord)
+		t.expect.equal(data.LastRun.XP, 320)
+	end)
+
+	t.test("éliminé dès la 1re vague : 20 XP, assez pour le niveau 2", function()
+		local data = PlayerDataRules.template()
+		PlayerDataRules.finishCup(data, { wave = 1, won = false, score = 0, coins = 0, newArena = false })
+		t.expect.equal(data.XP, 20)
+		t.expect.equal(data.LastRun.Arena, 1)
+		t.expect.falsy(data.LastRun.NewRecord)
+	end)
+
+	t.test("sauvegarde abîmée : récap illisible remplacé par un récap vide déjà vu", function()
+		local data: any = PlayerDataRules.template()
+		data.LastRun = { Arena = 2, Wave = "x" }
+		data.XP = 0 / 0
+		PlayerDataRules.sanitize(data)
+		t.expect.equal(data.XP, 0)
+		t.expect.equal(data.LastRun.Wave, 0)
+		t.expect.truthy(data.LastRun.Seen)
+	end)
 end

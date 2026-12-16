@@ -20,6 +20,7 @@ local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
+local Score = require(script.Parent.Score)
 local ComboRules = require(script.ComboRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
@@ -103,6 +104,9 @@ function Combo.graze(player: Player, points: number)
 		player:SetAttribute("LastTrickAt", now) -- avant Combo : le client affiche « FIGURE ×2 ! »
 	end
 	player:SetAttribute("Combo", combo) -- après ComboUntil : le client lit les deux quand Combo change
+	if points >= Config.Combo.TrickPoints then
+		Score.figure(player, combo) -- esquive en figure : la figure est validée
+	end
 	local coins = ComboRules.milestoneCoins(previous, combo, mine.milestones)
 	mine.milestones += coins
 	Lives.addCoins(player, coins)

@@ -192,6 +192,22 @@ return {
 		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
 	},
 
+	-- Score d'une Coupe (GAME.md, section 7), calculé par Server.Systems.Score.
+	Score = {
+		PerWave = 1000, -- par vague survécue
+		PerFigureCombo = 10, -- figure validée (esquive en figure) : ça × le combo en cours
+		PerHeartAtEnd = 500, -- vague finale survécue : par cœur restant
+	},
+
+	-- Niveau du joueur (GAME.md, section 7) : XP sauvegardée par Server.Systems.PlayerData, courbe dans Util/Level.
+	Level = {
+		XPPerWave = 10, -- par vague survécue
+		XPPerCup = 20, -- par Coupe jouée jusqu'au bout, même éliminé
+		XPWin = 50, -- en plus, au gagnant (vague finale survécue)
+		Step = 20, -- XP pour atteindre le niveau N = Step × (N − 1)² : niveau 2 à 20 XP (dès la 1re Coupe)
+		Max = 100,
+	},
+
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
