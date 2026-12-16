@@ -45,4 +45,12 @@ function MovementRules.inside(position: Vector3, center: Vector3, radius: number
 		and height <= Config.Movement.MaxHeight + extraHeight
 end
 
+-- Vrai si `position` est sur le terrain, au sens strict (sans la marge des joueurs en jeu) : sert à renvoyer en
+-- tribune un éliminé qui a sauté par-dessus le mur.
+function MovementRules.onField(position: Vector3, center: Vector3, radius: number): boolean
+	local flat = Vector3.new(position.X - center.X, 0, position.Z - center.Z).Magnitude
+	local height = position.Y - center.Y
+	return flat < radius and height >= Config.Movement.MinHeight and height <= Config.Movement.MaxHeight
+end
+
 return MovementRules
