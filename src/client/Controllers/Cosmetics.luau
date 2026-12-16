@@ -152,6 +152,12 @@ local function refresh(target: Player)
 end
 
 -- Dash de `target` pendant `duration` s : traînée allumée, éclat au départ puis à l'arrivée.
+-- Vrai si le joueur a une traînée achetée posée sur son personnage (CharacterFx cache alors la blanche).
+function Cosmetics.hasTrail(target: Player): boolean
+	local look = looks[target]
+	return look ~= nil and look.root ~= nil
+end
+
 function Cosmetics.dash(target: Player, duration: number)
 	local look = looks[target]
 	local root = look and look.root
