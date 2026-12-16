@@ -41,6 +41,19 @@ return {
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
 
+	-- Hub : récap de la dernière Coupe au retour (#163, Controllers/HubRecap) et niveau (GAME.md, section 7)
+	HubRecapTitle = "Ta dernière Coupe",
+	HubRecapArena = "Arène atteinte : %s", -- nom de l'arène (ArenaNames)
+	HubRecapScore = "Score : %d",
+	HubRecapXP = "+%d XP",
+	HubRecapLevel = "Niveau %d",
+	HubRecapLevelUp = "Niveau supérieur !",
+	HubRecapNewRecord = "Nouveau record !",
+	HubRecapNewArena = "Nouvelle arène débloquée !",
+	PlayAgain = "PLAY AGAIN",
+	Close = "Fermer",
+	LeaderstatLevel = "Niveau", -- colonne du classement Roblox, à côté du pseudo
+
 	-- Sauvegarde (message affiché quand le serveur renvoie le joueur)
 	DataLoadFailed = "Ta sauvegarde n'a pas pu être chargée. Reviens dans un instant !",
 

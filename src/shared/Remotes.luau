@@ -17,6 +17,7 @@ export type Name =
 	| "Buy"
 	| "Equip"
 	| "Unequip"
+	| "PlayAgain"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -32,6 +33,7 @@ local directions: { [Name]: Direction } = {
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé
 	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie
+	PlayAgain = "ToServer", -- hub : bouton « PLAY AGAIN » du récap, entrer dans la file d'attente
 }
 
 return directions

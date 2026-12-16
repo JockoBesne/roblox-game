@@ -37,8 +37,12 @@ export type BallKind = "Normal" | "Rolling"
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
---                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide). Voir Systems/PlayerData
+--                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
+--                                    (number), Level (number), BestScore (number). Voir Systems/PlayerData
 --                                    et Systems/Shop.
+--   Partie, sur chaque Player :      Score (number : score de la Coupe en cours ; voir Systems/Score).
+--   Hub, sur chaque Player :         LastRun (string : JSON du récap de la dernière Coupe, PlayerDataRules.Run ;
+--                                    écrit une fois à l'arrivée, absent s'il n'y a rien de nouveau).
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -65,5 +69,6 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories
+-- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
 
 return {}
