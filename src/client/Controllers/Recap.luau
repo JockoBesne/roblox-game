@@ -82,6 +82,7 @@ local function build(run: any): ScreenGui
 
 	local close = Instance.new("TextButton")
 	close.LayoutOrder = 5
+	close.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
 	close.Size = UDim2.fromScale(0.36, 0.08)
 	close.BackgroundColor3 = Color3.fromRGB(200, 205, 220)
 	close.Font = Enum.Font.FredokaOne
