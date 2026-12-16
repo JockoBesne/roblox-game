@@ -3,9 +3,27 @@
 -- Ajouter un champ = l'ajouter à template() : ProfileStore le complète dans les anciennes sauvegardes (Reconcile).
 -- Jamais de renommage ni de suppression d'un champ sans migration.
 
-local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local PlayerDataRules = {}
+
+-- Dernière Coupe jouée, montrée une fois au retour au hub (récap, #163). Seen : déjà montrée.
+export type Run = {
+	Arena: number, -- arène atteinte (rang dans Config.Arena.Order)
+	Wave: number, -- vague atteinte
+	Won: boolean, -- vague finale survécue
+	Score: number,
+	Coins: number, -- pièces gagnées pendant la Coupe
+	XP: number, -- XP gagnée
+	NewRecord: boolean, -- meilleur score battu
+	NewArena: boolean, -- arène jamais atteinte avant cette Coupe
+	Seen: boolean,
+}
+
+-- Ce que la partie sait d'une Coupe finie, pour un joueur (Systems/PlayerData).
+export type Cup = { wave: number, won: boolean, score: number, coins: number, newArena: boolean }
 
 export type Data = {
 	Coins: number, -- porte-monnaie (les pièces de la manche en cours sont l'attribut Coins du Player)
@@ -15,18 +33,60 @@ export type Data = {
 	BestArena: number, -- arènes atteintes, 0 à #Config.Arena.Order (portails du hub, #157)
 	Owned: { [string]: boolean }, -- objets du catalogue possédés (id → true), boutique #158
 	Equipped: { [string]: string }, -- objet équipé par catégorie (catégorie → id)
+	BestScore: number, -- meilleur score d'une Coupe
+	XP: number, -- niveau calculé par Shared/Util/Level
+	LastRun: Run, -- récap du retour au hub
 }
 
+local function emptyRun(): Run
+	return {
+		Arena = 0,
+		Wave = 0,
+		Won = false,
+		Score = 0,
+		Coins = 0,
+		XP = 0,
+		NewRecord = false,
+		NewArena = false,
+		Seen = true, -- rien à montrer
+	}
+end
+
 function PlayerDataRules.template(): Data
-	return { Coins = 0, RoundsPlayed = 0, Wins = 0, BestWave = 0, BestArena = 0, Owned = {}, Equipped = {} }
+	return {
+		Coins = 0,
+		RoundsPlayed = 0,
+		Wins = 0,
+		BestWave = 0,
+		BestArena = 0,
+		Owned = {},
+		Equipped = {},
+		BestScore = 0,
+		XP = 0,
+		LastRun = emptyRun(),
+	}
+end
+
+-- Même type que la valeur de départ ; un nombre est fini et positif ou nul (tous les compteurs de la sauvegarde).
+local function valid(value: any, default: any): boolean
+	if typeof(value) ~= typeof(default) then
+		return false
+	end
+	return typeof(value) ~= "number" or (value >= 0 and value < math.huge) -- faux aussi pour NaN
 end
 
 -- Sauvegarde abîmée (champ du mauvais type) : le champ repart de sa valeur de départ plutôt que de tout bloquer.
 function PlayerDataRules.sanitize(data: Data)
 	local raw = data :: any
 	for key, value in PlayerDataRules.template() :: any do
-		if typeof(raw[key]) ~= typeof(value) or raw[key] ~= raw[key] then
+		if not valid(raw[key], value) then
 			raw[key] = value
+		end
+	end
+	for key, value in emptyRun() :: any do
+		if not valid(raw.LastRun[key], value) then
+			raw.LastRun = emptyRun()
+			break
 		end
 	end
 	-- Tables : seulement des clés et valeurs du bon type.
@@ -52,11 +112,13 @@ function PlayerDataRules.addCoins(data: Data, amount: number)
 	end
 end
 
--- Arène n° `arena` atteinte (rang dans Config.Arena.Order) : on garde la plus loin.
-function PlayerDataRules.recordArena(data: Data, arena: number)
-	if arena == arena and arena >= 1 and arena < math.huge then
-		data.BestArena = math.max(data.BestArena, math.floor(arena))
+-- Arène n° `arena` atteinte (rang dans Config.Arena.Order) : on garde la plus loin. Vrai si elle est nouvelle.
+function PlayerDataRules.recordArena(data: Data, arena: number): boolean
+	if arena == arena and arena >= 1 and arena < math.huge and math.floor(arena) > data.BestArena then
+		data.BestArena = math.floor(arena)
+		return true
 	end
+	return false
 end
 
 -- Fin de manche pour un joueur qui l'a jouée jusqu'au bout.
@@ -66,6 +128,32 @@ function PlayerDataRules.recordRound(data: Data, waveReached: number, won: boole
 	if won then
 		data.Wins += 1
 	end
+end
+
+-- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP et récap du retour au hub.
+function PlayerDataRules.finishCup(data: Data, cup: Cup)
+	PlayerDataRules.recordRound(data, cup.wave, cup.won)
+	local level = Config.Level
+	local survived = if cup.won then cup.wave else math.max(cup.wave - 1, 0)
+	-- Coupe finie : seulement après au moins une vague survécue (sinon mourir exprès puis « Rejouer » paierait).
+	local xp = survived * level.XPPerWave
+		+ (if survived > 0 then level.XPPerCup else 0)
+		+ (if cup.won then level.XPWin else 0)
+	local record = cup.score > data.BestScore
+	data.XP += xp
+	data.BestScore = math.max(data.BestScore, cup.score)
+	data.LastRun = {
+		-- Une arène toutes les WavesPerArena vagues : celle où le joueur est arrivé, même s'il est parti avant la fin.
+		Arena = math.clamp(math.ceil(cup.wave / Config.Round.WavesPerArena), 1, #Config.Arena.Order),
+		Wave = cup.wave,
+		Won = cup.won,
+		Score = cup.score,
+		Coins = cup.coins,
+		XP = xp,
+		NewRecord = record,
+		NewArena = cup.newArena,
+		Seen = false,
+	}
 end
 
 return PlayerDataRules
