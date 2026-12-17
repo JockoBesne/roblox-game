@@ -64,7 +64,6 @@ local BLOCKED: { Enum.KeyCode | Enum.UserInputType } = {
 	Enum.KeyCode.E,
 	Enum.KeyCode.ButtonY,
 }
-local SPIN = 0.7 -- radians par seconde : rotation lente de l'avatar dans l'aperçu
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
 
 local Shop = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
@@ -485,7 +484,7 @@ function Shop.start()
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
 
-	-- Caméra du jeu qui tourne lentement autour du vrai personnage et le place au centre du trou de l'aperçu.
+	-- Caméra du jeu fixe, face au vrai personnage, qui le place au centre du trou de l'aperçu (sans rotation : ça donnait le tournis).
 	local function startSpin()
 		local cam = workspace.CurrentCamera
 		local character = player.Character
@@ -496,15 +495,12 @@ function Shop.start()
 		cam.CameraType = Enum.CameraType.Scriptable
 		local front = root.CFrame.LookVector * Vector3.new(1, 0, 1)
 		local base = if front.Magnitude > 0.01 then front.Unit else Vector3.zAxis
-		local angle = 0
-		spinning = RunService.RenderStepped:Connect(function(dt: number)
-			angle += dt * SPIN
+		spinning = RunService.RenderStepped:Connect(function()
 			local target = root.Position + Vector3.new(0, 0.4, 0)
 			-- Distance pour qu'environ 14 studs de haut (le personnage et son aura) remplissent le trou.
 			local holeHeight = math.max(stage.AbsoluteSize.Y, 1)
 			local distance = 14 * cam.ViewportSize.Y / (holeHeight * 2 * math.tan(math.rad(cam.FieldOfView) / 2))
-			local around = CFrame.Angles(0, angle, 0):VectorToWorldSpace(base)
-			cam.CFrame = CFrame.lookAt(target + around * distance + Vector3.new(0, distance * 0.08, 0), target)
+			cam.CFrame = CFrame.lookAt(target + base * distance + Vector3.new(0, distance * 0.08, 0), target)
 			local center = stage.AbsolutePosition + stage.AbsoluteSize / 2
 			local ray = cam:ScreenPointToRay(center.X, center.Y)
 			cam.CFrame = cam.CFrame.Rotation + (target - ray.Direction.Unit * distance)
@@ -846,7 +842,7 @@ function Shop.start()
 			end, false, Enum.ContextActionPriority.High.Value + 1, table.unpack(BLOCKED))
 			confirmUntil = 0
 			removing = player.CharacterRemoving:Connect(function()
-				setOpen(false) -- la caméra tournait autour de l'ancien personnage
+				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
 			redraw()
 			startSpin()
