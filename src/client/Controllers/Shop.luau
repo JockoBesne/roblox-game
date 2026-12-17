@@ -1,13 +1,14 @@
 --!strict
 -- Hub : fenêtre de la boutique en pièces (#159, GAME.md section 9), style repris de la maquette Figma « Cosmic Store » :
 -- en-tête (titre, pièces, fermer), un onglet par catégorie, filtres par rareté, grille de cartes et, à droite, l'aperçu
--- de l'objet choisi (avatar en 3D, rareté, description, prix, bouton). Ouverte en parlant au vendeur
+-- de l'objet choisi (le vrai personnage qui porte l'objet, rareté, description, prix, bouton). Ouverte en parlant au vendeur
 -- (Workspace.Hub.Shop.Seller) ou par le bouton SHOP à gauche de l'écran. Fenêtre ouverte : le joueur ne bouge plus.
 -- Le client demande (Buy, Equip, Unequip), le serveur décide (Systems/Shop) : l'écran se redessine seulement quand
 -- les attributs Wallet, Owned et Equipped du joueur changent, jamais en supposant que la demande a marché.
--- Pas d'image par objet pour l'instant : la carte montre un anneau lumineux de la couleur de sa rareté. L'aperçu
--- n'affiche pas l'effet (les particules ne se dessinent pas dans une ViewportFrame) : l'avatar baigne dans la
--- couleur de la rareté.
+-- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau lumineux de la couleur de sa rareté.
+-- Aperçu : les particules ne se dessinent pas dans une ViewportFrame, alors le cadre est un trou dans la fenêtre,
+-- la caméra du jeu tourne autour du vrai personnage et le place dans ce trou ; l'objet choisi est essayé sur lui
+-- (Cosmetics.tryOn, vu par le joueur seulement).
 
 local ContextActionService = game:GetService("ContextActionService")
 local HttpService = game:GetService("HttpService")
@@ -17,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Cosmetics = require(script.Parent.Cosmetics)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -33,6 +35,15 @@ local BUTTON_A = Color3.fromHex("6d4fe0") -- bouton principal et onglet actif : 
 local BUTTON_B = Color3.fromHex("4a56c9")
 local GREY = Color3.fromHex("3a4358")
 local EQUIPPED_GREEN = Color3.fromHex("43c978")
+-- Photos des vraies auras (capturées dans Studio, envoyées sur Roblox le 17/12/2026), par id d'objet.
+local IMAGES: { [string]: string } = {
+	SpiritGlow = "rbxassetid://85506286794665",
+	EmberDrift = "rbxassetid://72363043460441",
+	FrostAura = "rbxassetid://107800092684748",
+	BattleAura = "rbxassetid://127018911676742",
+	CrimsonRage = "rbxassetid://77610070283229",
+	DivineWrath = "rbxassetid://112814651571761",
+}
 local RARITY: { [Catalog.Rarity]: Color3 } = {
 	Common = Color3.fromHex("43c978"),
 	Rare = Color3.fromHex("4ba3ff"),
@@ -262,16 +273,16 @@ function Shop.start()
 	backdrop.Size = UDim2.new(1, 0, 1, 60)
 	backdrop.Position = UDim2.fromOffset(0, -60) -- remonte sous la barre de Roblox
 	backdrop.Visible = false
+	backdrop.ZIndex = -1 -- sous le fond de la fenêtre : un clic dans la fenêtre ne la ferme pas
 	backdrop.Parent = gui
 
-	local window = box(gui, "Window", Color3.new(1, 1, 1), 0)
+	local window = box(gui, "Window", Color3.new(1, 1, 1), 1) -- fond en morceaux autour du cadre de l'aperçu, plus bas
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Size = if compact then UDim2.fromScale(0.94, 0.94) else UDim2.fromScale(0.86, 0.86)
 	window.Visible = false
 	window.Active = true -- les touchers sur la fenêtre ne passent pas aux boutons dessous (dash, figure)
 	round(window, UDim.new(0, if compact then 14 else 26))
-	gradient(window, WINDOW_TOP, NIGHT, 145)
 	stroke(window, LINE, 1.5, 0)
 	if not compact then
 		keepRatio(window, 1336 / 850) -- proportions de la maquette
@@ -412,28 +423,31 @@ function Shop.start()
 	local previewEdge = stroke(preview, LINE, 1.5, 0)
 	local previewTitle = text(preview, "Header", Texts.ShopPreview, DISPLAY, MUTED, 13)
 	place(previewTitle, 0.06, 0.025, 0.88, if compact then 0.07 else 0.045)
-	local stage = Instance.new("ViewportFrame")
-	stage.Name = "Stage"
-	stage.BackgroundColor3 = Color3.new(1, 1, 1)
-	stage.BorderSizePixel = 0
-	stage.Ambient = Color3.fromRGB(210, 210, 225)
-	stage.LightColor = Color3.new(1, 1, 1)
-	stage.LightDirection = Vector3.new(-1, -1, -1)
-	place(stage, 0, if compact then 0.11 else 0.085, 1, if compact then 0.42 else 0.5)
-	stage.Parent = preview
-	local stageTint = gradient(stage, NIGHT, NIGHT, 90)
+	preview.BackgroundTransparency = 1 -- le fond vient des morceaux de la fenêtre
+	local stageY = if compact then 0.11 else 0.085
+	local stageH = if compact then 0.42 else 0.5
+	local stage = box(preview, "Stage", NIGHT, 1) -- trou : on y voit le jeu
+	stage.Active = true -- un clic dans le trou ne passe pas au voile (qui fermerait la boutique)
+	place(stage, 0, stageY, 1, stageH)
 	corners(stage, VIOLET)
-	local glow = box(stage, "Glow", Color3.new(1, 1, 1), 0.55)
-	glow.AnchorPoint = Vector2.new(0.5, 0.5)
-	place(glow, 0.5, 0.88, 0.75, 0.12)
-	glow.ZIndex = 0
-	round(glow, UDim.new(0.5, 0))
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	camera.Parent = stage
-	stage.CurrentCamera = camera
-	local world = Instance.new("WorldModel")
-	world.Parent = stage
+
+	-- Fond opaque de la fenêtre en 4 morceaux qui se chevauchent autour du trou ; leurs coins arrondis intérieurs
+	-- (chevauchement de 2 rayons) sont cachés par le morceau voisin, seuls les 4 coins extérieurs restent arrondis.
+	local holeX0, holeX1 = previewX, 0.975
+	local holeY0 = bodyY + stageY * bodyH
+	local holeY1 = holeY0 + stageH * bodyH
+	local radius = if compact then 14 else 26
+	local function piece(name: string, from: UDim2, to: UDim2)
+		local p = box(window, name, mix(WINDOW_TOP, NIGHT, 0.5), 0)
+		p.Position = from
+		p.Size = to - from
+		p.ZIndex = 0
+		round(p, UDim.new(0, radius))
+	end
+	piece("BackTop", UDim2.fromScale(0, 0), UDim2.fromScale(1, holeY0))
+	piece("BackLeft", UDim2.new(0, 0, holeY0, -2 * radius), UDim2.fromScale(holeX0, 1))
+	piece("BackRight", UDim2.new(holeX1, 0, holeY0, -2 * radius), UDim2.new(1, 0, holeY1, 2 * radius))
+	piece("BackBottom", UDim2.new(holeX0, -2 * radius, holeY1, 0), UDim2.fromScale(1, 1))
 
 	local infoY = if compact then 0.56 else 0.61
 	local itemName = text(preview, "Name", "", DISPLAY, TEXT, 34)
@@ -471,33 +485,29 @@ function Shop.start()
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
 
-	-- Avatar du joueur, copié dans l'aperçu (sans scripts), face à la caméra.
-	local function refreshAvatar()
-		world:ClearAllChildren()
-		local character = player.Character
-		if not character then
-			return
-		end
-		character.Archivable = true
-		local copy = character:Clone()
-		if not copy then
-			return
-		end
-		for _, d in copy:GetDescendants() do
-			if d:IsA("BaseScript") or d:IsA("Sound") or d:IsA("ParticleEmitter") or d:IsA("Trail") then
-				d:Destroy()
-			end
-		end
-		copy:PivotTo(CFrame.new())
-		copy.Parent = world
-	end
-
+	-- Caméra du jeu qui tourne lentement autour du vrai personnage et le place au centre du trou de l'aperçu.
 	local function startSpin()
-		local angle = math.pi -- de face
+		local cam = workspace.CurrentCamera
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if not (cam and root and root:IsA("BasePart")) then
+			return
+		end
+		cam.CameraType = Enum.CameraType.Scriptable
+		local front = root.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local base = if front.Magnitude > 0.01 then front.Unit else Vector3.zAxis
+		local angle = 0
 		spinning = RunService.RenderStepped:Connect(function(dt: number)
 			angle += dt * SPIN
-			local look = CFrame.Angles(0, angle, 0)
-			camera.CFrame = look * CFrame.new(0, 0.6, 13) * CFrame.Angles(math.rad(-4), 0, 0)
+			local target = root.Position + Vector3.new(0, 0.4, 0)
+			-- Distance pour qu'environ 14 studs de haut (le personnage et son aura) remplissent le trou.
+			local holeHeight = math.max(stage.AbsoluteSize.Y, 1)
+			local distance = 14 * cam.ViewportSize.Y / (holeHeight * 2 * math.tan(math.rad(cam.FieldOfView) / 2))
+			local around = CFrame.Angles(0, angle, 0):VectorToWorldSpace(base)
+			cam.CFrame = CFrame.lookAt(target + around * distance + Vector3.new(0, distance * 0.08, 0), target)
+			local center = stage.AbsolutePosition + stage.AbsoluteSize / 2
+			local ray = cam:ScreenPointToRay(center.X, center.Y)
+			cam.CFrame = cam.CFrame.Rotation + (target - ray.Direction.Unit * distance)
 		end)
 	end
 
@@ -505,6 +515,10 @@ function Shop.start()
 		if spinning then
 			spinning:Disconnect()
 			spinning = nil
+			local cam = workspace.CurrentCamera
+			if cam then
+				cam.CameraType = Enum.CameraType.Custom
+			end
 		end
 	end
 
@@ -521,12 +535,9 @@ function Shop.start()
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		previewEdge.Color = mix(LINE, color, 0.35)
-		stageTint.Color = ColorSequence.new({
-			ColorSequenceKeypoint.new(0, NIGHT),
-			ColorSequenceKeypoint.new(0.6, mix(NIGHT, color, 0.18)),
-			ColorSequenceKeypoint.new(1, mix(NIGHT, color, 0.45)),
-		})
-		glow.BackgroundColor3 = color
+		if window.Visible then
+			Cosmetics.tryOn(item.category, item.id)
+		end
 		itemName.Text = item.name
 		tagHolder:ClearAllChildren()
 		local tag = rarityTag(tagHolder, item.rarity)
@@ -626,6 +637,17 @@ function Shop.start()
 		core.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		place(core, 0.5, 0.55, 0.12, 0.12)
 		round(core, UDim.new(0.5, 0))
+		-- Photo créée après l'anneau, donc par-dessus : l'anneau ne se voit que si elle ne se charge pas.
+		local photo = IMAGES[item.id]
+		if photo then
+			local image = Instance.new("ImageLabel")
+			image.Name = "Photo"
+			image.Image = photo
+			image.ScaleType = Enum.ScaleType.Crop
+			image.BackgroundTransparency = 1
+			image.Size = UDim2.fromScale(1, 1)
+			image.Parent = art
+		end
 		local tag = rarityTag(c, item.rarity)
 		place(tag, 0.05, 0.04, if compact then 0.5 else 0.42, 0.085)
 
@@ -800,6 +822,7 @@ function Shop.start()
 	-- Fenêtre ouverte : le joueur ne bouge plus, ne saute plus, ne fait ni dash ni figure.
 	local controls = (require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) :: any):GetControls()
 	local prompt: ProximityPrompt? = nil
+	local removing: RBXScriptConnection? = nil
 	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 	local function setOpen(visible: boolean)
@@ -822,14 +845,20 @@ function Shop.start()
 				return Enum.ContextActionResult.Sink
 			end, false, Enum.ContextActionPriority.High.Value + 1, table.unpack(BLOCKED))
 			confirmUntil = 0
-			refreshAvatar()
-			startSpin()
+			removing = player.CharacterRemoving:Connect(function()
+				setOpen(false) -- la caméra tournait autour de l'ancien personnage
+			end)
 			redraw()
+			startSpin()
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
 			stopSpin()
-			world:ClearAllChildren()
+			Cosmetics.tryOn(nil, nil)
+			if removing then
+				removing:Disconnect()
+				removing = nil
+			end
 			ContextActionService:UnbindAction(BLOCK)
 			controls:Enable()
 		end

@@ -34,6 +34,7 @@ local player = Players.LocalPlayer
 local looks: { [Player]: Look } = {}
 local versions: { [Player]: number } = {} -- une nouvelle application annule celle encore en attente des parties
 local connections: { [Player]: { RBXScriptConnection } } = {}
+local trying: { category: string, id: string }? = nil -- essayage dans la boutique, vu par soi seulement
 
 local function asset(category: string, id: string?): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -117,6 +118,9 @@ local function refresh(target: Player)
 		return
 	end
 	local equipped = Equipped.decode(target:GetAttribute("Equipped"))
+	if target == player and trying then
+		equipped[trying.category] = trying.id
+	end
 	local trailFolder = asset("Trails", equipped.Trails)
 	local auraFolder = asset("Auras", equipped.Auras)
 	if not (trailFolder or auraFolder) then
@@ -149,6 +153,19 @@ local function refresh(target: Player)
 		end
 		looks[target] = look
 	end)
+end
+
+-- Essaie un objet sur son propre personnage (boutique), sur l'écran du joueur seulement ; nil : retour à l'équipé.
+function Cosmetics.tryOn(category: string?, id: string?)
+	local wanted = if category and id then { category = category, id = id } else nil
+	local same = if wanted and trying
+		then wanted.category == trying.category and wanted.id == trying.id
+		else wanted == trying
+	if same then
+		return
+	end
+	trying = wanted
+	refresh(player)
 end
 
 -- Dash de `target` pendant `duration` s : traînée allumée, éclat au départ puis à l'arrivée.
