@@ -65,10 +65,39 @@ return {
 	LeaderstatLevel = "Niveau", -- colonne du classement Roblox, à côté du pseudo
 
 	-- Hub : boutique en pièces (#159, Controllers/Shop), en anglais. Noms des onglets et des raretés : ceux du catalogue.
-	ShopTitle = "SHOP",
+	-- Style repris de la maquette Figma « Cosmic Store ».
+	ShopTitle = "SHOP", -- bouton du hub et vendeur
+	ShopBrand = "COSMIC", -- titre de la fenêtre : « COSMIC STORE », le 2e mot en violet
+	ShopBrandAccent = "STORE",
+	ShopSubtitle = "CUSTOMIZE YOUR CHARACTER",
+	ShopCollection = "COSMIC COLLECTION",
+	ShopItems = "%d ITEMS",
+	ShopAll = "ALL",
+	ShopPreview = "CHARACTER PREVIEW",
+	ShopPrice = "PRICE",
 	ShopBuy = "BUY",
+	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
+	ShopNotEnough = "NOT ENOUGH COINS",
 	ShopEquip = "EQUIP",
-	ShopEquipped = "EQUIPPED",
+	ShopUnequip = "UNEQUIP",
+	ShopStateBuy = "Buy",
+	ShopStateOwned = "Owned",
+	ShopStateEquipped = "Equipped",
+	ShopCategories = {
+		Trails = "TRAILS",
+		Auras = "AURAS",
+		Figures = "FIGURES",
+		Counters = "COUNTERS",
+		Emotes = "EMOTES",
+	},
+	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
+	ShopDescriptions = {
+		Trails = "A trail that follows every dash you make.",
+		Auras = "An aura that surrounds your character, in the hub and in the arena.",
+		Figures = "A new style for your figures.",
+		Counters = "A new look for your combo counter.",
+		Emotes = "An emote to show off in the hub and between rounds.",
+	},
 
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
 	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
