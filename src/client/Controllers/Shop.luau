@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Cosmetics = require(script.Parent.Cosmetics)
@@ -481,10 +482,11 @@ function Shop.start()
 	local confirmUntil = 0
 	local tabButtons: { [string]: TextButton } = {}
 	local spinning: RBXScriptConnection? = nil
+	local dragInput: InputObject? = nil -- doigt ou clic qui fait tourner le personnage dans l'aperçu
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
 
-	-- Caméra du jeu fixe, face au vrai personnage, qui le place au centre du trou de l'aperçu (sans rotation : ça donnait le tournis).
+	-- Caméra du jeu fixe, derrière le vrai personnage comme en jeu (devant, elle passait dans le décor), qui le place au centre du trou de l'aperçu (sans rotation : ça donnait le tournis).
 	local function startSpin()
 		local cam = workspace.CurrentCamera
 		local character = player.Character
@@ -493,8 +495,9 @@ function Shop.start()
 			return
 		end
 		cam.CameraType = Enum.CameraType.Scriptable
-		local front = root.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local base = if front.Magnitude > 0.01 then front.Unit else Vector3.zAxis
+		-- Côté d'où regardait la caméra du jeu à l'ouverture.
+		local back = -cam.CFrame.LookVector * Vector3.new(1, 0, 1)
+		local base = if back.Magnitude > 0.01 then back.Unit else -root.CFrame.LookVector
 		spinning = RunService.RenderStepped:Connect(function()
 			local target = root.Position + Vector3.new(0, 0.4, 0)
 			-- Distance pour qu'environ 14 studs de haut (le personnage et son aura) remplissent le trou.
@@ -508,6 +511,7 @@ function Shop.start()
 	end
 
 	local function stopSpin()
+		dragInput = nil
 		if spinning then
 			spinning:Disconnect()
 			spinning = nil
@@ -517,6 +521,33 @@ function Shop.start()
 			end
 		end
 	end
+
+	-- Glisser dans l'aperçu fait tourner le personnage sur lui-même (la caméra ne bouge pas).
+	-- Un seul doigt ou le bouton gauche ; le relâcher n'importe où arrête.
+	stage.InputBegan:Connect(function(input: InputObject)
+		local kind = input.UserInputType
+		if not dragInput and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+			dragInput = input
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input: InputObject)
+		local drag = dragInput
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not (drag and spinning and root and root:IsA("BasePart")) then
+			return
+		end
+		local follows = if drag.UserInputType == Enum.UserInputType.Touch
+			then input == drag
+			else input.UserInputType == Enum.UserInputType.MouseMovement
+		if follows then
+			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, input.Delta.X * 0.015, 0) * root.CFrame.Rotation
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input: InputObject)
+		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragInput = nil
+		end
+	end)
 
 	local redraw: () -> ()
 
