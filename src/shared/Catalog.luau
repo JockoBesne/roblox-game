@@ -66,6 +66,20 @@ Catalog.items = {
 	item("HypeHorn", "Hype Horn", "Emotes", "Rare"),
 } :: { Item }
 
+-- TEST BOUTIQUE (branche à ne pas fusionner) : 18 auras de plus, en Studio seulement, pour avoir une page de
+-- 6 auras par rareté. Leurs effets (assets/Cosmetics/Auras) viennent de packs qui ne sont pas à nous.
+if game:GetService("RunService"):IsStudio() then
+	local extra: { [Rarity]: number } = { Common = 4, Rare = 4, Epic = 5, Legendary = 5 }
+	for rarity, count in extra do
+		for i = 1, count do
+			table.insert(
+				Catalog.items,
+				item(`Test{rarity}{i}`, `Test {rarity} {i}`, "Auras", (rarity :: any) :: Rarity)
+			)
+		end
+	end
+end
+
 -- id → objet
 Catalog.byId = {} :: { [string]: Item }
 for _, entry in Catalog.items do
