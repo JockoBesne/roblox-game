@@ -155,5 +155,16 @@ return {
 		DoubleJumpKey = "ESPACE ×2",
 		Shift = "SHIFT",
 		Click = "CLIC",
+		Ctrl = "CTRL",
+	},
+	-- Menu Réglages (Controllers/SettingsMenu)
+	Settings = {
+		Title = "RÉGLAGES",
+		Dash = "Dash",
+		Figure = "Figure",
+		Volume = "Volume des effets",
+		Press = "Appuie sur une touche (Retour arrière : annuler)",
+		Forbidden = "Touche interdite",
+		Reset = "PAR DÉFAUT",
 	},
 }

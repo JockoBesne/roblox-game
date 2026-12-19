@@ -19,6 +19,7 @@ local Camera = require(script.Parent.Camera)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Settings = require(script.Parent.Settings)
 local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Figure"
@@ -163,20 +164,31 @@ local function figure()
 end
 
 function Figures.start()
-	local inputs: { Enum.KeyCode | Enum.UserInputType } = { Enum.KeyCode.E, Enum.KeyCode.ButtonY }
-	-- Clic gauche seulement avec une souris : sur mobile, le bouton rond suffit (un toucher ne lance pas de figure).
-	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
-		table.insert(inputs, Enum.UserInputType.MouseButton1)
-	end
-	ContextActionService:BindAction(ACTION, function(_, state)
-		if state == Enum.UserInputState.Begin then
-			figure()
+	local bound = ""
+	-- Touche choisie dans le menu Réglages (Controllers/Settings) ; relié de nouveau quand elle change.
+	local function bind()
+		local key = Settings.get().Figure
+		if key == bound then
+			return
 		end
-		return Enum.ContextActionResult.Sink
-	end, true, table.unpack(inputs))
-	ContextActionService:SetTitle(ACTION, "Figure")
-	-- Mobile : au-dessus, entre le dash et le saut.
-	TouchButtons.place(ACTION, -0.55, -0.92, 0.75)
+		bound = key
+		local inputs: { Enum.KeyCode | Enum.UserInputType } = Settings.inputs("Figure") :: any
+		-- Clic gauche seulement avec une souris : sur mobile, le bouton rond suffit (un toucher ne lance pas de figure).
+		if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
+			table.insert(inputs, Enum.UserInputType.MouseButton1)
+		end
+		ContextActionService:BindAction(ACTION, function(_, state)
+			if state == Enum.UserInputState.Begin then
+				figure()
+			end
+			return Enum.ContextActionResult.Sink
+		end, true, table.unpack(inputs))
+		ContextActionService:SetTitle(ACTION, "Figure")
+		-- Mobile : au-dessus, entre le dash et le saut.
+		TouchButtons.place(ACTION, -0.55, -0.92, 0.75)
+	end
+	bind()
+	Settings.changed.connect(bind)
 end
 
 return Figures

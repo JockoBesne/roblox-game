@@ -2,13 +2,14 @@
 -- Rappel des touches, en petit à droite de l'écran (hub et partie) : se déplacer, sauter, double saut, dash, figure.
 -- Clavier et souris seulement : sur téléphone, les boutons à l'écran suffisent ; à la manette, pas de rappel pour
 -- l'instant. Suit UserInputService.PreferredInput (un joueur qui passe du clavier au tactile le voit disparaître).
--- Les lettres viennent de GetStringForKeyCode : un clavier AZERTY voit Z Q S D, pas W A S D.
--- Plus tard : un menu Réglages pour changer les touches (#195).
+-- Les lettres viennent de Controllers/Settings.label : un clavier AZERTY voit Z Q S D, pas W A S D. Les touches du
+-- dash et des figures sont celles du menu Réglages (Controllers/SettingsMenu) : le rappel se refait quand elles changent.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Settings = require(script.Parent.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local ControlsHint = {}
@@ -16,22 +17,19 @@ local ControlsHint = {}
 local ROW_HEIGHT = 22 -- px
 local WIDTH = 190 -- px
 
-local function key(code: Enum.KeyCode): string
-	local text = UserInputService:GetStringForKeyCode(code)
-	return if text ~= "" and text ~= " " then text:upper() else code.Name
-end
-
 local function rows(): { { string } }
 	local t = Texts.Controls
 	local mouseFigure = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
-	local move = key(Enum.KeyCode.W) .. key(Enum.KeyCode.A) .. key(Enum.KeyCode.S) .. key(Enum.KeyCode.D)
+	local key = Settings.label
+	local chosen = Settings.get()
+	local move = key("W") .. key("A") .. key("S") .. key("D")
 	return {
 		{ move, t.Move },
 		{ t.Space, t.Jump },
 		{ t.DoubleJumpKey, t.DoubleJump },
-		{ t.Shift, t.Dash },
+		{ key(chosen.Dash), t.Dash },
 		-- Même règle que Controllers/Figures : le clic gauche ne lance une figure qu'avec une souris, sans écran tactile.
-		{ key(Enum.KeyCode.E) .. (if mouseFigure then " / " .. t.Click else ""), t.Figure },
+		{ key(chosen.Figure) .. (if mouseFigure then " / " .. t.Click else ""), t.Figure },
 	}
 end
 
@@ -72,13 +70,25 @@ local function build(): ScreenGui
 end
 
 function ControlsHint.start()
-	local gui = build()
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local gui: ScreenGui? = nil
 	local function refresh()
-		gui.Enabled = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		if gui then
+			gui.Enabled = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+		end
 	end
-	refresh()
+	local function rebuild()
+		if gui then
+			gui:Destroy()
+		end
+		local new = build()
+		gui = new
+		refresh()
+		new.Parent = playerGui
+	end
+	rebuild()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
-	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	Settings.changed.connect(rebuild)
 end
 
 return ControlsHint
