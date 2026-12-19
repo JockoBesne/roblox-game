@@ -1,7 +1,7 @@
 --!strict
 -- Menu Réglages, hub et partie : touche du dash et touche des figures (clavier et souris seulement), volume des
 -- effets sonores. Bouton roue dentée à droite, au-dessus du rappel des touches (Controllers/ControlsHint).
--- Changer une touche : clic dessus, puis appui sur la nouvelle (Échap annule) ; la touche de l'autre action, si
+-- Changer une touche : clic dessus, puis appui sur la nouvelle (Retour arrière ou un 2e clic annule) ; la touche de l'autre action, si
 -- c'est la même, s'échange. Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings)
 -- et reviennent par l'attribut Settings (Controllers/Settings). Menu ouvert : le joueur ne bouge plus (Freeze).
 
@@ -76,7 +76,7 @@ function SettingsMenu.start()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "SettingsMenu"
 	gui.ResetOnSpawn = false
-	gui.DisplayOrder = 13 -- au-dessus de la boutique (12)
+	gui.DisplayOrder = 11 -- sous la boutique (12) : son voile couvre la roue dentée, pas de réglages par-dessus
 
 	local open = Instance.new("ImageButton")
 	open.Name = "Open"
@@ -247,7 +247,7 @@ function SettingsMenu.start()
 		end
 		capturing = nil
 		local name = input.KeyCode.Name
-		if input.KeyCode == Enum.KeyCode.Escape then
+		if input.KeyCode == Enum.KeyCode.Backspace then -- Échap ouvre le menu de Roblox
 			message = ""
 		elseif SettingsRules.keys[name] then
 			local other = if action == "Dash" then "Figure" else "Dash"

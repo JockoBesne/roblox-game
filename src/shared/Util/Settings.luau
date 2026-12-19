@@ -20,11 +20,9 @@ for byte = string.byte("A"), string.byte("Z") do
 		Settings.keys[letter] = true
 	end
 end
-for _, name in
-	{ "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Zero", "LeftShift", "LeftControl" }
-do
-	Settings.keys[name] = true
-end
+-- Pas les chiffres : sur un clavier AZERTY ils s'affichent & é " ' ( … et servent à la barre d'objets de Roblox.
+Settings.keys.LeftShift = true
+Settings.keys.LeftControl = true
 
 function Settings.default(): Data
 	return { Dash = "LeftShift", Figure = "E", Volume = 1 }

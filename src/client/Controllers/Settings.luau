@@ -26,12 +26,10 @@ end
 
 function Settings.inputs(action: "Dash" | "Figure"): { Enum.KeyCode }
 	local settings = Settings.get()
-	if action == "Figure" then
-		return { (Enum.KeyCode :: any)[settings.Figure], Enum.KeyCode.ButtonY }
-	end
-	local list = { (Enum.KeyCode :: any)[settings.Dash], Enum.KeyCode.ButtonB }
-	if settings.Dash == "LeftShift" then
-		table.insert(list, Enum.KeyCode.RightShift) -- les deux Shift, comme avant le menu
+	local key = if action == "Dash" then settings.Dash else settings.Figure
+	local list = { (Enum.KeyCode :: any)[key], if action == "Dash" then Enum.KeyCode.ButtonB else Enum.KeyCode.ButtonY }
+	if key == "LeftShift" then
+		table.insert(list, Enum.KeyCode.RightShift) -- les deux Shift (sinon le droit verrouille la caméra de Roblox)
 	end
 	return list
 end

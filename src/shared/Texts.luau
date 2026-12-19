@@ -163,7 +163,7 @@ return {
 		Dash = "Dash",
 		Figure = "Figure",
 		Volume = "Volume des effets",
-		Press = "Appuie sur une touche (Échap : annuler)",
+		Press = "Appuie sur une touche (Retour arrière : annuler)",
 		Forbidden = "Touche interdite",
 		Reset = "PAR DÉFAUT",
 	},

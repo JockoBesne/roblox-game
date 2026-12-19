@@ -6,7 +6,7 @@ return function(t)
 	t.test("réglages valides : deux touches permises et différentes, volume entre 0 et 1", function()
 		expect.equal(Settings.valid("LeftShift", "E", 1), true)
 		expect.equal(Settings.valid("Q", "R", 0), true)
-		expect.equal(Settings.valid("One", "LeftControl", 0.5), true)
+		expect.equal(Settings.valid("Q", "LeftControl", 0.5), true)
 	end)
 
 	t.test("touches interdites, en double ou inconnues : refusées", function()

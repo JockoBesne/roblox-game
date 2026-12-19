@@ -1,11 +1,12 @@
 --!strict
 -- Bloque le joueur tant qu'un menu est ouvert (Controllers/Shop, SettingsMenu) : plus de déplacement ni de saut
 -- (PlayerModule), et les touches du dash et des figures sont avalées (priorité au-dessus de Controllers/Dash).
--- Pas le clic gauche : il avalerait aussi les clics sur le menu.
+-- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Settings = require(script.Parent.Settings)
 
@@ -21,8 +22,10 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	end
 	holds += 1
 	controls:Disable()
+	ProximityPromptService.Enabled = false
 	local keys = Settings.inputs("Dash")
-	table.move(Settings.inputs("Figure"), 1, 2, #keys + 1, keys)
+	local figure = Settings.inputs("Figure")
+	table.move(figure, 1, #figure, #keys + 1, keys)
 	ContextActionService:BindActionAtPriority(name, function(_, state, input)
 		if onBack and input.KeyCode == Enum.KeyCode.ButtonB and state == Enum.UserInputState.Begin then
 			task.defer(onBack)
@@ -40,6 +43,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		holds -= 1
 		if holds == 0 then
 			controls:Enable()
+			ProximityPromptService.Enabled = true
 		end
 	end
 end
