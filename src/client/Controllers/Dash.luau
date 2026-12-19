@@ -15,6 +15,7 @@ local Cosmetics = require(script.Parent.Cosmetics)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local TouchButtons = require(script.Parent.TouchButtons)
 
@@ -198,24 +199,27 @@ local function dash()
 end
 
 function Dash.start()
-	-- Priorité haute : passe avant le verrouillage de caméra de Roblox, qui utilise aussi Shift.
-	ContextActionService:BindActionAtPriority(
-		ACTION,
-		function(_, state)
+	local bound = ""
+	-- Touche choisie dans le menu Réglages (Controllers/Settings) ; relié de nouveau quand elle change.
+	local function bind()
+		local key = Settings.get().Dash
+		if key == bound then
+			return
+		end
+		bound = key
+		-- Priorité haute : passe avant le verrouillage de caméra de Roblox, qui utilise aussi Shift.
+		ContextActionService:BindActionAtPriority(ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
 				dash()
 			end
 			return Enum.ContextActionResult.Sink
-		end,
-		true,
-		Enum.ContextActionPriority.High.Value,
-		Enum.KeyCode.LeftShift,
-		Enum.KeyCode.RightShift,
-		Enum.KeyCode.ButtonB
-	)
-	ContextActionService:SetTitle(ACTION, "Dash")
-	-- Mobile : gros bouton rond juste à gauche du bouton de saut.
-	TouchButtons.place(ACTION, -1.02, 0.05, 0.92)
+		end, true, Enum.ContextActionPriority.High.Value, table.unpack(Settings.inputs("Dash")))
+		ContextActionService:SetTitle(ACTION, "Dash")
+		-- Mobile : gros bouton rond juste à gauche du bouton de saut.
+		TouchButtons.place(ACTION, -1.02, 0.05, 0.92)
+	end
+	bind()
+	Settings.changed.connect(bind)
 end
 
 return Dash

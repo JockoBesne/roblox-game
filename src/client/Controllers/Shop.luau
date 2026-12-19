@@ -10,7 +10,6 @@
 -- la caméra du jeu tourne autour du vrai personnage et le place dans ce trou ; l'objet choisi est essayé sur lui
 -- (Cosmetics.tryOn, vu par le joueur seulement).
 
-local ContextActionService = game:GetService("ContextActionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Cosmetics = require(script.Parent.Cosmetics)
+local Freeze = require(script.Parent.Freeze)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -55,16 +55,6 @@ local RARITY: { [Catalog.Rarity]: Color3 } = {
 local DISPLAY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
 local BODY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.SemiBold)
 
-local BLOCK = "ShopOpen"
--- Touches du dash (Controllers/Dash) et des figures (Controllers/Figures), clavier et manette. Pas le clic gauche :
--- il avalerait aussi les clics sur la fenêtre. Le voile plein écran (Backdrop) reçoit les clics hors de la fenêtre.
-local BLOCKED: { Enum.KeyCode | Enum.UserInputType } = {
-	Enum.KeyCode.LeftShift,
-	Enum.KeyCode.RightShift,
-	Enum.KeyCode.ButtonB,
-	Enum.KeyCode.E,
-	Enum.KeyCode.ButtonY,
-}
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
 
 local Shop = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
@@ -847,7 +837,7 @@ function Shop.start()
 	end
 
 	-- Fenêtre ouverte : le joueur ne bouge plus, ne saute plus, ne fait ni dash ni figure.
-	local controls = (require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")) :: any):GetControls()
+	local release: (() -> ())? = nil
 	local prompt: ProximityPrompt? = nil
 	local removing: RBXScriptConnection? = nil
 	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -863,14 +853,10 @@ function Shop.start()
 			prompt.Enabled = not visible
 		end
 		if visible then
-			controls:Disable()
-			-- Au-dessus du dash (High) et des figures : avale leurs touches tant que la boutique est ouverte.
-			ContextActionService:BindActionAtPriority(BLOCK, function(_, state, input)
-				if input.KeyCode == Enum.KeyCode.ButtonB and state == Enum.UserInputState.Begin then
-					task.defer(setOpen, false) -- manette : B ferme la boutique (pas de souris pour viser X)
-				end
-				return Enum.ContextActionResult.Sink
-			end, false, Enum.ContextActionPriority.High.Value + 1, table.unpack(BLOCKED))
+			-- Joueur bloqué ; manette : B ferme la boutique (pas de souris pour viser X).
+			release = Freeze.hold("ShopOpen", function()
+				setOpen(false)
+			end)
 			confirmUntil = 0
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
@@ -886,8 +872,10 @@ function Shop.start()
 				removing:Disconnect()
 				removing = nil
 			end
-			ContextActionService:UnbindAction(BLOCK)
-			controls:Enable()
+			if release then
+				release()
+				release = nil
+			end
 		end
 	end
 	openButton.Activated:Connect(function()

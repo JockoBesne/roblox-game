@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
+local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
 local PlayerDataRules = {}
 
@@ -45,6 +46,7 @@ export type Data = {
 	BestScore: number, -- meilleur score d'une Coupe
 	XP: number, -- niveau calculé par Shared/Util/Level
 	LastRun: Run, -- récap du retour au hub
+	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
 }
 
 local function emptyRun(): Run
@@ -74,6 +76,7 @@ function PlayerDataRules.template(): Data
 		BestScore = 0,
 		XP = 0,
 		LastRun = emptyRun(),
+		Settings = Settings.default(),
 	}
 end
 
@@ -93,6 +96,7 @@ function PlayerDataRules.sanitize(data: Data)
 			raw[key] = value
 		end
 	end
+	raw.Settings = Settings.clean(raw.Settings)
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do

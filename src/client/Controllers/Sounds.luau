@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Settings = require(script.Parent.Settings)
 
 export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirStep" | "AirDash" | "Spring"
 type Setting = { Id: string, Volume: number, Speed: number }
@@ -62,7 +63,17 @@ function Sounds.init()
 	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
 end
 
+-- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
+local function applyVolume()
+	local volume = Settings.get().Volume
+	for name, player in players do
+		player.Volume = settings[name :: Name].Volume * volume
+	end
+end
+
 function Sounds.start()
+	applyVolume()
+	Settings.changed.connect(applyVolume)
 	local me = Players.LocalPlayer
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (même règle que Controllers/Animations).
 	me:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()

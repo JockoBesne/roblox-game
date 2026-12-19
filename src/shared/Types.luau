@@ -38,7 +38,8 @@ export type BallKind = "Normal" | "Rolling"
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
---                                    (number), Level (number), BestScore (number). Voir Systems/PlayerData
+--                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
+--                                    volume du menu Réglages). Voir Systems/PlayerData
 --                                    et Systems/Shop.
 --   Partie, sur chaque Player :      Score (number : score de la Coupe en cours ; voir Systems/Score),
 --                                    RunStats (string : JSON du récap de sa Coupe, même forme que
@@ -76,5 +77,6 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
+-- SaveSettings(dash: string, figure: string, volume: number) -- Util/Settings.valid ; hub et partie
 
 return {}
