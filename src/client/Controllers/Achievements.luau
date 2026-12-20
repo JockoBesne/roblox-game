@@ -1,0 +1,104 @@
+--!strict
+-- Succès, côté client : lit ce que publie Systems/Achievements (attributs Achievements, AchievementProgress et Title
+-- du joueur) et le prépare pour l'interface. Aucun affichage ici : la fenêtre du hub et l'annonce s'y branchent.
+-- - Achievements.entries() : tous les succès, dans l'ordre de la planche (Shared/Achievements), avec leur état.
+-- - Achievements.changed : un succès débloqué ou une avancée a changé (redessiner la fenêtre).
+-- - Achievements.unlocked(achievement) : un succès vient d'être débloqué (annonce « Succès débloqué ! »). Pas pour
+--   ceux déjà obtenus à l'arrivée.
+-- - Achievements.equipTitle(id) : porter un titre ("" = aucun) ; hub seulement, le serveur vérifie.
+-- - Achievements.titleOf(player) : nom du titre porté par n'importe quel joueur, nil sans titre.
+
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local AchievementList = require(ReplicatedStorage.Shared.Achievements)
+local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+
+export type Entry = {
+	achievement: AchievementList.Achievement,
+	unlocked: boolean,
+	unlockedAt: number?, -- os.time du déblocage
+	value: number, -- compteur actuel, plafonné à l'objectif
+	progress: number, -- de 0 à 1
+	secret: boolean, -- trophée caché pas encore obtenu : montrer « ? » au lieu du nom et de la condition
+}
+
+local Achievements = {
+	changed = Signal.new() :: Signal.Signal<>,
+	unlocked = Signal.new() :: Signal.Signal<AchievementList.Achievement>,
+}
+
+local unlockedAt: { [string]: number } = {}
+local values: { [string]: number } = {}
+local loaded = false -- première liste reçue : ce qu'elle contient était déjà obtenu
+
+-- Table JSON publiée par le serveur, ou une table vide si elle est absente ou illisible.
+local function decode(raw: unknown): { [string]: number }
+	if typeof(raw) ~= "string" then
+		return {}
+	end
+	local ok, result = pcall(HttpService.JSONDecode, HttpService, raw)
+	return if ok and typeof(result) == "table" then result else {}
+end
+
+local function readUnlocked(player: Player)
+	local raw = player:GetAttribute("Achievements")
+	if raw == nil then
+		return -- pas encore publié (sauvegarde en cours de chargement)
+	end
+	local previous = unlockedAt
+	unlockedAt = decode(raw)
+	if loaded then
+		for _, achievement in AchievementList.list do
+			if unlockedAt[achievement.id] and not previous[achievement.id] then
+				Achievements.unlocked.fire(achievement)
+			end
+		end
+	end
+	loaded = true
+	Achievements.changed.fire()
+end
+
+function Achievements.entries(): { Entry }
+	local entries = {}
+	for _, achievement in AchievementList.list do
+		local at = unlockedAt[achievement.id]
+		local value = if at then achievement.goal else math.min(values[achievement.stat] or 0, achievement.goal)
+		table.insert(entries, {
+			achievement = achievement,
+			unlocked = at ~= nil,
+			unlockedAt = at,
+			value = value,
+			progress = value / achievement.goal,
+			secret = at == nil and achievement.tier == "Hidden",
+		})
+	end
+	return entries
+end
+
+function Achievements.equipTitle(id: string)
+	Net.fireServer("EquipTitle", id)
+end
+
+function Achievements.titleOf(player: Player): string?
+	local id = player:GetAttribute("Title")
+	local achievement = if typeof(id) == "string" then AchievementList.byId[id] else nil
+	return if achievement and achievement.title then achievement.name else nil
+end
+
+function Achievements.start()
+	local player = Players.LocalPlayer
+	player:GetAttributeChangedSignal("Achievements"):Connect(function()
+		readUnlocked(player)
+	end)
+	player:GetAttributeChangedSignal("AchievementProgress"):Connect(function()
+		values = decode(player:GetAttribute("AchievementProgress"))
+		Achievements.changed.fire()
+	end)
+	values = decode(player:GetAttribute("AchievementProgress"))
+	readUnlocked(player)
+end
+
+return Achievements

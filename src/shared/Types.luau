@@ -50,6 +50,10 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Ranks (string : JSON, Util/Leaderboard.Ranks, rang dans les classements
 --                                    mondiaux). Sur ReplicatedStorage : Leaderboards (string : JSON,
 --                                    Util/Leaderboard.Tops, top 10 avec pseudos). Voir Systems/Leaderboards.
+--   Hub et partie, sur chaque Player : Achievements (string : JSON, id du succès → date du déblocage en os.time ;
+--                                    "[]" si aucun), AchievementProgress (string : JSON, compteur → valeur,
+--                                    Shared/Achievements.Stat), Title (string : id du succès dont le titre est
+--                                    porté, "" = aucun). Voir Systems/Achievements.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -78,5 +82,6 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Unequip(category: string) -- l'une de Catalog.categories
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
 -- SaveSettings(dash: string, figure: string, volume: number) -- Util/Settings.valid ; hub et partie
+-- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
 
 return {}

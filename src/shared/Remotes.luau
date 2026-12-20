@@ -19,6 +19,7 @@ export type Name =
 	| "Unequip"
 	| "PlayAgain"
 	| "SaveSettings"
+	| "EquipTitle"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -36,6 +37,7 @@ local directions: { [Name]: Direction } = {
 	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie
 	PlayAgain = "ToServer", -- hub : bouton « PLAY AGAIN » du récap, entrer dans la file d'attente
 	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (touches, volume)
+	EquipTitle = "ToServer", -- hub : porter le titre d'un succès débloqué
 }
 
 return directions
