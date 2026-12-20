@@ -1,5 +1,5 @@
 --!strict
--- Menu Réglages, hub et partie, en trois onglets :
+-- Menu Réglages (style cartoon, Controllers/Cartoon), hub et partie, en trois onglets :
 -- - CONTRÔLES : touche du clavier (clavier et souris) ou bouton de la manette (manette) de chaque action. Clic dessus,
 --   puis appui sur la nouvelle ; au clavier, Retour arrière annule (Échap ouvre le menu de Roblox) ; à la manette,
 --   le bouton actuel annule. Une touche déjà prise par une autre action s'échange avec elle. Caché sur téléphone
@@ -17,6 +17,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Cartoon = require(script.Parent.Cartoon)
 local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Settings = require(script.Parent.Settings)
@@ -26,72 +27,77 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local SettingsMenu = {}
 
 local T = Texts.Settings
-local DISPLAY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
-local BODY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.SemiBold)
-local PANEL = Color3.fromRGB(20, 24, 40)
-local BUTTON = Color3.fromRGB(45, 52, 84)
-local ACTIVE = Color3.fromRGB(90, 110, 220)
-local ON = Color3.fromRGB(60, 170, 100)
-local GOLD = Color3.fromRGB(255, 210, 70)
-local RED = Color3.fromRGB(255, 90, 90)
-local ROW = 44 -- px : assez haut pour un doigt
+local ROW = 50 -- px : assez haut pour un doigt
+local HEADER = 64 -- px : bandeau jaune
 local ICON = "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png"
 local TOGGLE = "SettingsToggle"
 local STEP = 0.1 -- volume
 local FX_STEP = 0.25 -- effets de caméra
 local CAPTURE_DELAY = 0.2 -- s : l'appui qui lance la capture n'est pas pris pour la nouvelle touche
+local DIM = 0.55 -- transparence d'un onglet inactif
+local TAB_COLORS: { [string]: Cartoon.Pair } =
+	{ Controls = Cartoon.BLUE, Display = Cartoon.GREEN, Sound = Cartoon.VIOLET }
 
 type Capture = { kind: "Keys" | "Pad", action: string, since: number }
 
-local function round(parent: GuiObject, radius: number)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = parent
-end
-
-local function label(value: string, font: Font, size: number): TextLabel
+-- Texte cartoon (Fredoka) ; contour foncé pour les titres et libellés, aucun pour les petites notes.
+local function label(value: string, size: number, color: Color3?, stroke: number?): TextLabel
 	local t = Instance.new("TextLabel")
 	t.Text = value
-	t.FontFace = font
+	t.FontFace = Cartoon.FONT
 	t.TextSize = size
-	t.TextColor3 = Color3.new(1, 1, 1)
+	t.TextColor3 = color or Color3.new(1, 1, 1)
 	t.BackgroundTransparency = 1
 	t.TextWrapped = true
+	if stroke and stroke > 0 then
+		local edge = Instance.new("UIStroke")
+		edge.Color = Cartoon.INK
+		edge.Thickness = stroke
+		edge.Parent = t
+	end
 	return t
 end
 
-local function button(name: string, value: string, width: number): TextButton
-	local b = Instance.new("TextButton")
-	b.Name = name
-	b.Text = value
-	b.FontFace = DISPLAY
-	b.TextSize = 15
-	b.TextColor3 = Color3.new(1, 1, 1)
-	b.BackgroundColor3 = BUTTON
-	b.Size = UDim2.fromOffset(width, ROW - 8)
-	b.AutoButtonColor = true
-	round(b, 8)
+local function button(parent: Instance, name: string, value: string, pair: Cartoon.Pair, width: number): TextButton
+	local b = Cartoon.button(parent, name, value, pair, 18)
+	b.Size = UDim2.fromOffset(width, ROW - 12)
 	return b
 end
 
--- Ligne : libellé à gauche, contrôles alignés à droite par un UIListLayout horizontal.
+-- Texte foncé sans contour (capsule de touche blanche), ou blanc contouré.
+local function dark(b: GuiObject, on: boolean)
+	local text = b:FindFirstChild("Label")
+	if text and text:IsA("TextLabel") then
+		text.TextColor3 = if on then Cartoon.WINDOW[1] else Color3.new(1, 1, 1)
+		local line = text:FindFirstChildOfClass("UIStroke")
+		if line then
+			line.Enabled = not on
+		end
+	end
+end
+
+-- Ligne : panneau violet, libellé à gauche, contrôles alignés à droite par un UIListLayout horizontal.
 local function row(parent: Instance, order: number, name: string, text: string): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = name
-	frame.BackgroundTransparency = 1
+	frame.BorderSizePixel = 0
 	frame.Size = UDim2.new(1, 0, 0, ROW)
 	frame.LayoutOrder = order
 	frame.Parent = parent
-	local caption = label(text, BODY, 15)
-	caption.Size = UDim2.fromScale(0.5, 1)
+	Cartoon.paint(frame, Cartoon.ROW)
+	Cartoon.corner(frame, UDim.new(0, 12))
+	Cartoon.outline(frame, 2.5)
+	local caption = label(text, 18, nil, 1.5)
+	caption.Position = UDim2.fromOffset(14, 0)
+	caption.Size = UDim2.new(0.5, -14, 1, 0)
 	caption.TextXAlignment = Enum.TextXAlignment.Left
 	caption.Parent = frame
 	local controls = Instance.new("Frame")
 	controls.Name = "Controls"
 	controls.BackgroundTransparency = 1
 	controls.AnchorPoint = Vector2.new(1, 0)
-	controls.Position = UDim2.fromScale(1, 0)
-	controls.Size = UDim2.fromScale(0.5, 1)
+	controls.Position = UDim2.new(1, -10, 0, 0)
+	controls.Size = UDim2.new(0.5, -10, 1, 0)
 	controls.Parent = frame
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
@@ -128,24 +134,33 @@ function SettingsMenu.start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 11 -- sous la boutique (12) : son voile couvre la roue dentée, pas de réglages par-dessus
 
-	local open = Instance.new("ImageButton")
+	local open = Instance.new("TextButton")
 	open.Name = "Open"
-	open.Image = ICON
+	open.Text = ""
 	open.AnchorPoint = Vector2.new(1, 0)
 	open.Position = UDim2.new(1, -12, 0, 64) -- sous les pièces (Controllers/Wallet)
-	open.Size = UDim2.fromOffset(40, 40)
-	open.BackgroundColor3 = PANEL
-	open.BackgroundTransparency = 0.3
+	open.Size = UDim2.fromOffset(42, 42)
+	open.BorderSizePixel = 0
 	open.Parent = gui
-	round(open, 10)
+	Cartoon.paint(open, Cartoon.BLUE, true)
+	Cartoon.corner(open, UDim.new(0.25, 0))
+	Cartoon.outline(open, 3)
+	local gear = Instance.new("ImageLabel") -- enfant : le dégradé du bouton ne teinte pas l'icône
+	gear.Image = ICON
+	gear.ScaleType = Enum.ScaleType.Fit
+	gear.BackgroundTransparency = 1
+	gear.AnchorPoint = Vector2.new(0.5, 0.5)
+	gear.Position = UDim2.fromScale(0.5, 0.46)
+	gear.Size = UDim2.fromScale(0.7, 0.7)
+	gear.Parent = open
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
 	backdrop.Text = ""
 	backdrop.AutoButtonColor = false
 	backdrop.Selectable = false
-	backdrop.BackgroundTransparency = 0.6
-	backdrop.BackgroundColor3 = Color3.new()
+	backdrop.BackgroundTransparency = 0.45
+	backdrop.BackgroundColor3 = Color3.fromHex("0b0820")
 	backdrop.Size = UDim2.new(1, 0, 1, 60)
 	backdrop.Position = UDim2.fromOffset(0, -60)
 	backdrop.Visible = false
@@ -158,69 +173,103 @@ function SettingsMenu.start()
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
 	window.Size = UDim2.fromScale(0.94, 0.88)
-	window.BackgroundColor3 = PANEL
+	window.BorderSizePixel = 0
 	window.Visible = false
 	window.Parent = gui
-	round(window, 14)
+	Cartoon.paint(window, Cartoon.WINDOW)
+	Cartoon.corner(window, UDim.new(0, 20))
+	Cartoon.outline(window, 4)
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(540, 620)
+	limit.MaxSize = Vector2.new(560, 640)
 	limit.Parent = window
+
+	-- Bandeau jaune ; le bouton fermer rouge dépasse du coin.
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.BorderSizePixel = 0
+	header.Size = UDim2.new(1, 0, 0, HEADER)
+	header.Parent = window
+	local yellow = Cartoon.YELLOW
+	Cartoon.paint(header, yellow)
+	Cartoon.corner(header, UDim.new(0, 20)) -- même rayon que la fenêtre
+	local square = Instance.new("Frame") -- moitié basse sans coins arrondis
+	square.BorderSizePixel = 0
+	square.Position = UDim2.fromScale(0, 0.5)
+	square.Size = UDim2.fromScale(1, 0.5)
+	square.Parent = header
+	Cartoon.paint(square, { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
+	local headerLine = Instance.new("Frame")
+	headerLine.BorderSizePixel = 0
+	headerLine.BackgroundColor3 = Cartoon.INK
+	headerLine.AnchorPoint = Vector2.new(0, 1)
+	headerLine.Position = UDim2.fromScale(0, 1)
+	headerLine.Size = UDim2.new(1, 0, 0, 3)
+	headerLine.Parent = header
+	local title = label(T.Title .. " !", 32, nil, 3)
+	title.Position = UDim2.fromOffset(20, 12)
+	title.Size = UDim2.new(1, -90, 1, -24)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = header
+	local close = Cartoon.button(header, "Close", "X", Cartoon.RED, 26)
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.new(1, -8, 0, 8)
+	close.Size = UDim2.fromOffset(46, 46)
+	close.Modal = true -- libère la souris (caméra libre, première personne) tant que le menu est ouvert
+
+	-- Contenu sous le bandeau.
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.BackgroundTransparency = 1
+	content.Position = UDim2.fromOffset(0, HEADER)
+	content.Size = UDim2.new(1, 0, 1, -HEADER)
+	content.Parent = window
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = UDim.new(0, 12)
-	padding.PaddingBottom = UDim.new(0, 12)
+	padding.PaddingBottom = UDim.new(0, 14)
 	padding.PaddingLeft = UDim.new(0, 16)
 	padding.PaddingRight = UDim.new(0, 16)
-	padding.Parent = window
-
-	local title = label(T.Title, DISPLAY, 22)
-	title.Size = UDim2.new(1, -50, 0, 36)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Parent = window
-	local close = button("Close", "X", 36)
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.fromScale(1, 0)
-	close.Modal = true -- libère la souris (caméra libre, première personne) tant que le menu est ouvert
-	close.Parent = window
+	padding.Parent = content
 
 	local tabsFrame = Instance.new("Frame")
 	tabsFrame.Name = "Tabs"
 	tabsFrame.BackgroundTransparency = 1
-	tabsFrame.Position = UDim2.fromOffset(0, 44)
-	tabsFrame.Size = UDim2.new(1, 0, 0, ROW - 4)
-	tabsFrame.Parent = window
+	tabsFrame.Size = UDim2.new(1, 0, 0, ROW - 6)
+	tabsFrame.Parent = content
 	local tabsLayout = Instance.new("UIListLayout")
 	tabsLayout.FillDirection = Enum.FillDirection.Horizontal
 	tabsLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	tabsLayout.Padding = UDim.new(0, 6)
+	tabsLayout.Padding = UDim.new(0, 8)
 	tabsLayout.Parent = tabsFrame
 
 	local body = Instance.new("ScrollingFrame")
 	body.Name = "Body"
 	body.BackgroundTransparency = 1
 	body.BorderSizePixel = 0
-	body.Position = UDim2.fromOffset(0, 92)
-	body.Size = UDim2.new(1, 0, 1, -92 - 72)
+	body.Position = UDim2.fromOffset(0, ROW + 6)
+	body.Size = UDim2.new(1, 0, 1, -(ROW + 6) - 84)
 	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	body.CanvasSize = UDim2.new()
 	body.ScrollBarThickness = 6
+	body.ScrollBarImageColor3 = Cartoon.YELLOW[1]
 	local inner = Instance.new("UIPadding")
-	inner.PaddingRight = UDim.new(0, 12) -- les boutons ne passent pas sous la barre de défilement
+	inner.PaddingTop = UDim.new(0, 3) -- les contours des lignes ne sont pas coupés
+	inner.PaddingLeft = UDim.new(0, 3)
+	inner.PaddingRight = UDim.new(0, 14) -- les boutons ne passent pas sous la barre de défilement
 	inner.Parent = body
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
 	body.Selectable = false
-	body.Parent = window
+	body.Parent = content
 
-	local hint = label("", BODY, 13)
+	local hint = label("", 15)
 	hint.Name = "Hint"
 	hint.AnchorPoint = Vector2.new(0, 1)
-	hint.Position = UDim2.new(0, 0, 1, -42)
-	hint.Size = UDim2.new(1, 0, 0, 28)
-	hint.Parent = window
-	local reset = button("Reset", T.Reset, 200)
+	hint.Position = UDim2.new(0, 0, 1, -54)
+	hint.Size = UDim2.new(1, 0, 0, 26)
+	hint.Parent = content
+	local reset = Cartoon.button(content, "Reset", T.Reset, Cartoon.BLUE, 22)
 	reset.AnchorPoint = Vector2.new(0.5, 1)
 	reset.Position = UDim2.fromScale(0.5, 1)
-	reset.Size = UDim2.new(1, 0, 0, ROW - 8)
-	reset.Parent = window
+	reset.Size = UDim2.new(1, 0, 0, ROW - 4)
 
 	local draft = Settings.get()
 	local tab = "Controls" -- "Controls", "Display" ou "Sound"
@@ -265,10 +314,9 @@ function SettingsMenu.start()
 		local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 		local kind: "Keys" | "Pad" = if gamepad then "Pad" else "Keys"
 		local actions: { string } = if gamepad then SettingsRules.padActions else SettingsRules.keyActions
-		local section = label(if gamepad then T.Gamepad else T.Keyboard, DISPLAY, 16)
-		section.Size = UDim2.new(1, 0, 0, 28)
+		local section = label(if gamepad then T.Gamepad else T.Keyboard, 20, Cartoon.YELLOW[1], 2)
+		section.Size = UDim2.new(1, 0, 0, 30)
 		section.TextXAlignment = Enum.TextXAlignment.Left
-		section.TextColor3 = GOLD
 		section.LayoutOrder = order
 		section.Parent = body
 		for _, action in actions do
@@ -281,9 +329,19 @@ function SettingsMenu.start()
 				order += 1
 				local controls = row(body, order, kind .. action, (T.Actions :: any)[action])
 				local waiting = capture and capture.kind == kind and capture.action == action
-				local b = button("Bind", if waiting then "..." else Settings.label(draft[kind][action]), 150)
-				b.TextColor3 = if waiting then GOLD else Color3.new(1, 1, 1)
-				b.Parent = controls
+				-- Capsule blanche ; en attente d'une touche : violette, et la ligne devient jaune.
+				local b = button(
+					controls,
+					"Bind",
+					if waiting then "..." else Settings.label(draft[kind][action]),
+					if waiting then Cartoon.VIOLET else Cartoon.WHITE,
+					150
+				)
+				dark(b, not waiting)
+				local holder = controls.Parent
+				if waiting and holder and holder:IsA("Frame") then
+					Cartoon.paint(holder, Cartoon.YELLOW)
+				end
 				b.Activated:Connect(function()
 					startCapture(kind, action)
 				end)
@@ -291,9 +349,8 @@ function SettingsMenu.start()
 		end
 		if not Settings.movable() then
 			order += 1
-			local note = label(T.NoMove, BODY, 13)
+			local note = label(T.NoMove, 14, Cartoon.MUTED)
 			note.Size = UDim2.new(1, 0, 0, 36)
-			note.TextColor3 = Color3.fromRGB(180, 185, 210)
 			note.LayoutOrder = order
 			note.Parent = body
 		end
@@ -302,16 +359,14 @@ function SettingsMenu.start()
 
 	local function stepper(order: number, name: string, text: string, value: number, step: number, set: (number) -> ())
 		local controls = row(body, order, name, text)
-		local minus = button("Down", "-", 40)
+		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
 		minus.LayoutOrder = 1
-		minus.Parent = controls
-		local shown = label(`{math.round(value * 100)} %`, DISPLAY, 15)
-		shown.Size = UDim2.fromOffset(64, ROW - 8)
+		local shown = label(`{math.round(value * 100)} %`, 20, Cartoon.YELLOW[1], 1.5)
+		shown.Size = UDim2.fromOffset(70, ROW - 12)
 		shown.LayoutOrder = 2
 		shown.Parent = controls
-		local plus = button("Up", "+", 40)
+		local plus = button(controls, "Up", "+", Cartoon.BLUE, 42)
 		plus.LayoutOrder = 3
-		plus.Parent = controls
 		for b, sign in { [minus] = -1, [plus] = 1 } do
 			b.Activated:Connect(function()
 				set(math.clamp(math.round((value + sign * step) / step) * step, 0, 1))
@@ -329,9 +384,8 @@ function SettingsMenu.start()
 			order += 1
 			local controls = row(body, order, "Show" .. name, (T.Shows :: any)[name])
 			local on = draft.Show[name]
-			local b = button("Toggle", if on then T.On else T.Off, 90)
-			b.BackgroundColor3 = if on then ON else BUTTON
-			b.Parent = controls
+			local b =
+				button(controls, "Toggle", if on then T.On else T.Off, if on then Cartoon.GREEN else Cartoon.GREY, 96)
 			b.Activated:Connect(function()
 				draft.Show[name] = not draft.Show[name]
 				refresh()
@@ -344,10 +398,9 @@ function SettingsMenu.start()
 
 	local tabButtons: { [string]: TextButton } = {}
 	for i, name in { "Controls", "Display", "Sound" } do
-		local b = button(name, (T.Tabs :: any)[name], 120)
+		local b = Cartoon.button(tabsFrame, name, (T.Tabs :: any)[name], TAB_COLORS[name], 20)
 		b.LayoutOrder = i
-		b.Size = UDim2.new(1 / 3, -4, 1, 0)
-		b.Parent = tabsFrame
+		b.Size = UDim2.new(1 / 3, -6, 1, 0)
 		b.Activated:Connect(function()
 			tab = name
 			capture = nil
@@ -361,24 +414,31 @@ function SettingsMenu.start()
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		tabButtons.Controls.Visible = not touch
 		for _, b in tabButtons do
-			b.Size = UDim2.new(if touch then 0.5 else 1 / 3, -4, 1, 0)
+			b.Size = UDim2.new(if touch then 0.5 else 1 / 3, -6, 1, 0)
 		end
 		if touch and tab == "Controls" then
 			tab = "Display"
 		end
-		for name, b in tabButtons do
-			b.BackgroundColor3 = if name == tab then ACTIVE else BUTTON
+		for name, b in tabButtons do -- onglet actif : plein et un peu penché ; les autres plus pâles
+			local active = name == tab
+			local paint = b:FindFirstChild("Paint")
+			if paint and paint:IsA("UIGradient") then
+				paint.Transparency = NumberSequence.new(if active then 0 else DIM)
+			end
+			b.Rotation = if active then -2 else 0
 		end
 
 		-- Garde la sélection de la manette sur le même bouton après la reconstruction.
 		local selected = GuiService.SelectedObject
 		local selectedPath = if selected and selected:IsDescendantOf(body) then selected:GetFullName() else nil
 		for _, child in body:GetChildren() do
-			child:Destroy()
+			if child ~= inner then -- la marge intérieure reste
+				child:Destroy()
+			end
 		end
 		local layout = Instance.new("UIListLayout")
 		layout.SortOrder = Enum.SortOrder.LayoutOrder
-		layout.Padding = UDim.new(0, 4)
+		layout.Padding = UDim.new(0, 8)
 		layout.Parent = body
 		if tab == "Controls" then
 			controlsRows(0)
@@ -389,9 +449,8 @@ function SettingsMenu.start()
 				draft.Volume = v
 			end)
 			if touch then
-				local note = label(T.Touch, BODY, 13)
+				local note = label(T.Touch, 14, Cartoon.MUTED)
 				note.Size = UDim2.new(1, 0, 0, 36)
-				note.TextColor3 = Color3.fromRGB(180, 185, 210)
 				note.LayoutOrder = 2
 				note.Parent = body
 			end
@@ -407,10 +466,10 @@ function SettingsMenu.start()
 		local current = capture
 		if current then
 			hint.Text = if current.kind == "Pad" then T.PressPad else T.Press
-			hint.TextColor3 = GOLD
+			hint.TextColor3 = Cartoon.YELLOW[1]
 		else
 			hint.Text = message
-			hint.TextColor3 = RED
+			hint.TextColor3 = Cartoon.RED[1]
 		end
 	end
 
