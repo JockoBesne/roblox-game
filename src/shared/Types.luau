@@ -54,6 +54,10 @@ export type BallKind = "Normal" | "Rolling"
 --                                    "[]" si aucun), AchievementProgress (string : JSON, compteur → valeur,
 --                                    Shared/Achievements.Stat), Title (string : id du succès dont le titre est
 --                                    porté, "" = aucun). Voir Systems/Achievements.
+--   Hub et partie, sur chaque Player : DailyGift (string : JSON, DailyRules.Gift { Streak, Last } ; cadeau prêt si
+--                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
+--                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
+--                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -83,5 +87,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
 -- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
+-- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
+-- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
 
 return {}
