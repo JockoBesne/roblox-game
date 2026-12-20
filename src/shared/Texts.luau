@@ -190,4 +190,13 @@ return {
 		Touch = "Sur téléphone, les boutons à l'écran ne se changent pas.",
 		Reset = "PAR DÉFAUT",
 	},
+	Achievements = {
+		Open = "SUCCÈS", -- bouton du hub
+		Title = "MES SUCCÈS",
+		Secret = "???",
+		SecretDescription = "Trophée caché : réussis-le pour le découvrir",
+		Locked = "PAS ENCORE OBTENU",
+		Wear = "PORTER LE TITRE",
+		Remove = "RETIRER LE TITRE",
+	},
 }
