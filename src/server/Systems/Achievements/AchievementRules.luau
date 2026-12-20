@@ -1,0 +1,183 @@
+--!strict
+-- Règles des succès, sans rien toucher au jeu : la sauvegarde d'un joueur donne ses compteurs, ses compteurs donnent
+-- les succès débloqués. Testé dans tests/Cases/AchievementRules_Test.luau.
+-- Sauvegarde (Systems/PlayerData) :
+-- - Achievements : id → date du déblocage (os.time). Un succès débloqué ne se perd jamais, même retiré de la liste.
+-- - Progress : compteurs des succès (Shared/Achievements.Stat), Streak (victoires de suite en cours) et InCup
+--   (1 = une Coupe commencée pas encore comptée : partir en cours de Coupe casse la série).
+-- - Title : id du succès dont le joueur porte le titre ("" = aucun).
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Achievements = require(ReplicatedStorage.Shared.Achievements)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
+
+-- Ce que les succès lisent de la sauvegarde (PlayerDataRules.Data en a plus).
+export type Data = {
+	Achievements: { [string]: number },
+	Progress: { [string]: number },
+	Title: string,
+	Wins: number,
+	RoundsPlayed: number,
+	BestWave: number,
+	BestArena: number,
+	XP: number,
+	Owned: { [string]: boolean },
+}
+
+local MAX = 1e9 -- au-delà, c'est forcément une erreur
+
+local AchievementRules = {}
+
+-- Clés acceptées dans Progress : les compteurs de la liste, et la série de victoires en cours.
+local keys: { [string]: true } = { Streak = true, InCup = true }
+for _, achievement in Achievements.list do
+	keys[achievement.stat] = true
+end
+
+local function count(value: unknown): number
+	if typeof(value) ~= "number" or value ~= value or value < 0 or value == math.huge then
+		return 0
+	end
+	return math.min(math.floor(value :: number), MAX)
+end
+
+-- Valeur d'un compteur. Calculés d'après la sauvegarde : ce qu'elle garde déjà (les joueurs d'avant les succès les
+-- débloquent à leur arrivée). Wave et Arena : aussi dans Progress, mis à jour pendant la Coupe pour débloquer tout
+-- de suite (BestWave et BestArena ne bougent qu'à la fin).
+function AchievementRules.stat(data: Data, stat: Achievements.Stat): number
+	if stat == "Wins" then
+		return data.Wins
+	elseif stat == "Cups" then
+		return data.RoundsPlayed
+	elseif stat == "Level" then
+		return Level.of(data.XP)
+	elseif stat == "Owned" then
+		local owned = 0
+		for _ in data.Owned do
+			owned += 1
+		end
+		return owned
+	end
+	local saved = data.Progress[stat] or 0
+	if stat == "Wave" then
+		return math.max(saved, data.BestWave)
+	elseif stat == "Arena" then
+		return math.max(saved, data.BestArena)
+	end
+	return saved
+end
+
+-- Ajoute `amount` (entier positif) à un cumul.
+function AchievementRules.add(data: Data, stat: Achievements.Stat, amount: number)
+	if keys[stat] then
+		data.Progress[stat] = math.min((data.Progress[stat] or 0) + count(amount), MAX)
+	end
+end
+
+-- Garde le meilleur de `value` et du record.
+function AchievementRules.record(data: Data, stat: Achievements.Stat, value: number)
+	if keys[stat] then
+		data.Progress[stat] = math.max(data.Progress[stat] or 0, count(value))
+	end
+end
+
+-- Début d'une Coupe jouée. La précédente n'a pas été comptée (le joueur est parti en jouant encore) : la série de
+-- victoires s'arrête, sinon quitter dès qu'une Coupe tourne mal la protégerait.
+function AchievementRules.startCup(data: Data)
+	if data.Progress.InCup == 1 then
+		data.Progress.Streak = 0
+	end
+	data.Progress.InCup = 1
+end
+
+-- Fin de Coupe comptée (PlayerDataRules.finishCup) : série de victoires.
+function AchievementRules.finishCup(data: Data, won: boolean)
+	data.Progress.InCup = 0
+	local streak = if won then (data.Progress.Streak or 0) + 1 else 0
+	data.Progress.Streak = streak
+	AchievementRules.record(data, "BestStreak", streak)
+end
+
+-- Vrai si le joueur a déjà débloqué un succès qui donne un titre.
+local function hasTitle(data: Data): boolean
+	for id in data.Achievements do
+		local achievement = Achievements.byId[id]
+		if achievement and achievement.title then
+			return true
+		end
+	end
+	return false
+end
+
+-- Débloque les succès atteints. Renvoie leurs ids, dans l'ordre de la liste. Le tout premier titre débloqué est porté
+-- d'office (NPC, le titre de départ, GAME.md) ; ensuite le joueur choisit, même de n'en porter aucun.
+function AchievementRules.unlock(data: Data, now: number): { string }
+	local autoTitle = data.Title == "" and not hasTitle(data)
+	local unlocked = {}
+	local values: { [string]: number } = {}
+	for _, achievement in Achievements.list do
+		if data.Achievements[achievement.id] then
+			continue
+		end
+		local value = values[achievement.stat]
+		if value == nil then
+			value = AchievementRules.stat(data, achievement.stat)
+			values[achievement.stat] = value
+		end
+		if value >= achievement.goal then
+			data.Achievements[achievement.id] = now
+			table.insert(unlocked, achievement.id)
+			if achievement.title and autoTitle then
+				data.Title = achievement.id
+				autoTitle = false
+			end
+		end
+	end
+	return unlocked
+end
+
+-- Porter le titre d'un succès débloqué qui en donne un ; "" = n'en porter aucun. Vrai si ça change quelque chose.
+function AchievementRules.equipTitle(data: Data, id: string): boolean
+	if id ~= "" then
+		local achievement = Achievements.byId[id]
+		if not (achievement and achievement.title and data.Achievements[id]) then
+			return false
+		end
+	end
+	if data.Title == id then
+		return false
+	end
+	data.Title = id
+	return true
+end
+
+-- Compteurs de tous les succès, pour l'affichage (barres d'avancée du hub).
+function AchievementRules.progress(data: Data): { [string]: number }
+	local values = {}
+	for _, achievement in Achievements.list do
+		values[achievement.stat] = AchievementRules.stat(data, achievement.stat)
+	end
+	return values
+end
+
+-- Sauvegarde abîmée ou ancienne : seulement des clés connues et des nombres valides. Un succès retiré de la liste
+-- reste gardé (on ne reprend rien) ; le titre porté doit être un titre débloqué.
+function AchievementRules.sanitize(data: Data)
+	for id, at in data.Achievements do
+		if typeof(id) ~= "string" or count(at) ~= at then
+			data.Achievements[id] = nil
+		end
+	end
+	for key, value in data.Progress do
+		if typeof(key) ~= "string" or not keys[key] or count(value) ~= value then
+			data.Progress[key] = nil
+		end
+	end
+	local title = Achievements.byId[data.Title]
+	if not (title and title.title and data.Achievements[data.Title]) then
+		data.Title = ""
+	end
+end
+
+return AchievementRules
