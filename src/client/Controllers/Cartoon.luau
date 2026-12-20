@@ -123,6 +123,25 @@ function Cartoon.setText(b: GuiObject, value: string)
 	end
 end
 
+-- Majuscules, accents compris (string.upper ne touche qu'aux lettres sans accent : « DERNIèRE »).
+local ACCENTS = {
+	["é"] = "É",
+	["è"] = "È",
+	["ê"] = "Ê",
+	["ë"] = "Ë",
+	["à"] = "À",
+	["â"] = "Â",
+	["ç"] = "Ç",
+	["î"] = "Î",
+	["ï"] = "Ï",
+	["ô"] = "Ô",
+	["ù"] = "Ù",
+	["û"] = "Û",
+}
+function Cartoon.upper(value: string): string
+	return (string.gsub(value:upper(), "\195[\160-\191]", ACCENTS))
+end
+
 -- Pièce dorée (petite, à côté des prix et du solde).
 function Cartoon.coin(parent: Instance): Frame
 	local c = Instance.new("Frame")
