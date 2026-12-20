@@ -34,9 +34,9 @@ local DEFAULT_KEYS = {
 }
 local DEFAULT_PAD = { Jump = "ButtonA", Dash = "ButtonB", Figure = "ButtonY", Interact = "ButtonX", Menu = "DPadUp" }
 
--- Noms de Enum.KeyCode. Les KeyCode suivent la place de la touche (W = Z sur un clavier AZERTY). Interdites : le zoom
--- de la caméra de Roblox (I, O), et tout ce qui n'est pas ici (Échap, chat, chiffres de la barre d'objets, flèches
--- qui déplacent aussi le personnage).
+-- Noms de Enum.KeyCode, souris comprise. Les KeyCode suivent la place de la touche (W = Z sur un clavier AZERTY).
+-- Interdites : le zoom de la caméra de Roblox (I, O), le clic droit (caméra libre), et tout ce qui n'est pas ici
+-- (Échap, Tab, chat, console, flèches qui déplacent et tournent aussi la caméra, Retour arrière qui annule le choix).
 Settings.keys = {} :: { [string]: true }
 for byte = string.byte("A"), string.byte("Z") do
 	local letter = string.char(byte)
@@ -44,9 +44,35 @@ for byte = string.byte("A"), string.byte("Z") do
 		Settings.keys[letter] = true
 	end
 end
-Settings.keys.Space = true
-Settings.keys.LeftShift = true
-Settings.keys.LeftControl = true
+for _, name in { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" } do
+	Settings.keys[name] = true
+	Settings.keys["Keypad" .. name] = true
+end
+for _, name in
+	{
+		"Space",
+		"LeftShift",
+		"LeftControl",
+		"RightControl",
+		"LeftAlt",
+		"RightAlt",
+		"Return",
+		"CapsLock",
+		"Comma",
+		"Period",
+		"Semicolon",
+		"Quote",
+		"LeftBracket",
+		"RightBracket",
+		"Minus",
+		"Equals",
+		"BackSlash",
+		"MouseLeftButton",
+		"MouseMiddleButton",
+	}
+do
+	Settings.keys[name] = true
+end
 
 -- Boutons de manette. Pas les sticks (déplacement, caméra), ni Start (menu Roblox), ni Select (navigation de l'écran).
 Settings.buttons = {} :: { [string]: true }
@@ -76,7 +102,8 @@ local DPAD_ACTIONS = { Interact = true, Menu = true }
 -- Touche permise pour cette action ? kind : "Keys" (clavier) ou "Pad" (manette).
 function Settings.allowed(kind: string, action: string, key: string): boolean
 	if kind == "Keys" then
-		return Settings.keys[key] == true
+		-- L'invite du vendeur ne se déclenche pas à la souris.
+		return Settings.keys[key] == true and not (action == "Interact" and key:sub(1, 5) == "Mouse")
 	end
 	return Settings.buttons[key] == true and (key:sub(1, 4) ~= "DPad" or DPAD_ACTIONS[action] == true)
 end

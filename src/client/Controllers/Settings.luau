@@ -36,12 +36,18 @@ function Settings.get(): SettingsRules.Data
 	return SettingsRules.decode(player:GetAttribute("Settings"))
 end
 
-function Settings.inputs(action: string): { Enum.KeyCode }
+-- Boutons de la souris : ContextActionService les veut en UserInputType.
+local MOUSE: { [string]: Enum.UserInputType } = {
+	MouseLeftButton = Enum.UserInputType.MouseButton1,
+	MouseMiddleButton = Enum.UserInputType.MouseButton3,
+}
+
+function Settings.inputs(action: string): { any } -- Enum.KeyCode, ou Enum.UserInputType pour la souris
 	local settings = Settings.get()
-	local list = {}
+	local list: { any } = {}
 	local key = settings.Keys[action]
 	if key then
-		table.insert(list, code(key))
+		table.insert(list, MOUSE[key] or code(key))
 		if key == "LeftShift" then
 			table.insert(list, Enum.KeyCode.RightShift) -- les deux Shift (sinon le droit verrouille la caméra de Roblox)
 		end
@@ -70,6 +76,8 @@ local NAMES: { [string]: string } = {
 	Space = Texts.Controls.Space,
 	LeftShift = Texts.Controls.Shift,
 	LeftControl = Texts.Controls.Ctrl,
+	MouseLeftButton = Texts.Controls.Click,
+	MouseMiddleButton = Texts.Controls.MiddleClick,
 	ButtonA = "A",
 	ButtonB = "B",
 	ButtonX = "X",
