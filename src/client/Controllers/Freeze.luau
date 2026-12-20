@@ -31,6 +31,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	local keys = Settings.inputs("Dash")
 	local figure = Settings.inputs("Figure")
 	table.move(figure, 1, #figure, #keys + 1, keys)
+	table.insert(keys, Enum.KeyCode.ButtonB) -- toujours, même si le dash n'est plus sur B : B ferme le menu
 	ContextActionService:BindActionAtPriority(name, function(_, state, input)
 		if onBack and input.KeyCode == Enum.KeyCode.ButtonB and state == Enum.UserInputState.Begin then
 			task.defer(onBack)

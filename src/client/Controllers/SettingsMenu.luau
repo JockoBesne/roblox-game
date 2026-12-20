@@ -225,10 +225,14 @@ function SettingsMenu.start()
 	local draft = Settings.get()
 	local tab = "Controls" -- "Controls", "Display" ou "Sound"
 	local capture: Capture? = nil
+	local capturedAt = 0 -- os.clock() de la fin de la dernière capture
 	local message = ""
 	local refresh: () -> () = function() end -- définie plus bas
 
 	local function startCapture(kind: "Keys" | "Pad", action: string)
+		if os.clock() - capturedAt < CAPTURE_DELAY then
+			return -- l'appui qui vient de choisir la touche (A à la manette) ne relance pas une capture
+		end
 		local current = capture
 		capture = if current
 				and current.kind == kind
@@ -236,18 +240,25 @@ function SettingsMenu.start()
 			then nil
 			else { kind = kind, action = action, since = os.clock() }
 		message = ""
+		if capture and kind == "Pad" then
+			GuiService.SelectedObject = nil -- sinon A, le bouton qui valide, relancerait la capture au lieu d'être choisi
+		end
 		refresh()
 	end
 
-	-- Nouvelle touche pour l'action en capture ; celle qui l'avait déjà prend l'ancienne (échange).
-	local function assign(kind: "Keys" | "Pad", action: string, key: string)
+	-- Déplacement et saut cachés (place sans les nouveaux contrôles de Roblox) : leurs touches restent les leurs,
+	-- sinon un échange invisible ferait par exemple avancer avec Shift.
+	local HIDDEN = { Forward = true, Back = true, Left = true, Right = true, Jump = true }
+	local function assign(kind: "Keys" | "Pad", action: string, key: string): boolean
 		local map = draft[kind]
-		for other, value in map do
-			if value == key and other ~= action then
-				map[other] = map[action]
+		if not Settings.movable() then
+			for other, value in map do
+				if HIDDEN[other] and value == key then
+					return false
+				end
 			end
 		end
-		map[action] = key
+		return SettingsRules.assign(kind, map, action, key)
 	end
 
 	local function controlsRows(order: number): number
@@ -310,7 +321,11 @@ function SettingsMenu.start()
 	end
 
 	local function displayRows(order: number)
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		for _, name in SettingsRules.shows do
+			if name == "Controls" and touch then
+				continue -- le rappel des touches n'existe pas sur téléphone
+			end
 			order += 1
 			local controls = row(body, order, "Show" .. name, (T.Shows :: any)[name])
 			local on = draft.Show[name]
@@ -419,7 +434,8 @@ function SettingsMenu.start()
 		if visible then
 			draft = Settings.get()
 			release = Freeze.hold("SettingsOpen", function()
-				if not capture then -- B peut être le bouton qu'on est en train de choisir
+				-- B peut être le bouton qu'on choisit : capture en cours, ou finie à l'instant par ce même appui.
+				if not capture and os.clock() - capturedAt > CAPTURE_DELAY then
 					setOpen(false)
 				end
 			end)
@@ -452,9 +468,12 @@ function SettingsMenu.start()
 
 	-- Touche « Ouvrir les réglages » (clavier et manette), au-dessus du blocage de Freeze pour pouvoir refermer.
 	local function bindToggle()
-		ContextActionService:BindActionAtPriority(TOGGLE, function(_, state)
+		ContextActionService:BindActionAtPriority(TOGGLE, function(_, state, input)
 			if capture then
 				return Enum.ContextActionResult.Pass -- la touche est peut-être celle qu'on choisit
+			end
+			if window.Visible and input.KeyCode.Name:sub(1, 4) == "DPad" then
+				return Enum.ContextActionResult.Pass -- menu ouvert : la croix navigue, B ferme
 			end
 			if state == Enum.UserInputState.Begin then
 				setOpen(not window.Visible)
@@ -465,37 +484,38 @@ function SettingsMenu.start()
 	bindToggle()
 	Settings.changed.connect(bindToggle)
 
-	UserInputService.InputBegan:Connect(function(input: InputObject)
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
 		local current = capture
 		if not current or os.clock() - current.since < CAPTURE_DELAY then
 			return
+		end
+		if processed and UserInputService:GetFocusedTextBox() then
+			return -- frappe dans le chat
 		end
 		local name = input.KeyCode.Name
 		if current.kind == "Keys" then
 			if input.UserInputType ~= Enum.UserInputType.Keyboard then
 				return
 			end
-			if input.KeyCode == Enum.KeyCode.Backspace then
-				message = ""
-			elseif SettingsRules.keys[name] then
-				assign("Keys", current.action, name)
-				message = ""
-			else
-				message = T.Forbidden
-			end
+			local ok = input.KeyCode == Enum.KeyCode.Backspace or assign("Keys", current.action, name)
+			message = if ok then "" else T.Forbidden
 		else
 			if not input.UserInputType.Name:match("^Gamepad") then
 				return
 			end
-			if SettingsRules.buttons[name] then
-				assign("Pad", current.action, name)
-				message = ""
-			else
-				message = T.Forbidden
-			end
+			local ok = name == draft.Pad[current.action] or assign("Pad", current.action, name) -- l'actuel annule
+			message = if ok then "" else T.Forbidden
 		end
 		capture = nil
+		capturedAt = os.clock()
 		refresh()
+		if current.kind == "Pad" then
+			local line = body:FindFirstChild("Pad" .. current.action)
+			local again = line and line:FindFirstChild("Bind", true)
+			if again and again:IsA("GuiObject") then
+				GuiService.SelectedObject = again
+			end
+		end
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		capture = nil
