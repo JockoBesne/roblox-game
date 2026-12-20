@@ -33,6 +33,14 @@ local ICON = "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png"
 local TOGGLE = "SettingsToggle"
 local STEP = 0.1 -- volume
 local FX_STEP = 0.25 -- effets de caméra
+-- Boutons de la souris que l'on peut choisir (nom de Enum.KeyCode, Shared/Util/Settings) ; le droit, refusé
+-- là-bas, ouvre la caméra libre.
+local MOUSE: { [Enum.UserInputType]: string } = {
+	[Enum.UserInputType.MouseButton1] = "MouseLeftButton",
+	[Enum.UserInputType.MouseButton2] = "MouseRightButton",
+	[Enum.UserInputType.MouseButton3] = "MouseMiddleButton",
+}
+local RESTART_DELAY = 0.6 -- s : le relâchement du clic qui vient d'être choisi ne relance pas une capture
 local CAPTURE_DELAY = 0.2 -- s : l'appui qui lance la capture n'est pas pris pour la nouvelle touche
 local DIM = 0.55 -- transparence d'un onglet inactif
 local TAB_COLORS: { [string]: Cartoon.Pair } =
@@ -279,8 +287,8 @@ function SettingsMenu.start()
 	local refresh: () -> () = function() end -- définie plus bas
 
 	local function startCapture(kind: "Keys" | "Pad", action: string)
-		if os.clock() - capturedAt < CAPTURE_DELAY then
-			return -- l'appui qui vient de choisir la touche (A à la manette) ne relance pas une capture
+		if os.clock() - capturedAt < RESTART_DELAY then
+			return -- l'appui qui vient de choisir la touche (A à la manette, clic) ne relance pas une capture
 		end
 		local current = capture
 		capture = if current
@@ -553,7 +561,10 @@ function SettingsMenu.start()
 		end
 		local name = input.KeyCode.Name
 		if current.kind == "Keys" then
-			if input.UserInputType ~= Enum.UserInputType.Keyboard then
+			local mouse = MOUSE[input.UserInputType]
+			if mouse then
+				name = mouse
+			elseif input.UserInputType ~= Enum.UserInputType.Keyboard then
 				return
 			end
 			local ok = input.KeyCode == Enum.KeyCode.Backspace or assign("Keys", current.action, name)

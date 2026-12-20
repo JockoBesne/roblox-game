@@ -40,9 +40,15 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	holds += 1
 	move(false)
 	ProximityPromptService.Enabled = false
-	local keys = Settings.inputs("Dash")
-	local figure = Settings.inputs("Figure")
-	table.move(figure, 1, #figure, #keys + 1, keys)
+	-- Pas les boutons de la souris : les clics vont au menu (son voile couvre tout l'écran).
+	local keys = {}
+	for _, action in { "Dash", "Figure" } do
+		for _, input in Settings.inputs(action) do
+			if input.EnumType == Enum.KeyCode then
+				table.insert(keys, input)
+			end
+		end
+	end
 	table.insert(keys, Enum.KeyCode.ButtonB) -- toujours, même si le dash n'est plus sur B : B ferme le menu
 	ContextActionService:BindActionAtPriority(name, function(_, state, input)
 		if onBack and input.KeyCode == Enum.KeyCode.ButtonB and state == Enum.UserInputState.Begin then
