@@ -1,6 +1,7 @@
 --!strict
 -- Bloque le joueur tant qu'un menu est ouvert (Controllers/Shop, SettingsMenu) : plus de déplacement ni de saut
--- (PlayerModule), et les touches du dash et des figures sont avalées (priorité au-dessus de Controllers/Dash).
+-- (contexte de Roblox coupé avec l'Input Action System, sinon PlayerModule), et les touches du dash et des figures
+-- sont avalées (priorité au-dessus de Controllers/Dash).
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
@@ -13,19 +14,36 @@ local Settings = require(script.Parent.Settings)
 local Freeze = {}
 
 local holds = 0
-local controls: any = nil
+
+-- Coupe (false) ou rend (true) le déplacement et le saut. Avec l'Input Action System, le contexte des scripts de
+-- Roblox ; sinon les anciens contrôles (PlayerModule:GetControls), qui n'existent pas avec l'Input Action System.
+local function move(enabled: boolean)
+	local context = Settings.characterContext()
+	if context then
+		context.Enabled = enabled
+		return
+	end
+	local scripts = Players.LocalPlayer:FindFirstChild("PlayerScripts")
+	local playerModule = scripts and scripts:FindFirstChild("PlayerModule")
+	if not playerModule then
+		return -- scripts de contrôle pas encore prêts : rien à couper
+	end
+	local controls = (require(playerModule) :: any):GetControls()
+	if enabled then
+		controls:Enable()
+	else
+		controls:Disable()
+	end
+end
 
 function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
-	if not controls then
-		local playerModule = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
-		controls = (require(playerModule) :: any):GetControls()
-	end
 	holds += 1
-	controls:Disable()
+	move(false)
 	ProximityPromptService.Enabled = false
 	local keys = Settings.inputs("Dash")
 	local figure = Settings.inputs("Figure")
 	table.move(figure, 1, #figure, #keys + 1, keys)
+	table.insert(keys, Enum.KeyCode.ButtonB) -- toujours, même si le dash n'est plus sur B : B ferme le menu
 	ContextActionService:BindActionAtPriority(name, function(_, state, input)
 		if onBack and input.KeyCode == Enum.KeyCode.ButtonB and state == Enum.UserInputState.Begin then
 			task.defer(onBack)
@@ -42,7 +60,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		ContextActionService:UnbindAction(name)
 		holds -= 1
 		if holds == 0 then
-			controls:Enable()
+			move(true)
 			ProximityPromptService.Enabled = true
 		end
 	end

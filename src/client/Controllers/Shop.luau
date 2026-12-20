@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Cosmetics = require(script.Parent.Cosmetics)
 local Freeze = require(script.Parent.Freeze)
+local Settings = require(script.Parent.Settings)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -916,8 +917,14 @@ function Shop.start()
 	talk.ObjectText = ""
 	talk.MaxActivationDistance = 12
 	talk.RequiresLineOfSight = false
-	talk.KeyboardKeyCode = Enum.KeyCode.F -- E lance une figure (Controllers/Figures)
-	talk.GamepadKeyCode = Enum.KeyCode.ButtonX -- Y lance une figure, B un dash
+	-- Touches « parler » du menu Réglages (F et X par défaut : E lance une figure, Y aussi, B un dash).
+	local function keys()
+		local interact = Settings.inputs("Interact")
+		talk.KeyboardKeyCode = interact[1]
+		talk.GamepadKeyCode = interact[#interact]
+	end
+	keys()
+	Settings.changed.connect(keys)
 	talk.Triggered:Connect(function()
 		setOpen(true)
 	end)
