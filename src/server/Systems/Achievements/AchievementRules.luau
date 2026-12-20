@@ -68,15 +68,15 @@ function AchievementRules.stat(data: Data, stat: Achievements.Stat): number
 	return saved
 end
 
--- Ajoute `amount` (entier positif) à un cumul.
-function AchievementRules.add(data: Data, stat: Achievements.Stat, amount: number)
+-- Ajoute `amount` (entier positif) à un cumul (`stat` : un Shared/Achievements.Stat, un nom inconnu est ignoré).
+function AchievementRules.add(data: Data, stat: string, amount: number)
 	if keys[stat] then
 		data.Progress[stat] = math.min((data.Progress[stat] or 0) + count(amount), MAX)
 	end
 end
 
 -- Garde le meilleur de `value` et du record.
-function AchievementRules.record(data: Data, stat: Achievements.Stat, value: number)
+function AchievementRules.record(data: Data, stat: string, value: number)
 	if keys[stat] then
 		data.Progress[stat] = math.max(data.Progress[stat] or 0, count(value))
 	end

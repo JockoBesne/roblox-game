@@ -1,8 +1,11 @@
 --!strict
 -- Succès (GAME.md section 7, liste dans Shared/Achievements) : le serveur compte, débloque et publie ; le client affiche.
 -- - Compteurs dans la sauvegarde (Progress, AchievementRules), alimentés en partie par les signaux des autres
---   systèmes : vague et arène atteintes (Round), esquives et combo (Combo.grazed), figures (Score.figureScored),
---   cartes légendaires (Bonuses.cardTaken). Victoires, Coupes, niveau et cosmétiques viennent de la sauvegarde.
+--   systèmes : vague et arène atteintes (Round), esquives et combo (Combo.grazed), envols (Combo.tookOff), figures
+--   (Score.figureScored), cartes (Bonuses.cardTaken), touches et Fantôme (Lives), dashs (Dash.dashed), balles
+--   roulantes sautées (Cannons.rollingJumped), cœurs (attribut Lives). Ce qui dépend de toute la Coupe (sans perdre
+--   de vie, sans dasher, figures alternées…) est suivi en mémoire par CupRules. Victoires, Coupes, niveau et
+--   cosmétiques viennent de la sauvegarde.
 -- - Vérifié à chaque changement de compteur et de sauvegarde (PlayerData.changed) : un succès se débloque tout de
 --   suite, y compris à l'arrivée pour ce que la sauvegarde contenait déjà.
 -- - Attributs sur le Player (hub et partie) :
@@ -25,21 +28,31 @@ local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Bonuses = require(script.Parent.Bonuses)
+local Cannons = require(script.Parent.Cannons)
 local Combo = require(script.Parent.Combo)
+local Dash = require(script.Parent.Dash)
+local Lives = require(script.Parent.Lives)
 local PlayerData = require(script.Parent.PlayerData)
 local PlayerDataRules = require(script.Parent.PlayerData.PlayerDataRules)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local Score = require(script.Parent.Score)
 local AchievementRules = require(script.AchievementRules)
+local CupRules = require(script.CupRules)
 
 local MAX_ID = 40 -- octets : plus long que tous les ids de la liste
 -- Meilleur combo par arène (rang dans Config.Arena.Order) : seules celles d'un trophée caché sont comptées.
 local COMBO_IN_ARENA: { [number]: AchievementList.Stat } = { "ComboSport", "ComboForest", "ComboNeon" }
+local GLADIATOR_ARENA = 4 -- Colosseum (Last Gladiator)
+local GLADIATOR_PLAYERS = 12
+local TRIPLE_JUMP = 3 -- balles roulantes en un seul saut
 
 local Achievements = {}
 
 local published: { [Player]: true } = {} -- joueurs dont les attributs ont été publiés une première fois
+local cups: { [Player]: CupRules.Cup } = {} -- joueurs de la Coupe en cours (éliminés compris)
+local cupSize = 0 -- joueurs au départ de la Coupe
+local watching: { [Player]: { RBXScriptConnection } } = {} -- attributs suivis (cœurs, combo)
 
 local function publish(player: Player, data: PlayerDataRules.Data)
 	if player.Parent ~= Players then
@@ -72,22 +85,180 @@ local function whilePlaying(player: Player, apply: (PlayerDataRules.Data) -> ())
 	end
 end
 
+-- Suivi de la Coupe d'un joueur qui la joue encore, nil sinon.
+local function cupOf(player: Player): CupRules.Cup?
+	return if Round.isPlaying(player) then cups[player] else nil
+end
+
+-- Compteurs « réussi une fois » (trophées cachés) : mis à 1.
+local function earn(player: Player, stats: { AchievementList.Stat })
+	if #stats > 0 then
+		progress(player, function(data)
+			for _, stat in stats do
+				AchievementRules.record(data, stat, 1)
+			end
+		end)
+	end
+end
+
+-- Squad Up : un ami Roblox joue la même Coupe. Appels web, à part pour ne pas bloquer le départ : chaque paire une
+-- seule fois (l'amitié va dans les deux sens), et un joueur déjà crédité n'est plus testé.
+local function checkFriends(playing: { Player })
+	local credited: { [Player]: true } = {}
+	for i, player in playing do
+		for j = i + 1, #playing do
+			local other = playing[j]
+			if credited[player] and credited[other] then
+				continue
+			end
+			local ok, friends = pcall(player.IsFriendsWithAsync, player, other.UserId)
+			if ok and friends then
+				for _, friend in { player, other } do
+					if not credited[friend] then
+						credited[friend] = true
+						progress(friend, function(data)
+							AchievementRules.add(data, "FriendCups", 1)
+						end)
+					end
+				end
+			end
+		end
+	end
+end
+
+local function startCup()
+	table.clear(cups)
+	local playing = {}
+	for _, player in Players:GetPlayers() do
+		if Round.isPlaying(player) then
+			cups[player] = CupRules.new()
+			table.insert(playing, player)
+			progress(player, AchievementRules.startCup)
+		end
+	end
+	cupSize = #playing
+	task.spawn(checkFriends, playing)
+end
+
+-- Vague survécue (et Coupe gagnée après la vague finale), pour les joueurs encore en jeu.
+local function waveSurvived(state: RoundRules.State)
+	for _, player in Players:GetPlayers() do
+		local cup = cupOf(player)
+		if not cup then
+			continue
+		end
+		earn(player, CupRules.waveSurvived(cup, state.wave, state.arena))
+		if state.phase == "End" then
+			local lives = player:GetAttribute("Lives")
+			local wins = CupRules.won(
+				if typeof(lives) == "number" then lives else 0,
+				player:GetAttribute("ArenaKing") == true,
+				cupSize
+			)
+			progress(player, function(data)
+				for _, stat in wins do
+					AchievementRules.add(data, stat, 1)
+				end
+			end)
+		end
+	end
+end
+
+-- Une vague commence : vague et arène atteintes, sans perdre de vie, sans dasher.
+local function waveStarted(state: RoundRules.State)
+	for _, player in Players:GetPlayers() do
+		local cup = cupOf(player)
+		if not cup then
+			continue
+		end
+		local noHit, noDash = CupRules.waveStarted(cup, state.wave)
+		progress(player, function(data)
+			AchievementRules.record(data, "Wave", state.wave)
+			AchievementRules.record(data, "Arena", state.arena)
+			AchievementRules.record(data, "NoHitWave", noHit)
+			AchievementRules.record(data, "NoDashWave", noDash)
+		end)
+	end
+end
+
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
 	if state.phase == "Starting" then
-		for _, player in Players:GetPlayers() do
-			whilePlaying(player, AchievementRules.startCup)
+		startCup()
+		return
+	end
+	if state.arena ~= previous.arena then
+		for _, cup in cups do
+			CupRules.arenaStarted(cup)
+		end
+	end
+	if previous.phase == "Wave" and (state.phase == "Pause" or (state.phase == "End" and state.won)) then
+		waveSurvived(state)
+	elseif state.phase == "Wave" and previous.phase ~= "Wave" then
+		waveStarted(state)
+	end
+end
+
+-- Last Gladiator : dans le Colosseum, à 12 au départ, le dernier encore en jeu quand les autres sont éliminés.
+local function checkLastGladiator()
+	if Round.getState().arena ~= GLADIATOR_ARENA or cupSize < GLADIATOR_PLAYERS then
+		return
+	end
+	local survivor: Player? = nil
+	for player in cups do
+		if Round.isPlaying(player) then
+			if survivor then
+				return -- encore au moins deux
+			end
+			survivor = player
+		end
+	end
+	if survivor then
+		earn(survivor, { "LastGladiator" })
+	end
+end
+
+-- Une touche a compté.
+local function onHit(player: Player, outcome: Lives.HitOutcome)
+	local cup = cups[player]
+	if not cup then
+		return
+	end
+	if outcome == "Shield" then
+		-- Close Call : la bulle bloque la balle qui aurait pris le dernier cœur (avec Phénix, elle n'aurait pas éliminé).
+		if player:GetAttribute("Lives") == 1 and player:GetAttribute("Phoenix") ~= true then
+			earn(player, { "CloseCall" })
 		end
 		return
 	end
-	if state.phase ~= "Wave" or previous.phase == "Wave" then
-		return
-	end
-	for _, player in Players:GetPlayers() do
-		whilePlaying(player, function(data)
-			AchievementRules.record(data, "Wave", state.wave)
-			AchievementRules.record(data, "Arena", state.arena)
+	CupRules.lifeLost(cup)
+	if outcome == "Phoenix" then
+		progress(player, function(data)
+			AchievementRules.add(data, "PhoenixRebirths", 1)
 		end)
+	elseif player:GetAttribute("Alive") == false then
+		checkLastGladiator()
 	end
+end
+
+-- Cœurs en même temps (Full House : vie en plus, Récupération…) et fin du combo (Mixtape : toute retombée du combo
+-- passe par l'attribut Combo à 0, touche comme délai écoulé).
+local function watch(player: Player)
+	watching[player] = {
+		player:GetAttributeChangedSignal("Lives"):Connect(function()
+			local lives = player:GetAttribute("Lives")
+			if typeof(lives) == "number" and cupOf(player) then
+				progress(player, function(data)
+					AchievementRules.record(data, "MaxHearts", lives)
+				end)
+			end
+		end),
+		player:GetAttributeChangedSignal("Combo"):Connect(function()
+			local cup = cups[player]
+			if cup and player:GetAttribute("Combo") == 0 then
+				CupRules.comboEnded(cup)
+			end
+		end),
+	}
 end
 
 local function validTitle(id: unknown): boolean
@@ -97,6 +268,17 @@ end
 function Achievements.init()
 	Players.PlayerRemoving:Connect(function(player)
 		published[player] = nil
+		local connections = watching[player]
+		if connections then
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			watching[player] = nil
+		end
+		if cups[player] then
+			cups[player] = nil
+			checkLastGladiator() -- l'avant-dernier peut partir au lieu d'être éliminé
+		end
 	end)
 	-- Au hub, l'avancée suit la sauvegarde (achats de cosmétiques…) ; en partie, seuls les déblocages comptent.
 	PlayerData.changed.connect(function(player)
@@ -117,6 +299,10 @@ function Achievements.init()
 	end
 
 	Round.onPhaseChanged(onPhaseChanged)
+	Players.PlayerAdded:Connect(watch)
+	for _, player in Players:GetPlayers() do
+		watch(player)
+	end
 	Combo.grazed.connect(function(player, combo)
 		local arena = Round.getState().arena
 		local wave = Round.getState().wave
@@ -132,18 +318,61 @@ function Achievements.init()
 			end
 		end)
 	end)
-	Score.figureScored.connect(function(player)
-		whilePlaying(player, function(data)
+	Combo.tookOff.connect(function(player)
+		local cup = cupOf(player)
+		if cup then
+			CupRules.tookOff(cup)
+		end
+	end)
+	Score.figureScored.connect(function(player, name)
+		local cup = cupOf(player)
+		if not cup then
+			return
+		end
+		local kinds, alternations = CupRules.figure(cup, name)
+		progress(player, function(data)
 			AchievementRules.add(data, "Figures", 1)
+			AchievementRules.record(data, "FigureKinds", kinds)
+			AchievementRules.record(data, "Alternations", alternations)
 		end)
 	end)
-	Bonuses.cardTaken.connect(function(player, id)
+	Bonuses.cardTaken.connect(function(player, id, count)
 		local bonus = BonusData.byId[id]
-		if bonus and bonus.rarity == "Legendary" then
-			whilePlaying(player, function(data)
-				AchievementRules.add(data, "LegendaryCards", 1)
-			end)
+		if not bonus then
+			return
 		end
+		whilePlaying(player, function(data)
+			if bonus.rarity == "Legendary" then
+				AchievementRules.add(data, "LegendaryCards", 1)
+			elseif bonus.rarity == "Common" then
+				AchievementRules.record(data, "SameCommon", count)
+			end
+		end)
+	end)
+	Lives.hitTaken.connect(onHit)
+	Lives.ghostPassed.connect(function(player)
+		if Round.isPlaying(player) then
+			earn(player, { "GhostPasses" }) -- réussi une fois (le signal part à chaque contrôle tant que la balle traverse)
+		end
+	end)
+	Dash.dashed.connect(function(player)
+		local cup = cupOf(player)
+		if cup then
+			CupRules.dashed(cup)
+		end
+	end)
+	Cannons.rollingJumped.connect(function(player)
+		local cup = cupOf(player)
+		if not cup then
+			return
+		end
+		local inThisJump = CupRules.rollingJumped(cup, workspace:GetServerTimeNow())
+		progress(player, function(data)
+			AchievementRules.add(data, "RollingJumps", 1)
+			if inThisJump >= TRIPLE_JUMP then
+				AchievementRules.record(data, "TripleJump", 1)
+			end
+		end)
 	end)
 end
 

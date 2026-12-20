@@ -4,7 +4,10 @@
 -- - Départ de manche : 3 vies et 0 pièce pour chaque joueur de la manche.
 -- - Lives.hit(player) (appelé par les canons) retire une vie, sauf pendant 1,5 s d'invincibilité ; à 0 vie,
 --   Round.eliminate(player).
--- - Signal Lives.hitTaken(player) : une touche a compté (bouclier compris), après l'élimination éventuelle.
+-- - Signal Lives.hitTaken(player, outcome) : une touche a compté, après l'élimination éventuelle. outcome : "Shield"
+--   (la bulle l'a bloquée), "Life" (un cœur perdu) ou "Phoenix" (dernier cœur perdu, renaissance avec Phénix).
+-- - Signal Lives.ghostPassed(player) : une balle traverse le joueur en dash avec Fantôme (à chaque contrôle tant
+--   qu'elle le traverse : plusieurs fois pour une même balle).
 -- - Fin de vague survécue : pièces versées aux joueurs encore en jeu, et ajoutées à leur sauvegarde (PlayerData).
 
 local Players = game:GetService("Players")
@@ -19,9 +22,12 @@ local Round = require(script.Parent.Round)
 local LivesRules = require(script.LivesRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
+export type HitOutcome = "Shield" | "Life" | "Phoenix"
+
 local Lives = {
 	Place = "Match", -- partie seulement (Shared/Bootstrap)
-	hitTaken = Signal.new() :: Signal.Signal<Player>,
+	hitTaken = Signal.new() :: Signal.Signal<Player, HitOutcome>,
+	ghostPassed = Signal.new() :: Signal.Signal<Player>,
 }
 
 local function number(player: Player, name: string): number
@@ -66,18 +72,19 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	end
 end
 
--- Une balle touche le joueur. Renvoie vrai si la touche a compté (voir Lives.hit).
-local function hit(player: Player): boolean
+-- Une balle touche le joueur. Renvoie ce que la touche a fait, nil si elle n'a pas compté (voir Lives.hit).
+local function hit(player: Player): HitOutcome?
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
-		return false -- on ne perd de vie que pendant une vague
+		return nil -- on ne perd de vie que pendant une vague
 	end
 	local now = workspace:GetServerTimeNow()
 	if now < number(player, "InvincibleUntil") then
-		return false
+		return nil
 	end
 	-- Bonus Fantôme : les balles traversent pendant le dash (seule invincibilité de dash, GAME.md section 5).
 	if player:GetAttribute("Ghost") == true and now < number(player, "DashingUntil") then
-		return false
+		Lives.ghostPassed.fire(player)
+		return nil
 	end
 	local extra = number(player, "InvincibleBonus") -- bonus Réflexes
 	if player:GetAttribute("Shield") == true then
@@ -86,12 +93,12 @@ local function hit(player: Player): boolean
 			player:SetAttribute("ShieldAt", now + Config.Lives.EternalShieldTime) -- Bouclier éternel : elle reviendra
 		end
 		player:SetAttribute("InvincibleUntil", now + Config.Lives.InvincibleTime + extra) -- …ni à la balle suivante
-		return true
+		return "Shield"
 	end
 	local counted, lives, invincibleUntil =
 		LivesRules.hit(number(player, "Lives"), number(player, "InvincibleUntil"), now)
 	if not counted then
-		return false
+		return nil
 	end
 	if lives <= 0 and player:GetAttribute("Phoenix") == true then
 		-- Bonus Phénix : renaît une fois avec 1 cœur, invincible un moment (le client montre la renaissance).
@@ -99,7 +106,7 @@ local function hit(player: Player): boolean
 		player:SetAttribute("Lives", 1)
 		player:SetAttribute("InvincibleUntil", now + Config.Lives.PhoenixInvincibleTime)
 		startRecovery(player, now)
-		return true
+		return "Phoenix"
 	end
 	player:SetAttribute("Lives", lives)
 	if lives <= 0 then
@@ -108,16 +115,16 @@ local function hit(player: Player): boolean
 		player:SetAttribute("InvincibleUntil", invincibleUntil + extra)
 		startRecovery(player, now)
 	end
-	return true
+	return "Life"
 end
 
 -- Une balle touche le joueur. Renvoie vrai si la touche a compté (pour l'éclatement, les effets…).
 function Lives.hit(player: Player): boolean
-	local counted = hit(player)
-	if counted then
-		Lives.hitTaken.fire(player)
+	local outcome: HitOutcome? = hit(player)
+	if outcome then
+		Lives.hitTaken.fire(player, outcome)
 	end
-	return counted
+	return outcome ~= nil
 end
 
 -- Bonus Vie en plus : +1 cœur, jamais au-dessus de Config.Lives.Max.

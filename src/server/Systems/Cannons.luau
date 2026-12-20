@@ -12,6 +12,9 @@
 -- - On passe à travers les canons (CanCollide coupé) : impossible de monter dessus pour échapper aux balles.
 -- - Hauteur : roulante au sol ; les autres partent de la bouche du canon et visent le joueur hauteur comprise (issue
 --   #59), ou montent au-dessus de lui (Balls.HighChance) : elles touchent qui saute.
+-- - Signal Cannons.rollingJumped(player) : une balle roulante esquivée en l'air (saut ou figure, pas en dash).
+--   ponytail: « en l'air près de la balle », pas « juste au-dessus » ; vérifier le passage sous les pieds si un succès
+--   doit être plus strict.
 -- Sans Workspace.Arena.Cannons (issue #16), canons provisoires invisibles en cercle autour du centre.
 
 local Players = game:GetService("Players")
@@ -28,6 +31,7 @@ local Combo = require(script.Parent.Combo)
 local Figures = require(script.Parent.Figures)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
 type Cannon = { muzzle: Vector3, light: BasePart? }
 -- graze : par joueur, "near" = la balle est tout près, "figure" = tout près pendant un saut ou un dash du joueur,
@@ -35,11 +39,15 @@ type Cannon = { muzzle: Vector3, light: BasePart? }
 -- "touched" = elle l'a touché sans que ça compte (invincible, Fantôme) : on reteste la touche, jamais un frôlement,
 -- "done" = frôlement compté.
 type Graze = "near" | "figure" | "trick" | "touched" | "done"
-type Ball = { data: Types.BallFired, last: Vector3, graze: { [Player]: Graze } }
+-- jumped : joueurs qui étaient en l'air (sans dasher) quand la balle est passée tout près.
+type Ball = { data: Types.BallFired, last: Vector3, graze: { [Player]: Graze }, jumped: { [Player]: true } }
 
 local TICK = 0.05
 
-local Cannons = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Cannons = {
+	Place = "Match", -- partie seulement (Shared/Bootstrap)
+	rollingJumped = Signal.new() :: Signal.Signal<Player>,
+}
 
 local balls: { [number]: Ball } = {}
 local ballCount = 0
@@ -243,7 +251,7 @@ local function shoot(cannon: Cannon, kind: Types.BallKind, speed: number)
 		expiresAt = firedAt + Ballistics.exitDistance(origin, direction, center, radius) / speed,
 		floorY = floorY,
 	}
-	balls[nextId] = { data = message, last = origin, graze = {} }
+	balls[nextId] = { data = message, last = origin, graze = {}, jumped = {} }
 	Net.fireAllClients("BallFired", message)
 end
 
@@ -304,6 +312,9 @@ local function step()
 			then
 				-- Esquive : au sol il faut passer à NearMargin ; en sautant, FigureMargin suffit ; en dash ou pendant
 				-- une figure (clic gauche ou E), FarMargin, et la figure compte double.
+				if trick or (not Combo.dashing(player) and Combo.performing(player, roots[i].Y, floorY)) then
+					ball.jumped[player] = true
+				end
 				if graze == "trick" or trick then
 					ball.graze[player] = "trick"
 				elseif graze == "figure" or Combo.performing(player, roots[i].Y, floorY) then
@@ -314,6 +325,9 @@ local function step()
 			elseif graze ~= nil then
 				ball.graze[player] = "done"
 				Combo.graze(player, if graze == "trick" then Config.Combo.TrickPoints else 1)
+				if d.kind == "Rolling" and ball.jumped[player] then
+					Cannons.rollingJumped.fire(player)
+				end
 			end
 		end
 		ball.last = position
