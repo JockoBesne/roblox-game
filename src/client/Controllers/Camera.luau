@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Settings = require(script.Parent.Settings)
 
 local Camera = {}
 
@@ -31,9 +32,12 @@ local function zoomOut()
 	player.CameraMinZoomDistance = settings.MinZoom
 end
 
+-- Force des effets choisie dans le menu Réglages (0 : aucun, 1 : normal).
+local strength = 1
+
 -- Impulsion du champ de vision (degrés).
 function Camera.kick(degrees: number)
-	kick = math.min(kick + degrees, settings.MaxKick)
+	kick = math.min(kick + degrees * strength, settings.MaxKick)
 end
 
 -- Effet d'une figure partie dans `direction` (horizontale) : penché du côté où elle part, ouverture si elle va
@@ -45,7 +49,7 @@ function Camera.figure(direction: Vector3)
 	end
 	local side = direction:Dot(camera.CFrame.RightVector)
 	local ahead = direction:Dot(camera.CFrame.LookVector)
-	roll = -side * settings.FigureRoll
+	roll = -side * settings.FigureRoll * strength
 	Camera.kick(settings.FigureKick * math.max(ahead, 0.3))
 end
 
@@ -66,6 +70,11 @@ local function update(dt: number)
 end
 
 function Camera.start()
+	local function refresh()
+		strength = Settings.get().CameraFx
+	end
+	refresh()
+	Settings.changed.connect(refresh)
 	player.CharacterAdded:Connect(zoomOut)
 	if player.Character then
 		task.spawn(zoomOut)

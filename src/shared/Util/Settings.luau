@@ -1,58 +1,139 @@
 --!strict
--- Réglages du joueur (menu Réglages, Controllers/Settings) : touche du dash, touche des figures, volume des effets
--- sonores. Règle pure, client et serveur : touches permises, valeurs par défaut, nettoyage d'une valeur reçue d'un
--- client ou lue dans une sauvegarde. Sauvegardés par Systems/PlayerData (attribut Settings, JSON).
--- Testé dans tests/Cases/Settings_Test.
+-- Réglages du joueur (menu Réglages, Controllers/SettingsMenu) : touches du clavier et boutons de la manette de chaque
+-- action, volume des effets, éléments affichés à l'écran, force des effets de caméra. Règle pure, client et serveur :
+-- touches permises, valeurs par défaut, nettoyage d'une valeur reçue d'un client ou lue dans une sauvegarde.
+-- Sauvegardés par Systems/PlayerData (attribut Settings, JSON). Testé dans tests/Cases/Settings_Test.
 
 local HttpService = game:GetService("HttpService")
 
-export type Data = { Dash: string, Figure: string, Volume: number }
+export type Data = {
+	Keys: { [string]: string }, -- action (Settings.keyActions) → nom de Enum.KeyCode du clavier
+	Pad: { [string]: string }, -- action (Settings.padActions) → nom de Enum.KeyCode de la manette
+	Volume: number, -- effets sonores, 0 à 1
+	Show: { [string]: boolean }, -- élément (Settings.shows) → affiché
+	CameraFx: number, -- force des effets de caméra (dash, figures), 0 à 1
+}
 
 local Settings = {}
 
--- Noms de Enum.KeyCode. Les KeyCode suivent la place de la touche (W = Z sur un clavier AZERTY) : on interdit les
--- touches du déplacement (W A S D), de la boutique (F, Controllers/Shop) et du zoom de la caméra Roblox (I, O).
-local BANNED = { W = true, A = true, S = true, D = true, F = true, I = true, O = true }
+-- Ordre d'affichage dans le menu. Interact : parler au vendeur (boutique). Menu : ouvrir les réglages.
+Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Figure", "Interact", "Menu" }
+Settings.padActions = { "Jump", "Dash", "Figure", "Interact", "Menu" }
+Settings.shows = { "Controls", "Combo", "Coins" }
+
+local DEFAULT_KEYS = {
+	Forward = "W",
+	Back = "S",
+	Left = "A",
+	Right = "D",
+	Jump = "Space",
+	Dash = "LeftShift",
+	Figure = "E",
+	Interact = "F",
+	Menu = "P",
+}
+local DEFAULT_PAD = { Jump = "ButtonA", Dash = "ButtonB", Figure = "ButtonY", Interact = "ButtonX", Menu = "DPadUp" }
+
+-- Noms de Enum.KeyCode. Les KeyCode suivent la place de la touche (W = Z sur un clavier AZERTY). Interdites : le zoom
+-- de la caméra de Roblox (I, O), et tout ce qui n'est pas ici (Échap, chat, chiffres de la barre d'objets, flèches
+-- qui déplacent aussi le personnage).
 Settings.keys = {} :: { [string]: true }
 for byte = string.byte("A"), string.byte("Z") do
 	local letter = string.char(byte)
-	if not BANNED[letter] then
+	if letter ~= "I" and letter ~= "O" then
 		Settings.keys[letter] = true
 	end
 end
--- Pas les chiffres : sur un clavier AZERTY ils s'affichent & é " ' ( … et servent à la barre d'objets de Roblox.
+Settings.keys.Space = true
 Settings.keys.LeftShift = true
 Settings.keys.LeftControl = true
 
+-- Boutons de manette. Pas les sticks (déplacement, caméra), ni Start (menu Roblox), ni Select (navigation de l'écran).
+Settings.buttons = {} :: { [string]: true }
+for _, name in
+	{
+		"ButtonA",
+		"ButtonB",
+		"ButtonX",
+		"ButtonY",
+		"ButtonL1",
+		"ButtonR1",
+		"ButtonL2",
+		"ButtonR2",
+		"DPadUp",
+		"DPadDown",
+		"DPadLeft",
+		"DPadRight",
+	}
+do
+	Settings.buttons[name] = true
+end
+
 function Settings.default(): Data
-	return { Dash = "LeftShift", Figure = "E", Volume = 1 }
+	return {
+		Keys = table.clone(DEFAULT_KEYS),
+		Pad = table.clone(DEFAULT_PAD),
+		Volume = 1,
+		Show = { Controls = true, Combo = true, Coins = true },
+		CameraFx = 1,
+	}
 end
 
--- Exactement vrai pour deux touches permises et différentes et un volume entre 0 et 1 (faux pour NaN).
--- Sert aussi de validation du remote SaveSettings (Systems/Settings).
-function Settings.valid(dash: unknown, figure: unknown, volume: unknown): boolean
-	return typeof(dash) == "string"
-		and typeof(figure) == "string"
-		and Settings.keys[dash :: string] == true
-		and Settings.keys[figure :: string] == true
-		and dash ~= figure
-		and typeof(volume) == "number"
-		and (volume :: number) >= 0
-		and (volume :: number) <= 1
+local function fraction(value: unknown): boolean
+	return typeof(value) == "number" and value >= 0 and value <= 1 -- faux pour NaN
 end
 
--- Valeur sauvegardée ou décodée : gardée si valide, sinon les réglages par défaut.
+-- Une table action → touche : chaque action a une touche permise, toutes différentes ; sinon `fallback`.
+local function bindings(raw: unknown, actions: { string }, allowed: { [string]: true }, fallback: { [string]: string })
+	if typeof(raw) ~= "table" then
+		return table.clone(fallback)
+	end
+	local result: { [string]: string } = {}
+	local used: { [string]: true } = {}
+	for _, action in actions do
+		local key = (raw :: any)[action]
+		if typeof(key) ~= "string" or not allowed[key] or used[key] then
+			return table.clone(fallback)
+		end
+		result[action] = key
+		used[key] = true
+	end
+	return result
+end
+
+-- Valeur sauvegardée, décodée ou reçue : chaque partie valide est gardée, le reste repart du défaut.
+-- Les sauvegardes d'avant le menu complet ({ Dash, Figure, Volume }) gardent leurs touches du dash et des figures.
 function Settings.clean(raw: unknown): Data
-	if typeof(raw) == "table" then
-		local t = raw :: any
-		if Settings.valid(t.Dash, t.Figure, t.Volume) then
-			return { Dash = t.Dash, Figure = t.Figure, Volume = t.Volume }
+	local result = Settings.default()
+	if typeof(raw) ~= "table" then
+		return result
+	end
+	local t = raw :: any
+	local keys = t.Keys
+	if keys == nil and typeof(t.Dash) == "string" and typeof(t.Figure) == "string" then
+		keys = table.clone(DEFAULT_KEYS)
+		keys.Dash = t.Dash
+		keys.Figure = t.Figure
+	end
+	result.Keys = bindings(keys, Settings.keyActions, Settings.keys, DEFAULT_KEYS)
+	result.Pad = bindings(t.Pad, Settings.padActions, Settings.buttons, DEFAULT_PAD)
+	if fraction(t.Volume) then
+		result.Volume = t.Volume
+	end
+	if fraction(t.CameraFx) then
+		result.CameraFx = t.CameraFx
+	end
+	if typeof(t.Show) == "table" then
+		for _, name in Settings.shows do
+			if typeof(t.Show[name]) == "boolean" then
+				result.Show[name] = t.Show[name]
+			end
 		end
 	end
-	return Settings.default()
+	return result
 end
 
--- Attribut Settings d'un joueur (JSON) ; absent ou abîmé : les réglages par défaut.
+-- Texte JSON (attribut Settings, remote SaveSettings) ; absent ou abîmé : les réglages par défaut.
 function Settings.decode(raw: unknown): Data
 	if typeof(raw) ~= "string" then
 		return Settings.default()
