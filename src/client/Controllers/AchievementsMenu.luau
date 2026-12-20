@@ -258,7 +258,7 @@ function AchievementsMenu.start()
 		ratio.Parent = bigHolder
 		local big = Badge.new(bigHolder, a, entry.unlocked, entry.secret)
 		big.Size = UDim2.fromScale(1, 1)
-		name.Text = if entry.secret then T.Secret else a.name:upper()
+		name.Text = if entry.secret then T.Secret else Cartoon.upper(a.name)
 		Cartoon.paint(tierTag, if entry.unlocked then Cartoon.YELLOW else Cartoon.GREY, true)
 		tierText.Text = Badge.TIERS[a.tier]
 		description.Text = if entry.secret then T.SecretDescription else a.description
@@ -377,7 +377,7 @@ function AchievementsMenu.start()
 				local caption = Cartoon.label(
 					cell,
 					"Name",
-					if entry.secret then T.Secret else a.name:upper(),
+					if entry.secret then T.Secret else Cartoon.upper(a.name),
 					16,
 					if entry.unlocked then nil else Cartoon.MUTED,
 					1.5

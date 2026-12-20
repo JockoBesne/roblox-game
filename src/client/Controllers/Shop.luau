@@ -531,7 +531,7 @@ function Shop.start()
 			end
 		end
 
-		local name = Cartoon.label(c, "Name", item.name:upper(), 20, nil, 2)
+		local name = Cartoon.label(c, "Name", Cartoon.upper(item.name), 20, nil, 2)
 		place(name, 0.05, 0.62, 0.9, 0.13)
 
 		-- État : équipé (blanc), possédé (bouton bleu EQUIP) ou prix (vert, avec une pièce).
@@ -544,7 +544,7 @@ function Shop.start()
 		place(stateText, 0.06, 0.12, 0.88, 0.66)
 		if equipped[item.category] == item.id then
 			Cartoon.paint(state, Cartoon.WHITE, true)
-			stateText.Text = "✓ " .. Texts.ShopStateEquipped:upper()
+			stateText.Text = "✓ " .. Cartoon.upper(Texts.ShopStateEquipped)
 			stateText.TextColor3 = Cartoon.GREEN[2]
 			local stateStroke = stateText:FindFirstChildOfClass("UIStroke")
 			if stateStroke then
