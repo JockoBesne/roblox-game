@@ -12,7 +12,6 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
 local Camera = require(script.Parent.Camera)
@@ -173,11 +172,7 @@ function Figures.start()
 			return
 		end
 		bound = key
-		local inputs: { Enum.KeyCode | Enum.UserInputType } = Settings.inputs("Figure") :: any
-		-- Clic gauche seulement avec une souris : sur mobile, le bouton rond suffit (un toucher ne lance pas de figure).
-		if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
-			table.insert(inputs, Enum.UserInputType.MouseButton1)
-		end
+		local inputs = Settings.inputs("Figure") -- E par défaut ; le clic se choisit dans le menu Réglages
 		ContextActionService:BindAction(ACTION, function(_, state)
 			if state == Enum.UserInputState.Begin then
 				figure()

@@ -21,7 +21,6 @@ local WIDTH = 190 -- px
 
 local function rows(): { { string } }
 	local t = Texts.Controls
-	local mouseFigure = UserInputService.MouseEnabled and not UserInputService.TouchEnabled
 	local key = Settings.label
 	local keys = Settings.get().Keys
 	local move = key(keys.Forward) .. key(keys.Left) .. key(keys.Back) .. key(keys.Right)
@@ -30,8 +29,7 @@ local function rows(): { { string } }
 		{ key(keys.Jump), t.Jump },
 		{ key(keys.Jump) .. " ×2", t.DoubleJump },
 		{ key(keys.Dash), t.Dash },
-		-- Même règle que Controllers/Figures : le clic gauche ne lance une figure qu'avec une souris, sans écran tactile.
-		{ key(keys.Figure) .. (if mouseFigure then " / " .. t.Click else ""), t.Figure },
+		{ key(keys.Figure), t.Figure },
 	}
 	if Place == "Hub" then
 		table.insert(list, { key(keys.Interact), t.Shop })
