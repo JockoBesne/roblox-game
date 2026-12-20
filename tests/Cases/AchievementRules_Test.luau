@@ -1,0 +1,185 @@
+-- Tests de Shared.Achievements et de Server.Systems.Achievements.AchievementRules : liste, compteurs, déblocage,
+-- titres et sauvegarde abîmée.
+return function(t)
+	local ServerScriptService = game:GetService("ServerScriptService")
+	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local AchievementList = require(ReplicatedStorage.Shared.Achievements)
+	local Level = require(ReplicatedStorage.Shared.Util.Level)
+	local AchievementRules = require(ServerScriptService.Server.Systems.Achievements.AchievementRules)
+	local PlayerDataRules = require(ServerScriptService.Server.Systems.PlayerData.PlayerDataRules)
+	local expect = t.expect
+
+	local function has(list, id)
+		return table.find(list, id) ~= nil
+	end
+
+	t.test("liste : 66 succès, ids uniques, familles connues, 12 titres, cachés dans leur famille", function()
+		expect.equal(#AchievementList.list, 66)
+		local families = {}
+		for _, family in AchievementList.families do
+			families[family.id] = true
+		end
+		local seen, titles = {}, 0
+		for _, achievement in AchievementList.list do
+			expect.falsy(seen[achievement.id])
+			seen[achievement.id] = true
+			expect.truthy(families[achievement.family])
+			expect.truthy(achievement.goal > 0)
+			expect.equal(achievement.tier == "Hidden", achievement.family == "Hidden")
+			expect.truthy(#achievement.id <= 40) -- MAX_ID de Systems/Achievements
+			if achievement.title then
+				titles += 1
+			end
+		end
+		expect.equal(titles, 12)
+	end)
+
+	t.test("nouveau joueur : rien de débloqué ; 1re vague → NPC, porté d'office", function()
+		local data = PlayerDataRules.template()
+		expect.equal(#AchievementRules.unlock(data, 100), 0)
+		AchievementRules.record(data, "Wave", 1)
+		local unlocked = AchievementRules.unlock(data, 100)
+		expect.equal(#unlocked, 1)
+		expect.equal(unlocked[1], "NPC")
+		expect.equal(data.Achievements.NPC, 100)
+		expect.equal(data.Title, "NPC")
+	end)
+
+	t.test(
+		"un succès se débloque une seule fois et garde sa date ; le titre porté ne change pas tout seul",
+		function()
+			local data = PlayerDataRules.template()
+			AchievementRules.record(data, "Wave", 1)
+			AchievementRules.unlock(data, 100)
+			AchievementRules.record(data, "Wave", 10)
+			local unlocked = AchievementRules.unlock(data, 200)
+			expect.truthy(has(unlocked, "LockedIn"))
+			expect.truthy(has(unlocked, "Wave5"))
+			expect.falsy(has(unlocked, "NPC"))
+			expect.equal(data.Achievements.NPC, 100)
+			expect.equal(data.Title, "NPC")
+			expect.equal(#AchievementRules.unlock(data, 300), 0)
+		end
+	)
+
+	t.test("ancien joueur : débloque à l'arrivée ce que sa sauvegarde contient déjà", function()
+		local data = PlayerDataRules.template()
+		data.Wins = 1
+		data.RoundsPlayed = 100
+		data.BestWave = 25
+		data.BestArena = 5
+		data.XP = Level.xpAt(50)
+		data.Owned = { A = true }
+		local unlocked = AchievementRules.unlock(data, 1)
+		for _, id in { "FinalBoss", "MainCharacter", "Veteran", "IntoTheFire", "Level50", "FirstDrip", "NPC" } do
+			expect.truthy(has(unlocked, id))
+		end
+		expect.falsy(has(unlocked, "InfiniteAura"))
+		expect.falsy(has(unlocked, "Collector"))
+	end)
+
+	t.test("compteurs : cumul et record ; NaN, négatif, infini et compteur inconnu ignorés", function()
+		local data = PlayerDataRules.template()
+		AchievementRules.add(data, "Grazes", 3)
+		AchievementRules.add(data, "Grazes", 0 / 0)
+		AchievementRules.add(data, "Grazes", -5)
+		AchievementRules.add(data, "Grazes", math.huge)
+		expect.equal(AchievementRules.stat(data, "Grazes"), 3)
+		AchievementRules.record(data, "BestCombo", 12)
+		AchievementRules.record(data, "BestCombo", 4)
+		expect.equal(AchievementRules.stat(data, "BestCombo"), 12)
+		AchievementRules.add(data, "Inconnu" :: any, 1)
+		expect.equal(data.Progress.Inconnu, nil)
+	end)
+
+	t.test("série de victoires : Dynasty après 3 de suite, une défaite remet la série à zéro", function()
+		local data = PlayerDataRules.template()
+		for _, won in { true, true, false, true, true } do
+			AchievementRules.finishCup(data, won)
+		end
+		expect.equal(AchievementRules.stat(data, "BestStreak"), 2)
+		expect.falsy(has(AchievementRules.unlock(data, 1), "Dynasty"))
+		AchievementRules.finishCup(data, true)
+		expect.truthy(has(AchievementRules.unlock(data, 1), "Dynasty"))
+	end)
+
+	t.test("partir en cours de Coupe casse la série de victoires", function()
+		local data = PlayerDataRules.template()
+		for _ = 1, 2 do
+			AchievementRules.startCup(data)
+			AchievementRules.finishCup(data, true)
+		end
+		AchievementRules.startCup(data) -- parti avant la fin : pas de finishCup
+		AchievementRules.startCup(data)
+		AchievementRules.finishCup(data, true)
+		expect.equal(data.Progress.Streak, 1)
+		expect.equal(data.Progress.InCup, 0)
+		expect.equal(AchievementRules.stat(data, "BestStreak"), 2)
+	end)
+
+	t.test("titre retiré : un nouveau succès à titre ne le remet pas d'office", function()
+		local data = PlayerDataRules.template()
+		AchievementRules.record(data, "Wave", 1)
+		AchievementRules.unlock(data, 1)
+		expect.truthy(AchievementRules.equipTitle(data, ""))
+		AchievementRules.record(data, "Wave", 10)
+		expect.truthy(has(AchievementRules.unlock(data, 2), "LockedIn"))
+		expect.equal(data.Title, "")
+	end)
+
+	t.test("fin de Coupe comptée par la sauvegarde : victoire et série", function()
+		local data = PlayerDataRules.template()
+		local cup = { wave = 25, won = true, score = 10, coins = 0, newArena = false }
+		PlayerDataRules.finishCup(data, cup)
+		PlayerDataRules.finishCup(data, cup)
+		expect.equal(data.Progress.Streak, 2)
+		expect.truthy(has(AchievementRules.unlock(data, 1), "MainCharacter"))
+	end)
+
+	t.test('titre : seulement un succès débloqué qui en donne un ; "" retire ; redemander ne change rien', function()
+		local data = PlayerDataRules.template()
+		expect.falsy(AchievementRules.equipTitle(data, "LockedIn")) -- pas débloqué
+		data.Achievements.Wave5 = 1
+		data.Achievements.LockedIn = 1
+		expect.falsy(AchievementRules.equipTitle(data, "Wave5")) -- pas de titre
+		expect.falsy(AchievementRules.equipTitle(data, "Inconnu"))
+		expect.truthy(AchievementRules.equipTitle(data, "LockedIn"))
+		expect.equal(data.Title, "LockedIn")
+		expect.falsy(AchievementRules.equipTitle(data, "LockedIn"))
+		expect.truthy(AchievementRules.equipTitle(data, ""))
+		expect.equal(data.Title, "")
+	end)
+
+	t.test(
+		"sauvegarde abîmée : entrées invalides retirées, succès retiré de la liste gardé, titre vérifié",
+		function()
+			local data = PlayerDataRules.template() :: any
+			data.Achievements = { NPC = 5, Retire = 7, Mauvais = "x", [3] = 1 }
+			data.Progress = { Grazes = 10, Streak = 2, Inconnu = 4, BestCombo = 0 / 0, Wave = -1 }
+			data.Title = "LockedIn" -- pas débloqué
+			PlayerDataRules.sanitize(data)
+			expect.equal(data.Achievements.NPC, 5)
+			expect.equal(data.Achievements.Retire, 7)
+			expect.equal(data.Achievements.Mauvais, nil)
+			expect.equal(data.Achievements[3], nil)
+			expect.equal(data.Progress.Grazes, 10)
+			expect.equal(data.Progress.Streak, 2)
+			expect.equal(data.Progress.Inconnu, nil)
+			expect.equal(data.Progress.BestCombo, nil)
+			expect.equal(data.Progress.Wave, nil)
+			expect.equal(data.Title, "")
+			data.Title = "NPC"
+			PlayerDataRules.sanitize(data)
+			expect.equal(data.Title, "NPC")
+		end
+	)
+
+	t.test("avancée : un compteur par succès, plafonné nulle part (l'interface plafonne)", function()
+		local data = PlayerDataRules.template()
+		AchievementRules.add(data, "Grazes", 2500)
+		local values = AchievementRules.progress(data)
+		expect.equal(values.Grazes, 2500)
+		expect.equal(values.Level, 1)
+		expect.equal(values.Wins, 0)
+	end)
+end

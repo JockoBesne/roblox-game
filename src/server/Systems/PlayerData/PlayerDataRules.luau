@@ -6,6 +6,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
+local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
@@ -47,6 +48,9 @@ export type Data = {
 	XP: number, -- niveau calculé par Shared/Util/Level
 	LastRun: Run, -- récap du retour au hub
 	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
+	Achievements: { [string]: number }, -- succès débloqués : id → date (os.time), Systems/Achievements
+	Progress: { [string]: number }, -- compteurs des succès (AchievementRules)
+	Title: string, -- id du succès dont le titre est porté, "" = aucun
 }
 
 local function emptyRun(): Run
@@ -77,6 +81,9 @@ function PlayerDataRules.template(): Data
 		XP = 0,
 		LastRun = emptyRun(),
 		Settings = Settings.default(),
+		Achievements = {},
+		Progress = {},
+		Title = "",
 	}
 end
 
@@ -97,6 +104,7 @@ function PlayerDataRules.sanitize(data: Data)
 		end
 	end
 	raw.Settings = Settings.clean(raw.Settings)
+	AchievementRules.sanitize(raw)
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -159,6 +167,7 @@ end
 -- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP et récap du retour au hub.
 function PlayerDataRules.finishCup(data: Data, cup: Cup)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
+	AchievementRules.finishCup(data, cup.won)
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won)
 	local record = cup.score > data.BestScore
 	data.XP += xp
