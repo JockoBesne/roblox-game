@@ -238,7 +238,7 @@ function Shop.start()
 	local catalog = box(window, "Catalog", Color3.new(), 1)
 	place(catalog, catX, bodyY, catW, bodyH)
 
-	local filtersH = if compact then 0.1 else 0.07
+	local filtersH = if compact then 0.12 else 0.09
 	local filters = box(catalog, "Filters", Color3.new(), 1)
 	place(filters, 0, 0, 1, filtersH)
 	local filterLayout = Instance.new("UIListLayout")
@@ -623,10 +623,10 @@ function Shop.start()
 				entry.label,
 				if compact then entry.label else `{entry.label} {entry.n}`, -- téléphone : sans le nombre, sinon illisible
 				if rarity then RARITY[rarity :: Catalog.Rarity] else Cartoon.WHITE,
-				15
+				19
 			)
 			chip.LayoutOrder = order
-			chip.Size = UDim2.fromScale(if compact then 0.185 else 0.18, 0.86)
+			chip.Size = UDim2.fromScale(if compact then 0.185 else 0.19, 0.94)
 			setActive(chip, rarity == currentRarity)
 			if not rarity then -- ALL : texte foncé sur blanc
 				local word = chip:FindFirstChild("Label") :: TextLabel?
