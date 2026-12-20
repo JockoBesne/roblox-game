@@ -1,15 +1,22 @@
 --!strict
--- Menu Réglages (style cartoon, Controllers/Cartoon), hub et partie : touche du dash et touche des figures (clavier et souris seulement), volume des
--- effets sonores. Bouton roue dentée à droite, au-dessus du rappel des touches (Controllers/ControlsHint).
--- Changer une touche : clic dessus, puis appui sur la nouvelle (Retour arrière ou un 2e clic annule) ; la touche de l'autre action, si
--- c'est la même, s'échange. Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings)
--- et reviennent par l'attribut Settings (Controllers/Settings). Menu ouvert : le joueur ne bouge plus (Freeze).
+-- Menu Réglages, hub et partie, en trois onglets :
+-- - CONTRÔLES : touche du clavier (clavier et souris) ou bouton de la manette (manette) de chaque action. Clic dessus,
+--   puis appui sur la nouvelle ; au clavier, Retour arrière annule (Échap ouvre le menu de Roblox) ; à la manette,
+--   le bouton actuel annule. Une touche déjà prise par une autre action s'échange avec elle. Caché sur téléphone
+--   (les boutons à l'écran ne se changent pas).
+-- - AFFICHAGE : éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
+-- - SON : volume des effets.
+-- Ouverture : roue dentée en haut à droite (sous les pièces), ou la touche « Ouvrir les réglages » (P, croix haut).
+-- Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings) et reviennent par l'attribut
+-- Settings (Controllers/Settings). Menu ouvert : le joueur ne bouge plus (Freeze) ; à la manette, B le ferme.
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local Cartoon = require(script.Parent.Cartoon)
 local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Settings = require(script.Parent.Settings)
@@ -18,48 +25,100 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local SettingsMenu = {}
 
-local ROW = 50 -- px
-local WIDTH = 440 -- px
-local HEADER = 64 -- px
+local T = Texts.Settings
+local DISPLAY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.ExtraBold)
+local BODY = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.SemiBold)
+local PANEL = Color3.fromRGB(20, 24, 40)
+local BUTTON = Color3.fromRGB(45, 52, 84)
+local ACTIVE = Color3.fromRGB(90, 110, 220)
+local ON = Color3.fromRGB(60, 170, 100)
+local GOLD = Color3.fromRGB(255, 210, 70)
+local RED = Color3.fromRGB(255, 90, 90)
+local ROW = 44 -- px : assez haut pour un doigt
 local ICON = "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png"
+local TOGGLE = "SettingsToggle"
+local STEP = 0.1 -- volume
+local FX_STEP = 0.25 -- effets de caméra
+local CAPTURE_DELAY = 0.2 -- s : l'appui qui lance la capture n'est pas pris pour la nouvelle touche
 
--- Texte foncé sans contour (sur fond blanc : capsules de touche).
-local function dark(label: TextLabel)
-	label.TextColor3 = Cartoon.WINDOW[1]
-	local s = label:FindFirstChildOfClass("UIStroke")
-	if s then
-		s:Destroy()
-	end
+type Capture = { kind: "Keys" | "Pad", action: string, since: number }
+
+local function round(parent: GuiObject, radius: number)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = parent
 end
 
--- Ligne : panneau violet, libellé à gauche, contrôles à droite (placés par l'appelant).
-local function row(parent: Instance, order: number, label: string): Frame
+local function label(value: string, font: Font, size: number): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Text = value
+	t.FontFace = font
+	t.TextSize = size
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.BackgroundTransparency = 1
+	t.TextWrapped = true
+	return t
+end
+
+local function button(name: string, value: string, width: number): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Text = value
+	b.FontFace = DISPLAY
+	b.TextSize = 15
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.BackgroundColor3 = BUTTON
+	b.Size = UDim2.fromOffset(width, ROW - 8)
+	b.AutoButtonColor = true
+	round(b, 8)
+	return b
+end
+
+-- Ligne : libellé à gauche, contrôles alignés à droite par un UIListLayout horizontal.
+local function row(parent: Instance, order: number, name: string, text: string): Frame
 	local frame = Instance.new("Frame")
-	frame.BorderSizePixel = 0
+	frame.Name = name
+	frame.BackgroundTransparency = 1
 	frame.Size = UDim2.new(1, 0, 0, ROW)
 	frame.LayoutOrder = order
 	frame.Parent = parent
-	Cartoon.paint(frame, Cartoon.ROW)
-	Cartoon.corner(frame, UDim.new(0, 14))
-	Cartoon.outline(frame, 3)
-	local name = Cartoon.label(frame, "Name", label, 20, nil, 2)
-	name.TextXAlignment = Enum.TextXAlignment.Left
-	name.Position = UDim2.fromOffset(14, 10)
-	name.Size = UDim2.new(0.5, 0, 1, -20)
-	return frame
+	local caption = label(text, BODY, 15)
+	caption.Size = UDim2.fromScale(0.5, 1)
+	caption.TextXAlignment = Enum.TextXAlignment.Left
+	caption.Parent = frame
+	local controls = Instance.new("Frame")
+	controls.Name = "Controls"
+	controls.BackgroundTransparency = 1
+	controls.AnchorPoint = Vector2.new(1, 0)
+	controls.Position = UDim2.fromScale(1, 0)
+	controls.Size = UDim2.fromScale(0.5, 1)
+	controls.Parent = frame
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = controls
+	return controls
 end
 
-local function right(control: GuiObject, offset: number)
-	control.AnchorPoint = Vector2.new(1, 0.5)
-	control.Position = UDim2.new(1, -offset, 0.5, 0)
-end
-
--- Capsule de touche : bouton blanc, lettre foncée.
-local function keyCap(parent: Instance, name: string, width: number): TextButton
-	local b = Cartoon.button(parent, name, "", Cartoon.WHITE, 18)
-	b.Size = UDim2.fromOffset(width, 36)
-	dark(b:FindFirstChild("Label") :: TextLabel)
-	return b
+-- Égalité de deux réglages (le JSON ne garantit pas l'ordre des clés).
+local function same(a: any, b: any): boolean
+	if typeof(a) ~= "table" or typeof(b) ~= "table" then
+		return a == b
+	end
+	for k, v in a do
+		if not same(v, b[k]) then
+			return false
+		end
+	end
+	for k in b do
+		if a[k] == nil then
+			return false
+		end
+	end
+	return true
 end
 
 function SettingsMenu.start()
@@ -69,213 +128,298 @@ function SettingsMenu.start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 11 -- sous la boutique (12) : son voile couvre la roue dentée, pas de réglages par-dessus
 
-	local open = Instance.new("TextButton")
+	local open = Instance.new("ImageButton")
 	open.Name = "Open"
-	open.Text = ""
-	open.AnchorPoint = Vector2.new(1, 1)
-	open.Position = UDim2.new(1, -10, 0.62, -66) -- juste au-dessus du rappel des touches (ControlsHint)
+	open.Image = ICON
+	open.AnchorPoint = Vector2.new(1, 0)
+	open.Position = UDim2.new(1, -12, 0, 64) -- sous les pièces (Controllers/Wallet)
 	open.Size = UDim2.fromOffset(40, 40)
-	open.BorderSizePixel = 0
+	open.BackgroundColor3 = PANEL
+	open.BackgroundTransparency = 0.3
 	open.Parent = gui
-	Cartoon.paint(open, Cartoon.BLUE, true)
-	Cartoon.corner(open, UDim.new(0.25, 0))
-	Cartoon.outline(open, 3)
-	local gear = Instance.new("ImageLabel") -- enfant : le dégradé du bouton ne teinte pas l'icône
-	gear.Image = ICON
-	gear.ScaleType = Enum.ScaleType.Fit
-	gear.BackgroundTransparency = 1
-	gear.AnchorPoint = Vector2.new(0.5, 0.5)
-	gear.Position = UDim2.fromScale(0.5, 0.46)
-	gear.Size = UDim2.fromScale(0.7, 0.7)
-	gear.Parent = open
+	round(open, 10)
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
 	backdrop.Text = ""
 	backdrop.AutoButtonColor = false
-	backdrop.BackgroundTransparency = 0.45
-	backdrop.BackgroundColor3 = Color3.fromHex("0b0820")
+	backdrop.Selectable = false
+	backdrop.BackgroundTransparency = 0.6
+	backdrop.BackgroundColor3 = Color3.new()
 	backdrop.Size = UDim2.new(1, 0, 1, 60)
 	backdrop.Position = UDim2.fromOffset(0, -60)
 	backdrop.Visible = false
 	backdrop.Parent = gui
 
+	-- Fenêtre : presque tout l'écran d'un téléphone, plafonnée sur ordinateur.
 	local window = Instance.new("Frame")
 	window.Name = "Window"
 	window.Active = true
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
-	window.AutomaticSize = Enum.AutomaticSize.Y
-	window.Size = UDim2.fromOffset(WIDTH, 0)
-	window.BorderSizePixel = 0
+	window.Size = UDim2.fromScale(0.94, 0.88)
+	window.BackgroundColor3 = PANEL
 	window.Visible = false
 	window.Parent = gui
-	Cartoon.paint(window, Cartoon.WINDOW)
-	Cartoon.corner(window, UDim.new(0, 20))
-	Cartoon.outline(window, 4)
-	local windowLayout = Instance.new("UIListLayout")
-	windowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	windowLayout.Parent = window
-	-- Petit écran (téléphone en paysage) : la fenêtre rétrécit pour tenir en hauteur.
-	local scale = Instance.new("UIScale")
-	scale.Parent = window
-	local function fit()
-		local height = workspace.CurrentCamera.ViewportSize.Y
-		scale.Scale = math.clamp((height - 40) / 460, 0.6, 1)
-	end
-	fit()
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
-
-	-- Bandeau jaune ; le bouton fermer rouge dépasse du coin.
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.BorderSizePixel = 0
-	header.Size = UDim2.new(1, 0, 0, HEADER)
-	header.LayoutOrder = 0
-	header.Parent = window
-	local yellow = Cartoon.YELLOW
-	Cartoon.paint(header, yellow)
-	Cartoon.corner(header, UDim.new(0, 20)) -- même rayon que la fenêtre
-	local square = Instance.new("Frame") -- moitié basse sans coins arrondis
-	square.BorderSizePixel = 0
-	square.Position = UDim2.fromScale(0, 0.5)
-	square.Size = UDim2.fromScale(1, 0.5)
-	square.Parent = header
-	Cartoon.paint(square, { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
-	local line = Instance.new("Frame")
-	line.BorderSizePixel = 0
-	line.BackgroundColor3 = Cartoon.INK
-	line.AnchorPoint = Vector2.new(0, 1)
-	line.Position = UDim2.fromScale(0, 1)
-	line.Size = UDim2.new(1, 0, 0, 3)
-	line.Parent = header
-	local title = Cartoon.label(header, "Title", Texts.Settings.Title .. " !", 34, nil, 3)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Position = UDim2.fromOffset(20, 10)
-	title.Size = UDim2.new(1, -90, 1, -22)
-	local close = Cartoon.button(header, "Close", "X", Cartoon.RED, 26)
-	close.AnchorPoint = Vector2.new(0.5, 0.5)
-	close.Position = UDim2.new(1, -8, 0, 8)
-	close.Size = UDim2.fromOffset(46, 46)
-	close.Modal = true -- libère la souris (caméra libre, première personne) tant que le menu est ouvert
-
-	local content = Instance.new("Frame")
-	content.Name = "Content"
-	content.BackgroundTransparency = 1
-	content.AutomaticSize = Enum.AutomaticSize.Y
-	content.Size = UDim2.fromScale(1, 0)
-	content.LayoutOrder = 1
-	content.Parent = window
+	round(window, 14)
+	local limit = Instance.new("UISizeConstraint")
+	limit.MaxSize = Vector2.new(540, 620)
+	limit.Parent = window
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 16)
-	padding.PaddingBottom = UDim.new(0, 20)
-	padding.PaddingLeft = UDim.new(0, 18)
-	padding.PaddingRight = UDim.new(0, 18)
-	padding.Parent = content
-	local layout = Instance.new("UIListLayout")
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 10)
-	layout.Parent = content
+	padding.PaddingTop = UDim.new(0, 12)
+	padding.PaddingBottom = UDim.new(0, 12)
+	padding.PaddingLeft = UDim.new(0, 16)
+	padding.PaddingRight = UDim.new(0, 16)
+	padding.Parent = window
 
-	local refresh: () -> () = function() end -- définie plus bas, une fois tout construit
+	local title = label(T.Title, DISPLAY, 22)
+	title.Size = UDim2.new(1, -50, 0, 36)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = window
+	local close = button("Close", "X", 36)
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.fromScale(1, 0)
+	close.Modal = true -- libère la souris (caméra libre, première personne) tant que le menu est ouvert
+	close.Parent = window
+
+	local tabsFrame = Instance.new("Frame")
+	tabsFrame.Name = "Tabs"
+	tabsFrame.BackgroundTransparency = 1
+	tabsFrame.Position = UDim2.fromOffset(0, 44)
+	tabsFrame.Size = UDim2.new(1, 0, 0, ROW - 4)
+	tabsFrame.Parent = window
+	local tabsLayout = Instance.new("UIListLayout")
+	tabsLayout.FillDirection = Enum.FillDirection.Horizontal
+	tabsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	tabsLayout.Padding = UDim.new(0, 6)
+	tabsLayout.Parent = tabsFrame
+
+	local body = Instance.new("ScrollingFrame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.BorderSizePixel = 0
+	body.Position = UDim2.fromOffset(0, 92)
+	body.Size = UDim2.new(1, 0, 1, -92 - 72)
+	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	body.CanvasSize = UDim2.new()
+	body.ScrollBarThickness = 6
+	local inner = Instance.new("UIPadding")
+	inner.PaddingRight = UDim.new(0, 12) -- les boutons ne passent pas sous la barre de défilement
+	inner.Parent = body
+	body.ScrollingDirection = Enum.ScrollingDirection.Y
+	body.Selectable = false
+	body.Parent = window
+
+	local hint = label("", BODY, 13)
+	hint.Name = "Hint"
+	hint.AnchorPoint = Vector2.new(0, 1)
+	hint.Position = UDim2.new(0, 0, 1, -42)
+	hint.Size = UDim2.new(1, 0, 0, 28)
+	hint.Parent = window
+	local reset = button("Reset", T.Reset, 200)
+	reset.AnchorPoint = Vector2.new(0.5, 1)
+	reset.Position = UDim2.fromScale(0.5, 1)
+	reset.Size = UDim2.new(1, 0, 0, ROW - 8)
+	reset.Parent = window
+
 	local draft = Settings.get()
-	local capturing: string? = nil -- "Dash" ou "Figure" : touche en attente
+	local tab = "Controls" -- "Controls", "Display" ou "Sound"
+	local capture: Capture? = nil
+	local capturedAt = 0 -- os.clock() de la fin de la dernière capture
 	local message = ""
-	local keyButtons: { [string]: TextButton } = {}
-	local keyRows: { Frame } = {}
+	local refresh: () -> () = function() end -- définie plus bas
 
-	-- Touches fixes (Roblox les gère) : grisées, avec un cadenas.
-	local move = Settings.label("W") .. Settings.label("A") .. Settings.label("S") .. Settings.label("D")
-	for i, fixed in { { Texts.Controls.Move, move }, { Texts.Controls.Jump, Texts.Controls.Space } } do
-		local frame = row(content, i, fixed[1])
-		local cap = keyCap(frame, "Fixed", 110)
-		Cartoon.setText(cap, fixed[2])
-		cap.AutoButtonColor = false
-		Cartoon.paint(cap, Cartoon.GREY, true)
-		right(cap, 12)
-		local lock = Cartoon.label(frame, "Lock", "🔒", 20, nil, 0)
-		lock.Size = UDim2.fromOffset(26, 26)
-		right(lock, 130)
-		table.insert(keyRows, frame)
+	local function startCapture(kind: "Keys" | "Pad", action: string)
+		if os.clock() - capturedAt < CAPTURE_DELAY then
+			return -- l'appui qui vient de choisir la touche (A à la manette) ne relance pas une capture
+		end
+		local current = capture
+		capture = if current
+				and current.kind == kind
+				and current.action == action
+			then nil
+			else { kind = kind, action = action, since = os.clock() }
+		message = ""
+		if capture and kind == "Pad" then
+			GuiService.SelectedObject = nil -- sinon A, le bouton qui valide, relancerait la capture au lieu d'être choisi
+		end
+		refresh()
 	end
 
-	local keyFrames: { [string]: Frame } = {}
-	for i, action in { "Dash", "Figure" } :: { "Dash" | "Figure" } do
-		local frame = row(content, 2 + i, Texts.Settings[action])
-		local b = keyCap(frame, action, 150)
-		right(b, 12)
+	-- Déplacement et saut cachés (place sans les nouveaux contrôles de Roblox) : leurs touches restent les leurs,
+	-- sinon un échange invisible ferait par exemple avancer avec Shift.
+	local HIDDEN = { Forward = true, Back = true, Left = true, Right = true, Jump = true }
+	local function assign(kind: "Keys" | "Pad", action: string, key: string): boolean
+		local map = draft[kind]
+		if not Settings.movable() then
+			for other, value in map do
+				if HIDDEN[other] and value == key then
+					return false
+				end
+			end
+		end
+		return SettingsRules.assign(kind, map, action, key)
+	end
+
+	local function controlsRows(order: number): number
+		local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		local kind: "Keys" | "Pad" = if gamepad then "Pad" else "Keys"
+		local actions: { string } = if gamepad then SettingsRules.padActions else SettingsRules.keyActions
+		local section = label(if gamepad then T.Gamepad else T.Keyboard, DISPLAY, 16)
+		section.Size = UDim2.new(1, 0, 0, 28)
+		section.TextXAlignment = Enum.TextXAlignment.Left
+		section.TextColor3 = GOLD
+		section.LayoutOrder = order
+		section.Parent = body
+		for _, action in actions do
+			local character = action == "Forward"
+				or action == "Back"
+				or action == "Left"
+				or action == "Right"
+				or action == "Jump"
+			if not (character and not Settings.movable()) then
+				order += 1
+				local controls = row(body, order, kind .. action, (T.Actions :: any)[action])
+				local waiting = capture and capture.kind == kind and capture.action == action
+				local b = button("Bind", if waiting then "..." else Settings.label(draft[kind][action]), 150)
+				b.TextColor3 = if waiting then GOLD else Color3.new(1, 1, 1)
+				b.Parent = controls
+				b.Activated:Connect(function()
+					startCapture(kind, action)
+				end)
+			end
+		end
+		if not Settings.movable() then
+			order += 1
+			local note = label(T.NoMove, BODY, 13)
+			note.Size = UDim2.new(1, 0, 0, 36)
+			note.TextColor3 = Color3.fromRGB(180, 185, 210)
+			note.LayoutOrder = order
+			note.Parent = body
+		end
+		return order
+	end
+
+	local function stepper(order: number, name: string, text: string, value: number, step: number, set: (number) -> ())
+		local controls = row(body, order, name, text)
+		local minus = button("Down", "-", 40)
+		minus.LayoutOrder = 1
+		minus.Parent = controls
+		local shown = label(`{math.round(value * 100)} %`, DISPLAY, 15)
+		shown.Size = UDim2.fromOffset(64, ROW - 8)
+		shown.LayoutOrder = 2
+		shown.Parent = controls
+		local plus = button("Up", "+", 40)
+		plus.LayoutOrder = 3
+		plus.Parent = controls
+		for b, sign in { [minus] = -1, [plus] = 1 } do
+			b.Activated:Connect(function()
+				set(math.clamp(math.round((value + sign * step) / step) * step, 0, 1))
+				refresh()
+			end)
+		end
+	end
+
+	local function displayRows(order: number)
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		for _, name in SettingsRules.shows do
+			if name == "Controls" and touch then
+				continue -- le rappel des touches n'existe pas sur téléphone
+			end
+			order += 1
+			local controls = row(body, order, "Show" .. name, (T.Shows :: any)[name])
+			local on = draft.Show[name]
+			local b = button("Toggle", if on then T.On else T.Off, 90)
+			b.BackgroundColor3 = if on then ON else BUTTON
+			b.Parent = controls
+			b.Activated:Connect(function()
+				draft.Show[name] = not draft.Show[name]
+				refresh()
+			end)
+		end
+		stepper(order + 1, "CameraFx", T.CameraFx, draft.CameraFx, FX_STEP, function(v)
+			draft.CameraFx = v
+		end)
+	end
+
+	local tabButtons: { [string]: TextButton } = {}
+	for i, name in { "Controls", "Display", "Sound" } do
+		local b = button(name, (T.Tabs :: any)[name], 120)
+		b.LayoutOrder = i
+		b.Size = UDim2.new(1 / 3, -4, 1, 0)
+		b.Parent = tabsFrame
 		b.Activated:Connect(function()
-			capturing = if capturing == action then nil else action
+			tab = name
+			capture = nil
 			message = ""
 			refresh()
 		end)
-		keyButtons[action] = b
-		keyFrames[action] = frame
-		table.insert(keyRows, frame)
+		tabButtons[name] = b
 	end
 
-	local hint = Cartoon.label(content, "Hint", "", 15, Cartoon.MUTED, 0)
-	hint.Size = UDim2.new(1, 0, 0, 18)
-	hint.LayoutOrder = 5
+	refresh = function()
+		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		tabButtons.Controls.Visible = not touch
+		for _, b in tabButtons do
+			b.Size = UDim2.new(if touch then 0.5 else 1 / 3, -4, 1, 0)
+		end
+		if touch and tab == "Controls" then
+			tab = "Display"
+		end
+		for name, b in tabButtons do
+			b.BackgroundColor3 = if name == tab then ACTIVE else BUTTON
+		end
 
-	local volumeRow = row(content, 6, Texts.Settings.Volume)
-	local plus = Cartoon.button(volumeRow, "VolumeUp", "+", Cartoon.BLUE, 22)
-	plus.Size = UDim2.fromOffset(38, 36)
-	right(plus, 12)
-	local volume = Cartoon.label(volumeRow, "Value", "", 20, Cartoon.YELLOW[1])
-	volume.Size = UDim2.fromOffset(64, 30)
-	right(volume, 54)
-	local minus = Cartoon.button(volumeRow, "VolumeDown", "-", Cartoon.BLUE, 22)
-	minus.Size = UDim2.fromOffset(38, 36)
-	right(minus, 122)
-	for b, step in { [minus] = -0.1, [plus] = 0.1 } do
-		b.Activated:Connect(function()
-			draft.Volume = math.clamp(math.round((draft.Volume + step) * 10) / 10, 0, 1)
-			refresh()
-		end)
+		-- Garde la sélection de la manette sur le même bouton après la reconstruction.
+		local selected = GuiService.SelectedObject
+		local selectedPath = if selected and selected:IsDescendantOf(body) then selected:GetFullName() else nil
+		for _, child in body:GetChildren() do
+			child:Destroy()
+		end
+		local layout = Instance.new("UIListLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Padding = UDim.new(0, 4)
+		layout.Parent = body
+		if tab == "Controls" then
+			controlsRows(0)
+		elseif tab == "Display" then
+			displayRows(0)
+		else
+			stepper(1, "Volume", T.Volume, draft.Volume, STEP, function(v)
+				draft.Volume = v
+			end)
+			if touch then
+				local note = label(T.Touch, BODY, 13)
+				note.Size = UDim2.new(1, 0, 0, 36)
+				note.TextColor3 = Color3.fromRGB(180, 185, 210)
+				note.LayoutOrder = 2
+				note.Parent = body
+			end
+		end
+		if selectedPath then
+			for _, d in body:GetDescendants() do
+				if d:GetFullName() == selectedPath and d:IsA("GuiObject") then
+					GuiService.SelectedObject = d
+				end
+			end
+		end
+
+		local current = capture
+		if current then
+			hint.Text = if current.kind == "Pad" then T.PressPad else T.Press
+			hint.TextColor3 = GOLD
+		else
+			hint.Text = message
+			hint.TextColor3 = RED
+		end
 	end
 
-	-- Pied : par défaut (bleu) et valider (vert, ferme et enregistre).
-	local foot = Instance.new("Frame")
-	foot.Name = "Foot"
-	foot.BackgroundTransparency = 1
-	foot.Size = UDim2.new(1, 0, 0, 48)
-	foot.LayoutOrder = 7
-	foot.Parent = content
-	local reset = Cartoon.button(foot, "Reset", Texts.Settings.Reset, Cartoon.BLUE, 20)
-	reset.Size = UDim2.fromScale(0.48, 1)
 	reset.Activated:Connect(function()
 		draft = SettingsRules.default()
-		capturing = nil
+		capture = nil
 		message = ""
 		refresh()
 	end)
-	local done = Cartoon.button(foot, "Done", Texts.Settings.Done, Cartoon.GREEN, 20)
-	done.AnchorPoint = Vector2.new(1, 0)
-	done.Position = UDim2.fromScale(1, 0)
-	done.Size = UDim2.fromScale(0.48, 1)
-
-	refresh = function()
-		local keyboard = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
-		for _, frame in keyRows do
-			frame.Visible = keyboard
-		end
-		for action, b in keyButtons do
-			local waiting = capturing == action
-			Cartoon.setText(b, if waiting then "..." else Settings.label((draft :: any)[action]))
-			Cartoon.paint(b, if waiting then Cartoon.VIOLET else Cartoon.WHITE, true)
-			local label = b:FindFirstChild("Label") :: TextLabel?
-			if label then
-				label.TextColor3 = if waiting then Color3.new(1, 1, 1) else Cartoon.WINDOW[1]
-			end
-			-- Ligne en attente d'une touche : jaune.
-			Cartoon.paint(keyFrames[action], if waiting then Cartoon.YELLOW else Cartoon.ROW)
-		end
-		hint.Visible = keyboard and (capturing ~= nil or message ~= "")
-		hint.Text = if capturing then Texts.Settings.Press else message
-		hint.TextColor3 = if capturing then Cartoon.YELLOW[1] else Cartoon.RED[1]
-		volume.Text = `{math.round(draft.Volume * 100)} %`
-	end
 
 	local release: (() -> ())? = nil
 	local function setOpen(visible: boolean)
@@ -285,22 +429,30 @@ function SettingsMenu.start()
 		window.Visible = visible
 		backdrop.Visible = visible
 		open.Visible = not visible
-		capturing = nil
+		capture = nil
 		message = ""
 		if visible then
 			draft = Settings.get()
 			release = Freeze.hold("SettingsOpen", function()
-				setOpen(false)
+				-- B peut être le bouton qu'on choisit : capture en cours, ou finie à l'instant par ce même appui.
+				if not capture and os.clock() - capturedAt > CAPTURE_DELAY then
+					setOpen(false)
+				end
 			end)
 			refresh()
+			if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+				GuiService.SelectedObject = tabButtons[tab]
+			end
 		else
+			if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(window) then
+				GuiService.SelectedObject = nil
+			end
 			if release then
 				release()
 				release = nil
 			end
-			local saved = Settings.get()
-			if draft.Dash ~= saved.Dash or draft.Figure ~= saved.Figure or draft.Volume ~= saved.Volume then
-				Net.fireServer("SaveSettings", draft.Dash, draft.Figure, draft.Volume)
+			if not same(draft, Settings.get()) then
+				Net.fireServer("SaveSettings", HttpService:JSONEncode(draft))
 			end
 		end
 	end
@@ -310,37 +462,71 @@ function SettingsMenu.start()
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)
-	done.Activated:Connect(function()
-		setOpen(false)
-	end)
 	backdrop.Activated:Connect(function()
 		setOpen(false)
 	end)
 
-	UserInputService.InputBegan:Connect(function(input: InputObject)
-		local action = capturing
-		if not action or input.UserInputType ~= Enum.UserInputType.Keyboard then
+	-- Touche « Ouvrir les réglages » (clavier et manette), au-dessus du blocage de Freeze pour pouvoir refermer.
+	local function bindToggle()
+		ContextActionService:BindActionAtPriority(TOGGLE, function(_, state, input)
+			if capture then
+				return Enum.ContextActionResult.Pass -- la touche est peut-être celle qu'on choisit
+			end
+			if window.Visible and input.KeyCode.Name:sub(1, 4) == "DPad" then
+				return Enum.ContextActionResult.Pass -- menu ouvert : la croix navigue, B ferme
+			end
+			if state == Enum.UserInputState.Begin then
+				setOpen(not window.Visible)
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value + 2, table.unpack(Settings.inputs("Menu")))
+	end
+	bindToggle()
+	Settings.changed.connect(bindToggle)
+
+	UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		local current = capture
+		if not current or os.clock() - current.since < CAPTURE_DELAY then
 			return
 		end
-		capturing = nil
-		local name = input.KeyCode.Name
-		if input.KeyCode == Enum.KeyCode.Backspace then -- Échap ouvre le menu de Roblox
-			message = ""
-		elseif SettingsRules.keys[name] then
-			local other = if action == "Dash" then "Figure" else "Dash"
-			local raw = draft :: any
-			if raw[other] == name then
-				raw[other] = raw[action] -- même touche que l'autre action : on les échange
-			end
-			raw[action] = name
-			message = ""
-		else
-			message = Texts.Settings.Forbidden
+		if processed and UserInputService:GetFocusedTextBox() then
+			return -- frappe dans le chat
 		end
+		local name = input.KeyCode.Name
+		if current.kind == "Keys" then
+			if input.UserInputType ~= Enum.UserInputType.Keyboard then
+				return
+			end
+			local ok = input.KeyCode == Enum.KeyCode.Backspace or assign("Keys", current.action, name)
+			message = if ok then "" else T.Forbidden
+		else
+			if not input.UserInputType.Name:match("^Gamepad") then
+				return
+			end
+			local ok = name == draft.Pad[current.action] or assign("Pad", current.action, name) -- l'actuel annule
+			message = if ok then "" else T.Forbidden
+		end
+		capture = nil
+		capturedAt = os.clock()
 		refresh()
+		if current.kind == "Pad" then
+			local line = body:FindFirstChild("Pad" .. current.action)
+			local again = line and line:FindFirstChild("Bind", true)
+			if again and again:IsA("GuiObject") then
+				GuiService.SelectedObject = again
+			end
+		end
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
-		refresh()
+		capture = nil
+		if window.Visible then
+			refresh()
+		end
+	end)
+	Settings.changed.connect(function()
+		if window.Visible then
+			refresh() -- les touches du déplacement apparaissent quand les scripts de Roblox sont prêts
+		end
 	end)
 
 	refresh()

@@ -1,8 +1,10 @@
 --!strict
 -- Hub : porte-monnaie sauvegardé (attribut Wallet, écrit par Systems/PlayerData), en haut à droite.
--- En partie, c'est le HUD qui affiche les pièces de la Coupe.
+-- En partie, c'est le HUD qui affiche les pièces de la Coupe. Masquable dans le menu Réglages (Settings.shown("Coins")).
 
 local Players = game:GetService("Players")
+
+local Settings = require(script.Parent.Settings)
 
 local Wallet = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -13,6 +15,11 @@ function Wallet.start()
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 10
 	gui.Parent = player:WaitForChild("PlayerGui")
+	local function visible()
+		gui.Enabled = Settings.shown("Coins")
+	end
+	visible()
+	Settings.changed.connect(visible)
 
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(1, 0)

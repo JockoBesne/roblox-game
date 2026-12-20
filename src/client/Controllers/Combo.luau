@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
 local CharacterFx = require(script.Parent.CharacterFx)
+local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -394,7 +395,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	if not view then
 		return
 	end
-	view.gui.Enabled = combo > 0
+	view.gui.Enabled = combo > 0 and Settings.shown("Combo") -- masquable dans le menu Réglages
 	if combo <= 0 then
 		view.flames.Rate = 0
 		view.sparks.Rate = 0
@@ -546,6 +547,11 @@ local function titleGui(): Title
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 25 -- sous les annonces (30)
 	gui.Parent = playerGui
+	local function visible()
+		gui.Enabled = Settings.shown("Combo")
+	end
+	visible()
+	Settings.changed.connect(visible)
 
 	-- Flash plein écran des grands rangs : très court et léger, pour ne pas gêner l'esquive.
 	local flash = Instance.new("Frame")

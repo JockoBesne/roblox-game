@@ -167,7 +167,8 @@ function Figures.start()
 	local bound = ""
 	-- Touche choisie dans le menu Réglages (Controllers/Settings) ; relié de nouveau quand elle change.
 	local function bind()
-		local key = Settings.get().Figure
+		local settings = Settings.get()
+		local key = settings.Keys.Figure .. settings.Pad.Figure
 		if key == bound then
 			return
 		end
