@@ -20,6 +20,8 @@ export type Name =
 	| "PlayAgain"
 	| "SaveSettings"
 	| "EquipTitle"
+	| "ClaimGift"
+	| "ClaimChallenge"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -38,6 +40,8 @@ local directions: { [Name]: Direction } = {
 	PlayAgain = "ToServer", -- hub : bouton « PLAY AGAIN » du récap, entrer dans la file d'attente
 	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (JSON : touches, volume, affichage)
 	EquipTitle = "ToServer", -- hub : porter le titre d'un succès débloqué
+	ClaimGift = "ToServer", -- hub : récupérer le cadeau de connexion du jour
+	ClaimChallenge = "ToServer", -- hub : récupérer la récompense d'un défi du jour réussi
 }
 
 return directions
