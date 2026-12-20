@@ -119,6 +119,19 @@ return function(t)
 		expect.equal(data.Keys.Figure, "R")
 		expect.equal(data.Keys.Forward, "W")
 		expect.equal(data.Volume, 0.4)
+		-- P est devenu la touche des réglages : échange plutôt que perte des deux touches.
+		local moved = Settings.clean({ Dash = "P", Figure = "E" })
+		expect.equal(moved.Keys.Dash, "P")
+		expect.equal(moved.Keys.Menu, "LeftShift")
+	end)
+
+	t.test("croix de la manette : seulement pour parler et ouvrir les réglages", function()
+		expect.equal(Settings.allowed("Pad", "Dash", "DPadLeft"), false)
+		expect.equal(Settings.allowed("Pad", "Interact", "DPadLeft"), true)
+		local pad = Settings.default().Pad
+		expect.equal(Settings.assign("Pad", pad, "Dash", "DPadUp"), false) -- croix interdite pour le dash
+		expect.equal(Settings.assign("Pad", pad, "Menu", "ButtonB"), false) -- l'échange donnerait la croix au dash
+		expect.equal(pad.Dash, "ButtonB")
 	end)
 
 	t.test("valeurs qui ne sont pas des réglages : défaut, sans erreur", function()

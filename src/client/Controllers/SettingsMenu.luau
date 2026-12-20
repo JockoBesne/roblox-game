@@ -203,6 +203,9 @@ function SettingsMenu.start()
 	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	body.CanvasSize = UDim2.new()
 	body.ScrollBarThickness = 6
+	local inner = Instance.new("UIPadding")
+	inner.PaddingRight = UDim.new(0, 12) -- les boutons ne passent pas sous la barre de défilement
+	inner.Parent = body
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
 	body.Selectable = false
 	body.Parent = window

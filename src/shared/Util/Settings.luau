@@ -69,6 +69,36 @@ do
 	Settings.buttons[name] = true
 end
 
+-- La croix sert aussi à se déplacer dans les menus à la manette : seulement pour parler et ouvrir les réglages
+-- (Controllers/Freeze avale les touches du dash et des figures quand un menu est ouvert).
+local DPAD_ACTIONS = { Interact = true, Menu = true }
+
+-- Touche permise pour cette action ? kind : "Keys" (clavier) ou "Pad" (manette).
+function Settings.allowed(kind: string, action: string, key: string): boolean
+	if kind == "Keys" then
+		return Settings.keys[key] == true
+	end
+	return Settings.buttons[key] == true and (key:sub(1, 4) ~= "DPad" or DPAD_ACTIONS[action] == true)
+end
+
+-- Donne `key` à `action` ; l'action qui l'avait prend l'ancienne touche (échange). Faux, sans rien changer, si
+-- l'échange donnerait une touche interdite à l'autre action.
+function Settings.assign(kind: string, map: { [string]: string }, action: string, key: string): boolean
+	if not Settings.allowed(kind, action, key) then
+		return false
+	end
+	for other, value in map do
+		if value == key and other ~= action then
+			if not Settings.allowed(kind, other, map[action]) then
+				return false
+			end
+			map[other] = map[action]
+		end
+	end
+	map[action] = key
+	return true
+end
+
 function Settings.default(): Data
 	return {
 		Keys = table.clone(DEFAULT_KEYS),
@@ -84,7 +114,7 @@ local function fraction(value: unknown): boolean
 end
 
 -- Une table action → touche : chaque action a une touche permise, toutes différentes ; sinon `fallback`.
-local function bindings(raw: unknown, actions: { string }, allowed: { [string]: true }, fallback: { [string]: string })
+local function bindings(raw: unknown, kind: string, actions: { string }, fallback: { [string]: string })
 	if typeof(raw) ~= "table" then
 		return table.clone(fallback)
 	end
@@ -92,7 +122,7 @@ local function bindings(raw: unknown, actions: { string }, allowed: { [string]: 
 	local used: { [string]: true } = {}
 	for _, action in actions do
 		local key = (raw :: any)[action]
-		if typeof(key) ~= "string" or not allowed[key] or used[key] then
+		if typeof(key) ~= "string" or not Settings.allowed(kind, action, key) or used[key] then
 			return table.clone(fallback)
 		end
 		result[action] = key
@@ -111,12 +141,13 @@ function Settings.clean(raw: unknown): Data
 	local t = raw :: any
 	local keys = t.Keys
 	if keys == nil and typeof(t.Dash) == "string" and typeof(t.Figure) == "string" then
+		-- Échanges : une ancienne touche peut être devenue celle d'une nouvelle action (P : ouvrir les réglages).
 		keys = table.clone(DEFAULT_KEYS)
-		keys.Dash = t.Dash
-		keys.Figure = t.Figure
+		Settings.assign("Keys", keys, "Dash", t.Dash)
+		Settings.assign("Keys", keys, "Figure", t.Figure)
 	end
-	result.Keys = bindings(keys, Settings.keyActions, Settings.keys, DEFAULT_KEYS)
-	result.Pad = bindings(t.Pad, Settings.padActions, Settings.buttons, DEFAULT_PAD)
+	result.Keys = bindings(keys, "Keys", Settings.keyActions, DEFAULT_KEYS)
+	result.Pad = bindings(t.Pad, "Pad", Settings.padActions, DEFAULT_PAD)
 	if fraction(t.Volume) then
 		result.Volume = t.Volume
 	end

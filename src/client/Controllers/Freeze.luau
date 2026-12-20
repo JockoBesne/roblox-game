@@ -1,6 +1,7 @@
 --!strict
 -- Bloque le joueur tant qu'un menu est ouvert (Controllers/Shop, SettingsMenu) : plus de déplacement ni de saut
--- (PlayerModule), et les touches du dash et des figures sont avalées (priorité au-dessus de Controllers/Dash).
+-- (contexte de Roblox coupé avec l'Input Action System, sinon PlayerModule), et les touches du dash et des figures
+-- sont avalées (priorité au-dessus de Controllers/Dash).
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
@@ -22,6 +23,10 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	end
 	holds += 1
 	controls:Disable()
+	local context = Settings.characterContext()
+	if context then
+		context.Enabled = false -- avec l'Input Action System, Disable() ne suffit plus
+	end
 	ProximityPromptService.Enabled = false
 	local keys = Settings.inputs("Dash")
 	local figure = Settings.inputs("Figure")
@@ -43,6 +48,10 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		holds -= 1
 		if holds == 0 then
 			controls:Enable()
+			local context = Settings.characterContext()
+			if context then
+				context.Enabled = true
+			end
 			ProximityPromptService.Enabled = true
 		end
 	end

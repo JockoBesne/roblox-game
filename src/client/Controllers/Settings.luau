@@ -61,6 +61,11 @@ function Settings.movable(): boolean
 	return character ~= nil
 end
 
+-- Contexte de déplacement et de saut des scripts de Roblox, s'il existe (Controllers/Freeze le coupe).
+function Settings.characterContext(): InputContext?
+	return character :: InputContext?
+end
+
 local NAMES: { [string]: string } = {
 	Space = Texts.Controls.Space,
 	LeftShift = Texts.Controls.Shift,
