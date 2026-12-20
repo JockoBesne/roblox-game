@@ -66,15 +66,9 @@ return {
 
 	-- Hub : boutique en pièces (#159, Controllers/Shop), en anglais. Noms des onglets et des raretés : ceux du catalogue.
 	-- Style repris de la maquette Figma « Cosmic Store ».
-	ShopTitle = "SHOP", -- bouton du hub et vendeur
-	ShopBrand = "COSMIC", -- titre de la fenêtre : « COSMIC STORE », le 2e mot en violet
-	ShopBrandAccent = "STORE",
-	ShopSubtitle = "CUSTOMIZE YOUR CHARACTER",
-	ShopCollection = "COSMIC COLLECTION",
-	ShopItems = "%d ITEMS",
+	ShopTitle = "SHOP", -- bouton du hub, vendeur et titre de la fenêtre (« SHOP ! »)
 	ShopAll = "ALL",
-	ShopPreview = "CHARACTER PREVIEW",
-	ShopPrice = "PRICE",
+	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
 	ShopBuy = "BUY",
 	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
 	ShopNotEnough = "NOT ENOUGH COINS",
@@ -166,5 +160,6 @@ return {
 		Press = "Appuie sur une touche (Retour arrière : annuler)",
 		Forbidden = "Touche interdite",
 		Reset = "PAR DÉFAUT",
+		Done = "VALIDER", -- ferme le menu et enregistre
 	},
 }
