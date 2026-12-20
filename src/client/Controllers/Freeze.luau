@@ -48,9 +48,9 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		holds -= 1
 		if holds == 0 then
 			controls:Enable()
-			local context = Settings.characterContext()
-			if context then
-				context.Enabled = true
+			local character = Settings.characterContext()
+			if character then
+				character.Enabled = true
 			end
 			ProximityPromptService.Enabled = true
 		end
