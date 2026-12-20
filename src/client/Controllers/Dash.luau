@@ -202,7 +202,8 @@ function Dash.start()
 	local bound = ""
 	-- Touche choisie dans le menu Réglages (Controllers/Settings) ; relié de nouveau quand elle change.
 	local function bind()
-		local key = Settings.get().Dash
+		local settings = Settings.get()
+		local key = settings.Keys.Dash .. settings.Pad.Dash
 		if key == bound then
 			return
 		end

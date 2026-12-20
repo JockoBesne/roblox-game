@@ -36,7 +36,7 @@ local directions: { [Name]: Direction } = {
 	Equip = "ToServer", -- hub : équiper un objet possédé
 	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie
 	PlayAgain = "ToServer", -- hub : bouton « PLAY AGAIN » du récap, entrer dans la file d'attente
-	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (touches, volume)
+	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (JSON : touches, volume, affichage)
 	EquipTitle = "ToServer", -- hub : porter le titre d'un succès débloqué
 }
 

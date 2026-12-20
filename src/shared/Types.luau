@@ -81,7 +81,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
--- SaveSettings(dash: string, figure: string, volume: number) -- Util/Settings.valid ; hub et partie
+-- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
 
 return {}
