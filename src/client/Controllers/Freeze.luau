@@ -14,19 +14,31 @@ local Settings = require(script.Parent.Settings)
 local Freeze = {}
 
 local holds = 0
-local controls: any = nil
 
-function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
-	if not controls then
-		local playerModule = Players.LocalPlayer:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")
-		controls = (require(playerModule) :: any):GetControls()
-	end
-	holds += 1
-	controls:Disable()
+-- Coupe (false) ou rend (true) le déplacement et le saut. Avec l'Input Action System, le contexte des scripts de
+-- Roblox ; sinon les anciens contrôles (PlayerModule:GetControls), qui n'existent pas avec l'Input Action System.
+local function move(enabled: boolean)
 	local context = Settings.characterContext()
 	if context then
-		context.Enabled = false -- avec l'Input Action System, Disable() ne suffit plus
+		context.Enabled = enabled
+		return
 	end
+	local scripts = Players.LocalPlayer:FindFirstChild("PlayerScripts")
+	local playerModule = scripts and scripts:FindFirstChild("PlayerModule")
+	if not playerModule then
+		return -- scripts de contrôle pas encore prêts : rien à couper
+	end
+	local controls = (require(playerModule) :: any):GetControls()
+	if enabled then
+		controls:Enable()
+	else
+		controls:Disable()
+	end
+end
+
+function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
+	holds += 1
+	move(false)
 	ProximityPromptService.Enabled = false
 	local keys = Settings.inputs("Dash")
 	local figure = Settings.inputs("Figure")
@@ -48,11 +60,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		ContextActionService:UnbindAction(name)
 		holds -= 1
 		if holds == 0 then
-			controls:Enable()
-			local character = Settings.characterContext()
-			if character then
-				character.Enabled = true
-			end
+			move(true)
 			ProximityPromptService.Enabled = true
 		end
 	end
