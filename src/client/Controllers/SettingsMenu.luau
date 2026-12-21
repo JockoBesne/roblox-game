@@ -180,7 +180,7 @@ function SettingsMenu.start()
 	window.Active = true
 	window.AnchorPoint = Vector2.new(0.5, 0.5)
 	window.Position = UDim2.fromScale(0.5, 0.5)
-	window.Size = UDim2.fromScale(0.94, 0.88)
+	window.Size = UDim2.fromScale(0.94, 0.96)
 	window.BorderSizePixel = 0
 	window.Visible = false
 	window.Parent = gui
@@ -254,7 +254,7 @@ function SettingsMenu.start()
 	body.BackgroundTransparency = 1
 	body.BorderSizePixel = 0
 	body.Position = UDim2.fromOffset(0, ROW + 6)
-	body.Size = UDim2.new(1, 0, 1, -(ROW + 6) - 84)
+	body.Size = UDim2.new(1, 0, 1, -(ROW + 6))
 	body.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	body.CanvasSize = UDim2.new()
 	body.ScrollBarThickness = 6
@@ -263,6 +263,7 @@ function SettingsMenu.start()
 	inner.PaddingTop = UDim.new(0, 3) -- les contours des lignes ne sont pas coupés
 	inner.PaddingLeft = UDim.new(0, 3)
 	inner.PaddingRight = UDim.new(0, 14) -- les boutons ne passent pas sous la barre de défilement
+	inner.PaddingBottom = UDim.new(0, 34) -- en bas de la liste, « Par défaut » reste au-dessus de la ligne d'aide
 	inner.Parent = body
 	body.ScrollingDirection = Enum.ScrollingDirection.Y
 	body.Selectable = false
@@ -271,13 +272,17 @@ function SettingsMenu.start()
 	local hint = label("", 15)
 	hint.Name = "Hint"
 	hint.AnchorPoint = Vector2.new(0, 1)
-	hint.Position = UDim2.new(0, 0, 1, -54)
-	hint.Size = UDim2.new(1, 0, 0, 26)
+	hint.Position = UDim2.fromScale(0, 1)
+	hint.Size = UDim2.new(1, 0, 0, 30)
+	hint.BackgroundTransparency = 0 -- posée sur le bas de la liste, seulement quand elle a quelque chose à dire
+	hint.BackgroundColor3 = Cartoon.WINDOW[1]
+	hint.ZIndex = 5
+	hint.Visible = false
 	hint.Parent = content
-	local reset = Cartoon.button(content, "Reset", T.Reset, Cartoon.BLUE, 22)
-	reset.AnchorPoint = Vector2.new(0.5, 1)
-	reset.Position = UDim2.fromScale(0.5, 1)
+	-- « Par défaut » en fin de liste : sur un téléphone en paysage, toute la hauteur reste à la liste.
+	local reset = Cartoon.button(body, "Reset", T.Reset, Cartoon.BLUE, 22)
 	reset.Size = UDim2.new(1, 0, 0, ROW - 4)
+	reset.LayoutOrder = 1000
 
 	local draft = Settings.get()
 	local tab = "Controls" -- "Controls", "Display" ou "Sound"
@@ -440,7 +445,7 @@ function SettingsMenu.start()
 		local selected = GuiService.SelectedObject
 		local selectedPath = if selected and selected:IsDescendantOf(body) then selected:GetFullName() else nil
 		for _, child in body:GetChildren() do
-			if child ~= inner then -- la marge intérieure reste
+			if child ~= inner and child ~= reset then -- la marge intérieure et « Par défaut » restent
 				child:Destroy()
 			end
 		end
@@ -479,6 +484,7 @@ function SettingsMenu.start()
 			hint.Text = message
 			hint.TextColor3 = Cartoon.RED[1]
 		end
+		hint.Visible = hint.Text ~= ""
 	end
 
 	reset.Activated:Connect(function()
