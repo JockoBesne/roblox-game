@@ -1,0 +1,152 @@
+-- Tests de Shared.Util.Settings : touches permises et nettoyage des réglages (menu Réglages).
+return function(t)
+	local HttpService = game:GetService("HttpService")
+	local Settings = require(game:GetService("ReplicatedStorage").Shared.Util.Settings)
+	local expect = t.expect
+
+	local function with(change: (any) -> ())
+		local data = Settings.default()
+		change(data)
+		return Settings.clean(HttpService:JSONDecode(HttpService:JSONEncode(data)))
+	end
+
+	t.test("réglages par défaut : gardés tels quels", function()
+		expect.deepEqual(Settings.clean(Settings.default()), Settings.default())
+		expect.deepEqual(Settings.decode(HttpService:JSONEncode(Settings.default())), Settings.default())
+	end)
+
+	t.test("touches changées, permises et toutes différentes : gardées", function()
+		local data = with(function(d)
+			d.Keys.Forward = "Z"
+			d.Keys.Jump = "G"
+			d.Pad.Dash = "ButtonR1"
+		end)
+		expect.equal(data.Keys.Forward, "Z")
+		expect.equal(data.Keys.Jump, "G")
+		expect.equal(data.Pad.Dash, "ButtonR1")
+	end)
+
+	t.test("touche interdite, en double ou manquante : les touches repartent du défaut", function()
+		expect.deepEqual(
+			with(function(d)
+				d.Keys.Dash = "Escape"
+			end).Keys,
+			Settings.default().Keys
+		)
+		expect.deepEqual(
+			with(function(d)
+				d.Keys.Dash = "I"
+			end).Keys,
+			Settings.default().Keys
+		)
+		expect.deepEqual(
+			with(function(d)
+				d.Keys.Dash = "E"
+			end).Keys,
+			Settings.default().Keys
+		) -- = Figure
+		expect.deepEqual(
+			with(function(d)
+				d.Keys.Menu = nil
+			end).Keys,
+			Settings.default().Keys
+		)
+		expect.deepEqual(
+			with(function(d)
+				d.Pad.Jump = "ButtonStart"
+			end).Pad,
+			Settings.default().Pad
+		)
+		expect.deepEqual(
+			with(function(d)
+				d.Pad.Jump = "ButtonB"
+			end).Pad,
+			Settings.default().Pad
+		) -- = Dash
+		-- Une partie abîmée ne touche pas aux autres.
+		expect.equal(
+			with(function(d)
+				d.Keys.Dash = "Escape"
+				d.Volume = 0.3
+			end).Volume,
+			0.3
+		)
+	end)
+
+	t.test("volume, effets de caméra et affichage abîmés : valeur par défaut", function()
+		expect.equal(
+			with(function(d)
+				d.Volume = 1.5
+			end).Volume,
+			1
+		)
+		expect.equal(
+			with(function(d)
+				d.Volume = -0.1
+			end).Volume,
+			1
+		)
+		expect.equal(Settings.clean({ Volume = 0 / 0 }).Volume, 1)
+		expect.equal(
+			with(function(d)
+				d.CameraFx = 0
+			end).CameraFx,
+			0
+		)
+		expect.equal(
+			with(function(d)
+				d.CameraFx = "1"
+			end).CameraFx,
+			1
+		)
+		expect.equal(
+			with(function(d)
+				d.Show.Combo = false
+			end).Show.Combo,
+			false
+		)
+		expect.equal(
+			with(function(d)
+				d.Show.Combo = "non"
+			end).Show.Combo,
+			true
+		)
+	end)
+
+	t.test("ancienne sauvegarde { Dash, Figure, Volume } : touches du dash et des figures gardées", function()
+		local data = Settings.clean({ Dash = "Q", Figure = "R", Volume = 0.4 })
+		expect.equal(data.Keys.Dash, "Q")
+		expect.equal(data.Keys.Figure, "R")
+		expect.equal(data.Keys.Forward, "W")
+		expect.equal(data.Volume, 0.4)
+		-- P est devenu la touche des réglages : échange plutôt que perte des deux touches.
+		local moved = Settings.clean({ Dash = "P", Figure = "E" })
+		expect.equal(moved.Keys.Dash, "P")
+		expect.equal(moved.Keys.Menu, "LeftShift")
+	end)
+
+	t.test("souris : clic gauche et molette permis, sauf pour parler ; clic droit (caméra) refusé", function()
+		expect.equal(Settings.allowed("Keys", "Figure", "MouseLeftButton"), true)
+		expect.equal(Settings.allowed("Keys", "Jump", "MouseMiddleButton"), true)
+		expect.equal(Settings.allowed("Keys", "Interact", "MouseLeftButton"), false)
+		expect.equal(Settings.allowed("Keys", "Dash", "MouseRightButton"), false)
+		expect.equal(Settings.allowed("Keys", "Dash", "Two"), true)
+		expect.equal(Settings.allowed("Keys", "Dash", "Escape"), false)
+	end)
+
+	t.test("croix de la manette : seulement pour parler et ouvrir les réglages", function()
+		expect.equal(Settings.allowed("Pad", "Dash", "DPadLeft"), false)
+		expect.equal(Settings.allowed("Pad", "Interact", "DPadLeft"), true)
+		local pad = Settings.default().Pad
+		expect.equal(Settings.assign("Pad", pad, "Dash", "DPadUp"), false) -- croix interdite pour le dash
+		expect.equal(Settings.assign("Pad", pad, "Menu", "ButtonB"), false) -- l'échange donnerait la croix au dash
+		expect.equal(pad.Dash, "ButtonB")
+	end)
+
+	t.test("valeurs qui ne sont pas des réglages : défaut, sans erreur", function()
+		expect.deepEqual(Settings.decode(nil), Settings.default())
+		expect.deepEqual(Settings.decode("pas du json"), Settings.default())
+		expect.deepEqual(Settings.decode('"texte"'), Settings.default())
+		expect.deepEqual(Settings.clean(42), Settings.default())
+	end)
+end

@@ -6,7 +6,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Daily = require(ReplicatedStorage.Shared.Daily)
+local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
+local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
+local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
 local PlayerDataRules = {}
 
@@ -45,6 +49,12 @@ export type Data = {
 	BestScore: number, -- meilleur score d'une Coupe
 	XP: number, -- niveau calculé par Shared/Util/Level
 	LastRun: Run, -- récap du retour au hub
+	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
+	Achievements: { [string]: number }, -- succès débloqués : id → date (os.time), Systems/Achievements
+	Progress: { [string]: number }, -- compteurs des succès (AchievementRules)
+	Title: string, -- id du succès dont le titre est porté, "" = aucun
+	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
+	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
 }
 
 local function emptyRun(): Run
@@ -74,6 +84,12 @@ function PlayerDataRules.template(): Data
 		BestScore = 0,
 		XP = 0,
 		LastRun = emptyRun(),
+		Settings = Settings.default(),
+		Achievements = {},
+		Progress = {},
+		Title = "",
+		Gift = DailyRules.emptyGift(),
+		Challenges = DailyRules.emptyChallenges(),
 	}
 end
 
@@ -93,6 +109,9 @@ function PlayerDataRules.sanitize(data: Data)
 			raw[key] = value
 		end
 	end
+	raw.Settings = Settings.clean(raw.Settings)
+	AchievementRules.sanitize(raw)
+	DailyRules.sanitize(raw)
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -152,9 +171,12 @@ function PlayerDataRules.cupXP(wave: number, won: boolean): number
 	return survived * level.XPPerWave + (if survived > 0 then level.XPPerCup else 0) + (if won then level.XPWin else 0)
 end
 
--- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP et récap du retour au hub.
-function PlayerDataRules.finishCup(data: Data, cup: Cup)
+-- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP, défis du jour et récap du
+-- retour au hub. `now` (os.time) et `rng` (tirage des défis) : à remplacer dans les tests.
+function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Random?)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
+	AchievementRules.finishCup(data, cup.won)
+	DailyRules.addCup(data, cup, Daily.day(now or os.time()), rng or Random.new())
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won)
 	local record = cup.score > data.BestScore
 	data.XP += xp

@@ -64,6 +64,35 @@ return {
 	Close = "Fermer",
 	LeaderstatLevel = "Niveau", -- colonne du classement Roblox, à côté du pseudo
 
+	-- Hub : boutique en pièces (#159, Controllers/Shop), en anglais. Noms des onglets et des raretés : ceux du catalogue.
+	-- Style repris de la maquette Figma « Cosmic Store ».
+	ShopTitle = "SHOP", -- bouton du hub, vendeur et titre de la fenêtre (« SHOP ! »)
+	ShopAll = "ALL",
+	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
+	ShopBuy = "BUY",
+	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
+	ShopNotEnough = "NOT ENOUGH COINS",
+	ShopEquip = "EQUIP",
+	ShopUnequip = "UNEQUIP",
+	ShopStateBuy = "Buy",
+	ShopStateOwned = "Owned",
+	ShopStateEquipped = "Equipped",
+	ShopCategories = {
+		Trails = "TRAILS",
+		Auras = "AURAS",
+		Figures = "FIGURES",
+		Counters = "COUNTERS",
+		Emotes = "EMOTES",
+	},
+	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
+	ShopDescriptions = {
+		Trails = "A trail that follows every dash you make.",
+		Auras = "An aura that surrounds your character, in the hub and in the arena.",
+		Figures = "A new style for your figures.",
+		Counters = "A new look for your combo counter.",
+		Emotes = "An emote to show off in the hub and between rounds.",
+	},
+
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
 	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
 	LeaderboardPeriods = { Week = "Cette semaine", All = "Tous les temps" },
@@ -116,9 +145,58 @@ return {
 		DoubleJump = "Double saut",
 		Dash = "Dash",
 		Figure = "Figure",
+		Shop = "Boutique",
+		Menu = "Réglages",
 		Space = "ESPACE",
-		DoubleJumpKey = "ESPACE ×2",
 		Shift = "SHIFT",
 		Click = "CLIC",
+		MiddleClick = "CLIC MOLETTE",
+		Ctrl = "CTRL",
+		PadUp = "CROIX HAUT",
+		PadDown = "CROIX BAS",
+		PadLeft = "CROIX GAUCHE",
+		PadRight = "CROIX DROITE",
+	},
+	-- Menu Réglages (Controllers/SettingsMenu)
+	Settings = {
+		Title = "RÉGLAGES",
+		Tabs = { Controls = "CONTRÔLES", Display = "AFFICHAGE", Sound = "SON" },
+		Keyboard = "Clavier",
+		Gamepad = "Manette",
+		Actions = {
+			Forward = "Avancer",
+			Back = "Reculer",
+			Left = "Aller à gauche",
+			Right = "Aller à droite",
+			Jump = "Sauter",
+			Dash = "Dash",
+			Figure = "Figure",
+			Interact = "Parler (boutique)",
+			Menu = "Ouvrir les réglages",
+		},
+		Shows = {
+			Controls = "Rappel des touches",
+			Combo = "Compteur de combo",
+			Coins = "Pièces (hub)",
+		},
+		CameraFx = "Effets de caméra",
+		Volume = "Volume des effets",
+		On = "OUI",
+		Off = "NON",
+		Press = "Appuie sur une touche ou un clic (Retour arrière : annuler)",
+		PressPad = "Appuie sur un bouton (le même : annuler)",
+		Forbidden = "Touche interdite",
+		NoMove = "Déplacement et saut : touches de Roblox dans cette place",
+		Touch = "Sur téléphone, les boutons à l'écran ne se changent pas.",
+		Reset = "PAR DÉFAUT",
+	},
+	Achievements = {
+		Open = "SUCCÈS", -- bouton du hub
+		Title = "MES SUCCÈS",
+		Secret = "???",
+		SecretDescription = "Trophée caché : réussis-le pour le découvrir",
+		Locked = "PAS ENCORE OBTENU",
+		Wear = "PORTER LE TITRE",
+		Remove = "RETIRER LE TITRE",
 	},
 }

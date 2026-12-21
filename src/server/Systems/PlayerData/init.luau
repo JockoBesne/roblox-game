@@ -4,11 +4,14 @@
 -- s'en charge. Les autres systèmes ne touchent jamais au DataStore : ils passent par PlayerData.addCoins, etc.
 -- - Sauvegarde impossible à charger : le joueur est renvoyé (jouer avec une sauvegarde vide écraserait la vraie).
 -- - Attributs sur le Player, pour l'affichage (hub et partie) : Wallet (porte-monnaie), BestArena (arènes atteintes),
---   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), XP, Level, BestScore ; et le
+--   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), XP, Level, BestScore, Settings
+--   (JSON : touches et volume, Systems/Settings) ; et le
 --   niveau dans le classement Roblox (leaderstats), à côté du pseudo.
 -- - Fin de Coupe (partie) : records, XP et récap (LastRun), envoyés aussi aux classements mondiaux (Leaderboards).
 --   Au hub, le récap pas encore vu est publié une fois dans l'attribut LastRun (JSON, Controllers/HubRecap) puis
 --   marqué vu.
+-- - Signal PlayerData.changed(player) : la sauvegarde chargée vient de changer (et à l'arrivée), après la
+--   publication des attributs. PlayerData.update la modifie sans republier (compteurs des succès, Systems/Achievements).
 -- - Studio sans accès aux API : ProfileStore travaille en mémoire, rien n'est écrit.
 
 local HttpService = game:GetService("HttpService")
@@ -19,8 +22,10 @@ local ServerStorage = game:GetService("ServerStorage")
 local ProfileStore = require(ServerStorage.Packages.ProfileStore)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Analytics = require(script.Parent.Parent.Analytics)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Place = require(ReplicatedStorage.Shared.Place)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Leaderboards = require(script.Parent.Leaderboards)
 local Round = require(script.Parent.Round)
@@ -28,7 +33,9 @@ local RoundRules = require(script.Parent.Round.RoundRules)
 local PlayerDataRules = require(script.PlayerDataRules)
 local RunStatsRules = require(script.Parent.RunStats.RunStatsRules)
 
-local PlayerData = {}
+local PlayerData = {
+	changed = Signal.new() :: Signal.Signal<Player>,
+}
 
 -- Seulement ce qu'on utilise de ProfileStore (ses propres types génériques gênent le vérificateur).
 type Profile = {
@@ -59,6 +66,7 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
 	player:SetAttribute("BestScore", profile.Data.BestScore)
+	player:SetAttribute("Settings", HttpService:JSONEncode(profile.Data.Settings))
 
 	local stats = player:FindFirstChild("leaderstats")
 	if not stats then
@@ -77,6 +85,7 @@ local function publish(player: Player, profile: Profile)
 	if level and level:IsA("IntValue") then
 		level.Value = Level.of(profile.Data.XP)
 	end
+	PlayerData.changed.fire(player)
 end
 
 local function number(player: Player, name: string): number
@@ -88,7 +97,10 @@ local function onPlayerAdded(player: Player)
 	if Place == "Hub" then
 		Analytics.onboarding(player, "ArriveeHub")
 	end
-	local profile: Profile? = store:StartSessionAsync(`Player_{player.UserId}`, {
+	-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces
+	-- offertes et les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
+	local source = if Catalog.studioTest then store.Mock else store
+	local profile: Profile? = source:StartSessionAsync(`Player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -121,6 +133,10 @@ local function onPlayerAdded(player: Player)
 		for _, apply in waiting do
 			apply(profile.Data)
 		end
+	end
+	local test = Catalog.studioTest
+	if test then
+		profile.Data.Coins = math.max(profile.Data.Coins, test.coins) -- essais de la boutique (Shared/Catalog)
 	end
 	publish(player, profile)
 	-- Hub : récap de la dernière Coupe, montré une seule fois.
@@ -233,6 +249,18 @@ function PlayerData.addCoins(player: Player, amount: number, source: string)
 			Analytics.coinsEarned(player, gained, data.Coins, source)
 		end
 	end)
+end
+
+-- Modification par un autre système, sans republier les attributs (pour les changements fréquents : chacun publie
+-- ce qu'il montre). Sauvegarde pas encore chargée : appliquée à la fin du chargement.
+function PlayerData.update(player: Player, apply: (PlayerDataRules.Data) -> ())
+	local profile = profiles[player]
+	if profile then
+		apply(profile.Data)
+	elseif player.Parent == Players then
+		pending[player] = pending[player] or {}
+		table.insert(pending[player], apply)
+	end
 end
 
 -- Modification demandée par le joueur (boutique) : seulement sur une sauvegarde chargée, jamais mise en attente

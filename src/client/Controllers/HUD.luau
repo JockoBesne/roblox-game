@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
+local Cartoon = require(script.Parent.Cartoon)
 local CardArt = require(ReplicatedStorage.Shared.CardArt)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -1001,7 +1002,7 @@ local function updateJoker()
 		local color = BonusData.rarityColors[bonus.rarity]
 		ui.jokerArt.Image = CardArt[id] or ""
 		ui.jokerArt.Visible = true
-		ui.jokerName.Text = string.upper(bonus.name)
+		ui.jokerName.Text = Cartoon.upper(bonus.name)
 		ui.jokerName.Visible = true
 		ui.jokerEmpty.Visible = false
 		ui.jokerRim.Color = color

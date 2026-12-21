@@ -10,49 +10,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Cartoon = require(script.Parent.Cartoon)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local RunSummary = require(script.Parent.RunSummary)
 
 local HubRecap = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
-
-local GOLD = Color3.fromRGB(255, 210, 70)
-local DARK = Color3.fromRGB(20, 24, 40)
-
-local function corner(parent: Instance, radius: UDim)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = radius
-	c.Parent = parent
-end
-
-local function label(parent: Instance, order: number, height: number, text: string, color: Color3?): TextLabel
-	local l = Instance.new("TextLabel")
-	l.LayoutOrder = order
-	l.BackgroundTransparency = 1
-	l.Size = UDim2.fromScale(0.9, height)
-	l.Font = Enum.Font.FredokaOne
-	l.TextScaled = true
-	l.TextColor3 = color or Color3.new(1, 1, 1)
-	l.Text = text
-	l.Parent = parent
-	return l
-end
-
-local function button(parent: Instance, text: string, color: Color3, onClick: () -> ()): TextButton
-	local b = Instance.new("TextButton")
-	b.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
-	b.Size = UDim2.fromScale(0.46, 1)
-	b.BackgroundColor3 = color
-	b.Font = Enum.Font.FredokaOne
-	b.TextScaled = true
-	b.TextColor3 = DARK
-	b.Text = text
-	b.Parent = parent
-	corner(b, UDim.new(0.3, 0))
-	b.Activated:Connect(onClick)
-	return b
-end
 
 local count = RunSummary.count
 
@@ -69,63 +33,44 @@ local function show(run: any)
 	gui.DisplayOrder = 20 -- au-dessus du porte-monnaie et de la file
 	gui.Parent = playerGui
 
-	-- Panneau au centre : les coins bas restent libres (joystick et boutons sur téléphone).
-	local panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.62, 0.86)
-	panel.BackgroundColor3 = DARK
-	panel.BackgroundTransparency = 0.1
-	panel.Parent = gui
-	corner(panel, UDim.new(0.06, 0))
-	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1.05
-	ratio.AspectType = Enum.AspectType.ScaleWithParentSize -- tient dans l'écran d'un téléphone couché
-	ratio.Parent = panel
-	local layout = Instance.new("UIListLayout")
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0.012, 0)
-	layout.Parent = panel
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.5
-	scale.Parent = panel
-
-	label(panel, 1, 0.09, Texts.HubRecapTitle, GOLD)
-	RunSummary.grid(panel, run, 2, 0.46)
-	if run.NewRecord == true then
-		label(panel, 6, 0.05, Texts.HubRecapNewRecord, GOLD)
-	end
-	if run.NewArena == true then
-		label(panel, 7, 0.05, Texts.HubRecapNewArena, GOLD)
-	end
+	-- Fenêtre au centre : les coins bas restent libres (joystick et boutons sur téléphone).
+	local _, content, scale = RunSummary.window(gui, Texts.HubRecapTitle, Cartoon.YELLOW)
+	RunSummary.grid(content, run, 1, 0.64)
+	RunSummary.news(content, run, 2)
 
 	-- Niveau : XP actuelle (sauvegarde) ; « Niveau supérieur ! » si cette Coupe a fait monter d'un niveau.
 	local xp = count(player:GetAttribute("XP"))
 	local gained = count(run.XP)
 	local levelUp = Level.of(xp - gained) < Level.of(xp)
-	label(panel, 8, 0.055, string.format(Texts.HubRecapLevel, Level.of(xp))) -- XP gagnée : dans la grille
+	local levelText = Cartoon.upper(string.format(Texts.HubRecapLevel, Level.of(xp)))
 	if levelUp then
-		label(panel, 9, 0.05, Texts.HubRecapLevelUp, GOLD)
+		levelText ..= "  ·  " .. Cartoon.upper(Texts.HubRecapLevelUp)
 	end
+	local level = Cartoon.label(content, "Level", levelText, 26, if levelUp then Cartoon.YELLOW[1] else nil, 2)
+	level.LayoutOrder = 5
+	level.Size = UDim2.fromScale(0.9, 0.05)
 	local bar = Instance.new("Frame")
-	bar.LayoutOrder = 10
+	bar.Name = "LevelBar"
+	bar.LayoutOrder = 6
+	bar.BorderSizePixel = 0
 	bar.Size = UDim2.fromScale(0.8, 0.035)
-	bar.BackgroundColor3 = Color3.fromRGB(60, 66, 90)
-	bar.Parent = panel
-	corner(bar, UDim.new(0.5, 0))
+	bar.BackgroundColor3 = Cartoon.WINDOW[2]
+	bar.Parent = content
+	Cartoon.corner(bar, UDim.new(0.5, 0))
+	Cartoon.outline(bar, 2)
 	local fill = Instance.new("Frame")
+	fill.BorderSizePixel = 0
 	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = GOLD
 	fill.Parent = bar
-	corner(fill, UDim.new(0.5, 0))
+	Cartoon.paint(fill, Cartoon.YELLOW)
+	Cartoon.corner(fill, UDim.new(0.5, 0))
 
 	local row = Instance.new("Frame")
-	row.LayoutOrder = 11
+	row.Name = "Buttons"
+	row.LayoutOrder = 7
 	row.BackgroundTransparency = 1
-	row.Size = UDim2.fromScale(0.9, 0.09)
-	row.Parent = panel
+	row.Size = UDim2.fromScale(0.8, 0.1)
+	row.Parent = content
 	local rowLayout = Instance.new("UIListLayout")
 	rowLayout.FillDirection = Enum.FillDirection.Horizontal
 	rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -139,17 +84,24 @@ local function show(run: any)
 		end)
 		tween:Play()
 	end
-	button(row, Texts.PlayAgain, Color3.fromRGB(90, 255, 140), function()
+	local again = Cartoon.button(row, "PlayAgain", Cartoon.upper(Texts.PlayAgain), Cartoon.GREEN, 30)
+	again.Size = UDim2.fromScale(0.48, 1)
+	again.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
+	again.Activated:Connect(function()
 		Net.fireServer("PlayAgain")
 		close()
 	end)
-	button(row, Texts.Close, Color3.fromRGB(200, 205, 220), close)
+	local closeButton = Cartoon.button(row, "Close", Cartoon.upper(Texts.Close), Cartoon.BLUE, 30)
+	closeButton.Size = UDim2.fromScale(0.38, 1)
+	closeButton.Activated:Connect(close)
 
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
-	TweenService
-		:Create(fill, TweenInfo.new(0.8, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(Level.progress(xp), 1) })
-		:Play()
+	TweenService:Create(
+		fill,
+		TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4),
+		{ Size = UDim2.fromScale(Level.progress(xp), 1) }
+	):Play()
 end
 
 function HubRecap.start()

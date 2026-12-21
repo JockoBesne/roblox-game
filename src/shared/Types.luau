@@ -38,7 +38,8 @@ export type BallKind = "Normal" | "Rolling"
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
---                                    (number), Level (number), BestScore (number). Voir Systems/PlayerData
+--                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
+--                                    volume du menu Réglages). Voir Systems/PlayerData
 --                                    et Systems/Shop.
 --   Partie, sur chaque Player :      Score (number : score de la Coupe en cours ; voir Systems/Score),
 --                                    RunStats (string : JSON du récap de sa Coupe, même forme que
@@ -49,6 +50,14 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Ranks (string : JSON, Util/Leaderboard.Ranks, rang dans les classements
 --                                    mondiaux). Sur ReplicatedStorage : Leaderboards (string : JSON,
 --                                    Util/Leaderboard.Tops, top 10 avec pseudos). Voir Systems/Leaderboards.
+--   Hub et partie, sur chaque Player : Achievements (string : JSON, id du succès → date du déblocage en os.time ;
+--                                    "[]" si aucun), AchievementProgress (string : JSON, compteur → valeur,
+--                                    Shared/Achievements.Stat), Title (string : id du succès dont le titre est
+--                                    porté, "" = aucun). Voir Systems/Achievements.
+--   Hub et partie, sur chaque Player : DailyGift (string : JSON, DailyRules.Gift { Streak, Last } ; cadeau prêt si
+--                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
+--                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
+--                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -76,5 +85,9 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
+-- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
+-- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
+-- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
+-- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
 
 return {}

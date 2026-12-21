@@ -203,6 +203,28 @@ return {
 		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
 	},
 
+	-- Récap de fin de Coupe (Controllers/RunSummary) : paliers de chaque ligne de statistique, du plus facile au plus dur
+	-- { Bronze, Argent, Or, Aura, Mythique }. Une ligne qui atteint un palier s'anime, de plus en plus fort.
+	-- Une Coupe complète = 25 vagues (5 arènes × 5). Hits : moins c'est mieux (au plus ce nombre de touches), noté
+	-- seulement pour une Coupe gagnée. Arena : rang de l'arène atteinte (1 à 5), 6 = Coupe gagnée.
+	Recap = {
+		Tiers = {
+			Time = { 120, 300, 600, 900, 1100 }, -- secondes
+			Wave = { 5, 10, 15, 20, 25 },
+			Arena = { 2, 3, 4, 5, 6 },
+			Score = { 5000, 10000, 15000, 22000, 30000 },
+			XP = { 50, 100, 150, 220, 300 },
+			Coins = { 75, 175, 325, 500, 1000 },
+			BestCombo = { 20, 50, 90, 130, 175 },
+			Grazes = { 20, 50, 100, 175, 250 },
+			Figures = { 5, 15, 30, 50, 80 },
+			Dashes = { 10, 30, 60, 100, 150 },
+			Jumps = { 20, 50, 100, 175, 250 },
+			Hits = { 6, 4, 2, 1, 0 },
+			Cards = { 3, 6, 10, 15, 20 },
+		} :: { [string]: { number } },
+	},
+
 	-- Score d'une Coupe (GAME.md, section 7), calculé par Server.Systems.Score.
 	Score = {
 		PerWave = 1000, -- par vague survécue

@@ -3,12 +3,15 @@
 -- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash), saut avec la carte Ressort
 -- (Controllers/SpringFx), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
+-- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
+-- Roblox ajoute à chaque personnage (saut, atterrissage, course, chute) : groupe « Effets ».
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Settings = require(script.Parent.Settings)
 
 export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirStep" | "AirDash" | "Spring"
 type Setting = { Id: string, Volume: number, Speed: number }
@@ -18,6 +21,8 @@ local Sounds = {}
 local players: { [Name]: AudioPlayer } = {}
 local settings: { [Name]: Setting } = {}
 local starts: { [Name]: number } = {} -- départ dans le fichier (s), si le son commence par un blanc
+local effects = Instance.new("SoundGroup")
+effects.Name = "Effets"
 
 local function make(output: AudioDeviceOutput, name: Name, setting: Setting, start: number?)
 	if setting.Id == "" then
@@ -62,7 +67,30 @@ function Sounds.init()
 	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
 end
 
+-- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
+local function applyVolume()
+	local volume = Settings.get().Volume
+	for name, player in players do
+		player.Volume = settings[name :: Name].Volume * volume
+	end
+	effects.Volume = volume
+end
+
+-- Sons classiques (Sound) du jeu : dans le groupe Effets, sauf s'ils ont déjà le leur.
+local function adopt(instance: Instance)
+	if instance:IsA("Sound") and instance.SoundGroup == nil then
+		instance.SoundGroup = effects
+	end
+end
+
 function Sounds.start()
+	effects.Parent = SoundService
+	applyVolume()
+	Settings.changed.connect(applyVolume)
+	for _, instance in workspace:GetDescendants() do
+		adopt(instance)
+	end
+	workspace.DescendantAdded:Connect(adopt)
 	local me = Players.LocalPlayer
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (même règle que Controllers/Animations).
 	me:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
