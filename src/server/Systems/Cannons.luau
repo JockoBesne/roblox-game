@@ -54,10 +54,12 @@ local ballCount = 0
 local nextId = 0
 local warning: { [BasePart]: Color3 } = {} -- Light de canon en cours d'avertissement → sa couleur au repos
 
+-- Couleur du canon avant le tir : l'attribut WarningColor du modèle (balle trop sombre pour l'allumer), sinon sa couleur.
 local function ballColor(kind: Types.BallKind): Color3
 	local template = BallAssets.find("Ball" .. kind)
 	if template and template:IsA("BasePart") then
-		return template.Color
+		local color = template:GetAttribute("WarningColor")
+		return if typeof(color) == "Color3" then color else template.Color
 	end
 	return Config.Balls.Colors[kind]
 end

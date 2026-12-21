@@ -102,8 +102,9 @@ local LOOK = {
 		Rolling = { "FFA51F", M.SmoothPlastic },
 	},
 	Neon = {
-		-- Cœur éclairé (le Neon n'a pas d'ombre : la balle paraissait plate), anneaux lumineux.
-		Normal = { "FFD21F", M.SmoothPlastic, trim = { "4DF2FF", M.Neon }, fx = function(b)
+		-- Cœur éclairé (le Neon n'a pas d'ombre : la balle paraissait plate), anneaux lumineux d'un bleu assez sombre :
+		-- plus clair, le Bloom de l'arène les fait baver.
+		Normal = { "FFD21F", M.SmoothPlastic, trim = { "1E8FB0", M.Neon }, fx = function(b)
 			trail(b, "FFE98A", "FFD21F", 0.3, 1)
 		end },
 		Rolling = { "FF3B7A", M.SmoothPlastic, reflect = 0.3, trim = { "240814", M.SmoothPlastic }, fx = function(b)
@@ -122,10 +123,11 @@ local LOOK = {
 		end },
 	},
 	Gladiator = {
-		Normal = { "A3A8B0", M.Metal, fx = function(b)
+		-- warning : couleur du canon avant le tir (attribut WarningColor), la balle étant trop sombre pour l'allumer.
+		Normal = { "383E42", M.Metal, warning = "A3A8B0", fx = function(b)
 			trail(b, "E4E8EE", "A3A8B0", 0.15, 0)
 		end },
-		Rolling = { "F0EDE6", M.Marble, fx = function(b)
+		Rolling = { "C8C1B4", M.Marble, warning = "F0EDE6", fx = function(b)
 			dust(b, "D9C08A")
 		end },
 	},
@@ -208,6 +210,7 @@ for theme, kinds in LOOK do
 			ball.Name = "Ball" .. kind
 			ball.Color, ball.Material = Color3.fromHex(look[1]), look[2]
 			ball.Reflectance = look.reflect or 0
+			ball:SetAttribute("WarningColor", look.warning and Color3.fromHex(look.warning))
 			ball.Anchored = true
 			ball.Parent = folder
 			if trim then
