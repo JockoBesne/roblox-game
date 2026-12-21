@@ -157,8 +157,7 @@ function Shop.start()
 	backdrop.Name = "Backdrop"
 	backdrop.Text = ""
 	backdrop.AutoButtonColor = false
-	backdrop.BackgroundColor3 = Color3.fromHex("0b0820")
-	backdrop.BackgroundTransparency = 0.45
+	backdrop.BackgroundTransparency = 1 -- il capte les clics ; le sombre vient des morceaux « Dim », plus bas
 	backdrop.Size = UDim2.new(1, 0, 1, 60)
 	backdrop.Position = UDim2.fromOffset(0, -60) -- remonte sous la barre de Roblox
 	backdrop.Visible = false
@@ -336,6 +335,19 @@ function Shop.start()
 	piece("BackLeft", UDim2.new(0, 0, holeY0, -2 * radius), UDim2.fromScale(holeX0, 1))
 	piece("BackRight", UDim2.new(holeX1, 0, holeY0, -2 * radius), UDim2.new(1, 0, holeY1, 2 * radius))
 	piece("BackBottom", UDim2.new(holeX0, -2 * radius, holeY1, 0), UDim2.fromScale(1, 1))
+
+	-- Assombrit le jeu tout autour du trou, jamais dedans : le personnage garde ses vraies couleurs.
+	local far = 4000 -- pixels : dépasse l'écran de tous les côtés
+	local function dim(from: UDim2, to: UDim2)
+		local d = box(window, "Dim", Color3.fromHex("0b0820"), 0.45)
+		d.Position = from
+		d.Size = to - from
+		d.ZIndex = -1
+	end
+	dim(UDim2.fromOffset(-far, -far), UDim2.new(holeX0, 0, 1, far)) -- gauche
+	dim(UDim2.new(holeX1, 0, 0, -far), UDim2.new(1, far, 1, far)) -- droite
+	dim(UDim2.new(holeX0, 0, 0, -far), UDim2.fromScale(holeX1, holeY0)) -- dessus
+	dim(UDim2.fromScale(holeX0, holeY1), UDim2.new(holeX1, 0, 1, far)) -- dessous
 
 	local infoY = stageY + stageH + 0.03
 	local itemName = Cartoon.label(preview, "Name", "", 34, nil, 3)
