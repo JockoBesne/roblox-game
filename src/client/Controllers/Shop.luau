@@ -287,8 +287,16 @@ function Shop.start()
 	Cartoon.outline(preview, 3)
 	local stageY = 0.03
 	local stageH = if compact then 0.46 else 0.52
-	local stage = box(preview, "Stage", Color3.new(), 1) -- trou : on y voit le jeu
-	stage.Active = true -- un clic dans le trou ne passe pas au voile (qui fermerait la boutique)
+	-- Trou : on y voit le jeu. Un bouton invisible, pas un Frame : Active n'empêche pas le clic d'atteindre le voile
+	-- derrière, qui fermait la boutique.
+	local stage = Instance.new("TextButton")
+	stage.Name = "Stage"
+	stage.Text = ""
+	stage.AutoButtonColor = false
+	stage.Selectable = false -- la manette ne doit pas s’arrêter dessus
+	stage.BackgroundTransparency = 1
+	stage.BorderSizePixel = 0
+	stage.Parent = preview
 	place(stage, 0.04, stageY, 0.92, stageH)
 	Cartoon.outline(stage, 3)
 	local dragHint = box(stage, "DragHint", Color3.new(1, 1, 1), 0)
@@ -340,6 +348,7 @@ function Shop.start()
 	local tabButtons: { [string]: TextButton } = {}
 	local spinning: RBXScriptConnection? = nil
 	local dragInput: InputObject? = nil -- doigt ou clic qui fait tourner le personnage dans l'aperçu
+	local dragX = 0 -- dernière position du pointeur (InputObject.Delta reste à 0 tant que la souris est libre)
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
 
@@ -385,6 +394,7 @@ function Shop.start()
 		local kind = input.UserInputType
 		if not dragInput and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
 			dragInput = input
+			dragX = input.Position.X
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input: InputObject)
@@ -397,7 +407,9 @@ function Shop.start()
 			then input == drag
 			else input.UserInputType == Enum.UserInputType.MouseMovement
 		if follows then
-			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, input.Delta.X * 0.015, 0) * root.CFrame.Rotation
+			local angle = (input.Position.X - dragX) * 0.015
+			dragX = input.Position.X
+			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, angle, 0) * root.CFrame.Rotation
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input: InputObject)
