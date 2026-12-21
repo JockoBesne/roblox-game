@@ -27,13 +27,24 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 -- Photos des vraies auras (capturées dans Studio, envoyées sur Roblox le 17/12/2026), par id d'objet.
+-- TEST BOUTIQUE : les photos « vfx-preview » ne se voient que sur le PC de BBCypher ; à publier avant une vraie sortie.
 local IMAGES: { [string]: string } = {
-	SpiritGlow = "rbxassetid://85506286794665",
-	EmberDrift = "rbxassetid://72363043460441",
-	FrostAura = "rbxassetid://107800092684748",
-	BattleAura = "rbxassetid://127018911676742",
 	CrimsonRage = "rbxassetid://77610070283229",
 	DivineWrath = "rbxassetid://112814651571761",
+	SpiritGlow = "rbxasset://textures/vfx-preview/Photo_SpiritGlow.png",
+	EmberDrift = "rbxasset://textures/vfx-preview/Photo_EmberDrift.png",
+	TestCommon1 = "rbxasset://textures/vfx-preview/Photo_TestCommon1.png",
+	TestCommon2 = "rbxasset://textures/vfx-preview/Photo_TestCommon2.png",
+	TestCommon3 = "rbxasset://textures/vfx-preview/Photo_TestCommon3.png",
+	TestCommon4 = "rbxasset://textures/vfx-preview/Photo_TestCommon4.png",
+	TestCommon5 = "rbxasset://textures/vfx-preview/Photo_TestCommon5.png",
+	TestCommon6 = "rbxasset://textures/vfx-preview/Photo_TestCommon6.png",
+	FrostAura = "rbxasset://textures/vfx-preview/Photo_FrostAura.png",
+	BattleAura = "rbxasset://textures/vfx-preview/Photo_BattleAura.png",
+	TestRare1 = "rbxasset://textures/vfx-preview/Photo_TestRare1.png",
+	TestRare2 = "rbxasset://textures/vfx-preview/Photo_TestRare2.png",
+	TestRare3 = "rbxasset://textures/vfx-preview/Photo_TestRare3.png",
+	TestRare4 = "rbxasset://textures/vfx-preview/Photo_TestRare4.png",
 }
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
@@ -287,8 +298,16 @@ function Shop.start()
 	Cartoon.outline(preview, 3)
 	local stageY = 0.03
 	local stageH = if compact then 0.46 else 0.52
-	local stage = box(preview, "Stage", Color3.new(), 1) -- trou : on y voit le jeu
-	stage.Active = true -- un clic dans le trou ne passe pas au voile (qui fermerait la boutique)
+	-- Trou : on y voit le jeu. Un bouton invisible, pas un Frame : Active n'empêche pas le clic d'atteindre le voile
+	-- derrière, qui fermait la boutique.
+	local stage = Instance.new("TextButton")
+	stage.Name = "Stage"
+	stage.Text = ""
+	stage.AutoButtonColor = false
+	stage.Selectable = false -- la manette ne doit pas s’arrêter dessus
+	stage.BackgroundTransparency = 1
+	stage.BorderSizePixel = 0
+	stage.Parent = preview
 	place(stage, 0.04, stageY, 0.92, stageH)
 	Cartoon.outline(stage, 3)
 	local dragHint = box(stage, "DragHint", Color3.new(1, 1, 1), 0)
@@ -340,6 +359,7 @@ function Shop.start()
 	local tabButtons: { [string]: TextButton } = {}
 	local spinning: RBXScriptConnection? = nil
 	local dragInput: InputObject? = nil -- doigt ou clic qui fait tourner le personnage dans l'aperçu
+	local dragX = 0 -- dernière position du pointeur (InputObject.Delta reste à 0 tant que la souris est libre)
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
 
@@ -385,6 +405,7 @@ function Shop.start()
 		local kind = input.UserInputType
 		if not dragInput and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
 			dragInput = input
+			dragX = input.Position.X
 		end
 	end)
 	UserInputService.InputChanged:Connect(function(input: InputObject)
@@ -397,7 +418,9 @@ function Shop.start()
 			then input == drag
 			else input.UserInputType == Enum.UserInputType.MouseMovement
 		if follows then
-			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, input.Delta.X * 0.015, 0) * root.CFrame.Rotation
+			local angle = (input.Position.X - dragX) * 0.015
+			dragX = input.Position.X
+			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, angle, 0) * root.CFrame.Rotation
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input: InputObject)

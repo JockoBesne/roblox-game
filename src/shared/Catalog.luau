@@ -66,16 +66,25 @@ Catalog.items = {
 	item("HypeHorn", "Hype Horn", "Emotes", "Rare"),
 } :: { Item }
 
--- TEST BOUTIQUE (branche à ne pas fusionner) : 18 auras de plus, en Studio seulement, pour avoir une page de
--- 6 auras par rareté. Leurs effets (assets/Cosmetics/Auras) viennent de packs qui ne sont pas à nous.
+-- TEST BOUTIQUE (branche à ne pas fusionner) : auras de plus, en Studio seulement. Communes et rares : les nôtres
+-- (docs/auras/map-nos-auras.rbxl), avec des images lisibles sur le PC de BBCypher seulement tant qu'elles ne sont pas
+-- publiées, et des noms provisoires. Épiques et légendaires : encore des exemples venus de packs qui ne sont pas à nous.
 if game:GetService("RunService"):IsStudio() then
-	local extra: { [Rarity]: number } = { Common = 4, Rare = 4, Epic = 5, Legendary = 5 }
-	for rarity, count in extra do
-		for i = 1, count do
-			table.insert(
-				Catalog.items,
-				item(`Test{rarity}{i}`, `Test {rarity} {i}`, "Auras", (rarity :: any) :: Rarity)
-			)
+	local extra: { [Rarity]: { string } } = {
+		Common = { "Grey Mist", "Sage Mist", "Golden Spark", "Blue Spark", "Violet Haze", "Acid Haze" },
+		Rare = { "Violet Thunder", "Yellow Thunder", "Petal Tempest", "Leaf Tempest" },
+		Epic = { "Test Epic 1", "Test Epic 2", "Test Epic 3", "Test Epic 4", "Test Epic 5" },
+		Legendary = {
+			"Test Legendary 1",
+			"Test Legendary 2",
+			"Test Legendary 3",
+			"Test Legendary 4",
+			"Test Legendary 5",
+		},
+	}
+	for rarity, names in extra do
+		for i, name in names do
+			table.insert(Catalog.items, item(`Test{rarity}{i}`, name, "Auras", (rarity :: any) :: Rarity))
 		end
 	end
 end
