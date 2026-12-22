@@ -133,10 +133,10 @@ local function apply(player: Player, id: string, chosen: number)
 		Dash.freeze(player)
 		player:SetAttribute("DashCharges", 2) -- lu par Systems/Dash
 	elseif id == "PiggyBank" or id == "ArenaKing" then
-		applyCoins(player)
 		if id == "ArenaKing" then
 			player:SetAttribute("ArenaKing", true) -- aura dorée et annonce, côté client
 		end
+		applyCoins(player) -- après : la carte compte comme tenue
 	elseif id == "Reflexes" then
 		player:SetAttribute("InvincibleBonus", Config.Lives.ReflexesTime * mine[id])
 	elseif id == "Ghost" then
