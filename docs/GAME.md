@@ -250,7 +250,7 @@ précède son arrivée.
 | Normale | 1 | Tout droit, vise le joueur (au sol ou en l'air) | Prototype |
 | Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
 | Rapide | 6 | Plus petite (2 studs), 30 % plus rapide | Sortie |
-| Grosse | 11 | Lente, 5 studs, se saute | Sortie |
+| Grosse | 11 | Lente, 4 studs, se saute | Sortie |
 | Rebond | 16 | Rebondit une fois sur le muret | Sortie |
 
 ### Les tirs multiples

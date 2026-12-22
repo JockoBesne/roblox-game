@@ -326,7 +326,7 @@ local function step()
 	end
 	local center = Ballistics.arena()
 	local floorY = center.Y
-	local bounces: { { data: Types.BallFired, at: Vector3 } } = {}
+	local bounces: { { ball: Ball, at: Vector3 } } = {}
 	for id, ball in balls do
 		local d = ball.data
 		local extra = Ballistics.radius(d.kind) - Config.Balls.Radius
@@ -389,7 +389,7 @@ local function step()
 		ball.last = position
 		if now >= d.expiresAt then
 			if ball.bounce and balls[id] then -- balles[id] : elle n'a pas déjà éclaté sur un joueur
-				table.insert(bounces, { data = d, at = position })
+				table.insert(bounces, { ball = ball, at = position })
 			end
 			removeBall(id)
 		end
@@ -397,8 +397,9 @@ local function step()
 	-- Après la boucle : on n'ajoute pas de balle dans la table qu'on parcourt. La balle repartie est une nouvelle
 	-- balle, qui ne rebondit plus : les clients n'ont rien à calculer.
 	for _, b in bounces do
-		local d = b.data
+		local d = b.ball.data
 		launch(d.kind, b.at, Ballistics.reflect(d.direction, b.at, center), d.speed, nil, false)
+		balls[nextId].graze, balls[nextId].jumped = b.ball.graze, b.ball.jumped
 	end
 end
 
@@ -415,9 +416,10 @@ local function fireOnce(state: { wave: number })
 	for i = 1, shots do
 		local cannon = list[(first + (i - 1) * (#list // 2) - 1) % #list + 1] -- 2e canon : en face du 1er
 		if not (cannon.light and warning[cannon.light]) then -- un canon déjà allumé ne se superpose pas
-			local kind: Types.BallKind = Difficulty.kind(d, math.random())
-			-- Salve : jamais avec un tir double (6 balles d'un coup), ni avec les balles spéciales.
-			local salvo = shots == 1 and kind == "Normal" and math.random() < d.salvoChance
+			-- Salve : tirée avant le type, pour sortir à la fréquence réglée. Toujours en balles normales, et jamais avec
+			-- un tir double (6 balles d'un coup).
+			local salvo = shots == 1 and math.random() < d.salvoChance
+			local kind: Types.BallKind = if salvo then "Normal" else Difficulty.kind(d, math.random())
 			task.spawn(shoot, cannon, kind, d.speed, salvo)
 		end
 	end

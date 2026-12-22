@@ -319,7 +319,7 @@ return {
 		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
 		Kinds = {
 			Fast = { Radius = 1, Speed = 1.3 },
-			Big = { Radius = 2.5, Speed = 0.6 }, -- lente, se saute
+			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
 		} :: { [string]: { Radius: number, Speed: number } },
 		SalvoAngle = 15, -- degrés entre deux balles d'une salve
 		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
