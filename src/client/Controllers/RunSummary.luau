@@ -203,6 +203,7 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 	frame.Size = UDim2.fromScale(0.94, height)
 	frame.Parent = parent
 
+	local thin = if workspace.CurrentCamera.ViewportSize.Y < 500 then 0.5 else 1 -- téléphone : lignes serrées
 	local list = cells(run)
 	local rows = math.ceil(#list / 2)
 	local layout = Instance.new("UIGridLayout")
@@ -234,7 +235,8 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 		row.Parent = frame
 		Cartoon.paint(row, if tier == 4 then { Color3.fromHex("5a2fa8"), Color3.fromHex("3a1d78") } else Cartoon.ROW)
 		Cartoon.corner(row, UDim.new(0.3, 0))
-		local stroke = Cartoon.outline(row, if tier > 0 then 3 else 2, if tier > 0 then TIER_PAIRS[tier][2] else nil)
+		local stroke =
+			Cartoon.outline(row, (if tier > 0 then 3 else 2) * thin, if tier > 0 then TIER_PAIRS[tier][2] else nil)
 		local text = Cartoon.label(row, "Text", cell.text, 24, nil, 1.5)
 		text.TextXAlignment = Enum.TextXAlignment.Left
 		text.Position = UDim2.fromScale(0.05, 0.18)
@@ -259,7 +261,7 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 			chip.ZIndex = 3
 			chip.Parent = row
 			Cartoon.corner(chip, UDim.new(0.4, 0))
-			Cartoon.outline(chip, 2)
+			Cartoon.outline(chip, 2 * thin)
 			local name = Cartoon.label(chip, "Text", RecapTiers.NAMES[tier], 18, nil, 1.5)
 			name.AnchorPoint = Vector2.new(0.5, 0.5)
 			name.Position = UDim2.fromScale(0.5, 0.5)
@@ -275,7 +277,7 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 				ring.Color = RAINBOW
 				ring.Parent = stroke
 				stroke.Color = Color3.new(1, 1, 1)
-				stroke.Thickness = 4
+				stroke.Thickness = 4 * thin
 				loop(ring, 2.5, { Rotation = 360 })
 			else
 				Cartoon.paint(chip, TIER_PAIRS[tier], true)
@@ -314,7 +316,7 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 					loop(chip, 0.6, { Rotation = 4 }, true)
 				end
 				if tier == 4 then
-					loop(stroke, 0.7, { Thickness = 5 }, true)
+					loop(stroke, 0.7, { Thickness = 5 * thin }, true)
 				end
 			end)
 		end

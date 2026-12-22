@@ -78,7 +78,9 @@ local function show(run: any)
 	rowLayout.Padding = UDim.new(0.04, 0)
 	rowLayout.Parent = row
 
+	local closed = false -- double clic : une seule fermeture, une seule entrée dans la file
 	local function close()
+		closed = true
 		local tween = TweenService:Create(scale, TweenInfo.new(0.15), { Scale = 0 })
 		tween.Completed:Connect(function()
 			gui:Destroy()
@@ -92,12 +94,19 @@ local function show(run: any)
 	again.Size = UDim2.fromScale(0.48, 1)
 	again.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
 	again.Activated:Connect(function()
+		if closed then
+			return
+		end
 		Net.fireServer("PlayAgain")
 		close()
 	end)
 	local closeButton = Cartoon.button(row, "Close", Cartoon.upper(Texts.Close), Cartoon.BLUE, 30)
 	closeButton.Size = UDim2.fromScale(0.38, 1)
-	closeButton.Activated:Connect(close)
+	closeButton.Activated:Connect(function()
+		if not closed then
+			close()
+		end
+	end)
 
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()

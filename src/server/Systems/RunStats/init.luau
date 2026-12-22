@@ -58,6 +58,7 @@ local function publish(player: Player, won: boolean)
 			Score = score,
 			Coins = number(player, "Coins"),
 			XP = PlayerDataRules.cupXP(state.wave, won, score),
+			XPBefore = if loaded then number(player, "XP") else nil, -- XP d'avant cette Coupe (barre du récap)
 			NewRecord = loaded and score > number(player, "BestScore"),
 			NewArena = loaded and PlayerData.reachedNewArena(player),
 			Stats = mine,

@@ -571,6 +571,62 @@ local function burst(bar: Frame, level: number)
 	end
 end
 
+-- Écrit le niveau et l'XP sur la barre ; rend le remplissage, dont la taille reste à régler.
+local function write(bar: Frame, xp: number): Frame
+	local level = Level.of(xp)
+	local from = Level.xpAt(level)
+	local track = bar:FindFirstChild("Track", true) :: Instance
+	local number = bar:FindFirstChild("Level", true) :: TextLabel
+	local text = track:FindFirstChild("XP") :: TextLabel
+	number.Text = tostring(level)
+	text.Text = if Level.progress(xp) >= 1
+		then Texts.LevelMax
+		else string.format(Texts.LevelXP, spaced(xp - from), spaced(Level.xpAt(level + 1) - from))
+	return track:FindFirstChild("Fill") :: Frame
+end
+
+-- Barre réduite qui se remplit de `before` à `after` après `wait` secondes (récap de fin de Coupe, Controllers/Recap).
+-- `box` : cadre qui la contient, elle en prend la hauteur (`zoom` : UIScale déjà appliquée au cadre).
+function XPBar.gain(box: Frame, before: number, after: number, wait: number, zoom: UIScale)
+	local bar: Frame
+	local fit = Instance.new("UIScale")
+	fit.Scale = math.min(box.AbsoluteSize.Y / HEIGHT, box.AbsoluteSize.X / (WIDTH + 40)) / zoom.Scale
+	local rank = -1
+	local function show(xp: number)
+		local level = Level.of(xp)
+		if Level.rank(level) ~= rank then -- nouvelle bordure
+			rank = Level.rank(level)
+			fit.Parent = nil
+			if bar then
+				bar:Destroy()
+			end
+			bar = XPBar.build(box, level, true)
+			bar.Position = UDim2.fromScale(0.5, 1)
+			fit.Parent = bar
+		end
+		write(bar, xp).Size = UDim2.fromScale(Level.progress(xp), 1)
+	end
+	show(before)
+	local value = Instance.new("NumberValue")
+	value.Value = before
+	value.Parent = box
+	value.Changed:Connect(show)
+	local tween = TweenService:Create(
+		value,
+		TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, wait),
+		{ Value = after }
+	)
+	tween.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed and box.Parent and Level.of(after) > Level.of(before) then
+			burst(bar, Level.of(after))
+		end
+	end)
+	box.Destroying:Connect(function()
+		tween:Cancel()
+	end)
+	tween:Play()
+end
+
 -- Fête la montée de niveau (rebond et gerbe). Remplie par start() ; HubRecap l'appelle quand on ferme le récap d'une
 -- Coupe qui a fait monter de niveau.
 function XPBar.celebrate() end
@@ -627,14 +683,8 @@ function XPBar.start()
 				XPBar.celebrate()
 			end
 		end
-		local track = (bar :: Frame):FindFirstChild("Track", true) :: Instance
-		local from = Level.xpAt(level)
-		local text = track:FindFirstChild("XP") :: TextLabel
-		text.Text = if Level.progress(xp) >= 1
-			then Texts.LevelMax
-			else string.format(Texts.LevelXP, spaced(xp - from), spaced(Level.xpAt(level + 1) - from))
 		TweenService:Create(
-			track:FindFirstChild("Fill") :: Frame,
+			write(bar :: Frame, xp),
 			TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ Size = UDim2.fromScale(Level.progress(xp), 1) }
 		):Play()
