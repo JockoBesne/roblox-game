@@ -10,7 +10,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Daily = require(ReplicatedStorage.Shared.Daily)
+local Pass = require(ReplicatedStorage.Shared.Pass)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
+local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 
 export type Gift = {
@@ -32,6 +34,7 @@ type Data = {
 	Progress: { [string]: number },
 	Achievements: { [string]: number },
 	Title: string,
+	Pass: Pass.State,
 }
 -- Coupe finie, telle que la voit la sauvegarde.
 export type Cup = { wave: number, won: boolean, stats: RunStatsRules.Counts? }
@@ -65,8 +68,9 @@ function DailyRules.claimGift(data: Data, today: number): number
 	return coins
 end
 
--- Donne la récompense du défi n° `slot` s'il est réussi et pas encore récupéré. Vrai si elle a été donnée.
-local function pay(data: Data, slot: number): boolean
+-- Donne la récompense (et les étoiles du passe) du défi n° `slot` s'il est réussi et pas encore récupéré. Vrai si elle
+-- a été donnée.
+local function pay(data: Data, slot: number, today: number): boolean
 	local challenges = data.Challenges
 	local challenge = Daily.byId[challenges.Ids[slot]]
 	if not challenge or challenges.Claimed[slot] or challenges.Progress[slot] < challenge.goal then
@@ -75,6 +79,7 @@ local function pay(data: Data, slot: number): boolean
 	local reward = Daily.rewards[challenge.difficulty]
 	data.Coins += reward.coins
 	data.XP += reward.xp
+	PassRules.addStars(data, Pass.challengeStars[challenge.difficulty], today)
 	challenges.Claimed[slot] = true
 	return true
 end
@@ -86,7 +91,7 @@ function DailyRules.refresh(data: Data, today: number, rng: Random): boolean
 		return false
 	end
 	for slot = 1, SLOTS do
-		pay(data, slot)
+		pay(data, slot, data.Challenges.Day) -- leur jour : les étoiles du dernier jour de saison comptent
 	end
 	local challenges = DailyRules.emptyChallenges()
 	challenges.Day = today
@@ -140,7 +145,7 @@ end
 
 -- Récupère la récompense du défi n° `slot` (1 à 3), réussi aujourd'hui. Vrai si elle a été donnée.
 function DailyRules.claimChallenge(data: Data, slot: number, today: number): boolean
-	return data.Challenges.Day == today and pay(data, slot)
+	return data.Challenges.Day == today and pay(data, slot, today)
 end
 
 -- Sauvegarde abîmée : ce qui est illisible repart de zéro (des défis abîmés seront tirés de nouveau).
