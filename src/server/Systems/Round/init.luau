@@ -2,8 +2,8 @@
 -- Déroulé d'une Coupe (GAME.md, section 4) : applique RoundRules au jeu, sur un serveur réservé au groupe venu du hub.
 -- - Publie l'état dans les attributs de ReplicatedStorage (Phase, Wave, EndsAt) : voir Types.luau.
 -- - Pas de salle d'attente (le hub en tient lieu) : chacun arrive directement sur un point de départ de l'arène
---   (Arena.SpawnPoints). Phase Lobby = quelques secondes pour attendre le groupe venu du hub, puis les joueurs
---   présents jouent la Coupe (attribut Alive = true).
+--   (Arena.SpawnPoints). Phase Lobby = survol de l'arène (Controllers/Cinematic) le temps que le groupe venu du hub
+--   ait chargé, puis les joueurs présents jouent la Coupe (attribut Alive = true).
 -- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de Coupe va
 --   en tribune (Arena.Tribune.TribuneSpawn). Fin de Coupe : retour au hub (Systems/HubReturn).
 -- - Arènes (#72) : Models de ServerStorage.Arenas nommés par leur Theme (Config.Arena.Order). Celle en cours est
@@ -166,6 +166,17 @@ local function aliveCount(): number
 	return count
 end
 
+-- Joueurs dont l'appareil a fini de charger : PlayerAdded arrive bien avant, écran de chargement encore affiché.
+local function loadedCount(): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if player.Presence == Enum.PlayerPresence.Connected then
+			count += 1
+		end
+	end
+	return count
+end
+
 local function onPhaseChanged(previous: RoundRules.State)
 	if state.phase == "Starting" then
 		spawnIndex = {}
@@ -280,6 +291,7 @@ function Round.start()
 		local ok, err = pcall(function()
 			local counts = {
 				players = #Players:GetPlayers(),
+				loaded = loadedCount(),
 				alive = aliveCount(),
 				expected = if expected > 0 then expected else nil,
 			}

@@ -318,8 +318,8 @@ Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre
 vies, ses cartes et son combo** (#136) :
 1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
 2. Pendant le noir, l'arène change.
-3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. Les joueurs se
-   baladent, pas de tirs.
+3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra
+   survole l'arène en plongée, puis descend derrière le joueur. Pas de tirs.
 4. La vague suivante démarre dans la nouvelle arène.
 
 Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
@@ -336,7 +336,10 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 
 ### Le début de la Coupe
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
-2. « Prêt… Partez ! » en 3 s.
+2. **Survol de l'arène** *(Prototype)* : la caméra tourne en plongée au-dessus de l'arène pendant qu'on attend que
+   tout le groupe ait **fini de charger**. Départ 5 s après le dernier, ou 15 s après le premier arrivé au plus tard.
+   Un joueur dont l'appareil est lent ne découvre donc plus la partie déjà commencée.
+3. « Prêt… Partez ! » en 3 s : la caméra descend derrière le joueur.
 
 ### Une vague
 1. Annonce « Vague N » pendant 2 s.

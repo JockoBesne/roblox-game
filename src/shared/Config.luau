@@ -6,6 +6,7 @@ return {
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
 		LobbyDuration = 15, -- attente maximale du groupe venu du hub (dans l'arène), dès qu'il y a 1 joueur
+		ArrivalDuration = 5, -- survol de l'arène une fois tout le groupe chargé (Controllers/Cinematic), avant « Prêt… »
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
@@ -17,7 +18,7 @@ return {
 		FinalWave = 25,
 		WavesPerArena = 5, -- vagues dans une arène avant le trou noir vers la suivante (5 arènes × 5 = FinalWave)
 		TransitionDuration = 3, -- trou noir qui aspire les joueurs, puis écran noir
-		RevealDuration = 5, -- découverte de la nouvelle arène : on se balade, pas de tirs
+		RevealDuration = 5, -- découverte de la nouvelle arène : survol (Controllers/Cinematic), pas de tirs
 	},
 
 	-- Vies (GAME.md, section 5).

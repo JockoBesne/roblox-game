@@ -6,7 +6,7 @@ return function(t)
 	local c = Config.Round
 
 	local function counts(players, alive)
-		return { players = players, alive = alive }
+		return { players = players, loaded = players, alive = alive }
 	end
 
 	-- Avance jusqu'à la fin de la phase en cours, avec tout le monde vivant.
@@ -156,17 +156,34 @@ return function(t)
 		expect.equal(RoundRules.step(s, 9999, counts(2, 0)), s)
 	end)
 
-	t.test("salle d'attente : départ dès que tout le groupe venu du hub est là", function()
-		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
+	-- Salle d'attente : `players` connectés sur un groupe de 3, dont `loaded` ont fini de charger.
+	local function group(players, loaded)
+		return { players = players, loaded = loaded, alive = 0, expected = 3 }
+	end
+
+	t.test("salle d'attente : tout le groupe a chargé, départ après le survol de l'arène", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, group(1, 1))
+		expect.equal(RoundRules.step(s, 101, group(2, 2)), s)
+		s = RoundRules.step(s, 102, group(3, 3))
 		expect.equal(s.phase, "Lobby")
-		expect.equal(RoundRules.step(s, 101, { players = 2, alive = 0, expected = 3 }), s)
-		expect.equal(RoundRules.step(s, 102, { players = 3, alive = 0, expected = 3 }).phase, "Starting")
+		expect.equal(s.endsAt, 102 + c.ArrivalDuration)
+		expect.equal(RoundRules.step(s, 103, group(3, 3)), s) -- le survol ne repart pas à zéro
+		expect.equal(RoundRules.step(s, s.endsAt, group(3, 3)).phase, "Starting")
+	end)
+
+	t.test("salle d'attente : un joueur connecté mais qui charge encore est attendu", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, group(3, 2))
+		expect.equal(RoundRules.step(s, 101, group(3, 2)), s)
+	end)
+
+	t.test("salle d'attente : chargé juste avant la fin, le délai maximum ne bouge pas", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, group(3, 2))
+		expect.equal(RoundRules.step(s, s.endsAt - 1, group(3, 3)), s)
 	end)
 
 	t.test("salle d'attente : un joueur du groupe manque, départ au bout du délai quand même", function()
-		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
-		local late = RoundRules.step(s, 100 + c.LobbyDuration, { players = 2, alive = 0, expected = 3 })
-		expect.equal(late.phase, "Starting")
+		local s = RoundRules.step(RoundRules.initial(), 100, group(1, 1))
+		expect.equal(RoundRules.step(s, 100 + c.LobbyDuration, group(2, 2)).phase, "Starting")
 	end)
 
 	t.test("tout le monde part entre deux manches : salle d'attente et 1re arène", function()
