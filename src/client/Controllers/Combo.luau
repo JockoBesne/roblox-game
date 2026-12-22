@@ -768,6 +768,7 @@ local function showTitle(milestone: number, who: string?)
 	t.who.Visible = who ~= nil
 	t.gradient.Color = sequence(tier)
 	t.stroke.Color = tier.stroke
+	ComboFx.set(t.holder, nil) -- même palier que le titre précédent : l'effet repart du début (ailes qui s'ouvrent)
 	ComboFx.set(t.holder, tier.style)
 	TweenService:Create(t.label, snap, { TextTransparency = 0 }):Play()
 	TweenService:Create(t.who, snap, { TextTransparency = 0 }):Play()

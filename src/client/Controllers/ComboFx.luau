@@ -23,7 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local CharacterFx = require(script.Parent.CharacterFx)
 
-local ComboFx = {}
+local ComboFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap), comme Combo
 
 export type Style = "Nova" | "Infinity" | "Storm" | "Cosmic" | "Glitch" | "Wings" | "Void"
 type Animate = (clock: number, fade: number) -> () -- fade : 0 = visible, 1 = effacé
@@ -478,13 +478,21 @@ local function glitch(frame: Frame, box: Frame, text: TextLabel): Animate
 	end
 end
 
--- Arc-en-ciel ; `shift` le fait défiler.
+-- Arc-en-ciel ; `shift` le fait défiler. 60 crans par tour, fabriqués une seule fois.
+local rainbows: { [number]: ColorSequence } = {}
 local function rainbow(shift: number): ColorSequence
+	local step = math.floor(shift % 1 * 60)
+	local made = rainbows[step]
+	if made then
+		return made
+	end
 	local points = {}
 	for i = 0, 6 do
-		table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i / 7 + shift) % 1, SATURATION, 1)))
+		table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i / 7 + step / 60) % 1, SATURATION, 1)))
 	end
-	return ColorSequence.new(points)
+	local colors = ColorSequence.new(points)
+	rainbows[step] = colors
+	return colors
 end
 
 local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -> ())

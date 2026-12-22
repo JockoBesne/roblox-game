@@ -136,7 +136,7 @@ AMBER = [(0, (130, 40, 0)), (0.35, (255, 140, 20)), (0.7, (255, 215, 90)), (1, (
 def infini():
     S = 2  # dessiné en double, puis réduit
     W, H, N = 512 * S, 146 * S, 14
-    A, B = 208 * S, 47 * S  # demi-largeur et demi-hauteur des boucles (ComboFx : INFINITY_A, INFINITY_B)
+    A, B = 208 * S, 47 * S  # demi-largeur et demi-hauteur des boucles (mêmes nombres dans ComboFx, taille du ruban)
     a = np.arange(9000) / 9000 * TAU
     cx, cy = A * np.cos(a), B * np.sin(2 * a)
     tx, ty = -A * np.sin(a), 2 * B * np.cos(2 * a)

@@ -741,7 +741,7 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | x80 | Aura | Ultra Combo |
   | x100 | Aura | Divine |
   | x150 | Aura | Supernova |
-  | x200 | Aura | Aura Overload |
+  | x200 | Aura | Aura Overload (« Infinite Aura » est déjà le succès du niveau 100) |
   | x300 | Aura | Machiavellian |
   | x400 | Aura | God Mode |
   | x500 | Caché | Transcendent |
