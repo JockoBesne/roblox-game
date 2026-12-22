@@ -316,8 +316,20 @@ return {
 		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,8 compté) : décalage réseau, et un jeu
 		-- d'esquive plutôt indulgent pour de jeunes joueurs (décision de Paul). À ne pas pousser plus : ça se verrait.
 		HitTolerance = 0.7,
-		-- Couleurs par défaut, tant que Assets.BallNormal / BallRolling n'existent pas.
-		Colors = { Normal = Color3.fromRGB(255, 85, 85), Rolling = Color3.fromRGB(255, 200, 40) },
+		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
+		Kinds = {
+			Fast = { Radius = 1, Speed = 1.3 },
+			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
+		} :: { [string]: { Radius: number, Speed: number } },
+		SalvoAngle = 15, -- degrés entre deux balles d'une salve
+		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
+		Colors = {
+			Normal = Color3.fromRGB(255, 85, 85),
+			Rolling = Color3.fromRGB(255, 200, 40),
+			Fast = Color3.fromRGB(80, 230, 255),
+			Big = Color3.fromRGB(170, 80, 255),
+			Bounce = Color3.fromRGB(90, 230, 90),
+		},
 	},
 
 	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
@@ -334,5 +346,17 @@ return {
 		DoubleShotChance = 0.2,
 		DoubleShotStepAfterCap = 0.02, -- par vague au-delà de CapWave
 		DoubleShotMaxChance = 0.5,
+		-- Une nouveauté par arène (public dès 6 ans) : rapide en arène 2, grosse en 3, rebond en 4, salve en 5.
+		FastFromWave = 6,
+		FastChance = 0.2,
+		BigFromWave = 11,
+		BigChance = 0.15,
+		BounceFromWave = 16,
+		BounceChance = 0.15,
+		-- Inferno : la seule arène vraiment dure.
+		InfernoFromWave = 21,
+		SalvoChance = 0.2, -- salve de 3 balles en éventail (remplace un tir simple)
+		InfernoInterval = 0.85, -- temps entre deux tirs × ça
+		InfernoSpeed = 4, -- studs/s en plus
 	},
 }
