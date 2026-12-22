@@ -10,8 +10,10 @@
 -- pas les balles.
 -- Pas de init/start : une boîte à outils, comme Badge. Aucune image à publier : formes d'interface et étoile de Roblox.
 
-local Debris = game:GetService("Debris")
-local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
+local CharacterFx = require(script.Parent.CharacterFx)
 
 local ComboFx = {}
 
@@ -33,7 +35,6 @@ local SWALLOWED = 8 -- étoiles aspirées par le trou noir
 local ORBITING = 8 -- étoiles en orbite
 local GLITCH_RATE = 15 -- changements par seconde des parasites
 local GLITCH_LASTS = 0.2 -- durée d'un sursaut de parasites
-local FEET = Vector3.new(0, 4.3, 0) -- de la tête au sol, joueur debout
 
 local active: { [Frame]: Layers } = {}
 
@@ -290,83 +291,34 @@ function ComboFx.set(frame: Frame, style: Style?)
 		animate, restore = cosmic(frame, box, text)
 	end
 	active[frame] = { style = style, box = box, text = text, animate = animate, restore = restore }
-	box.Destroying:Once(function() -- cadre détruit avec la tête du joueur
-		local mine = active[frame]
-		if mine and mine.box == box then
-			active[frame] = nil
-		end
-	end)
 end
 
 function ComboFx.step(clock: number)
 	for frame, layers in active do
-		if frame.Visible then
+		if not frame:IsDescendantOf(game) then
+			ComboFx.set(frame, nil) -- tête retirée : départ du joueur, réapparition
+		elseif frame.Visible then
 			layers.animate(clock, layers.text.TextTransparency)
 		end
 	end
 end
 
--- Anneau de lumière au sol, `size` studs de large, qui s'ouvre (ou se referme) en `seconds`.
-local function ring(at: Vector3, colors: ColorSequence, size: number, seconds: number, closing: boolean?)
-	local plate = Instance.new("Part")
-	plate.Anchored = true
-	plate.CanCollide = false
-	plate.CanTouch = false
-	plate.CanQuery = false
-	plate.CastShadow = false
-	plate.Transparency = 1
-	plate.Size = Vector3.new(size, 0.05, size)
-	plate.Position = at
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Top
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 20
-	gui.LightInfluence = 0
-	gui.Parent = plate
-	local shape = circle(gui, if closing then 0.9 else 0.05)
-	shape.BackgroundTransparency = 1
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = WHITE
-	stroke.Thickness = if closing then 4 else 24
-	stroke.Transparency = if closing then 0.6 else 0
-	stroke.Parent = shape
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = colors
-	gradient.Parent = stroke
-	plate.Parent = workspace
-	Debris:AddItem(plate, seconds + 0.1)
-	local info = TweenInfo.new(
-		seconds,
-		Enum.EasingStyle.Quart,
-		if closing then Enum.EasingDirection.In else Enum.EasingDirection.Out
-	)
-	local final = if closing then 0.05 else 0.9
-	TweenService:Create(shape, info, { Size = UDim2.fromScale(final, final) }):Play()
-	TweenService
-		:Create(
-			stroke,
-			info,
-			if closing then { Thickness = 24, Transparency = 0 } else { Thickness = 2, Transparency = 1 }
-		)
-		:Play()
-end
-
 -- Entrée en scène d'un palier : `head`, position de la tête du joueur.
 function ComboFx.entrance(style: Style, head: Vector3)
-	local at = head - FEET
+	local at = Vector3.new(head.X, Ballistics.arena().Y + 0.1, head.Z) -- au sol, même franchi en plein saut
 	if style == "Void" then
 		-- Tout est aspiré, puis relâché.
 		local colors = ColorSequence.new(RINGS[1].color, RINGS[3].color)
-		ring(at, colors, 26, 0.35, true)
-		task.delay(0.35, ring, at, colors, 30, 0.7)
+		CharacterFx.ring(at, colors, 24, 0.35, true)
+		task.delay(0.35, CharacterFx.ring, at, colors, 27, 0.7)
 	elseif style == "Glitch" then
 		for i, color in { CYAN, MAGENTA, WHITE } do
 			local jump = Vector3.new(math.random() - 0.5, 0.02 * i, math.random() - 0.5) * 3
-			task.delay(0.09 * (i - 1), ring, at + jump, ColorSequence.new(color), 24, 0.45)
+			task.delay(0.09 * (i - 1), CharacterFx.ring, at + jump, ColorSequence.new(color), 22, 0.45)
 		end
 	else
 		for i = 0, 2 do
-			task.delay(0.18 * i, ring, at + Vector3.new(0, 0.05 * i, 0), rainbow(i / 3), 26 + 6 * i, 0.9)
+			task.delay(0.18 * i, CharacterFx.ring, at + Vector3.new(0, 0.05 * i, 0), rainbow(i / 3), 24 + 6 * i, 0.9)
 		end
 	end
 end
