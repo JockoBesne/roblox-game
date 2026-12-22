@@ -29,9 +29,9 @@ Daily.gift = { 100, 150, 200, 250, 300, 400, 1000 }
 
 -- Récompense d'un défi réussi, selon sa difficulté.
 Daily.rewards = {
-	Easy = { coins = 100, xp = 20 },
-	Medium = { coins = 200, xp = 40 },
-	Hard = { coins = 400, xp = 80 },
+	Easy = { coins = 100, xp = 5000 },
+	Medium = { coins = 200, xp = 10000 },
+	Hard = { coins = 400, xp = 20000 },
 } :: { [Difficulty]: { coins: number, xp: number } }
 
 Daily.difficulties = { "Easy", "Medium", "Hard" } :: { Difficulty }

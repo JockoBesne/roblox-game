@@ -34,9 +34,15 @@ local function jumpBonus(): number
 	return if typeof(bonus) == "number" then bonus else 0
 end
 
+-- Niveau du joueur (LevelBoost, écrit par le serveur) : bonds un peu plus hauts, en proportion (+15 % au plus).
+local function leap(height: number): number
+	local boost = player:GetAttribute("LevelBoost")
+	return (height + jumpBonus()) * (if typeof(boost) == "number" then 1 + boost else 1)
+end
+
 local function setJumpHeight(humanoid: Humanoid)
 	humanoid.UseJumpPower = false
-	humanoid.JumpHeight = Config.Jump.Height + jumpBonus()
+	humanoid.JumpHeight = leap(Config.Jump.Height)
 end
 
 local IN_AIR: { [Enum.HumanoidStateType]: boolean } = {
@@ -88,7 +94,7 @@ local function airJump()
 	end
 	-- Temps en l'air de ce 2e bond, d'après la hauteur des pieds au-dessus du sol (mesurée avant de repartir).
 	-- Avec le bonus Ressort, le bond monte plus haut : le salto dure d'autant plus longtemps.
-	local height = Config.Jump.DoubleJumpHeight + jumpBonus()
+	local height = leap(Config.Jump.DoubleJumpHeight)
 	local above = feetAboveGround(character, root, humanoid)
 	local air = JumpMath.airtime(workspace.Gravity, height, above or Config.Jump.SaltoDefaultAbove)
 	local v = root.AssemblyLinearVelocity
@@ -157,14 +163,16 @@ function Jump.start()
 		task.spawn(onCharacter, player.Character)
 	end
 	UserInputService.JumpRequest:Connect(airJump)
-	-- Carte Ressort prise (ou manche finie) : le saut change tout de suite, sans attendre la réapparition.
-	player:GetAttributeChangedSignal("JumpBonus"):Connect(function()
+	-- Carte Ressort prise (ou manche finie), niveau chargé : le saut change tout de suite, sans attendre la réapparition.
+	local function refresh()
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid then
 			setJumpHeight(humanoid)
 		end
-	end)
+	end
+	player:GetAttributeChangedSignal("JumpBonus"):Connect(refresh)
+	player:GetAttributeChangedSignal("LevelBoost"):Connect(refresh)
 end
 
 return Jump

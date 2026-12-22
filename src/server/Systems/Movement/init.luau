@@ -76,9 +76,11 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	end
 	local position = root.Position
 	local state = states[player]
-	-- Bonus Ressort : chacun des deux bonds (saut et double saut) monte de JumpBonus en plus.
-	local jumpBonus = player:GetAttribute("JumpBonus")
-	local extraHeight = if typeof(jumpBonus) == "number" then 2 * jumpBonus else 0
+	local jumpBonus, boost = player:GetAttribute("JumpBonus"), player:GetAttribute("LevelBoost")
+	local extraHeight = MovementRules.extraHeight(
+		if typeof(jumpBonus) == "number" then jumpBonus else 0,
+		if typeof(boost) == "number" then boost else 0
+	)
 	if not state then
 		-- Point de départ : doit être dans l'arène, sinon il servirait de refuge pour toute la manche.
 		if map and not MovementRules.inside(position, center, radius, extraHeight) then

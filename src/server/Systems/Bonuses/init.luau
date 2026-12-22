@@ -21,6 +21,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -48,13 +49,26 @@ function Bonuses.count(player: Player, id: string): number
 	return mine and mine[id] or 0
 end
 
--- Vitesse et recharge du dash d'après les cartes, les cœurs (Dos au mur) et l'Élan en cours. À rappeler quand l'un
--- d'eux change.
+-- Petite amélioration due au niveau (0 à 0,15) ; 0 tant que la sauvegarde n'est pas chargée.
+local function levelBoost(player: Player): number
+	local level = player:GetAttribute("Level")
+	return if typeof(level) == "number" then Level.boost(level) else 0
+end
+
+-- Vitesse, longueur et recharge du dash d'après les cartes, le niveau, les cœurs (Dos au mur) et l'Élan en cours.
+-- À rappeler quand l'un d'eux change. Le saut est fait par le client : il lit LevelBoost (Controllers/Jump).
 function Bonuses.refresh(player: Player)
-	local mine = owned[player] or {}
+	local mine: BonusRules.Owned = owned[player] or {}
 	local lives, momentumUntil = player:GetAttribute("Lives"), player:GetAttribute("MomentumUntil")
 	local hearts = if typeof(lives) == "number" then lives else 0
-	local cooldown = BonusRules.dashCooldown(mine, hearts, player:GetAttribute("Pact") == true)
+	local boost = levelBoost(player)
+	player:SetAttribute("LevelBoost", boost)
+	-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
+	player:SetAttribute("DashDistance", (Config.Dash.Distance + 3 * (mine.LongDash or 0)) * (1 + boost))
+	local cooldown = math.max(
+		Config.Dash.MinCooldown,
+		BonusRules.dashCooldown(mine, hearts, player:GetAttribute("Pact") == true) * (1 - boost)
+	)
 	if player:GetAttribute("DashCooldown") ~= cooldown then
 		Dash.freeze(player)
 		player:SetAttribute("DashCooldown", cooldown)
@@ -63,7 +77,7 @@ function Bonuses.refresh(player: Player)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		local momentum = typeof(momentumUntil) == "number" and workspace:GetServerTimeNow() < momentumUntil
-		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * BonusRules.speed(mine, hearts, momentum)
+		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * BonusRules.speed(mine, hearts, momentum) * (1 + boost)
 	end
 end
 
@@ -101,11 +115,8 @@ local function apply(player: Player, id: string)
 			removeJoker(player, replaced)
 		end
 	end
-	if id == "LightFeet" or id == "FastDash" or id == "Adrenaline" then
+	if id == "LightFeet" or id == "FastDash" or id == "Adrenaline" or id == "LongDash" then
 		Bonuses.refresh(player)
-	elseif id == "LongDash" then
-		-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
-		player:SetAttribute("DashDistance", Config.Dash.Distance + 3 * mine[id])
 	elseif id == "Spring" then
 		-- lu par Controllers/Jump (saut et double saut) et Systems/Movement (anti-triche)
 		player:SetAttribute("JumpBonus", 2 * mine[id])
@@ -153,7 +164,6 @@ local function reset(player: Player)
 	offers[player] = nil
 	player:SetAttribute("Joker", "")
 	Dash.freeze(player) -- avant DashCharges
-	player:SetAttribute("DashDistance", Config.Dash.Distance)
 	player:SetAttribute("JumpBonus", 0)
 	player:SetAttribute("DashCharges", 1)
 	player:SetAttribute("InvincibleBonus", 0)
@@ -188,7 +198,8 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 					if typeof(lives) == "number" then lives else 0,
 					CARDS,
 					rng,
-					state.wave
+					state.wave,
+					levelBoost(player)
 				)
 				if #ids > 0 then
 					offers[player] = ids
@@ -232,6 +243,9 @@ function Bonuses.init()
 			end),
 			player:GetAttributeChangedSignal("Lives"):Connect(function()
 				Bonuses.refresh(player) -- Dos au mur : actif à 1 cœur seulement
+			end),
+			player:GetAttributeChangedSignal("Level"):Connect(function()
+				Bonuses.refresh(player) -- sauvegarde chargée, ou niveau gagné
 			end),
 		}
 		reset(player) -- attributs des bonus présents dès l'arrivée

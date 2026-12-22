@@ -10,6 +10,7 @@ local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
 local PlayerDataRules = {}
@@ -48,6 +49,7 @@ export type Data = {
 	Equipped: { [string]: string }, -- objet équipé par catégorie (catégorie → id)
 	BestScore: number, -- meilleur score d'une Coupe
 	XP: number, -- niveau calculé par Shared/Util/Level
+	XPVersion: number, -- 0 = ancienne courbe d'XP (avant le 22/12/2026), convertie au chargement (sanitize)
 	LastRun: Run, -- récap du retour au hub
 	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
 	Achievements: { [string]: number }, -- succès débloqués : id → date (os.time), Systems/Achievements
@@ -83,6 +85,7 @@ function PlayerDataRules.template(): Data
 		Equipped = {},
 		BestScore = 0,
 		XP = 0,
+		XPVersion = 0,
 		LastRun = emptyRun(),
 		Settings = Settings.default(),
 		Achievements = {},
@@ -108,6 +111,13 @@ function PlayerDataRules.sanitize(data: Data)
 		if not valid(raw[key], value) then
 			raw[key] = value
 		end
+	end
+	-- Ancienne courbe (20 × (N − 1)² XP pour le niveau N, 100 au plus) : le joueur garde son niveau et son avancée.
+	if raw.XPVersion < 1 then
+		local old = math.min(math.sqrt(raw.XP / 20) + 1, 100)
+		local level = math.floor(old)
+		raw.XP = math.floor(Level.xpAt(level) + (old - level) * (Level.xpAt(level + 1) - Level.xpAt(level)))
+		raw.XPVersion = 1
 	end
 	raw.Settings = Settings.clean(raw.Settings)
 	AchievementRules.sanitize(raw)
@@ -163,12 +173,19 @@ function PlayerDataRules.recordRound(data: Data, waveReached: number, won: boole
 	end
 end
 
--- XP d'une Coupe finie à la vague `wave` (aussi montrée dans le récap de la partie, Systems/RunStats).
-function PlayerDataRules.cupXP(wave: number, won: boolean): number
+-- Arène (rang dans Config.Arena.Order) de la vague `wave` : une toutes les WavesPerArena vagues.
+local function arenaOf(wave: number): number
+	return math.clamp(math.ceil(wave / Config.Round.WavesPerArena), 1, #Config.Arena.Order)
+end
+
+-- XP d'une Coupe finie à la vague `wave` : score × multiplicateur de l'arène atteinte (aussi montrée dans le récap
+-- de la partie, Systems/RunStats). Rien sans vague survécue : sinon mourir exprès puis « Rejouer » paierait.
+function PlayerDataRules.cupXP(wave: number, won: boolean, score: number): number
+	if not won and wave <= 1 then
+		return 0
+	end
 	local level = Config.Level
-	local survived = if won then wave else math.max(wave - 1, 0)
-	-- Coupe finie : seulement après au moins une vague survécue (sinon mourir exprès puis « Rejouer » paierait).
-	return survived * level.XPPerWave + (if survived > 0 then level.XPPerCup else 0) + (if won then level.XPWin else 0)
+	return math.max(math.floor(score), 0) * (if won then level.WinMultiplier else level.ArenaMultiplier[arenaOf(wave)])
 end
 
 -- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP, défis du jour et récap du
@@ -177,13 +194,12 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
 	AchievementRules.finishCup(data, cup.won)
 	DailyRules.addCup(data, cup, Daily.day(now or os.time()), rng or Random.new())
-	local xp = PlayerDataRules.cupXP(cup.wave, cup.won)
+	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
 	local record = cup.score > data.BestScore
 	data.XP += xp
 	data.BestScore = math.max(data.BestScore, cup.score)
 	data.LastRun = {
-		-- Une arène toutes les WavesPerArena vagues : celle où le joueur est arrivé, même s'il est parti avant la fin.
-		Arena = math.clamp(math.ceil(cup.wave / Config.Round.WavesPerArena), 1, #Config.Arena.Order),
+		Arena = arenaOf(cup.wave), -- celle où le joueur est arrivé, même s'il est parti avant la fin
 		Wave = cup.wave,
 		Won = cup.won,
 		Score = cup.score,

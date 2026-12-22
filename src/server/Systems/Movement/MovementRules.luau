@@ -35,8 +35,14 @@ function MovementRules.step(
 	return true, filled - moved
 end
 
+-- Hauteur en plus permise : chacun des deux bonds (saut et double saut) monte de `jumpBonus` studs en plus (carte
+-- Ressort), puis de `boost` en proportion (niveau du joueur), comme dans Controllers/Jump.
+function MovementRules.extraHeight(jumpBonus: number, boost: number): number
+	return 2 * jumpBonus + boost * (Config.Jump.Height + Config.Jump.DoubleJumpHeight + 2 * jumpBonus)
+end
+
 -- Vrai si `position` (HumanoidRootPart) est dans l'arène : dans le cercle, ni sous le sol ni plus haut qu'un bond.
--- `extraHeight` : hauteur en plus permise à ce joueur (bonus Ressort).
+-- `extraHeight` : hauteur en plus permise à ce joueur (extraHeight).
 function MovementRules.inside(position: Vector3, center: Vector3, radius: number, extraHeight: number): boolean
 	local flat = Vector3.new(position.X - center.X, 0, position.Z - center.Z).Magnitude
 	local height = position.Y - center.Y

@@ -36,10 +36,12 @@ function BonusRules.replacedJoker(current: string, id: string): string?
 	return nil
 end
 
--- Poids d'une rareté au tirage : Trèfle rend les cartes joker plus fréquentes.
-local function weight(rarity: BonusData.Rarity, clovers: number): number
+-- Poids d'une rareté au tirage : Trèfle et le niveau du joueur rendent les cartes joker plus fréquentes.
+local function weight(rarity: BonusData.Rarity, clovers: number, boost: number): number
 	local base = BonusData.rarityWeights[rarity]
-	return if rarity == "Epic" or rarity == "Legendary" then base * Config.Bonuses.CloverWeight ^ clovers else base
+	return if rarity == "Epic" or rarity == "Legendary"
+		then base * Config.Bonuses.CloverWeight ^ clovers * (1 + boost)
+		else base
 end
 
 -- Vitesse de marche, en multiple de la vitesse de base. `momentum` : Élan en cours (esquive en figure récente).
@@ -66,8 +68,16 @@ end
 
 -- Tire jusqu'à `count` cartes différentes : d'abord la rareté (60/28/10/2, parmi les raretés qui ont encore un bonus
 -- possible), puis un bonus de cette rareté.
--- `wave` : vague qui vient de se terminer (0 si inconnue : pas de légendaire).
-function BonusRules.draw(owned: Owned, lives: number, count: number, rng: Random, wave: number?): { string }
+-- `wave` : vague qui vient de se terminer (0 si inconnue : pas de légendaire). `levelBoost` : Util/Level.boost.
+function BonusRules.draw(
+	owned: Owned,
+	lives: number,
+	count: number,
+	rng: Random,
+	wave: number?,
+	levelBoost: number?
+): { string }
+	local boost = levelBoost or 0
 	local clovers = owned.Clover or 0
 	local pool: { [BonusData.Rarity]: { string } } = {}
 	for _, bonus in BonusData.list do
@@ -83,7 +93,7 @@ function BonusRules.draw(owned: Owned, lives: number, count: number, rng: Random
 		local total = 0
 		for rarity, ids in pool do
 			if #ids > 0 then
-				total += weight(rarity :: BonusData.Rarity, clovers)
+				total += weight(rarity :: BonusData.Rarity, clovers, boost)
 			end
 		end
 		if total == 0 then
@@ -92,7 +102,7 @@ function BonusRules.draw(owned: Owned, lives: number, count: number, rng: Random
 		local roll = rng:NextNumber() * total
 		for rarity, ids in pool do
 			if #ids > 0 then
-				roll -= weight(rarity :: BonusData.Rarity, clovers)
+				roll -= weight(rarity :: BonusData.Rarity, clovers, boost)
 				if roll < 0 then
 					table.insert(picked, table.remove(ids, rng:NextInteger(1, #ids)) :: string)
 					break

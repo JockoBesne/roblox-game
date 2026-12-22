@@ -57,7 +57,7 @@ return {
 		TrickPoints = 2, -- une esquive pendant une figure (clic gauche ou E) compte double
 		ArtistPoints = 3, -- la même avec la carte Artiste
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 6,5)
-		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
+		MaxAirTime = 1.6, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
 		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
 		Milestones = { [5] = 5, [10] = 10, [15] = 15 } :: { [number]: number }, -- palier → pièces
@@ -229,7 +229,7 @@ return {
 			Wave = { 5, 10, 15, 20, 25 },
 			Arena = { 2, 3, 4, 5, 6 },
 			Score = { 5000, 10000, 15000, 22000, 30000 },
-			XP = { 50, 100, 150, 220, 300 },
+			XP = { 5000, 15000, 40000, 80000, 150000 },
 			Coins = { 75, 175, 325, 500, 1000 },
 			BestCombo = { 20, 50, 90, 130, 175 },
 			Grazes = { 20, 50, 100, 175, 250 },
@@ -261,11 +261,15 @@ return {
 
 	-- Niveau du joueur (GAME.md, section 7) : XP sauvegardée par Server.Systems.PlayerData, courbe dans Util/Level.
 	Level = {
-		XPPerWave = 10, -- par vague survécue
-		XPPerCup = 20, -- par Coupe jouée jusqu'au bout, même éliminé, si au moins une vague survécue
-		XPWin = 50, -- en plus, au gagnant (vague finale survécue)
-		Step = 20, -- XP pour atteindre le niveau N = Step × (N − 1)² : niveau 2 à 20 XP (1re Coupe d'au moins 1 vague)
-		Max = 100,
+		-- XP d'une Coupe = son score × ce nombre, selon l'arène où elle s'arrête (rang dans Arena.Order).
+		ArenaMultiplier = { 1, 2, 3, 4, 5 },
+		WinMultiplier = 6, -- Coupe gagnée
+		First = 5000, -- XP du niveau 1 au niveau 2…
+		Step = 500, -- …puis ça de plus à chaque niveau (2 → 3 : 5 500 ; 499 → 500 : 254 000)
+		Max = 500,
+		-- Au niveau Max : vitesse, saut, longueur et recharge du dash, chances d'épique et légendaire améliorées de 15 %.
+		-- En ligne droite : +0,03 % par niveau (Util/Level.boost, appliqué par Systems/Bonuses).
+		MaxBoost = 0.15,
 	},
 
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.

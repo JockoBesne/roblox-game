@@ -57,7 +57,7 @@ local function publish(player: Player, won: boolean)
 			Won = won,
 			Score = score,
 			Coins = number(player, "Coins"),
-			XP = PlayerDataRules.cupXP(state.wave, won),
+			XP = PlayerDataRules.cupXP(state.wave, won, score),
 			NewRecord = loaded and score > number(player, "BestScore"),
 			NewArena = loaded and PlayerData.reachedNewArena(player),
 			Stats = mine,
