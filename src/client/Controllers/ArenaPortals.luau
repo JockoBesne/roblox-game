@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local Arenas = require(script.Parent.Arenas)
 local Config = require(ReplicatedStorage.Shared.Config)
 
 local ArenaPortals = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
@@ -43,12 +44,10 @@ function ArenaPortals.start()
 
 		local function refresh()
 			pending = false
-			local best = player:GetAttribute("BestArena")
 			for i, theme in Config.Arena.Order do
 				local portal = portals:FindFirstChild(theme)
 				if portal then
-					-- La 1re arène est celle du départ : toujours ouverte.
-					local reached = i == 1 or (typeof(best) == "number" and best >= i)
+					local reached = Arenas.reached(i)
 					local lit, locked = portal:FindFirstChild("Lit"), portal:FindFirstChild("Locked")
 					if lit then
 						setLit(lit, reached)

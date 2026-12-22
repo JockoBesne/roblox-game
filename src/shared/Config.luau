@@ -272,6 +272,18 @@ return {
 		MaxBoost = 0.15,
 	},
 
+	-- Entraînement dans les arènes (#224) : XP par minute, en jouant (Play) et en restant AFK (Afk). Affichage seulement
+	-- pour l'instant. 0 = pas encore choisi, montré « +00 XP/min ».
+	Training = {
+		XPPerMinute = {
+			Sport = { Play = 0, Afk = 0 },
+			Forest = { Play = 0, Afk = 0 },
+			Neon = { Play = 0, Afk = 0 },
+			Gladiator = { Play = 0, Afk = 0 },
+			Inferno = { Play = 0, Afk = 0 },
+		} :: { [string]: { Play: number, Afk: number } },
+	},
+
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
 	Arena = {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)

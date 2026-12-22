@@ -203,4 +203,24 @@ return {
 		Wear = "PORTER LE TITRE",
 		Remove = "RETIRER LE TITRE",
 	},
+
+	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
+	Arenas = {
+		Tab = "ARÈNES",
+		Title = "MES ARÈNES",
+		Unknown = "???", -- arène jamais atteinte
+		Where = "VAGUE %d EN COUPE", -- arène fermée, dans le menu
+		Reach = "Atteins la vague %d en Coupe", -- arène fermée, devant son portail
+		Rate = "+%d XP/min",
+		RateUnknown = "+00 XP/min", -- tant que Config.Training vaut 0
+		Play = "EN JEU",
+		Afk = "AFK",
+		Rule = "Plus l'arène est loin, plus elle rapporte !",
+		Level = "NIV. %d",
+		XP = "%d / %d XP", -- XP gagnée dans ce niveau, puis XP du niveau entier
+		Max = "NIVEAU MAX",
+		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
+		Soon = "BIENTÔT", -- à la place d'ENTRER tant que l'entraînement n'existe pas
+		Closed = "FERMÉE",
+	},
 }
