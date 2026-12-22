@@ -249,15 +249,18 @@ précède son arrivée.
 |---|---|---|---|
 | Normale | 1 | Tout droit, vise le joueur (au sol ou en l'air) | Prototype |
 | Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
-| Rapide | 6 | Plus petite, 50 % plus rapide | Sortie |
-| Grosse | 8 | Lente, environ 6 studs | Sortie |
-| Rebond | 12 | Rebondit une fois sur le muret | Sortie |
+| Rapide | 6 | Plus petite (2 studs), 30 % plus rapide | Sortie |
+| Grosse | 11 | Lente, 5 studs, se saute | Sortie |
+| Rebond | 16 | Rebondit une fois sur le muret | Sortie |
 
 ### Les tirs multiples
 | Tir | Dès la vague | Quand |
 |---|---|---|
 | Tir double (2 canons face à face en même temps) | 5 | Prototype |
-| Salve de 3 balles en éventail | 10 | Sortie |
+| Salve de 3 balles en éventail | 21 (Inferno) | Sortie |
+
+Public dès 6 ans (Paul) : une seule nouveauté par arène, et seul l'Inferno est vraiment dur (salve, tirs 15 % plus
+rapprochés, balles 4 studs/s plus rapides).
 
 ### Pour les mises à jour
 Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle balle est prévue dès la MAJ 1.
