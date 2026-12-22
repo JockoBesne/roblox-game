@@ -34,6 +34,32 @@ return function(t)
 		expect.equal(titles, 12)
 	end)
 
+	t.test("vitrine : succès débloqués seulement, sans doublon, échange de place, vider", function()
+		local data = PlayerDataRules.template()
+		data.Achievements = { NPC = 1, Wave5 = 1 }
+		expect.falsy(AchievementRules.setShowcase(data, 1, "LockedIn")) -- pas débloqué
+		expect.falsy(AchievementRules.setShowcase(data, 1, "Inconnu"))
+		expect.falsy(AchievementRules.setShowcase(data, 4, "NPC")) -- pas d'emplacement 4
+		expect.truthy(AchievementRules.setShowcase(data, 1, "NPC"))
+		expect.truthy(AchievementRules.setShowcase(data, 2, "Wave5"))
+		expect.falsy(AchievementRules.setShowcase(data, 1, "NPC")) -- rien ne change
+		expect.truthy(AchievementRules.setShowcase(data, 2, "NPC")) -- déjà en 1 : les deux s'échangent
+		expect.deepEqual(data.Showcase, { "Wave5", "NPC", "" })
+		expect.truthy(AchievementRules.setShowcase(data, 1, ""))
+		expect.deepEqual(data.Showcase, { "", "NPC", "" })
+	end)
+
+	t.test("vitrine abîmée ou absente : toujours 3 emplacements valides", function()
+		local data = PlayerDataRules.template()
+		data.Achievements = { NPC = 1 }
+		data.Showcase = { "NPC", "NPC", "Wave5", "NPC" }
+		AchievementRules.sanitize(data)
+		expect.deepEqual(data.Showcase, { "NPC", "", "" })
+		data.Showcase = { 12, {} } :: any
+		AchievementRules.sanitize(data)
+		expect.deepEqual(data.Showcase, { "", "", "" })
+	end)
+
 	t.test("nouveau joueur : rien de débloqué ; 1re vague → NPC, porté d'office", function()
 		local data = PlayerDataRules.template()
 		expect.equal(#AchievementRules.unlock(data, 100), 0)

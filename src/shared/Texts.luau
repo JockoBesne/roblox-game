@@ -246,6 +246,63 @@ return {
 		Remove = "RETIRER LE TITRE",
 	},
 
+	-- Hub : carte du joueur (Controllers/Profile)
+	Profile = {
+		Open = "MA CARTE", -- bouton du hub
+		Tabs = { Card = "CARTE", Stats = "STATS", Wardrobe = "VESTIAIRE" },
+		Titles = { Card = "MA CARTE", Stats = "MES STATS", Wardrobe = "MON VESTIAIRE" },
+		Badges = "SUCCÈS",
+		Ranks = "TITRES",
+		BadgesHint = "Choisis 3 succès : tout le monde les voit sur le classement du hub !",
+		TitlesHint = "Porte un titre sous ton pseudo",
+		NoBadges = "Joue une Coupe pour gagner tes premiers succès !",
+		NoTitle = "SANS TITRE",
+		Level = "NIV. %d",
+		-- Hexagone : 4 pointes montent avec le niveau, 2 avec les records
+		Axes = {
+			Speed = "VITESSE",
+			Jump = "SAUT",
+			Dash = "DASH",
+			Luck = "CHANCE",
+			Combo = "COMBO",
+			Survival = "SURVIE",
+		},
+		Boost = "+%s %%",
+		WaveShort = "Vague %d",
+		HexHint = "Monte de niveau pour l'agrandir : +%d %% au niveau %d",
+		Stats = {
+			Cups = "Coupes jouées",
+			Wins = "Victoires",
+			WinRate = "Taux de victoire",
+			BestScore = "Meilleur score",
+			WorldRank = "Rang mondial",
+			BestWave = "Meilleure vague",
+			BestCombo = "Meilleur combo",
+			BestStreak = "Victoires d'affilée",
+			NoHitWave = "Vague max sans être touché",
+			Grazes = "Balles esquivées",
+			Figures = "Figures réussies",
+			Dashes = "Dashs",
+			Jumps = "Sauts",
+			RollingJumps = "Balles roulantes sautées",
+			Cards = "Cartes bonus prises",
+			LegendaryCards = "Cartes légendaires",
+			Phoenix = "Renaissances du Phénix",
+			Hits = "Touches reçues",
+			TribuneHits = "Joueurs gênés en tribune",
+			Predictions = "Pronostics justes",
+			Time = "Temps de jeu",
+			Achievements = "Succès obtenus",
+			Owned = "Cosmétiques",
+			XP = "XP totale",
+		},
+		-- Vestiaire
+		Equipped = "ÉQUIPÉ",
+		Nothing = "RIEN D'ÉQUIPÉ",
+		Empty = "Tu n'as encore rien ici.",
+		GoShop = "VOIR LE SHOP",
+	},
+
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {
 		Tab = "ARÈNES",

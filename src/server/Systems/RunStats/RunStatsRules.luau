@@ -46,4 +46,12 @@ function RunStatsRules.graze(counts: Counts, combo: number)
 	end
 end
 
+-- Ajoute une Coupe finie aux totaux de carrière (sauvegarde, PlayerDataRules.Totals) ; le meilleur combo est un record.
+function RunStatsRules.addTo(totals: Counts, cup: Counts)
+	local all = totals :: any
+	for key, value in cup :: any do
+		all[key] = if key == "BestCombo" then math.max(all[key], value) else math.min(all[key] + value, MAX)
+	end
+end
+
 return RunStatsRules

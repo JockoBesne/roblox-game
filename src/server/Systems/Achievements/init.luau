@@ -13,8 +13,10 @@
 --   l'annonce « Succès débloqué ! » ;
 --   AchievementProgress (JSON : compteur → valeur, pour les barres d'avancée) : à l'arrivée, à chaque déblocage et,
 --   au hub, à chaque changement de la sauvegarde ;
---   Title (string : id du succès dont le titre est porté, "" = aucun), lu par tous les clients.
+--   Title (string : id du succès dont le titre est porté, "" = aucun), lu par tous les clients ;
+--   Showcase (JSON : ids des 3 succès en vitrine sur sa carte, "" = emplacement vide).
 -- - EquipTitle(id) : hub seulement, porter le titre d'un succès débloqué ("" = aucun).
+-- - SetShowcase(slot, id) : hub seulement, mettre un succès débloqué en vitrine ("" = vider l'emplacement).
 -- - Badges Roblox (BadgeIds) : donnés à chaque publication pour les succès débloqués, donc aussi à l'arrivée.
 -- Ajouter un succès : une ligne dans Shared/Achievements ; un nouveau compteur : l'alimenter ici avec
 -- AchievementRules.add ou record.
@@ -83,6 +85,7 @@ local function publish(player: Player, data: PlayerDataRules.Data)
 	player:SetAttribute("Achievements", HttpService:JSONEncode(data.Achievements))
 	player:SetAttribute("AchievementProgress", HttpService:JSONEncode(AchievementRules.progress(data)))
 	player:SetAttribute("Title", data.Title)
+	player:SetAttribute("Showcase", HttpService:JSONEncode(data.Showcase))
 	awardBadges(player, data.Achievements)
 end
 
@@ -287,6 +290,14 @@ local function validTitle(id: unknown): boolean
 	return Check.string(id, MAX_ID)
 end
 
+local function validShowcase(slot: unknown, id: unknown): boolean
+	return typeof(slot) == "number"
+		and slot % 1 == 0 -- faux pour NaN et l'infini
+		and slot >= 1
+		and slot <= AchievementRules.SHOWCASE
+		and Check.string(id, MAX_ID)
+end
+
 function Achievements.init()
 	Players.PlayerRemoving:Connect(function(player)
 		published[player] = nil
@@ -318,6 +329,13 @@ function Achievements.init()
 				return true
 			end)
 		end, { rate = 4, burst = 6 })
+		Net.on("SetShowcase", validShowcase, function(player, slot: number, id: string)
+			PlayerData.update(player, function(data)
+				if AchievementRules.setShowcase(data, slot, id) then
+					player:SetAttribute("Showcase", HttpService:JSONEncode(data.Showcase))
+				end
+			end)
+		end, { rate = 4, burst = 8 })
 		return
 	end
 
