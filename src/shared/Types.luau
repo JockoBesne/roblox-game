@@ -10,6 +10,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
 --   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
+--     LastSurvivor (number : userId du dernier survivant, 0 = personne) et Player Crown (boolean) : Systems/Crown,
 --                                    Arena (number : rang de l'arène en cours dans Config.Arena.Order),
 --                                    FlyoverEndsAt (number, temps serveur, en Lobby seulement : qui arrive après est
 --                                    un retardataire, sans cinématique),
