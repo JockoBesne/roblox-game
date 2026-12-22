@@ -27,6 +27,9 @@ export type Name =
 	| "SetShowcase"
 	| "ClaimGift"
 	| "ClaimChallenge"
+	| "BuyPass"
+	| "ClaimPass"
+	| "ClaimPassAll"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -52,6 +55,9 @@ local directions: { [Name]: Direction } = {
 	SetShowcase = "ToServer", -- hub : mettre un succès débloqué en vitrine sur sa carte
 	ClaimGift = "ToServer", -- hub : récupérer le cadeau de connexion du jour
 	ClaimChallenge = "ToServer", -- hub : récupérer la récompense d'un défi du jour réussi
+	BuyPass = "ToServer", -- hub : acheter la voie Or du passe de saison, en pièces
+	ClaimPass = "ToServer", -- hub : récupérer une case du passe (palier, voie Or ou non)
+	ClaimPassAll = "ToServer", -- hub : récupérer toutes les cases prêtes du passe
 }
 
 return directions

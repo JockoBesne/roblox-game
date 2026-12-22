@@ -797,7 +797,7 @@ function Profile.start()
 		end
 		window.Visible = visible
 		backdrop.Visible = visible
-		gui.DisplayOrder = if visible then 13 else 12 -- ouverte, elle couvre les boutons des autres menus
+		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
 			release = Freeze.hold("ProfileOpen", function()
