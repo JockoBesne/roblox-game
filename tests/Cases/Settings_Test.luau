@@ -113,6 +113,27 @@ return function(t)
 		)
 	end)
 
+	t.test("sensibilité de la souris : gardée entre les bornes, sinon 1 (dont les sauvegardes d'avant)", function()
+		for _, value in { Settings.MOUSE_MIN, 0.5, Settings.MOUSE_MAX } do
+			expect.equal(
+				with(function(d)
+					d.Mouse = value
+				end).Mouse,
+				value
+			)
+		end
+		for _, value in { 0, -1, 1000, "2" } :: { any } do
+			expect.equal(
+				with(function(d)
+					d.Mouse = value
+				end).Mouse,
+				1
+			)
+		end
+		expect.equal(Settings.clean({ Mouse = 0 / 0 }).Mouse, 1)
+		expect.equal(Settings.clean({ Volume = 0.4 }).Mouse, 1)
+	end)
+
 	t.test("ancienne sauvegarde { Dash, Figure, Volume } : touches du dash et des figures gardées", function()
 		local data = Settings.clean({ Dash = "Q", Figure = "R", Volume = 0.4 })
 		expect.equal(data.Keys.Dash, "Q")
