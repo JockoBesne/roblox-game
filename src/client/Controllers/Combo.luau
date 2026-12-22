@@ -411,7 +411,8 @@ end
 
 -- Entrée en scène des paliers divin et suivants : gros saut, onde de choc, rayons qui s'ouvrent.
 local function entrance(player: Player, view: View, tier: Tier)
-	view.pop.Size = UDim2.fromScale(2.6, 2.6)
+	local jump = if tier.style == "Void" then 1.8 else 2.6 -- le trou noir grossit avec : trop haut, il cacherait le jeu
+	view.pop.Size = UDim2.fromScale(jump, jump)
 	view.pop.Rotation = 0
 	TweenService:Create(
 		view.pop,

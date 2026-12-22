@@ -33,9 +33,9 @@ local RINGS = { -- anneaux du trou noir, du plus serré au plus large ; `spin` :
 	{ size = 1.36, spin = 110, color = Color3.fromRGB(20, 140, 255) },
 }
 -- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo, à x400 et x500).
-local HOLE = 1.5 -- diamètre du trou noir : il déborde juste du « x300 »
+local HOLE = 1.2 -- diamètre du trou noir : plus grand, il cacherait les balles
 local SWALLOWED = 12 -- étoiles aspirées par le trou noir
-local COLLAPSING = 3 -- ondes qui s'effondrent dans le trou noir
+local COLLAPSING = 2 -- ondes qui s'effondrent dans le trou noir
 local CORONA = 18 -- langues de feu autour du trou noir : une moitié de grandes, une moitié de petites devant
 local HOT = Color3.fromRGB(255, 70, 220) -- les petites, au bord
 local COLD = Color3.fromRGB(120, 20, 255) -- les grandes
@@ -139,22 +139,22 @@ local function void(box: Frame): Animate
 	return function(clock, fade)
 		local size = HOLE * (1 + 0.05 * math.sin(clock * 5)) -- il respire
 		disc.Size = UDim2.fromScale(size, size)
-		disc.BackgroundTransparency = 0.3 + 0.7 * fade -- on devine les balles à travers
+		disc.BackgroundTransparency = 0.5 + 0.5 * fade -- on voit les balles à travers
 		edge.Thickness = 4 + 1.5 * math.sin(clock * 11)
 		edge.Transparency = fade
 		for i, flame in flames do
 			local tall = i <= CORONA / 2
 			local angle = i * 4 * math.pi / CORONA + (if tall then clock * 0.5 else 2 * math.pi / CORONA - clock * 0.8)
-			local long = (if tall then 2.3 else 1.5) * (1 + 0.28 * math.sin(clock * (5 + i % 4) + i * 2.4)) -- elle vacille
+			local long = (if tall then 1.5 else 0.95) * (1 + 0.28 * math.sin(clock * (5 + i % 4) + i * 2.4)) -- elle vacille
 			flame.Position = UDim2.fromScale(0.5 + math.cos(angle) * 0.48 * size, 0.5 + math.sin(angle) * 0.48 * size)
 			flame.Rotation = math.deg(angle) + 90 -- pointe vers l'extérieur
-			flame.Size = UDim2.fromScale(if tall then 1.15 else 0.8, long)
+			flame.Size = UDim2.fromScale(if tall then 0.75 else 0.5, long)
 			flame.ImageColor3 = if tall then COLD else HOT
-			flame.ImageTransparency = fade
+			flame.ImageTransparency = math.max(fade, 0.15)
 		end
 		for i, wave in waves do
 			local fall = (clock * 0.9 + i / COLLAPSING) % 1 -- 0 : au loin, 1 : avalée
-			local wide = size * (1.9 - 0.9 * fall * fall)
+			local wide = size * (1.5 - 0.5 * fall * fall)
 			wave.frame.Size = UDim2.fromScale(wide, wide)
 			wave.stroke.Thickness = 1 + 3 * fall
 			wave.stroke.Transparency = math.max(fade, 1 - 0.6 * fall)
