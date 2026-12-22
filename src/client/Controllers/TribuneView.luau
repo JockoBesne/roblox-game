@@ -46,10 +46,10 @@ function TribuneView.start()
 	list.Name = "Players"
 	list.BackgroundTransparency = 1
 	list.Parent = gui
-	place(list, 0, -236, 460, 200)
+	place(list, 0, -232, 460, 170)
 	list.Visible = false
 	local grid = Instance.new("UIGridLayout")
-	grid.CellSize = UDim2.fromOffset(148, 36)
+	grid.CellSize = UDim2.fromOffset(148, 32)
 	grid.CellPadding = UDim2.fromOffset(6, 6)
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	grid.VerticalAlignment = Enum.VerticalAlignment.Bottom
