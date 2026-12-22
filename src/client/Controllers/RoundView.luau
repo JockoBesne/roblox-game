@@ -107,7 +107,7 @@ local function onFrame()
 				then Texts.WaitingForPlayers
 				else string.format(Texts.NextRoundIn, math.max(0, math.ceil(left)))
 		)
-	elseif RUNNING[current] and not playing() then
+	elseif RUNNING[current] and not playing() and not Recap.isOpen() then
 		Announcer.setStatus(Texts.Spectating)
 	else
 		Announcer.setStatus(nil)
