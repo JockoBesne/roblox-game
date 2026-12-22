@@ -241,7 +241,7 @@ local function onHit(player: Player, outcome: Lives.HitOutcome)
 end
 
 -- Cœurs en même temps (Full House : vie en plus, Récupération…) et fin du combo (Mixtape : toute retombée du combo
--- passe par l'attribut Combo à 0, touche comme délai écoulé).
+-- passe par l'attribut Combo à 0, touche comme délai écoulé ; avec Filet de sécurité, une touche ne finit pas le combo).
 local function watch(player: Player)
 	watching[player] = {
 		player:GetAttributeChangedSignal("Lives"):Connect(function()

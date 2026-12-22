@@ -55,6 +55,7 @@ return {
 		FigureMargin = 7, -- « tout près » en sautant : la balle passe à moins de cette distance de la zone de touche
 		FarMargin = 10, -- « tout près » en dash ou pendant une figure (clic gauche ou E) : on se sent fort, même assez loin
 		TrickPoints = 2, -- une esquive pendant une figure (clic gauche ou E) compte double
+		ArtistPoints = 3, -- la même avec la carte Artiste
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 6,5)
 		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
@@ -66,6 +67,16 @@ return {
 
 	Bonuses = {
 		LegendaryFromWave = 8, -- les légendaires ne sortent qu'à partir de cette vague
+		CloverWeight = 1.5, -- Trèfle : chances des épiques et légendaires × ça, par carte
+		MagnetMargin = 1, -- Aimant à frissons : studs en plus autour du joueur pour compter une esquive, par carte
+		MomentumSpeed = 0.15, -- Élan : vitesse en plus, par carte…
+		MomentumTime = 2, -- …pendant ces secondes après une esquive en figure
+		FlawlessCoins = 10, -- Sans-faute : pièces par carte, pour une vague sans être touché
+		ShockwaveRadius = 18, -- Onde de choc : les balles à moins de ces studs éclatent
+		AdrenalineSpeed = 0.2, -- Dos au mur : vitesse en plus à 1 cœur
+		AdrenalineCooldown = 1, -- Dos au mur : secondes de recharge du dash en moins à 1 cœur
+		AuraBubbleEvery = 10, -- Bulle d'aura : une bulle tous les N points de combo (1 par vague)
+		AuraStormEvery = 15, -- Tempête d'aura : tous les N points de combo (1 par vague)
 	},
 
 	-- Dash (GAME.md, section 2).

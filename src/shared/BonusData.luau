@@ -98,6 +98,76 @@ local list: { Bonus } = {
 		name = "Récupération",
 		description = "Un cœur perdu revient après 20 s sans être touché",
 	},
+	{
+		id = "Clover",
+		rarity = "Common",
+		max = 2,
+		name = "Trèfle",
+		description = "Les cartes épiques et légendaires sortent 1,5× plus souvent",
+	},
+	{
+		id = "StyleMagnet",
+		rarity = "Common",
+		max = 2,
+		name = "Aimant à frissons",
+		description = "Tes esquives comptent 1 stud plus loin",
+	},
+	{
+		id = "Momentum",
+		rarity = "Common",
+		max = 2,
+		name = "Élan",
+		description = "+15 % de vitesse pendant 2 s après une esquive en figure",
+	},
+	{
+		id = "Flawless",
+		rarity = "Common",
+		max = 2,
+		name = "Sans-faute",
+		description = "+10 pièces si tu finis la vague sans être touché",
+	},
+	{
+		id = "Shockwave",
+		rarity = "Rare",
+		max = 1,
+		name = "Onde de choc",
+		description = "Quand tu perds un cœur, les balles proches éclatent",
+	},
+	{
+		id = "SafetyNet",
+		rarity = "Rare",
+		max = 1,
+		name = "Filet de sécurité",
+		description = "Touché, tu ne perds que la moitié de ton combo",
+	},
+	{
+		id = "Adrenaline",
+		rarity = "Rare",
+		max = 1,
+		name = "Dos au mur",
+		description = "À 1 cœur : +20 % de vitesse et dash rechargé 1 s plus vite",
+	},
+	{
+		id = "Artist",
+		rarity = "Rare",
+		max = 1,
+		name = "Artiste",
+		description = "Une esquive en figure vaut 3 points de combo au lieu de 2",
+	},
+	{
+		id = "AuraBubble",
+		rarity = "Epic",
+		max = 1,
+		name = "Bulle d'aura",
+		description = "Tous les 10 points de combo, une bulle (1 fois par vague)",
+	},
+	{
+		id = "Pact",
+		rarity = "Epic",
+		max = 1,
+		name = "Pacte du vampire",
+		description = "Tu perds 1 cœur, mais ton dash recharge 2× plus vite",
+	},
 	-- Légendaires : à partir de la vague Config.Bonuses.LegendaryFromWave.
 	{
 		id = "Phoenix",
@@ -120,6 +190,13 @@ local list: { Bonus } = {
 		name = "Bouclier éternel",
 		description = "Ta bulle revient 20 s après chaque balle bloquée",
 	},
+	{
+		id = "AuraStorm",
+		rarity = "Legendary",
+		max = 1,
+		name = "Tempête d'aura",
+		description = "Tous les 15 points de combo, toutes les balles éclatent (1 fois par vague)",
+	},
 }
 
 local byId: { [string]: Bonus } = {}
@@ -129,7 +206,7 @@ end
 
 -- Règle des cumuls (décidée par Paul et Gwendal) : commune 2 fois (3 pour Dash long et Ressort, #65), rare 1 fois. Épiques et légendaires sont des
 -- cartes « joker » : un seul emplacement, une nouvelle carte joker remplace l'ancienne (qui ne revient pas de la manche).
--- Une nouvelle carte joker doit avoir max = 1 et son effet retiré dans removeJoker (Systems/Bonuses).
+-- Une nouvelle carte joker doit avoir max = 1 et un attribut booléen à son id (écrit et retiré par Systems/Bonuses).
 local function isJoker(bonus: Bonus): boolean
 	return bonus.rarity == "Epic" or bonus.rarity == "Legendary"
 end
