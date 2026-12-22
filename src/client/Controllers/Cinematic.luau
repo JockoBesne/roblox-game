@@ -163,11 +163,15 @@ local function begin(untilDive: number)
 		return
 	end
 	active = true
-	startedAt = os.clock()
-	diveAt = startedAt + untilDive
+	local theme = Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""
+	local planned = (Config.Arena.RevealDuration[theme] or Config.Round.RevealDuration) - DIVE - 0.5
+	local now = os.clock()
+	diveAt = now + untilDive
+	-- Prévenu en retard (connexion lente) : on prend le trajet en route, sinon la descente commencerait sous les gradins.
+	startedAt = now - math.max(planned - untilDive, 0)
 	turn = 0
 	trackHead()
-	flight = FLIGHTS[Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""] or DEFAULT
+	flight = FLIGHTS[theme] or DEFAULT
 	startAngle = (if head then math.atan2(head.Z, head.X) else 0) - LEAD
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
 end
