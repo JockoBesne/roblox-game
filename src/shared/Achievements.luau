@@ -260,6 +260,16 @@ local list: { Achievement } = {
 		goal = 200,
 	},
 	{
+		id = "Combo250",
+		family = "Combo",
+		tier = "Aura",
+		badge = "x250",
+		name = "High Voltage",
+		description = "Atteindre un combo x250",
+		stat = "BestCombo",
+		goal = 250,
+	},
+	{
 		id = "Combo300",
 		family = "Combo",
 		tier = "Aura",
@@ -270,6 +280,16 @@ local list: { Achievement } = {
 		goal = 300,
 	},
 	{
+		id = "Combo350",
+		family = "Combo",
+		tier = "Aura",
+		badge = "x350",
+		name = "Limitless",
+		description = "Atteindre un combo x350",
+		stat = "BestCombo",
+		goal = 350,
+	},
+	{
 		id = "Combo400",
 		family = "Combo",
 		tier = "Aura",
@@ -278,6 +298,16 @@ local list: { Achievement } = {
 		description = "Atteindre un combo x400",
 		stat = "BestCombo",
 		goal = 400,
+	},
+	{
+		id = "Combo450",
+		family = "Combo",
+		tier = "Aura",
+		badge = "x450",
+		name = "Ascended",
+		description = "Atteindre un combo x450",
+		stat = "BestCombo",
+		goal = 450,
 	},
 	-- Victoires
 	{

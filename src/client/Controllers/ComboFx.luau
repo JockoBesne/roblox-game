@@ -40,16 +40,16 @@ local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalé
 -- Planches animées, faites par art/combos/paliers.py et trou_noir.py (mêmes découpages là-bas) : une case = une image.
 type Sheet = { image: string, cell: Vector2, columns: number }
 local SHEETS: { [string]: Sheet } = {
-	-- TODO avant la fusion : publier Supernova, Infini, Foudre et Ailes dans le groupe (aperçu de ce PC seulement).
-	Nova = { image = "rbxasset://textures/vfx-preview/combo1-Supernova.png", cell = Vector2.new(512, 146), columns = 2 },
+	-- Publiées dans le groupe.
+	Nova = { image = "rbxassetid://71156054185732", cell = Vector2.new(512, 146), columns = 2 },
 	Infinity = {
-		image = "rbxasset://textures/vfx-preview/combo1-Infini.png",
+		image = "rbxassetid://70569835190872",
 		cell = Vector2.new(512, 146),
 		columns = 2,
 	},
-	Storm = { image = "rbxasset://textures/vfx-preview/combo1-Foudre.png", cell = Vector2.new(512, 128), columns = 2 },
-	Wings = { image = "rbxasset://textures/vfx-preview/combo1-Ailes.png", cell = Vector2.new(256, 256), columns = 4 },
-	Void = { image = "rbxassetid://90786448047712", cell = Vector2.new(512, 146), columns = 2 }, -- publiée dans le groupe
+	Storm = { image = "rbxassetid://110563949630684", cell = Vector2.new(512, 128), columns = 2 },
+	Wings = { image = "rbxassetid://115933294105842", cell = Vector2.new(256, 256), columns = 4 },
+	Void = { image = "rbxassetid://90786448047712", cell = Vector2.new(512, 146), columns = 2 },
 }
 local LOOP, FPS = 14, 14 -- images par boucle (Nova, Infinity, Void), et par seconde
 local VORTEX_WIDTH = 4.8 -- largeur du trou noir et de ses bras : la boule en fait 13 %
