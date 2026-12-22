@@ -64,10 +64,11 @@ local function torso(character: Model?): BasePart?
 	return if part and part:IsA("BasePart") then part else root(character)
 end
 
--- Point du sol de l'arène sous le joueur, même s'il saute.
+-- Point du sol de l'arène sous le joueur, même s'il saute. Au-dessus des anneaux de ComboFx (0,1 à 0,16) : deux anneaux à
+-- la même hauteur scintilleraient.
 local function feetOf(target: Player): Vector3?
 	local part = root(target.Character)
-	return part and Vector3.new(part.Position.X, Ballistics.arena().Y + 0.1, part.Position.Z)
+	return part and Vector3.new(part.Position.X, Ballistics.arena().Y + 0.2, part.Position.Z)
 end
 
 -- Petite pièce invisible, ancrée, sans collision : support d'un effet, détruite après `life` secondes.
@@ -573,7 +574,14 @@ local function watch(target: Player): { RBXScriptConnection }
 				local _, radius = Ballistics.arena()
 				local colors = ColorSequence.new(Color3.new(1, 1, 1), GOLD)
 				CharacterFx.ring(feet, colors, radius * 2, 0.9)
-				task.delay(0.2, CharacterFx.ring, feet, ColorSequence.new(GOLD), radius * 2, 0.9)
+				task.delay(
+					0.2,
+					CharacterFx.ring,
+					feet + Vector3.new(0, 0.03, 0),
+					ColorSequence.new(GOLD),
+					radius * 2,
+					0.9
+				)
 				CharacterFx.shockwave(at, GOLD, 12, 0.4)
 				CharacterFx.sparks(at, 24, GOLD)
 			end
