@@ -4,7 +4,7 @@
 -- - MannequinGolden, MannequinFire, MannequinElectric : une aura différente chacun (AURAS), en continu ; ils ne tournent
 --   pas (la rotation donnait le tournis dans l'aperçu, #206) ;
 -- - Trails : la traînée la plus rare, dash aller-retour le long de l'estrade, allumée pendant le dash (sans ses éclats
---   Start et Arrival).
+--   Start et Arrival). Tant qu'aucune traînée n'existe dans assets/Cosmetics/Trails, il dashe sans effet.
 -- Counters reste immobile : son contrat d'effets n'existe pas encore (#160).
 -- Téléphone : rien n'est créé ni calculé tant que le joueur est à plus de NEAR studs.
 
@@ -24,6 +24,7 @@ local AURAS: { [string]: string } = {
 	MannequinElectric = "TestRare1", -- fumée violette, éclairs rouges
 }
 local NEAR = 40 -- studs
+local MARGIN = 5 -- studs de plus pour éteindre : pas de clignotement quand un joueur reste à la limite
 local CHECK = 0.25 -- secondes entre deux mesures de distance
 local PAUSE = 1.2 -- secondes entre deux dashs
 -- Bouts du dash, en studs vers la droite du mannequin (blender/hub.luau) : l'estrade finit à +4, le mannequin Counters
@@ -83,15 +84,16 @@ end
 
 local function watch(folder: Instance, name: string, show: Show)
 	local model = folder:WaitForChild(name, 30)
-	if not (model and model:IsA("Model")) then
-		return -- mannequin absent de la carte
+	if not (model and model:IsA("Model") and model:WaitForChild("HumanoidRootPart", 30)) then
+		return -- mannequin absent de la carte, ou sans corps
 	end
 	local base = model:GetPivot() -- la distance se mesure d'ici : le dash ne doit pas l'allumer et l'éteindre
 	local player = Players.LocalPlayer
 	local stop: (() -> ())? = nil
 	while model.Parent do
 		local character = player.Character
-		local near = character ~= nil and (character:GetPivot().Position - base.Position).Magnitude < NEAR
+		local limit = if stop then NEAR + MARGIN else NEAR
+		local near = character ~= nil and (character:GetPivot().Position - base.Position).Magnitude < limit
 		if near and not stop then
 			stop = show(model, base)
 		elseif stop and not near then
