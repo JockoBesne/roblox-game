@@ -145,6 +145,7 @@ return {
 		[500] = "TRANSCENDENT",
 	},
 	ComboBroken = "Combo brisé !",
+	TopCombos = "TOP COMBOS", -- classement en direct, à droite de l'écran (Controllers/TopCombos)
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 
 	-- Rappel des touches, à droite de l'écran (Controllers/ControlsHint), clavier et souris seulement.

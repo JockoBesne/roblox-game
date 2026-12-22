@@ -34,4 +34,21 @@ return function(t)
 		expect.equal(Leaderboard.rankText(0), "Pas encore dans le top 100")
 		expect.equal(Leaderboard.rankText(nil), "—")
 	end)
+
+	t.test("combos en direct : les premiers, puis moi si je suis plus loin", function()
+		local function text(me: number, top: number, combos: { [number]: number }): string
+			local parts = {}
+			for _, row in Leaderboard.live(combos, me, top) do
+				table.insert(parts, `{row.rank}:{row.userId}`)
+			end
+			return table.concat(parts, " ")
+		end
+		local combos = { [11] = 4, [22] = 90, [33] = 0, [44] = 12 }
+		expect.equal(text(33, 2, combos), "1:22 2:44 4:33") -- hors du top : ma ligne en plus, avec mon vrai rang
+		expect.equal(text(22, 2, combos), "1:22 2:44") -- déjà dedans : pas de doublon
+		expect.equal(text(99, 2, combos), "1:22 2:44") -- éliminé ou spectateur
+		expect.equal(text(11, 5, combos), "1:22 2:44 3:11 4:33") -- moins de joueurs que de places
+		expect.equal(text(1, 5, { [3] = 7, [1] = 7, [2] = 7 }), "1:1 2:2 3:3") -- égalité : ordre fixe
+		expect.equal(text(1, 5, {}), "")
+	end)
 end
