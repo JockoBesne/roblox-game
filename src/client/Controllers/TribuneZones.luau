@@ -508,7 +508,7 @@ function draw.Fire(folder, at, root, holder, life)
 				table.insert(discs, Vector3.new(math.cos(angle) * far, math.sin(angle) * far, 0.75 + (k * 5 % 3) * 0.2))
 			end
 			for k, bump in blob(root, discs, tint, 0, 2 + i * 2) do
-				if k > 1 then
+				if k > 1 and i == 2 then -- un seul palier bouge : plus léger, et ça bouillonne autant
 					local wide = bump.Size.X.Offset * 1.35
 					sway(bump, 0.3 + k % 4 * 0.09, { Size = UDim2.fromOffset(wide, wide) })
 				end

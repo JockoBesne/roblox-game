@@ -6,7 +6,7 @@
 --      élément (gouttes, cristaux, morceaux, flammes) et d'autant plus de lumière qu'elle est rare.
 --   3. Ses lancers apparaissent un par un, puis elle descend vers le bouton « Lancer ».
 -- Affichage seulement : le résultat vient du serveur. Formes d'interface et balles 3D (TribuneBalls), sans texture.
--- TribuneDraw.play(écran, balle) dure exactement Config.Tribune.DrawTime.
+-- TribuneDraw.play(écran, balle) dure exactement Config.Tribune.DrawTime, ou s'arrête avec la vague.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -277,7 +277,7 @@ local function makeCell(strip: Instance, kind: string): Cell
 	-- Halo clair derrière l'ombre, pour qu'elle se détache.
 	round(gui, 96, UDim2.fromScale(0.5, 0.44), pair[1]:Lerp(WHITE, 0.45), 5)
 	local slot = frame(gui, px(112, 112), UDim2.fromScale(0.5, 0.44), nil, 6)
-	TribuneBalls.view(slot, kind, 6, SHADOW, pair[1]:Lerp(WHITE, 0.8))
+	TribuneBalls.view(slot, kind, 6, SHADOW)
 	return { gui = gui, scale = scaler(gui, 1), kind = kind }
 end
 
@@ -427,11 +427,13 @@ local function reveal(root: Frame, veil: Frame, kind: string, power: Power): (Fr
 		Cartoon.paint(slot, power.pair, true)
 		Cartoon.outline(slot, 4)
 		local inner = frame(slot, UDim2.fromScale(0.92, 0.92), UDim2.fromScale(0.5, 0.47), nil, 46)
-		TribuneBalls.view(inner, kind, 46)
+		TribuneBalls.view(inner, kind, 46, nil, true)
 		local late = 0.35 + i * 0.1
 		tween(scaler(slot, 0), 0.3, { Scale = 1 }, Enum.EasingStyle.Back, late)
 		task.delay(late, function()
-			Sounds.play("Graze", 0.9 + i * 0.12)
+			if slot.Parent then
+				Sounds.play("Graze", 0.9 + i * 0.12)
+			end
 		end)
 	end
 	return prize, rays, view
@@ -442,11 +444,18 @@ function TribuneDraw.play(screen: ScreenGui, kind: string)
 	local power = POWER[(t.Balls :: any)[kind].Rarity]
 	local began = os.clock()
 
-	local veil = frame(screen, UDim2.new(1, 0, 1, 200), CENTER, Color3.fromRGB(14, 6, 34), 1) -- + barre du haut
+	-- Tout est dans ce cadre : si la vague finit pendant le tirage, il disparaît et tout s'arrête avec lui.
+	local stage = frame(screen, UDim2.fromScale(1, 1), CENTER, nil, 1)
+	stage.Name = "Stage"
+	local ended = ReplicatedStorage:GetAttributeChangedSignal("Phase"):Once(function()
+		stage:Destroy()
+	end)
+
+	local veil = frame(stage, UDim2.new(1, 0, 1, 200), CENTER, Color3.fromRGB(14, 6, 34), 1) -- + barre du haut
 	veil.Name = "Veil"
 	veil.BackgroundTransparency = 1
 	tween(veil, ENTER, { BackgroundTransparency = 0.6 })
-	local root = frame(screen, px(WIDTH, 600), UDim2.fromScale(0.5, 0.46), nil, 2)
+	local root = frame(stage, px(WIDTH, 600), UDim2.fromScale(0.5, 0.46), nil, 2)
 	root.Name = "Draw"
 	local camera = workspace.CurrentCamera
 	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
@@ -562,9 +571,20 @@ function TribuneDraw.play(screen: ScreenGui, kind: string)
 		root.Position = UDim2.new(0.5, (math.random() - 0.5) * 2 * shake, 0.46, (math.random() - 0.5) * 2 * shake)
 	end)
 
+	stage.Destroying:Once(function()
+		connection:Disconnect()
+		ended:Disconnect()
+	end)
+
 	task.wait(ENTER + SPIN + SETTLE)
+	if not stage.Parent then
+		return
+	end
 	tween(veil, SUSPENSE, { BackgroundTransparency = power.veil })
 	task.wait(SUSPENSE)
+	if not stage.Parent then
+		return
+	end
 
 	Sounds.play("Milestone", 1)
 	body:Destroy()
@@ -578,8 +598,11 @@ function TribuneDraw.play(screen: ScreenGui, kind: string)
 
 	-- Sortie : tout se range, la balle file vers le bouton « Lancer ».
 	task.wait(math.max(0, t.DrawTime - LEAVE - (os.clock() - began)))
+	if not stage.Parent then
+		return
+	end
 	connection:Disconnect()
-	prize.Parent = screen
+	prize.Parent = stage
 	prize.Position = UDim2.fromScale(0.5, 0.46)
 	local prizeScale = prize:FindFirstChildOfClass("UIScale") :: UIScale
 	prizeScale.Scale = fit
@@ -588,9 +611,7 @@ function TribuneDraw.play(screen: ScreenGui, kind: string)
 	tween(prize, LEAVE, { Position = UDim2.new(0.5, 0, 1, -140) }, Enum.EasingStyle.Quad)
 	tween(prizeScale, LEAVE, { Scale = 0.2 })
 	task.wait(LEAVE)
-	root:Destroy()
-	veil:Destroy()
-	prize:Destroy()
+	stage:Destroy()
 end
 
 return TribuneDraw

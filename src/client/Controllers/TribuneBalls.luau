@@ -18,6 +18,7 @@ local TribuneBalls = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 local WHITE = Color3.new(1, 1, 1)
 local SMOOTH = Enum.Material.SmoothPlastic
 local NEON = Enum.Material.Neon
+local CSG = { SplitApart = false, CollisionFidelity = Enum.CollisionFidelity.Box } -- décor : pas de collision fine
 
 local templates: { [string]: Model } = {}
 local spikeShape: BasePart? = nil -- pyramide d'un stud, pointe vers le haut : cristaux et flammes
@@ -87,7 +88,7 @@ local function sculptSpike(): BasePart
 		table.insert(corners, c)
 	end
 	local base = table.remove(corners, 1) :: BasePart
-	local shape = first(GeometryService:UnionAsync(base, corners, { SplitApart = false }));
+	local shape = first(GeometryService:UnionAsync(base, corners, CSG));
 	(shape :: any).UsePartColor = true
 	return shape
 end
@@ -138,7 +139,7 @@ function sculpt.Ice(model, color)
 		table.insert(cuts, cut)
 	end
 	local base = table.remove(cuts, 1) :: BasePart
-	local gem = first(GeometryService:IntersectAsync(base, cuts, { SplitApart = false }));
+	local gem = first(GeometryService:IntersectAsync(base, cuts, CSG));
 	(gem :: any).UsePartColor = true
 	gem.Color = color:Lerp(Color3.fromRGB(40, 140, 255), 0.45)
 	gem.Parent = model
@@ -157,7 +158,7 @@ function sculpt.Frag(model, color)
 			for z = -1, 1, 2 do
 				local block = part(Enum.PartType.Block, Vector3.one * 1.5, color, SMOOTH)
 				block.Position = Vector3.new(x, y, z) * 0.86
-				local piece = first(GeometryService:IntersectAsync(ball(2.9, color), { block }, { SplitApart = false }));
+				local piece = first(GeometryService:IntersectAsync(ball(2.9, color), { block }, CSG));
 				(piece :: any).UsePartColor = true
 				piece.Name = "Piece" -- TribuneThrow les écarte avant l'éclatement
 				piece.Color = if x * y * z > 0 then color else color:Lerp(Color3.fromRGB(70, 20, 170), 0.5)
@@ -179,7 +180,7 @@ function sculpt.Fire(model, color)
 		crack.CFrame = outward(around(5, i), random:NextNumber(0.05, 0.75)) * CFrame.Angles(0, 0, math.pi / 2)
 		table.insert(cracks, crack)
 	end
-	local crust = first(GeometryService:SubtractAsync(ball(2.5, color), cracks, { SplitApart = false }));
+	local crust = first(GeometryService:SubtractAsync(ball(2.5, color), cracks, CSG));
 	(crust :: any).UsePartColor = true
 	crust.Color = Color3.fromRGB(62, 26, 34)
 	crust.Parent = model
@@ -247,8 +248,9 @@ local function viewport(parent: Instance, model: Model, scale: number, z: number
 end
 
 -- Balle à l'écran, dans un carré qui remplit `parent`. `shadow` : silhouette de cette couleur au lieu de la balle.
+-- `bare` : sans contour (petites icônes). Une ombre n'en a pas non plus : une vue de moins à dessiner par carte.
 -- Pour la faire tourner : TribuneBalls.turn(vue, angle).
-function TribuneBalls.view(parent: Instance, kind: string, z: number, shadow: Color3?, rim: Color3?): View
+function TribuneBalls.view(parent: Instance, kind: string, z: number, shadow: Color3?, bare: boolean?): View
 	local frame = Instance.new("Frame")
 	frame.Name = "Ball"
 	frame.BackgroundTransparency = 1
@@ -259,9 +261,14 @@ function TribuneBalls.view(parent: Instance, kind: string, z: number, shadow: Co
 	frame.Parent = parent
 	local square = Instance.new("UIAspectRatioConstraint")
 	square.Parent = frame
-	local models = { flat(kind), if shadow then flat(kind) else TribuneBalls.build(kind) }
-	viewport(frame, models[1], 1.09, z).ImageColor3 = rim or Cartoon.INK
-	local front = viewport(frame, models[2], 1, z + 1)
+	local model = if shadow then flat(kind) else TribuneBalls.build(kind)
+	local models = { model }
+	if not (shadow or bare) then
+		local rim = flat(kind)
+		table.insert(models, rim)
+		viewport(frame, rim, 1.09, z).ImageColor3 = Cartoon.INK
+	end
+	local front = viewport(frame, model, 1, z + 1)
 	if shadow then
 		front.ImageColor3 = shadow
 	end
@@ -279,6 +286,8 @@ function TribuneBalls.start()
 	local ok, shape = pcall(sculptSpike)
 	if ok then
 		spikeShape = shape
+	else
+		warn(`TribuneBalls : pas de pointes ({shape})`)
 	end
 	for _, kind in Config.Tribune.Order do
 		local model = Instance.new("Model")
