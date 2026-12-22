@@ -11,9 +11,11 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Cartoon = require(script.Parent.Cartoon)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Texts = require(ReplicatedStorage.Shared.Texts)
 local TribuneRules = require(ReplicatedStorage.Shared.Util.TribuneRules)
 local Types = require(ReplicatedStorage.Shared.Types)
 
@@ -31,6 +33,8 @@ type Zone = { kind: string, at: Vector3, landsAt: number, endsAt: number }
 local player = Players.LocalPlayer
 local folder: Folder
 local zones: { Zone } = {}
+local generation = 0 -- change à chaque fin de vague : les effets en attente sont abandonnés
+local wait: BillboardGui -- « Attends… » au point visé quand la zone est refusée
 local aiming: InputObject? = nil
 local aimScreen = Vector2.zero
 local aimAt: Vector3? = nil
@@ -134,7 +138,12 @@ local function showZone(zone: Zone)
 				Transparency = 0.1,
 			})
 			:Play()
-		task.delay(life, burst, zone.at, color)
+		local mine = generation
+		task.delay(life, function()
+			if mine == generation then
+				burst(zone.at, color)
+			end
+		end)
 	elseif zone.kind == "Fire" then
 		-- Il s'allume progressivement : pâle, puis les flammes.
 		floor.Transparency = 0.9
@@ -256,7 +265,9 @@ local function drawAim()
 	for _, zone in zones do
 		table.insert(taken, zone.at)
 	end
-	local color: Color3 = if TribuneRules.canPlace(taken, at) then info(kind).Color else GREY
+	local allowed = TribuneRules.canPlace(taken, at)
+	local color: Color3 = if allowed then info(kind).Color else GREY
+	wait.Enabled = not allowed
 	local shift = (os.clock() * 1.5) % 1 -- les points avancent le long de la courbe
 	for i, dot in dots do
 		dot.Position = TribuneRules.arc(root.Position, at, (i - 1 + shift) / DOTS)
@@ -335,10 +346,11 @@ local function skate(dt: number)
 end
 
 local function clear()
+	generation += 1
 	table.clear(zones)
-	folder:ClearAllChildren()
 	aiming = nil
 	hideAim()
+	folder:ClearAllChildren()
 end
 
 function TribuneThrow.start()
@@ -349,6 +361,13 @@ function TribuneThrow.start()
 		table.insert(dots, part(Enum.PartType.Ball, Vector3.one * 0.9, GREY, 0.1))
 	end
 	ring = part(Enum.PartType.Cylinder, Vector3.one, GREY, 0.6)
+	wait = Instance.new("BillboardGui")
+	wait.Size = UDim2.fromOffset(140, 36)
+	wait.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
+	wait.AlwaysOnTop = true
+	wait.Enabled = false
+	wait.Parent = ring
+	Cartoon.label(wait, "Text", Texts.TribuneWait, 28)
 
 	Net.onClient("TribuneThrown", onThrown)
 	UserInputService.InputBegan:Connect(function(input, processed)

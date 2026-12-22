@@ -19,6 +19,7 @@ local TribuneRules = require(ReplicatedStorage.Shared.Util.TribuneRules)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Bonuses = require(script.Parent.Bonuses)
 local Cannons = require(script.Parent.Cannons)
+local Combo = require(script.Parent.Combo)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
@@ -66,9 +67,11 @@ end
 
 -- Un joueur gêné par un lancer : compté une fois par lancer, si le lanceur est encore là.
 local function annoy(zone: Zone, player: Player)
-	if not zone.hit[player] and zone.owner.Parent then
+	if not zone.hit[player] then
 		zone.hit[player] = true
-		Tribune.hit.fire(zone.owner)
+		if zone.owner.Parent then
+			Tribune.hit.fire(zone.owner)
+		end
 	end
 end
 
@@ -103,7 +106,8 @@ local function tick()
 				continue
 			end
 			if zone.kind == "Fire" then
-				if Lives.hit(player) then
+				if not zone.hit[player] and Lives.hit(player) then
+					Combo.hit(player)
 					annoy(zone, player)
 				end
 			else
@@ -241,6 +245,9 @@ function Tribune.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		readyAt[player] = nil
+		if player:GetAttribute("Alive") == true then
+			lastOut = nil
+		end
 	end)
 	Round.onPhaseChanged(onPhaseChanged)
 	Lives.hitTaken.connect(function(player)
