@@ -1,12 +1,13 @@
 --!strict
--- Effets des grands paliers de combo (Controllers/Combo) : un geste par palier, tous les 50 à partir de x150 (x200,
+-- Effets des grands paliers de combo (Controllers/Combo) : un geste par palier, tous les 50 à partir de x150 (x300,
 -- MACHIAVELLIAN, a le sien dans Combo).
--- - Infinity (x150, INFINITE AURA) : deux comètes, rose et or, qui tracent un « ∞ » derrière le chiffre.
--- - Storm (x250, HIGH VOLTAGE) : petits éclairs nets qui claquent au bord du texte, avec une lueur à chaque coup.
--- - Cosmic (x300, LIMITLESS) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
--- - Nova (x350, SUPERNOVA) : l'étoile explose ; des vagues de rayons plats partent du chiffre.
+-- - Nova (x150, SUPERNOVA) : l'étoile explose à plat derrière le chiffre, son onde s'ouvre, des braises filent.
+-- - Infinity (x200, INFINITE AURA) : ruban d'énergie torsadé en « ∞ », rose et or ; deux comètes y courent.
+-- - Storm (x250, HIGH VOLTAGE) : grands éclairs francs qui traversent le chiffre ou jaillissent de ses bords, jamais au
+--   même rythme ; à l'arrivée, la foudre tombe du ciel sur le joueur.
+-- - Cosmic (x350, LIMITLESS) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
 -- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
--- - Wings (x450, ASCENDED) : deux ailes de lumière qui battent de chaque côté du chiffre.
+-- - Wings (x450, ASCENDED) : deux ailes qui se déploient puis battent, auréole, plumes qui tombent, lumière qui monte.
 -- - Void (x500, TRANSCENDENT) : trou noir dessiné, à plat derrière le chiffre, dont la lumière coule et ondule ; des
 --   filaments s'étirent en tombant dedans (spaghettification). Presque rien au-dessus ni en dessous : on y voit les balles.
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
@@ -14,7 +15,7 @@
 -- transparence du premier texte du cadre : ils s'effacent avec lui.
 -- ComboFx.entrance(style, head) : anneaux au sol, au moment où le palier est atteint. Au ras du sol, ils ne cachent
 -- pas les balles.
--- Une boîte à outils, comme Badge ; start() charge seulement l'image du trou noir. Images : le trou noir (art/combos), sinon les taches et étoiles fournies par Roblox.
+-- Une boîte à outils, comme Badge ; start() charge seulement les images. Images : planches dessinées dans art/combos, sinon taches et étoiles fournies par Roblox.
 
 local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -24,7 +25,7 @@ local CharacterFx = require(script.Parent.CharacterFx)
 
 local ComboFx = {}
 
-export type Style = "Infinity" | "Storm" | "Void" | "Nova" | "Glitch" | "Wings" | "Cosmic"
+export type Style = "Nova" | "Infinity" | "Storm" | "Cosmic" | "Glitch" | "Wings" | "Void"
 type Animate = (clock: number, fade: number) -> () -- fade : 0 = visible, 1 = effacé
 type Layers = { style: Style, box: Frame, text: TextLabel, animate: Animate, restore: () -> () }
 
@@ -36,26 +37,39 @@ local MAGENTA = Color3.fromRGB(255, 0, 165)
 local WHITE = Color3.new(1, 1, 1)
 local PULL = { Color3.fromRGB(255, 50, 195), Color3.fromRGB(140, 40, 255), Color3.fromRGB(20, 140, 255) } -- trou noir
 local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalée
--- Planche du trou noir, faite par art/combos/trou_noir.py (mêmes nombres là-bas).
-local VORTEX = "rbxassetid://90786448047712" -- publiée dans le groupe
-local VORTEX_CELL = Vector2.new(512, 146) -- une image de la planche, en pixels
-local VORTEX_COLUMNS, VORTEX_FRAMES = 2, 14
-local VORTEX_FPS = 14
+-- Planches animées, faites par art/combos/paliers.py et trou_noir.py (mêmes découpages là-bas) : une case = une image.
+type Sheet = { image: string, cell: Vector2, columns: number }
+local SHEETS: { [string]: Sheet } = {
+	-- TODO avant la fusion : publier Supernova, Infini, Foudre et Ailes dans le groupe (aperçu de ce PC seulement).
+	Nova = { image = "rbxasset://textures/vfx-preview/combo1-Supernova.png", cell = Vector2.new(512, 146), columns = 2 },
+	Infinity = {
+		image = "rbxasset://textures/vfx-preview/combo1-Infini.png",
+		cell = Vector2.new(512, 146),
+		columns = 2,
+	},
+	Storm = { image = "rbxasset://textures/vfx-preview/combo1-Foudre.png", cell = Vector2.new(512, 128), columns = 2 },
+	Wings = { image = "rbxasset://textures/vfx-preview/combo1-Ailes.png", cell = Vector2.new(256, 256), columns = 4 },
+	Void = { image = "rbxassetid://90786448047712", cell = Vector2.new(512, 146), columns = 2 }, -- publiée dans le groupe
+}
+local LOOP, FPS = 14, 14 -- images par boucle (Nova, Infinity, Void), et par seconde
 local VORTEX_WIDTH = 4.8 -- largeur du trou noir et de ses bras : la boule en fait 13 %
 -- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo).
 local NOODLES = 8 -- filaments étirés par le trou noir
 local PIXELS = 12 -- pixels qui s'échappent du texte
 local ORBITING = 14 -- étoiles en orbite
-local BEADS = 20 -- morceaux des deux comètes du « ∞ »
-local TAIL = 2.5 -- longueur de leur traînée, en radians : à deux, elles dessinent presque tout le « ∞ » (2π)
-local BOLTS, JOINTS = 4, 5 -- éclairs, et segments de chacun
-local BOLT_LASTS = 0.22 -- durée d'un éclair
-local RAYS = 16 -- rayons de la supernova, en deux vagues
-local FEATHERS = 6 -- plumes par aile
+local EMBERS = 10 -- braises projetées par la supernova
+local GLINTS = 8 -- éclats semés par les deux comètes du « ∞ »
+local STRIKES = 8 -- éclairs différents sur la planche : la frappe, puis ce qu'il en reste
+local BLAST, AFTER = 0.07, 0.16 -- durée de ces deux images
+local SMALL_BOLTS = 4 -- éclairs qui jaillissent des bords, en plus du grand
+local THUNDER = 30 -- hauteur de la foudre qui tombe à l'arrivée, en studs
+local SPARKS = 7 -- étincelles qui retombent après le grand éclair
+local FLAP = 13 -- poses de l'aile sur la planche ; puis l'auréole (13) et deux plumes (14 et 15)
+local FEATHERS, RISING = 6, 8 -- plumes qui tombent, lumières qui montent
 local ROSE, GOLD = Color3.fromRGB(255, 70, 160), Color3.fromRGB(255, 200, 60) -- comètes
-local VOLT = { Color3.fromRGB(255, 225, 40), Color3.fromRGB(40, 130, 255) } -- halo des éclairs
-local BURN = { Color3.fromRGB(255, 245, 190), Color3.fromRGB(255, 110, 40), Color3.fromRGB(200, 0, 130) } -- rayon : départ, milieu, fin
-local ICE = Color3.fromRGB(120, 205, 255) -- bout des plumes
+local VOLT = { Color3.fromRGB(255, 225, 40), Color3.fromRGB(40, 130, 255) } -- foudre
+local BURN = { Color3.fromRGB(255, 245, 190), Color3.fromRGB(255, 110, 40), Color3.fromRGB(200, 0, 130) } -- braise : départ, milieu, fin
+local ICE = Color3.fromRGB(120, 205, 255)
 local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
 local GLITCH_RATE = 15 -- changements par seconde des parasites
 local GLITCH_LASTS = 0.2 -- durée d'un sursaut de parasites
@@ -97,186 +111,260 @@ local function glow(area: Frame): ImageLabel
 	return image
 end
 
-local function infinity(box: Frame, text: TextLabel): Animate
-	local area = square(box)
-	local beads = {}
-	for i = 1, BEADS do
-		local bead = if i <= 2 then star(area) else glow(area) -- une étoile en tête de chaque comète
-		bead.ImageColor3 = if i <= 2 then WHITE else (if i % 2 == 0 then ROSE else GOLD)
-		table.insert(beads, bead)
-	end
-	return function(clock, fade)
-		local width = reach(text, area) + 0.6 -- les deux boucles dépassent du texte
-		for i, bead in beads do
-			local tail = (i - 1) // 2 / (BEADS / 2) -- 0 : tête, vers 1 : bout de la traînée
-			local angle = clock * 2.6 + i % 2 * math.pi - tail * TAIL
-			bead.Position =
-				UDim2.fromScale(0.5 + width * math.cos(angle), 0.5 + 1.1 * math.sin(angle) * math.cos(angle))
-			if i <= 2 then
-				bead.Size = UDim2.fromScale(0.55, 0.55)
-			else
-				-- Couché dans le sens de la course et assez long pour toucher le suivant : un ruban, pas des points.
-				local along, up = -width * math.sin(angle), 1.1 * math.cos(2 * angle)
-				bead.Rotation = math.deg(math.atan2(up, along))
-				bead.Size =
-					UDim2.fromScale(math.sqrt(along * along + up * up) * TAIL / BEADS * 7, 0.34 * (1 - 0.6 * tail))
-			end
-			bead.ImageTransparency = math.max(fade, 0.75 * tail)
-		end
-	end
+local function picture(area: Instance, sheet: Sheet): ImageLabel
+	local image = star(area)
+	image.Image = sheet.image
+	image.ImageRectSize = sheet.cell
+	return image
 end
 
-type Bolt = { halos: { Frame }, cores: { Frame }, at: number, next: number }
-
--- Nouveau tracé : part du bord du texte et zigzague vers l'extérieur, jamais deux fois pareil.
-local function strike(bolt: Bolt, half: number)
-	local around = 2 * math.pi * math.random()
-	local x, y = half * math.cos(around), 0.42 * math.sin(around)
-	local heading = around + 1.6 * (math.random() - 0.5)
-	local side = if math.random() < 0.5 then -1 else 1
-	for i, core in bolt.cores do
-		local angle = heading + side * (0.3 + 0.6 * math.random())
-		side = -side
-		local long = (0.13 + 0.17 * math.random()) * (1 - 0.1 * i)
-		local nextX, nextY = x + long * math.cos(angle), y + long * math.sin(angle)
-		local thick = 0.05 * (1 - 0.15 * i) -- s'amincit vers le bout
-		for _, piece in { core, bolt.halos[i] } do
-			piece.Position = UDim2.fromScale(0.5 + (x + nextX) / 2, 0.5 + (y + nextY) / 2)
-			piece.Rotation = math.deg(angle)
-		end
-		core.Size = UDim2.fromScale(long + thick, thick)
-		bolt.halos[i].Size = UDim2.fromScale(long + 3 * thick, 3 * thick)
-		x, y = nextX, nextY
-	end
-end
-
-local function storm(box: Frame, text: TextLabel): Animate
-	local area = square(box)
-	local flare = glow(area) -- lueur derrière le texte à chaque coup
-	flare.Position = UDim2.fromScale(0.5, 0.5)
-	flare.ImageColor3 = VOLT[2]
-	flare.ZIndex = -1
-	local function pieces(color: Color3, zIndex: number): { Frame }
-		local list = {}
-		for _ = 1, JOINTS do
-			local piece = Instance.new("Frame")
-			piece.AnchorPoint = Vector2.new(0.5, 0.5)
-			piece.BorderSizePixel = 0
-			piece.BackgroundColor3 = color
-			piece.BackgroundTransparency = 1
-			piece.ZIndex = zIndex
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0.5, 0) -- bouts ronds : les segments se raccordent
-			corner.Parent = piece
-			piece.Parent = area
-			table.insert(list, piece)
-		end
-		return list
-	end
-	local bolts: { Bolt } = {}
-	for i = 1, BOLTS do
-		table.insert(bolts, { halos = pieces(VOLT[i % 2 + 1], 2), cores = pieces(WHITE, 3), at = 0, next = 0 })
-	end
-	return function(clock, fade)
-		local half = reach(text, area)
-		local light = 0
-		for index, bolt in bolts do
-			if clock >= bolt.next then
-				strike(bolt, half)
-				bolt.at = clock
-				bolt.next = clock + BOLT_LASTS + 0.2 * math.random()
-			end
-			local age = math.min((clock - bolt.at) / BOLT_LASTS, 1)
-			local off = math.max(fade, age * age * age) -- net, puis coupé
-			if index == 1 then
-				light = 1 - age -- la lueur suit un seul éclair (3 fois par seconde) : avec les quatre, elle clignoterait
-			end
-			for i, core in bolt.cores do
-				core.BackgroundTransparency = off
-				bolt.halos[i].BackgroundTransparency = math.max(off, 0.45)
-			end
-		end
-		flare.Size = UDim2.fromScale(2.6 * half, 1.5)
-		flare.ImageTransparency = math.max(fade, 1 - 0.6 * light)
-	end
+-- Montre une case de la planche ; `mirror` la retourne de gauche à droite.
+local function show(image: ImageLabel, sheet: Sheet, index: number, mirror: boolean?)
+	local cell = sheet.cell
+	local corner = cell * Vector2.new(index % sheet.columns, index // sheet.columns)
+	image.ImageRectOffset = if mirror then corner + Vector2.new(cell.X, 0) else corner
+	image.ImageRectSize = if mirror then Vector2.new(-cell.X, cell.Y) else cell
 end
 
 local function nova(box: Frame, text: TextLabel): Animate
 	local area = square(box)
-	local core = glow(area)
-	core.Position = UDim2.fromScale(0.5, 0.5)
-	core.ImageColor3 = BURN[2]
-	core.ZIndex = -1
-	local rays = {}
-	for _ = 1, RAYS do
-		table.insert(rays, glow(area))
+	local blast = picture(area, SHEETS.Nova)
+	blast.Position = UDim2.fromScale(0.5, 0.5)
+	blast.ZIndex = -1
+	local embers = {}
+	for _ = 1, EMBERS do
+		table.insert(embers, glow(area))
 	end
 	return function(clock, fade)
 		local half = reach(text, area)
-		local beat = clock * 0.8 % 0.5 * 2 -- 0 : une vague part, 1 : la suivante arrive
-		local size = 1.5 - 0.4 * beat
-		core.Size = UDim2.fromScale(half + size, size)
-		core.ImageTransparency = math.max(fade, 0.35 + 0.35 * beat)
-		for i, ray in rays do
-			local wave = clock * 0.8 + i % 2 / 2
-			local trip = wave % 1
+		local loop = clock * FPS / LOOP
+		local width = 2 * (half + 1.5)
+		show(blast, SHEETS.Nova, math.floor(clock * FPS) % LOOP)
+		blast.Size = UDim2.fromScale(width, width * 0.285)
+		blast.ImageTransparency = fade
+		for i, ember in embers do
+			-- Toutes partent avec l'explosion, chacune à sa vitesse, dans une autre direction à chaque fois.
+			local trip = math.min(loop % 1 * (1.1 + 0.5 * (i % 3) / 2), 1)
 			local out = 1 - (1 - trip) * (1 - trip) -- part vite, puis ralentit
-			local angle = i * 2 * math.pi / RAYS + 0.7 * math.floor(wave) -- une autre direction à chaque vague
-			local x, y = math.cos(angle) * (half + 0.9), math.sin(angle) * 0.85 -- plat : on voit les balles
-			local far = 0.35 + 0.65 * out
-			ray.Position = UDim2.fromScale(0.5 + x * far, 0.5 + y * far)
-			ray.Rotation = math.deg(math.atan2(y, x))
-			ray.Size = UDim2.fromScale(1.15 * (1 - 0.5 * trip), 0.3 * (1 - 0.6 * trip))
-			ray.ImageColor3 = if trip < 0.4
+			local angle = i * 2 * math.pi / EMBERS + 0.7 * math.floor(loop)
+			local x, y = math.cos(angle) * (half + 1.3), math.sin(angle) * 0.8 -- plat : on voit les balles
+			local far = 0.3 + 0.7 * out
+			ember.Position = UDim2.fromScale(0.5 + x * far, 0.5 + y * far)
+			ember.Rotation = math.deg(math.atan2(y, x))
+			ember.Size = UDim2.fromScale(0.75 * (1 - 0.6 * trip), 0.15 * (1 - 0.5 * trip))
+			ember.ImageColor3 = if trip < 0.4
 				then BURN[1]:Lerp(BURN[2], trip / 0.4)
 				else BURN[2]:Lerp(BURN[3], (trip - 0.4) / 0.6)
-			ray.ImageTransparency = math.max(fade, 1 - trip * 10, trip * trip)
+			ember.ImageTransparency = math.max(fade, trip * trip)
+		end
+	end
+end
+
+local function infinity(box: Frame, text: TextLabel): Animate
+	local area = square(box)
+	local ribbon = picture(area, SHEETS.Infinity)
+	ribbon.Position = UDim2.fromScale(0.5, 0.5)
+	ribbon.ZIndex = -1
+	local heads = { star(area), star(area) }
+	local glints = {}
+	for i = 1, GLINTS do
+		local glint = star(area)
+		glint.ImageColor3 = if i % 2 == 0 then ROSE else GOLD
+		table.insert(glints, glint)
+	end
+	return function(clock, fade)
+		local wide = reach(text, area) + 0.8 -- les deux boucles dépassent du texte
+		local tall = 0.3 + 0.12 * wide
+		show(ribbon, SHEETS.Infinity, math.floor(clock * FPS) % LOOP)
+		ribbon.Size = UDim2.fromScale(2 * wide * 256 / 208, 2 * tall * 73 / 47) -- 208 et 47 : A et B dans paliers.py
+		ribbon.ImageTransparency = fade
+		-- Même course que les comètes de la planche : un demi-tour par boucle.
+		local function at(moment: number, which: number): (number, number)
+			local angle = math.pi * (moment * FPS - 0.5) / LOOP + which * math.pi
+			return wide * math.cos(angle), tall * math.sin(2 * angle)
+		end
+		for i, head in heads do
+			local x, y = at(clock, i)
+			local size = 0.5 + 0.12 * math.sin(clock * 17 + i)
+			head.Position = UDim2.fromScale(0.5 + x, 0.5 + y)
+			head.Size = UDim2.fromScale(size, size)
+			head.Rotation = clock * 160 % 360
+			head.ImageTransparency = fade
+		end
+		for i, glint in glints do
+			local trip = (clock * 1.1 + i / GLINTS) % 1 -- 0 : semé par la comète, 1 : éteint
+			local x, y = at(clock - trip / 1.1, i)
+			glint.Position = UDim2.fromScale(0.5 + x * (1 + 0.12 * trip), 0.5 + y * (1 + 0.6 * trip))
+			local size = 0.3 * (1 - trip)
+			glint.Size = UDim2.fromScale(size, size)
+			glint.ImageTransparency = math.max(fade, trip * trip)
+		end
+	end
+end
+
+type Bolt = { image: ImageLabel, strike: number, mirror: boolean, at: number, next: number }
+
+local function storm(box: Frame, text: TextLabel): Animate
+	local area = square(box)
+	local flare = glow(area) -- lueur derrière le texte à chaque grand éclair
+	flare.Position = UDim2.fromScale(0.5, 0.5)
+	flare.ZIndex = -2
+	local bolts: { Bolt } = {}
+	for i = 1, 1 + SMALL_BOLTS do
+		local image = picture(area, SHEETS.Storm)
+		image.ZIndex = if i == 1 then -1 else 0
+		table.insert(bolts, { image = image, strike = 0, mirror = false, at = 0, next = 0 })
+	end
+	local sparks = {}
+	for i = 1, SPARKS do
+		local spark = star(area)
+		spark.ImageColor3 = VOLT[i % 2 + 1]:Lerp(WHITE, 0.4)
+		table.insert(sparks, { image = spark, x = 0, speed = 0, jump = 0 })
+	end
+
+	local function strike(bolt: Bolt, big: boolean, clock: number, half: number)
+		bolt.at = clock
+		bolt.strike = math.random(0, STRIKES - 1)
+		bolt.mirror = math.random() < 0.5
+		if big then -- traverse le chiffre d'un bord à l'autre ; deux fois et demie par seconde au plus : pas de clignotement
+			bolt.next = clock + 0.4 + 0.35 * math.random()
+			local width = 2 * (half + 1.1)
+			bolt.image.Position = UDim2.fromScale(0.5, 0.5 + 0.35 * (math.random() - 0.5))
+			bolt.image.Rotation = 16 * (math.random() - 0.5)
+			bolt.image.Size = UDim2.fromScale(width, width * 0.27)
+			flare.ImageColor3 = VOLT[bolt.strike % 2 + 1]
+			for _, spark in sparks do
+				spark.x = (half + 0.7) * (2 * math.random() - 1)
+				spark.speed = 1.6 * (math.random() - 0.5)
+				spark.jump = 0.8 + 1.2 * math.random()
+			end
+		else -- jaillit du bord du texte, surtout sur les côtés
+			bolt.next = clock + BLAST + AFTER + 0.04 + 0.25 * math.random()
+			local around = 2 * math.pi * math.random()
+			local x, y = math.cos(around), math.sin(around)
+			local heading = math.atan2(0.7 * y, x) + 0.7 * (math.random() - 0.5)
+			local long = 1.35 - 0.45 * math.abs(y)
+			bolt.image.Position = UDim2.fromScale(
+				0.5 + half * 0.9 * x + long / 2 * math.cos(heading),
+				0.5 + 0.38 * y + long / 2 * math.sin(heading)
+			)
+			-- Le pied de l'éclair est à gauche du dessin : retourné, il faut un demi-tour de plus.
+			bolt.image.Rotation = math.deg(heading) + (if bolt.mirror then 180 else 0)
+			bolt.image.Size = UDim2.fromScale(long, long / 3.4)
+		end
+	end
+
+	return function(clock, fade)
+		local half = reach(text, area)
+		for i, bolt in bolts do
+			if clock >= bolt.next then
+				strike(bolt, i == 1, clock, half)
+			end
+			local age = clock - bolt.at
+			show(bolt.image, SHEETS.Storm, 2 * bolt.strike + (if age < BLAST then 0 else 1), bolt.mirror)
+			bolt.image.ImageTransparency = if age < BLAST + AFTER then fade else 1 -- net, puis coupé
+		end
+		local since = clock - bolts[1].at
+		flare.Size = UDim2.fromScale(2.8 * half, 1.6)
+		flare.ImageTransparency = math.max(fade, math.min(0.35 + 2.4 * since, 1))
+		for _, spark in sparks do
+			spark.image.Position = UDim2.fromScale(
+				0.5 + spark.x + spark.speed * since,
+				0.5 - spark.jump * since + 2.6 * since * since -- saute, puis retombe
+			)
+			local size = 0.2 * math.max(1 - since / 0.6, 0)
+			spark.image.Size = UDim2.fromScale(size, size)
+			spark.image.ImageTransparency = fade
 		end
 	end
 end
 
 local function wings(box: Frame, text: TextLabel): Animate
 	local area = square(box)
+	local pair = { picture(area, SHEETS.Wings), picture(area, SHEETS.Wings) }
+	local ring = picture(area, SHEETS.Wings) -- auréole
+	show(ring, SHEETS.Wings, FLAP)
+	ring.ZIndex = 2
+	local glint = star(area) -- éclat qui court sur l'auréole
+	glint.ZIndex = 2
 	local feathers = {}
-	for i = 1, 2 * FEATHERS do
-		local feather = glow(area)
-		feather.ImageColor3 = WHITE:Lerp(ICE, (i - 1) // 2 / (FEATHERS - 1))
+	for i = 1, FEATHERS do
+		local feather = picture(area, SHEETS.Wings)
+		show(feather, SHEETS.Wings, FLAP + 1 + i % 2)
 		table.insert(feathers, feather)
 	end
+	local rising = {}
+	for i = 1, RISING do
+		local light = if i % 2 == 0 then glow(area) else star(area)
+		light.ImageColor3 = if i % 3 == 0 then GOLD:Lerp(WHITE, 0.4) else ICE:Lerp(WHITE, 0.4)
+		light.ZIndex = -1
+		table.insert(rising, light)
+	end
+	local born: number? = nil
 	return function(clock, fade)
-		local root = reach(text, area) * 0.8 -- l'aile sort de derrière le texte
-		local flap = math.sin(clock * 3.2)
+		local start = born or clock
+		born = start
+		local half = reach(text, area)
+		-- À l'arrivée, les ailes s'ouvrent d'un coup et dépassent un peu avant de se poser.
+		local open = math.min((clock - start) / 0.5, 1)
+		local size = 1.85 * (1 + 2.7 * (open - 1) ^ 3 + 1.7 * (open - 1) ^ 2)
+		local float = 0.05 * math.sin(clock * 2.8 - 0.8) -- tout flotte avec le battement
+		local pose = math.floor((0.5 - 0.5 * math.cos(clock * 2.8)) * (FLAP - 1) + 0.5)
+		for i, wing in pair do
+			local side = if i == 1 then 1 else -1
+			show(wing, SHEETS.Wings, pose, side < 0)
+			-- L'épaule (6 % du bord, 66 % de la hauteur du dessin) sort de derrière le texte.
+			wing.Position = UDim2.fromScale(0.5 + side * (half * 0.72 + 0.44 * size), 0.6 + float - 0.16 * size)
+			wing.Size = UDim2.fromScale(size, size)
+			wing.ImageTransparency = fade
+		end
+
+		local across = 0.75 + 0.65 * half
+		local high = -0.16 - 0.06 * across + 1.4 * float
+		ring.Position = UDim2.fromScale(0.5, high)
+		ring.Size = UDim2.fromScale(across, across)
+		ring.Rotation = 4 * math.sin(clock * 1.7)
+		ring.ImageTransparency = fade
+		local turn = clock * 2.2
+		local front = math.sin(turn) -- 1 : devant, -1 : derrière
+		glint.Position = UDim2.fromScale(0.5 + 0.4 * across * math.cos(turn), high + 0.1 * across * front)
+		glint.Size = UDim2.fromScale(0.3 + 0.14 * front, 0.3 + 0.14 * front)
+		glint.ImageTransparency = math.max(fade, 0.4 - 0.4 * front)
+
 		for i, feather in feathers do
+			local trip = (clock * 0.32 + i / FEATHERS) % 1 -- 0 : se détache de l'aile, 1 : en bas et disparue
 			local side = if i % 2 == 0 then 1 else -1
-			local rank = (i - 1) // 2 / (FEATHERS - 1) -- 0 : plume du haut, la plus longue ; 1 : celle du bas
-			local angle = math.rad(62 - 72 * rank + flap * (14 - 8 * rank)) -- au-dessus de l'horizontale
-			local long = 1.5 - 0.75 * rank
-			local x, y = side * math.cos(angle), -math.sin(angle)
-			feather.Position = UDim2.fromScale(0.5 + side * root + x * long * 0.42, 0.55 + y * long * 0.42)
-			feather.Rotation = math.deg(math.atan2(y, x))
-			feather.Size = UDim2.fromScale(long * 1.25, 0.34)
-			feather.ImageTransparency = math.max(fade, 0.1 + 0.25 * rank)
+			local sway = trip * 8 + i
+			feather.Position = UDim2.fromScale(
+				0.5 + side * (half * 0.8 + 0.3 + 0.75 * (i * 0.37 % 1)) + 0.16 * math.sin(sway),
+				0.35 + 0.95 * trip
+			)
+			feather.Rotation = 30 * math.cos(sway) + 60 * side
+			feather.Size = UDim2.fromScale(0.46, 0.46)
+			feather.ImageTransparency = math.max(fade, 1 - trip * 6, trip * 4 - 3)
+		end
+		for i, light in rising do
+			local trip = (clock * 0.55 + i * 0.618) % 1 -- 0 : part du bas, 1 : en haut et éteinte
+			local streak = i % 2 == 0
+			light.Position = UDim2.fromScale(0.5 + (half + 0.5) * (i / RISING * 2 - 1.1), 1.05 - 1.5 * trip)
+			light.Size = if streak then UDim2.fromScale(0.11, 0.8) else UDim2.fromScale(0.26, 0.26)
+			light.ImageTransparency = math.max(fade, 0.2 + 0.8 * math.abs(2 * trip - 1))
 		end
 	end
 end
 
 local function void(box: Frame): Animate
 	local area = square(box)
-	local vortex = star(area)
-	vortex.Image = VORTEX
-	vortex.ImageRectSize = VORTEX_CELL
+	local vortex = picture(area, SHEETS.Void)
 	vortex.Position = UDim2.fromScale(0.5, 0.5)
-	vortex.Size = UDim2.fromScale(VORTEX_WIDTH, VORTEX_WIDTH * VORTEX_CELL.Y / VORTEX_CELL.X)
+	vortex.Size = UDim2.fromScale(VORTEX_WIDTH, VORTEX_WIDTH * SHEETS.Void.cell.Y / SHEETS.Void.cell.X)
 	vortex.ZIndex = -1 -- derrière les filaments
 	local noodles = {}
 	for _ = 1, NOODLES do
-		local noodle = star(area)
-		noodle.Image = GLOW
-		table.insert(noodles, noodle)
+		table.insert(noodles, glow(area))
 	end
 	return function(clock, fade)
-		local frame = math.floor(clock * VORTEX_FPS) % VORTEX_FRAMES
-		vortex.ImageRectOffset = VORTEX_CELL * Vector2.new(frame % VORTEX_COLUMNS, frame // VORTEX_COLUMNS)
+		show(vortex, SHEETS.Void, math.floor(clock * FPS) % LOOP)
 		vortex.ImageTransparency = fade
 		for i, noodle in noodles do
 			local fall = (clock * 0.55 + i / NOODLES) % 1 -- 0 : au loin, 1 : avalé
@@ -495,6 +583,26 @@ function ComboFx.step(clock: number)
 	end
 end
 
+-- La foudre tombe du ciel sur le joueur : deux images, puis plus rien.
+local function thunder(at: Vector3)
+	local spot = Instance.new("Attachment")
+	spot.WorldPosition = at + Vector3.new(0, THUNDER / 2, 0)
+	spot.Parent = workspace.Terrain
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(THUNDER / 4, THUNDER)
+	gui.LightInfluence = 0
+	gui.Adornee = spot
+	gui.Parent = spot
+	local bolt = picture(gui, SHEETS.Storm)
+	bolt.Position = UDim2.fromScale(0.5, 0.5)
+	bolt.Size = UDim2.fromScale(4, 0.25) -- couché sur la planche, donc redressé
+	bolt.Rotation = 90
+	local strike = 2 * math.random(0, STRIKES - 1)
+	show(bolt, SHEETS.Storm, strike)
+	task.delay(0.12, show, bolt, SHEETS.Storm, strike + 1)
+	task.delay(0.28, spot.Destroy, spot)
+end
+
 -- Entrée en scène d'un palier : `head`, position de la tête du joueur.
 function ComboFx.entrance(style: Style, head: Vector3)
 	local at = Vector3.new(head.X, Ballistics.arena().Y + 0.1, head.Z) -- au sol, même franchi en plein saut
@@ -502,7 +610,8 @@ function ComboFx.entrance(style: Style, head: Vector3)
 		CharacterFx.ring(at, ColorSequence.new(ROSE, GOLD), 18, 0.6)
 		task.delay(0.15, CharacterFx.ring, at + Vector3.new(0, 0.03, 0), ColorSequence.new(GOLD, ROSE), 12, 0.6)
 	elseif style == "Storm" then
-		-- Trois coups secs.
+		-- La foudre, puis trois coups secs au sol.
+		thunder(at)
 		for i = 0, 2 do
 			local color = ColorSequence.new(WHITE, VOLT[i % 2 + 1])
 			task.delay(0.1 * i, CharacterFx.ring, at + Vector3.new(0, 0.03 * i, 0), color, 14 + 5 * i, 0.3)
@@ -538,7 +647,11 @@ function ComboFx.entrance(style: Style, head: Vector3)
 end
 
 function ComboFx.start()
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { VORTEX }) -- prête dès le premier x500
+	local images = {}
+	for _, sheet in SHEETS do
+		table.insert(images, sheet.image)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images) -- prêtes dès le premier x150
 end
 
 return ComboFx

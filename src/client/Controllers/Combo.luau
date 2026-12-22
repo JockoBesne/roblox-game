@@ -3,12 +3,12 @@
 -- - Titre + « xN » en grand, dégradé qui brille ; il grossit un tout petit peu à chaque figure et saute à chaque
 --   point gagné (plus fort aux paliers).
 -- - Couleur et titre par palier : orange jusqu'à x19, bleu (SUPER), violet (MÉGA), émeraude (ULTRA), puis à x100
---   aura DIVINE (or, rayons qui tournent) et à x200 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
+--   aura DIVINE (or, rayons qui tournent) et à x300 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
 --   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène dès x50 (avec onde de choc dès x100).
 -- - Une animation tous les 50 : un geste par palier (Controllers/ComboFx), sur le compteur et sur le grand titre :
---   x150 INFINITE AURA (comètes en « ∞ »), x250 HIGH VOLTAGE (éclairs), x300 LIMITLESS (arc-en-ciel et étoiles en
---   orbite), x350 SUPERNOVA (rayons), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes), x500 TRANSCENDENT
---   (trou noir). Au-delà de x500, l'entrée en scène de TRANSCENDENT revient tous les 50.
+--   x150 SUPERNOVA (explosion), x200 INFINITE AURA (ruban en « ∞ »), x250 HIGH VOLTAGE (foudre), x350 LIMITLESS
+--   (arc-en-ciel et étoiles en orbite), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes, auréole, plumes),
+--   x500 TRANSCENDENT (trou noir). Au-delà de x500, l'entrée en scène de TRANSCENDENT revient tous les 50.
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
 -- - Grand titre à l'écran à x5, 10, 20, 35, 75 et tous les 50 (Texts.ComboStreaks), dans la couleur du combo,
@@ -84,7 +84,7 @@ local TIERS: { Tier } = {
 		flash = Color3.fromRGB(10, 0, 25),
 		style = "Void",
 	},
-	{ -- élevé : blanc glacé, entre deux ailes (ComboFx)
+	{ -- élevé : blanc glacé, entre deux ailes et sous une auréole (ComboFx)
 		from = 450,
 		top = Color3.fromRGB(255, 255, 255),
 		middle = Color3.fromRGB(205, 238, 255),
@@ -106,28 +106,30 @@ local TIERS: { Tier } = {
 		entrance = true,
 		style = "Glitch",
 	},
-	{ -- supernova : jaune, corail, prune, au milieu de ses rayons (ComboFx)
-		from = 350,
-		top = Color3.fromRGB(255, 242, 170),
-		middle = Color3.fromRGB(255, 100, 50),
-		bottom = Color3.fromRGB(200, 0, 130),
-		stroke = Color3.fromRGB(45, 0, 35),
-		glow = 0.6,
-		sparks = 13,
-		entrance = true,
-		style = "Nova",
-	},
 	{ -- sans limites : le texte passe à l'arc-en-ciel (ComboFx), ces couleurs restent pour les flammes et la barre
-		from = 300,
+		from = 350,
 		top = Color3.fromRGB(255, 255, 255),
 		middle = Color3.fromRGB(255, 80, 240),
 		bottom = Color3.fromRGB(85, 45, 255),
 		stroke = Color3.fromRGB(30, 10, 70),
 		glow = 0.6,
-		sparks = 12,
+		sparks = 13,
 		halo = 60,
 		entrance = true,
 		style = "Cosmic",
+	},
+	{ -- machiavélique
+		from = 300,
+		top = Color3.fromRGB(255, 90, 80),
+		middle = Color3.fromRGB(210, 0, 30),
+		bottom = Color3.fromRGB(90, 0, 12),
+		stroke = Color3.fromRGB(15, 0, 4),
+		glow = 0,
+		sparks = 12,
+		halo = -90,
+		entrance = true,
+		shake = true,
+		flash = Color3.fromRGB(60, 0, 8),
 	},
 	{ -- haute tension : blanc, jaune, bleu électrique (ComboFx)
 		from = 250,
@@ -140,21 +142,8 @@ local TIERS: { Tier } = {
 		entrance = true,
 		style = "Storm",
 	},
-	{ -- machiavélique
+	{ -- aura infinie : rose, sur un ruban d'énergie en « ∞ » (ComboFx)
 		from = 200,
-		top = Color3.fromRGB(255, 90, 80),
-		middle = Color3.fromRGB(210, 0, 30),
-		bottom = Color3.fromRGB(90, 0, 12),
-		stroke = Color3.fromRGB(15, 0, 4),
-		glow = 0,
-		sparks = 10,
-		halo = -90,
-		entrance = true,
-		shake = true,
-		flash = Color3.fromRGB(60, 0, 8),
-	},
-	{ -- aura infinie : rose, avec deux comètes en « ∞ » (ComboFx)
-		from = 150,
 		top = Color3.fromRGB(255, 255, 255),
 		middle = Color3.fromRGB(255, 130, 190),
 		bottom = Color3.fromRGB(255, 45, 125),
@@ -163,6 +152,17 @@ local TIERS: { Tier } = {
 		sparks = 10,
 		entrance = true,
 		style = "Infinity",
+	},
+	{ -- supernova : blanc chaud, ambre, corail, au cœur de l'explosion (ComboFx)
+		from = 150,
+		top = Color3.fromRGB(255, 252, 225),
+		middle = Color3.fromRGB(255, 185, 75),
+		bottom = Color3.fromRGB(255, 60, 60),
+		stroke = Color3.fromRGB(45, 0, 35),
+		glow = 0.6,
+		sparks = 10,
+		entrance = true,
+		style = "Nova",
 	},
 	{ -- divin
 		from = 100,
@@ -473,7 +473,7 @@ local function entrance(player: Player, view: View, tier: Tier)
 		{ Size = UDim2.fromScale(2.4, 2.4) }
 	):Play()
 	view.flames:Emit(30)
-	view.sparks:Emit(if tier.style then 30 + tier.sparks else 30) -- de plus en plus au-delà de MACHIAVELLIAN
+	view.sparks:Emit(if tier.from > 100 then 30 + tier.sparks else 30) -- de plus en plus au-delà de DIVINE
 	local head = view.gui.Parent
 	if head and head:IsA("BasePart") then
 		if tier.from >= 100 then -- à x50, bien plus fréquent, la sphère cacherait les balles
@@ -743,7 +743,7 @@ local function titleGui(): Title
 end
 
 -- Rang 1 (x5) à 9 (x200), puis un de plus tous les 100 (12 à x500). Rang 1 : simple saut. Plus le rang monte : saut plus fort, reflet, rayons de plus en plus grands, flash
--- (rang 7+ : x100 et plus), tremblement au machiavélique, puis un geste par palier (ComboFx). Durée qui s'allonge un peu avec le rang.
+-- (rang 7+ : x100 et plus), tremblement au machiavélique, geste du palier dès x150 (ComboFx). Durée qui s'allonge un peu avec le rang.
 -- `who` : nom d'un autre joueur (nil = mon titre).
 local function showTitle(milestone: number, who: string?)
 	if who and os.clock() < mineUntil then

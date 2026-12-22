@@ -544,10 +544,10 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
-- Une animation tous les 50, chacune avec son geste : x150 INFINITE AURA (deux comètes en « ∞ »), x250 HIGH VOLTAGE
-  (éclairs), x300 LIMITLESS (arc-en-ciel et étoiles en orbite), x350 SUPERNOVA (rayons), x400 GOD MODE (texte qui
-  « bugge »), x450 ASCENDED (ailes), x500 TRANSCENDENT (trou noir), rejouée ensuite tous les 50. Noms de x250, x350 et
-  x450 provisoires, à valider par Gwendal.
+- Une animation tous les 50, chacune avec son geste : x150 SUPERNOVA (explosion), x200 INFINITE AURA (ruban en « ∞ »),
+  x250 HIGH VOLTAGE (foudre), x300 MACHIAVELLIAN (flammes noires), x350 LIMITLESS (arc-en-ciel et étoiles en orbite),
+  x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes, auréole, plumes), x500 TRANSCENDENT (trou noir), rejouée
+  ensuite tous les 50. Ordre choisi par BBCypher ; HIGH VOLTAGE, SUPERNOVA et ASCENDED : noms à valider par Gwendal.
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
 - Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
@@ -740,9 +740,9 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | x75 | Aura | Legendary |
   | x80 | Aura | Ultra Combo |
   | x100 | Aura | Divine |
-  | x150 | Aura | Aura Overload |
-  | x200 | Aura | Machiavellian |
-  | x300 | Aura | Limitless |
+  | x150 | Aura | Supernova |
+  | x200 | Aura | Aura Overload |
+  | x300 | Aura | Machiavellian |
   | x400 | Aura | God Mode |
   | x500 | Caché | Transcendent |
 
