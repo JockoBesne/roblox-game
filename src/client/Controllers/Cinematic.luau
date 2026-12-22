@@ -19,10 +19,17 @@ local Settings = require(script.Parent.Settings)
 
 local Cinematic = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
--- Survol, en studs depuis le centre du sol. Mesuré dans les 5 arènes : devant les tribunes, sous les chauves-souris
--- de l'Inferno et les anneaux de Néon. À revérifier si on change le décor en hauteur.
-local RADIUS = 40
-local HEIGHT = 36
+-- Survol, en studs depuis le centre du sol : distance, hauteur et point regardé. `facing` : direction de départ fixe ;
+-- sans elle, un quart de tour avant le joueur (LEAD). Mesuré dans les 5 arènes (rien de traversé, descente comprise) :
+-- à revérifier si on change le décor en hauteur.
+type Shot = { radius: number, height: number, look: Vector3, facing: number? }
+local DEFAULT: Shot = { radius = 40, height = 36, look = Vector3.zero }
+-- Plans larges, par thème : le décor en entier sans montrer le vide autour.
+local WIDE: { [string]: Shot } = {
+	Gladiator = { radius = 80, height = 60, look = Vector3.new(0, 10, 0) },
+	-- Face au vampire (il est vers +Z), assez bas pour que le bord du cratère cache le vide.
+	Inferno = { radius = 75, height = 28, look = Vector3.new(0, 15, 20), facing = math.rad(-102) },
+}
 local SPEED = math.rad(10) -- par seconde
 local LEAD = math.rad(90) -- départ d'un quart de tour avant le joueur : la descente finit de tourner vers lui
 local DIVE = 2 -- secondes de descente (moins que Config.Round.StartingDuration)
@@ -35,6 +42,7 @@ local active = false
 local startedAt = 0
 local diveAt = 0
 local startAngle = 0
+local shot = DEFAULT
 local turn = 0 -- angle qui reste à tourner vers le joueur
 local head: Vector3? = nil -- dernière position connue de la tête, depuis le centre de l'arène
 
@@ -65,7 +73,7 @@ local function update()
 	end
 	local now = os.clock()
 	local angle = startAngle + (now - startedAt) * SPEED
-	local radius, height, look = RADIUS, HEIGHT, Vector3.zero
+	local radius, height, look = shot.radius, shot.height, shot.look
 	local progress = math.clamp((now - diveAt) / DIVE, 0, 1)
 	trackHead()
 	if progress > 0 and head then
@@ -100,7 +108,8 @@ local function begin(orbit: number)
 	diveAt = startedAt + orbit
 	turn = 0
 	trackHead()
-	startAngle = (if head then math.atan2(head.Z, head.X) else 0) - LEAD
+	shot = WIDE[Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""] or DEFAULT
+	startAngle = shot.facing or (if head then math.atan2(head.Z, head.X) else 0) - LEAD
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
 end
 
