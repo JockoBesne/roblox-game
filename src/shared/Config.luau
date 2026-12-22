@@ -25,6 +25,41 @@ return {
 		RevealDuration = 5,
 	},
 
+	-- Lancers depuis la tribune (issue #248) : un tirage par arène. Deux hasards indépendants : la balle (son effet)
+	-- et la rareté (le nombre de lancers). Chances en %.
+	Tribune = {
+		Order = { "Slow", "Ice", "Frag", "Fire" }, -- de la plus fréquente à la moins fréquente
+		Balls = {
+			Slow = { Chance = 40, Color = Color3.fromRGB(80, 190, 255) },
+			Ice = { Chance = 30, Color = Color3.fromRGB(150, 245, 255) },
+			Frag = { Chance = 20, Color = Color3.fromRGB(190, 110, 255) },
+			Fire = { Chance = 10, Color = Color3.fromRGB(255, 130, 40) },
+		},
+		RarityOrder = { "Common", "Rare", "Epic", "Legendary", "Mythic" }, -- paliers montés un par un au tirage
+		Rarities = {
+			Common = { Chance = 50, Throws = 2 },
+			Rare = { Chance = 28, Throws = 3 },
+			Epic = { Chance = 14, Throws = 4 },
+			Legendary = { Chance = 7, Throws = 5 },
+			Mythic = { Chance = 1, Throws = 6 },
+		},
+		DrawTime = 6.2, -- secondes de tirage à l'écran pour une commune : pas de lancer avant
+		ClimbTime = 0.6, -- secondes en plus par palier de rareté monté (TribuneRules.drawTime)
+		Cooldown = 1, -- secondes entre deux lancers
+		FlightTime = 1, -- secondes de vol, de la tribune au point visé
+		ArcHeight = 14, -- hauteur de la courbe au milieu du vol, en studs
+		ZoneRadius = 8,
+		ZoneGap = 10, -- studs libres entre les bords de deux zones
+		MaxZones = 3,
+		ZoneTime = 6, -- secondes d'une zone après l'arrivée
+		SlowFactor = 0.6,
+		IceGrip = 1.5, -- plus petit : ça glisse plus
+		FireIgnite = 1.5, -- le feu s'allume : on a le temps de sortir
+		FragWarn = 0.8, -- avertissement avant l'éclatement
+		FragCount = 8,
+		FragSpeed = 35,
+	},
+
 	-- Vies (GAME.md, section 5).
 	Lives = {
 		Start = 3, -- cœurs au début de la Coupe

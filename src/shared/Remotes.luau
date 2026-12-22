@@ -14,6 +14,10 @@ export type Name =
 	| "ChooseBonus"
 	| "LeaveQueue"
 	| "Replay"
+	| "DrawBall"
+	| "ThrowBall"
+	| "Predict"
+	| "TribuneThrown"
 	| "Buy"
 	| "Equip"
 	| "Unequip"
@@ -33,6 +37,10 @@ local directions: { [Name]: Direction } = {
 	Figure = "ToServer", -- le joueur lance une figure au sol (clic gauche ou E)
 	ChooseBonus = "ToServer", -- le joueur choisit une carte
 	LeaveQueue = "ToServer", -- hub : le joueur quitte la file d'attente (bouton « Quitter »)
+	DrawBall = "ToServer", -- partie : en tribune, tirer sa balle au sort (une fois par arène)
+	ThrowBall = "ToServer", -- partie : en tribune, lancer la balle en main vers un point de l'arène
+	Predict = "ToServer", -- partie : en tribune, pronostic du gagnant
+	TribuneThrown = "ToClient", -- une balle de tribune part, à tous
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé

@@ -16,6 +16,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local Announcer = require(script.Parent.Announcer)
 local HUD = require(script.Parent.HUD)
 local Recap = require(script.Parent.Recap)
+local TribuneDraw = require(script.Parent.TribuneDraw)
 
 local RoundView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -107,7 +108,7 @@ local function onFrame()
 				then Texts.WaitingForPlayers
 				else string.format(Texts.NextRoundIn, math.max(0, math.ceil(left)))
 		)
-	elseif RUNNING[current] and not playing() then
+	elseif RUNNING[current] and not playing() and not Recap.isOpen() and not TribuneDraw.isOpen() then
 		Announcer.setStatus(Texts.Spectating)
 	else
 		Announcer.setStatus(nil)

@@ -78,7 +78,10 @@ function Bonuses.refresh(player: Player)
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		local momentum = typeof(momentumUntil) == "number" and workspace:GetServerTimeNow() < momentumUntil
-		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * BonusRules.speed(mine, hearts, momentum) * (1 + boost)
+		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed
+			* BonusRules.speed(mine, hearts, momentum)
+			* (1 + boost)
+			* (if player:GetAttribute("Slowed") == true then Config.Tribune.SlowFactor else 1)
 	end
 end
 
