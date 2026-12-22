@@ -517,39 +517,50 @@ def geode():
     return rock, big, small
 
 
-# --- Rebonds (3 studs) : ressort de bronze, gomme --------------------------------------------------------------------
-def spring():
-    # Un seul fil enroulé en boule autour d'un cœur sombre : les spires se voient de tous les côtés.
-    coil, core = bmesh.new(), bmesh.new()
-    turns, segs, sides, wire = 5, 90, 6, 0.125
-    rows = []
-    for i in range(segs + 1):
-        t = i / segs
-        la = 0.2 + (math.pi - 0.4) * t
-        a = math.tau * turns * t
-        out = Vector((math.sin(la) * math.cos(a), math.sin(la) * math.sin(a), math.cos(la)))
-        along = Z.cross(out).normalized()
-        up = along.cross(out) * -1
-        rows.append([coil.verts.new(out * 0.875 + (out * math.cos(b) + up * math.sin(b)) * wire)
-                     for b in (math.tau * k / sides for k in range(sides))])
-    for a, b in zip(rows, rows[1:]):
-        for k in range(sides):
-            coil.faces.new((a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides]))
-    coil.faces.new(rows[0])
-    coil.faces.new(rows[-1][::-1])
-    bmesh.ops.recalc_face_normals(coil, faces=coil.faces)
-    bmesh.ops.create_uvsphere(core, u_segments=14, v_segments=8, radius=0.74)
-    return coil, core
+# --- Rebond (3 studs) : boucliers de bronze (Inferno : œil de feu, sans maillage, monté dans studio.luau) ----------
+def shields():
+    # Boule blindée : six grands boucliers ronds (rayons en relief, bosse au centre) par-dessus huit petits.
+    face, rim, body = bmesh.new(), bmesh.new(), bmesh.new()
+    bmesh.ops.create_icosphere(body, subdivisions=1, radius=0.8)
 
+    def shield(d, segs, r, z, rise, boss):
+        m = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
 
-def gum():
-    # Soufflet de caoutchouc : cinq bourrelets empilés, ouverts en haut et en bas sur un fond sombre.
-    rolls, core = bmesh.new(), bmesh.new()
-    for i, segs in zip(range(-2, 3), (16, 22, 24, 22, 16)):
-        z = i * 0.37
-        torus(rolls, math.sqrt(0.93 - z * z) - 0.15, 0.2, Matrix.Translation((0, 0, z)), segs=segs, sides=6)
-    bmesh.ops.create_uvsphere(core, u_segments=16, v_segments=8, radius=0.8)
-    return rolls, core
+        def circle(bm, radius, height, wave=0.0):
+            return [bm.verts.new(m @ Vector((radius * math.cos(t), radius * math.sin(t), height + wave * (-1) ** i)))
+                    for i, t in enumerate(math.tau * i / segs for i in range(segs))]
+
+        def strip(bm, p, q):
+            for i in range(segs):
+                j = (i + 1) % segs
+                bm.faces.new((p[i], p[j], q[j], q[i]))
+        outer = circle(face, r * 0.9, z)
+        if boss:
+            mid = circle(face, r * 0.5, z + rise * 0.72, 0.014)
+            strip(face, outer, mid)
+            outer = mid
+            for k in range(8):  # rayons sombres peints sur le bouclier, un peu au-dessus de sa surface
+                a = math.tau * (k + 0.5) / 8
+                u, w = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+                q = [body.verts.new(m @ (u * p + w * e + Z * h)) for p, e, h in (
+                    (0.13, -0.035, z + rise + 0.0), (0.13, 0.035, z + rise + 0.0),
+                    (r * 0.5, -0.07, z + rise * 0.72 + 0.03), (r * 0.5, 0.07, z + rise * 0.72 + 0.03),
+                    (r * 0.8, 0.0, z + rise * 0.22 + 0.02))]
+                body.faces.new((q[0], q[2], q[3], q[1]))
+                body.faces.new((q[2], q[4], q[3]))
+        top = face.verts.new(m @ Vector((0, 0, z + rise)))
+        for i in range(segs):
+            face.faces.new((outer[i], outer[(i + 1) % segs], top))
+        low, high, inside = circle(rim, r, z - 0.07), circle(rim, r * 0.97, z + 0.035), circle(rim, r * 0.84, z + 0.03)
+        strip(rim, low, high)
+        strip(rim, high, inside)
+        if boss:
+            cone(rim, d * (z + rise * 0.7), d * (z + rise + 0.05), 0.15, 0.07, 8, cap=True)
+    for d in SIX:
+        shield(d, 16, 0.63, 0.75, 0.18, True)
+    for x, y, w in itertools.product((-1, 1), repeat=3):
+        shield(Vector((x, y, w)).normalized(), 12, 0.42, 0.75, 0.14, False)
+    return face, rim, body
 
 
 # --- Balles -------------------------------------------------------------------------------------------------------
@@ -563,10 +574,9 @@ BALLS = {
              "Fast": (pixel, 30, "FF8A14", "FFD9A0", "C2540A"), "Big": (speaker, 40, "B45CFF", "1A1030", "FFFFFF")},
     "Gladiator": {"Normal": (flail, 40, "383E42"), "Rolling": (boulder, 18, "C8C1B4"),
                   "Fast": (sling, 50, "B3261E", "F6E6C4", "E8BF5A"), "Big": (oak, 40, "7A4A26", "3A3D42", "E8BF5A"),
-                  "Bounce": (spring, 70, "2FB396", "123F38")},
+                  "Bounce": (shields, 28, "9C5A24", "D9A23A", "3A1712")},
     "Inferno": {"Normal": (fireball, 60, "19E6FF"), "Rolling": (lambda: sculpt(sulfur), 40, "B6FF2E"),
-                "Fast": (spark, 20, "FFFFFF", "FFE14D"), "Big": (geode, 30, "A39CAB", "C04DFF", "ECC4FF"),
-                "Bounce": (gum, 70, "FF2A9D", "3A0A26")},
+                "Fast": (spark, 20, "FFFFFF", "FFE14D"), "Big": (geode, 30, "A39CAB", "C04DFF", "ECC4FF")},
 }
 TRIM = "1E1E1E"
 ROUND = {"Sport_BallNormal", "Sport_BallRolling"}  # panneaux éclairés comme une sphère parfaite, coutures nettes

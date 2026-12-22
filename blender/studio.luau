@@ -1,7 +1,7 @@
 -- À coller dans la barre de commande de Studio (View › Command Bar), après File › Import 3D de blender/balles.fbx
 -- (normale, roulante) ou de blender/balles-speciales.fbx (rapide, grosse, rebond : #247).
 -- Range les balles importées dans Workspace.ArenasExport.<Theme>, avec les réglages du contrat (#25, #26, #247) et leurs
--- effets. Ce qui n'a pas été importé (autres balles, BallBurst) est copié de ReplicatedStorage.Assets.Arenas.<Theme>.
+-- effets. L'œil d'Inferno (make) n'a pas de maillage : il est construit ici. Ce qui n'a pas été importé (autres balles, BallBurst) est copié de ReplicatedStorage.Assets.Arenas.<Theme>.
 -- Ensuite : clic droit sur chaque dossier <Theme> › Save to File › assets/Arenas/<Theme>.rbxm.
 -- Couleurs : les mêmes que BALLS dans blender/balles.py. Les 2e et 3e couleurs (<Theme>_Ball<Kind>_Trim, noire sauf si
 -- LOOK donne trim, et _Accent) deviennent les enfants « Trim » et « Accent » de la balle, soudés : ils la suivent parce
@@ -297,10 +297,23 @@ local LOOK = {
 					Acceleration = Vector3.new(0, -20, 0),
 				})
 			end },
-		-- Ressort de bronze vert-de-gris.
-		Bounce = { "2FB396", M.Metal, trim = { "123F38", M.SmoothPlastic }, fx = function(b)
-			trail(b, "A8F0DC", "2FB396", 0.2, 0)
-		end },
+		-- Boule de boucliers : bronze, cerclages dorés, rayons sombres ; elle ricoche avec des étincelles.
+		Bounce = { "9C5A24", M.Metal, trim = { "D9A23A", M.Metal }, accent = { "3A1712", M.SmoothPlastic },
+			warning = "FFC45A", fx = function(b)
+				trail(b, "FFE0A0", "D9A23A", 0.2, 0.2)
+				emitter(b, "Glints", {
+					Texture = STAR,
+					Color = colors({ 0, "FFFFFF" }, { 1, "FFD98A" }),
+					Size = seq({ 0, 0 }, { 0.3, 1.1 }, { 1, 0 }),
+					Lifetime = NumberRange.new(0.15, 0.3),
+					Rate = 8,
+					Speed = NumberRange.new(0),
+					LockedToPart = true,
+					LightEmission = 1,
+					LightInfluence = 0,
+					ZOffset = 0.5,
+				})
+			end },
 	},
 	Inferno = {
 		-- Mate et non Neon : le Neon n'a pas d'ombre, les flammes paraîtraient plates.
@@ -341,9 +354,38 @@ local LOOK = {
 					ZOffset = 0.5,
 				})
 			end },
-		-- Gomme.
-		Bounce = { "FF2A9D", M.SmoothPlastic, trim = { "3A0A26", M.SmoothPlastic }, fx = function(b)
-			trail(b, "FF9AD0", "FF2A9D", 0.2, 0.3)
+		-- Œil de feu à pupille fendue : une simple sphère. L'iris et la pupille sont des particules collées à la balle,
+		-- toujours tournées vers la caméra et debout : l'œil regarde le joueur d'où qu'il soit, sans code. Plusieurs
+		-- couches à la fois : la pupille reste noire même si la qualité graphique basse en retire.
+		Bounce = { "C8380A", M.Neon, warning = "FF7A1A", make = function()
+			local sphere = Instance.new("Part")
+			sphere.Shape, sphere.Size, sphere.Position = Enum.PartType.Ball, Vector3.one * 3, Vector3.new(0, 10, 0)
+			return sphere
+		end, fx = function(b)
+			flames(b, "FFD060", "FF5A10", "7A1204")
+			local center = Instance.new("Attachment") -- émises du centre exact, et non du volume de la balle
+			center.Name, center.Parent = "Eye", b
+			local function layer(name, hex, size, squash, transparency, emission, rate, z)
+				emitter(center, name, {
+					Texture = GLOW,
+					Color = colors({ 0, hex }, { 1, hex }),
+					Size = seq({ 0, size }, { 1, size }),
+					Squash = seq({ 0, squash }, { 1, squash }),
+					Transparency = seq({ 0, transparency }, { 0.8, transparency }, { 1, 1 }),
+					Shape = Enum.ParticleEmitterShape.Box,
+					Rotation = NumberRange.new(0),
+					Lifetime = NumberRange.new(0.5),
+					Rate = rate,
+					Speed = NumberRange.new(0),
+					LockedToPart = true,
+					LightEmission = emission,
+					LightInfluence = 0,
+					ZOffset = z,
+				})
+			end
+			layer("Iris", "FF8A14", 5.6, 0, 0.6, 0.5, 8, 1.8)
+			layer("IrisCore", "FFE27A", 3.9, 0.35, 0.6, 0.5, 8, 2)
+			layer("Pupil", "120402", 2.3, 1.2, 0, 0, 16, 2.2)
 		end },
 	},
 }
@@ -372,7 +414,7 @@ for theme, kinds in LOOK do
 		end
 	end
 	for kind, look in kinds do
-		local ball = imported[`{theme}_Ball{kind}`]
+		local ball = imported[`{theme}_Ball{kind}`] or (look.make and look.make())
 		if ball then
 			local old = folder:FindFirstChild("Ball" .. kind)
 			if old then
