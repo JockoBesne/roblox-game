@@ -3,10 +3,10 @@
 -- - CONTRÔLES : touche du clavier (clavier et souris) ou bouton de la manette (manette) de chaque action. Clic dessus,
 --   puis appui sur la nouvelle ; au clavier, Retour arrière annule (Échap ouvre le menu de Roblox) ; à la manette,
 --   le bouton actuel annule. Une touche déjà prise par une autre action s'échange avec elle. Caché sur téléphone
---   (les boutons à l'écran ne se changent pas).
+--   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
 -- - AFFICHAGE : éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
 -- - SON : volume des effets.
--- Ouverture : roue dentée en haut à droite (sous les pièces), ou la touche « Ouvrir les réglages » (P, croix haut).
+-- Ouverture : roue dentée en haut à droite, collée aux pièces, ou la touche « Ouvrir les réglages » (P, croix haut).
 -- Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings) et reviennent par l'attribut
 -- Settings (Controllers/Settings). Menu ouvert : le joueur ne bouge plus (Freeze) ; à la manette, B le ferme.
 
@@ -20,18 +20,33 @@ local UserInputService = game:GetService("UserInputService")
 local Cartoon = require(script.Parent.Cartoon)
 local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
 local SettingsRules = require(ReplicatedStorage.Shared.Util.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local SettingsMenu = {}
 
+-- Colle la roue dentée à gauche des pièces (Coins de Controllers/HUD en partie, de Controllers/Wallet au hub), dont
+-- la largeur change, sur la ligne des boutons de Roblox ; au bord de l'écran si les pièces sont masquées.
+local function stickToCoins(open: GuiObject, gui: ScreenGui, screen: ScreenGui, coins: GuiObject)
+	local function place()
+		local right = if screen.Enabled then coins.AbsolutePosition.X - gui.AbsolutePosition.X else gui.AbsoluteSize.X
+		open.Position = UDim2.fromOffset(right - 5, -GuiService.TopbarInset.Height / 2)
+	end
+	place()
+	coins:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+	screen:GetPropertyChangedSignal("Enabled"):Connect(place)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+end
+
 local T = Texts.Settings
 local ROW = 50 -- px : assez haut pour un doigt
 local HEADER = 64 -- px : bandeau jaune
 local ICON = "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png"
 local TOGGLE = "SettingsToggle"
-local STEP = 0.1 -- volume
+local STEP = 0.1 -- volume, sensibilité de la souris
 local FX_STEP = 0.25 -- effets de caméra
 -- Boutons de la souris que l'on peut choisir (nom de Enum.KeyCode, Shared/Util/Settings) ; le droit, refusé
 -- là-bas, ouvre la caméra libre.
@@ -145,9 +160,9 @@ function SettingsMenu.start()
 	local open = Instance.new("TextButton")
 	open.Name = "Open"
 	open.Text = ""
-	open.AnchorPoint = Vector2.new(1, 0)
-	open.Position = UDim2.new(1, -12, 0, 64) -- sous les pièces (Controllers/Wallet)
-	open.Size = UDim2.fromOffset(42, 42)
+	open.AnchorPoint = Vector2.new(1, 0.5)
+	open.Position = UDim2.new(1, -5, 0, -29) -- en attendant les pièces (stickToCoins)
+	open.Size = UDim2.fromOffset(38, 38) -- 44 avec le contour, comme les pièces
 	open.BorderSizePixel = 0
 	open.Parent = gui
 	Cartoon.paint(open, Cartoon.BLUE, true)
@@ -323,10 +338,43 @@ function SettingsMenu.start()
 		return SettingsRules.assign(kind, map, action, key)
 	end
 
+	local function stepper(
+		order: number,
+		name: string,
+		text: string,
+		value: number,
+		step: number,
+		set: (number) -> (),
+		min: number?,
+		max: number?
+	)
+		local controls = row(body, order, name, text)
+		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
+		minus.LayoutOrder = 1
+		local shown = label(`{math.round(value * 100)} %`, 20, Cartoon.YELLOW[1], 1.5)
+		shown.Size = UDim2.fromOffset(70, ROW - 12)
+		shown.LayoutOrder = 2
+		shown.Parent = controls
+		local plus = button(controls, "Up", "+", Cartoon.BLUE, 42)
+		plus.LayoutOrder = 3
+		for b, sign in { [minus] = -1, [plus] = 1 } do
+			b.Activated:Connect(function()
+				set(math.clamp(math.round((value + sign * step) / step) * step, min or 0, max or 1))
+				refresh()
+			end)
+		end
+	end
+
 	local function controlsRows(order: number): number
 		local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 		local kind: "Keys" | "Pad" = if gamepad then "Pad" else "Keys"
 		local actions: { string } = if gamepad then SettingsRules.padActions else SettingsRules.keyActions
+		if not gamepad then -- en tête de liste : visible sans défiler
+			stepper(order, "Mouse", T.Mouse, draft.Mouse, STEP, function(v)
+				draft.Mouse = v
+			end, SettingsRules.MOUSE_MIN, SettingsRules.MOUSE_MAX)
+			order += 1
+		end
 		local section = label(if gamepad then T.Gamepad else T.Keyboard, 20, Cartoon.YELLOW[1], 2)
 		section.Size = UDim2.new(1, 0, 0, 30)
 		section.TextXAlignment = Enum.TextXAlignment.Left
@@ -368,24 +416,6 @@ function SettingsMenu.start()
 			note.Parent = body
 		end
 		return order
-	end
-
-	local function stepper(order: number, name: string, text: string, value: number, step: number, set: (number) -> ())
-		local controls = row(body, order, name, text)
-		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
-		minus.LayoutOrder = 1
-		local shown = label(`{math.round(value * 100)} %`, 20, Cartoon.YELLOW[1], 1.5)
-		shown.Size = UDim2.fromOffset(70, ROW - 12)
-		shown.LayoutOrder = 2
-		shown.Parent = controls
-		local plus = button(controls, "Up", "+", Cartoon.BLUE, 42)
-		plus.LayoutOrder = 3
-		for b, sign in { [minus] = -1, [plus] = 1 } do
-			b.Activated:Connect(function()
-				set(math.clamp(math.round((value + sign * step) / step) * step, 0, 1))
-				refresh()
-			end)
-		end
 	end
 
 	local function displayRows(order: number)
@@ -606,7 +636,11 @@ function SettingsMenu.start()
 	end)
 
 	refresh()
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local playerGui = player:WaitForChild("PlayerGui")
+	gui.Parent = playerGui
+	-- math.huge : en partie, le HUD n'arrive qu'à la première phase.
+	local screen = playerGui:WaitForChild(if Place == "Hub" then "Wallet" else "HUD", math.huge) :: ScreenGui
+	stickToCoins(open, gui, screen, screen:WaitForChild("Coins") :: GuiObject)
 end
 
 return SettingsMenu

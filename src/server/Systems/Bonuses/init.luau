@@ -5,7 +5,8 @@
 -- - Fin de pause sans choix : une des cartes au hasard.
 -- - Effets : Pieds légers (vitesse), Dash rapide (recharge), Tirelire (pièces), Vie en plus, Bouclier bulle,
 --   Réflexes (InvincibleBonus), Fantôme (Ghost), Phénix (Phoenix),
---   Roi de l'arène (ArenaKing, pièces ×2). Attributs lus par Lives et par les contrôleurs client.
+--   Roi de l'arène (ArenaKing, pièces ×2)… Vitesse et recharge du dash : refresh. Cartes qui réagissent à une
+--   esquive, une touche ou une fin de vague : Systems/CardReactions. Attributs lus par Lives et par les contrôleurs client.
 --   Tout est remis à zéro au départ de la manche suivante et au retour en salle d'attente.
 -- Signal Bonuses.cardTaken(player, id, count) : une carte est prise (count : combien de fois pendant la Coupe) (choisie, ou tirée au hasard faute de choix).
 -- Attribut Bonuses sur chaque Player : JSON { id = cumul }, pour l'affichage.
@@ -20,6 +21,7 @@ local StarterPlayer = game:GetService("StarterPlayer")
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -38,19 +40,44 @@ local Bonuses = {
 
 local owned: { [Player]: BonusRules.Owned } = {}
 local offers: { [Player]: { string } } = {}
-local connections: { [Player]: RBXScriptConnection } = {}
+local connections: { [Player]: { RBXScriptConnection } } = {}
 local rng = Random.new()
 
-local function count(player: Player, id: string): number
+-- Combien de fois le joueur a pris cette carte pendant la Coupe.
+function Bonuses.count(player: Player, id: string): number
 	local mine = owned[player]
 	return mine and mine[id] or 0
 end
 
-local function applySpeed(player: Player)
+-- Petite amélioration due au niveau (0 à 0,15) ; 0 tant que la sauvegarde n'est pas chargée.
+local function levelBoost(player: Player): number
+	local level = player:GetAttribute("Level")
+	return if typeof(level) == "number" then Level.boost(level) else 0
+end
+
+-- Vitesse, longueur et recharge du dash d'après les cartes, le niveau, les cœurs (Dos au mur) et l'Élan en cours.
+-- À rappeler quand l'un d'eux change. Le saut est fait par le client : il lit LevelBoost (Controllers/Jump).
+function Bonuses.refresh(player: Player)
+	local mine: BonusRules.Owned = owned[player] or {}
+	local lives, momentumUntil = player:GetAttribute("Lives"), player:GetAttribute("MomentumUntil")
+	local hearts = if typeof(lives) == "number" then lives else 0
+	local boost = levelBoost(player)
+	player:SetAttribute("LevelBoost", boost)
+	-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
+	player:SetAttribute("DashDistance", (Config.Dash.Distance + 3 * (mine.LongDash or 0)) * (1 + boost))
+	local cooldown = math.max(
+		Config.Dash.MinCooldown,
+		BonusRules.dashCooldown(mine, hearts, player:GetAttribute("Pact") == true) * (1 - boost)
+	)
+	if player:GetAttribute("DashCooldown") ~= cooldown then
+		Dash.freeze(player)
+		player:SetAttribute("DashCooldown", cooldown)
+	end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * (1 + 0.1 * count(player, "LightFeet"))
+		local momentum = typeof(momentumUntil) == "number" and workspace:GetServerTimeNow() < momentumUntil
+		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed * BonusRules.speed(mine, hearts, momentum) * (1 + boost)
 	end
 end
 
@@ -58,18 +85,17 @@ local function applyCoins(player: Player)
 	-- Tirelire +20 % par carte, Roi de l'arène ×2 tant qu'il est le joker : les deux se multiplient.
 	player:SetAttribute(
 		"CoinMultiplier",
-		(1 + 0.2 * count(player, "PiggyBank")) * (if player:GetAttribute("Joker") == "ArenaKing" then 2 else 1)
+		(1 + 0.2 * Bonuses.count(player, "PiggyBank")) * (if player:GetAttribute("Joker") == "ArenaKing" then 2 else 1)
 	)
 end
 
 -- Retire l'effet d'une carte joker remplacée.
 local function removeJoker(player: Player, id: string)
-	if id == "Ghost" or id == "Phoenix" or id == "ArenaKing" or id == "Recovery" or id == "EternalShield" then
-		player:SetAttribute(id, false)
-	end
+	player:SetAttribute(id, false)
 	if id == "ArenaKing" then
 		applyCoins(player)
 	end
+	Bonuses.refresh(player) -- Pacte du vampire : le dash reprend sa recharge normale
 end
 
 local function publish(player: Player)
@@ -89,14 +115,8 @@ local function apply(player: Player, id: string)
 			removeJoker(player, replaced)
 		end
 	end
-	if id == "LightFeet" then
-		applySpeed(player)
-	elseif id == "FastDash" then
-		Dash.freeze(player)
-		player:SetAttribute("DashCooldown", math.max(Config.Dash.MinCooldown, Config.Dash.Cooldown - 0.5 * mine[id]))
-	elseif id == "LongDash" then
-		-- lu par Controllers/Dash (glissement) et Systems/Movement (anti-triche)
-		player:SetAttribute("DashDistance", Config.Dash.Distance + 3 * mine[id])
+	if id == "LightFeet" or id == "FastDash" or id == "Adrenaline" or id == "LongDash" then
+		Bonuses.refresh(player)
 	elseif id == "Spring" then
 		-- lu par Controllers/Jump (saut et double saut) et Systems/Movement (anti-triche)
 		player:SetAttribute("JumpBonus", 2 * mine[id])
@@ -112,8 +132,14 @@ local function apply(player: Player, id: string)
 		player:SetAttribute("InvincibleBonus", Config.Lives.ReflexesTime * mine[id])
 	elseif id == "Ghost" then
 		player:SetAttribute("Ghost", true)
-	elseif id == "LongBreath" or id == "Grazer" then
+	elseif id == "LongBreath" or id == "Grazer" or id == "StyleMagnet" then
 		player:SetAttribute(id, mine[id]) -- lus par Systems/Combo
+	elseif id == "SafetyNet" or id == "Artist" or id == "AuraBubble" or id == "AuraStorm" then
+		player:SetAttribute(id, true) -- lus par Systems/Combo et Systems/CardReactions
+	elseif id == "Pact" then
+		player:SetAttribute("Pact", true)
+		Lives.loseHeart(player)
+		Bonuses.refresh(player)
 	elseif id == "Lynx" then
 		player:SetAttribute("Lynx", true) -- lu par Systems/Cannons
 	elseif id == "Phoenix" then
@@ -137,9 +163,7 @@ local function reset(player: Player)
 	owned[player] = nil
 	offers[player] = nil
 	player:SetAttribute("Joker", "")
-	Dash.freeze(player)
-	player:SetAttribute("DashCooldown", Config.Dash.Cooldown)
-	player:SetAttribute("DashDistance", Config.Dash.Distance)
+	Dash.freeze(player) -- avant DashCharges
 	player:SetAttribute("JumpBonus", 0)
 	player:SetAttribute("DashCharges", 1)
 	player:SetAttribute("InvincibleBonus", 0)
@@ -151,7 +175,12 @@ local function reset(player: Player)
 	player:SetAttribute("LongBreath", 0)
 	player:SetAttribute("Grazer", 0)
 	player:SetAttribute("Lynx", false)
-	applySpeed(player)
+	player:SetAttribute("StyleMagnet", 0)
+	player:SetAttribute("MomentumUntil", 0)
+	for _, id in { "SafetyNet", "Artist", "AuraBubble", "Pact", "AuraStorm" } do
+		player:SetAttribute(id, false)
+	end
+	Bonuses.refresh(player)
 	publish(player)
 end
 
@@ -169,7 +198,8 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 					if typeof(lives) == "number" then lives else 0,
 					CARDS,
 					rng,
-					state.wave
+					state.wave,
+					levelBoost(player)
 				)
 				if #ids > 0 then
 					offers[player] = ids
@@ -207,9 +237,17 @@ end
 
 function Bonuses.init()
 	local function onPlayerAdded(player: Player)
-		connections[player] = player.CharacterAdded:Connect(function()
-			applySpeed(player) -- Pieds légers survit à la réapparition
-		end)
+		connections[player] = {
+			player.CharacterAdded:Connect(function()
+				Bonuses.refresh(player) -- la vitesse survit à la réapparition
+			end),
+			player:GetAttributeChangedSignal("Lives"):Connect(function()
+				Bonuses.refresh(player) -- Dos au mur : actif à 1 cœur seulement
+			end),
+			player:GetAttributeChangedSignal("Level"):Connect(function()
+				Bonuses.refresh(player) -- sauvegarde chargée, ou niveau gagné
+			end),
+		}
 		reset(player) -- attributs des bonus présents dès l'arrivée
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
@@ -219,11 +257,13 @@ function Bonuses.init()
 	Players.PlayerRemoving:Connect(function(player)
 		owned[player] = nil
 		offers[player] = nil
-		local connection = connections[player]
-		if connection then
-			connection:Disconnect()
-			connections[player] = nil
+		local list = connections[player]
+		if list then
+			for _, connection in list do
+				connection:Disconnect()
+			end
 		end
+		connections[player] = nil
 	end)
 	Round.onPhaseChanged(onPhaseChanged)
 	Net.on("ChooseBonus", function(id)

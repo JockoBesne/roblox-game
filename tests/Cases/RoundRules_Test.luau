@@ -6,7 +6,7 @@ return function(t)
 	local c = Config.Round
 
 	local function counts(players, alive)
-		return { players = players, alive = alive }
+		return { players = players, loaded = players, alive = alive }
 	end
 
 	-- Avance jusqu'à la fin de la phase en cours, avec tout le monde vivant.
@@ -156,17 +156,60 @@ return function(t)
 		expect.equal(RoundRules.step(s, 9999, counts(2, 0)), s)
 	end)
 
-	t.test("salle d'attente : départ dès que tout le groupe venu du hub est là", function()
-		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
+	-- Salle d'attente : `players` connectés sur un groupe de 3, dont `loaded` ont fini de charger.
+	local function group(players, loaded)
+		return { players = players, loaded = loaded, alive = 0, expected = 3 }
+	end
+
+	t.test("salle d'attente : tout le groupe prêt à l'heure, départ à la fin du survol", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, group(3, 0))
+		s = RoundRules.step(s, 101, group(3, 0))
+		expect.equal(s.flyoverEndsAt, nil) -- personne n'a encore chargé : le survol n'est pas compté
+		s = RoundRules.step(s, 102, group(3, 1))
+		expect.equal(s.flyoverEndsAt, 102 + c.ArrivalDuration)
+		expect.equal(s.endsAt, 100 + c.LobbyDuration)
+		s = RoundRules.step(s, 104, group(3, 3))
 		expect.equal(s.phase, "Lobby")
-		expect.equal(RoundRules.step(s, 101, { players = 2, alive = 0, expected = 3 }), s)
-		expect.equal(RoundRules.step(s, 102, { players = 3, alive = 0, expected = 3 }).phase, "Starting")
+		expect.equal(s.endsAt, 102 + c.ArrivalDuration)
+		expect.equal(RoundRules.step(s, 105, group(3, 3)), s) -- le survol ne repart pas à zéro
+		expect.equal(RoundRules.step(s, s.endsAt, group(3, 3)).phase, "Starting")
+	end)
+
+	t.test("salle d'attente : retardataire prêt après le survol, départ tout de suite", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, group(2, 2))
+		s = RoundRules.step(s, 100, group(2, 2))
+		local late = 100 + c.ArrivalDuration + 2
+		s = RoundRules.step(s, late, group(3, 3))
+		expect.equal(s.endsAt, late)
+		expect.equal(RoundRules.step(s, late + 0.1, group(3, 3)).phase, "Starting")
+	end)
+
+	t.test("salle d'attente : un joueur connecté mais qui charge encore est attendu", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, group(3, 2))
+		s = RoundRules.step(s, 101, group(3, 2))
+		expect.equal(RoundRules.step(s, 100 + c.LobbyDuration - 1, group(3, 2)), s)
+	end)
+
+	t.test("salle d'attente : tout le monde charge très tard, le délai maximum ne bouge pas", function()
+		local s = RoundRules.step(RoundRules.initial(), 100, group(3, 0))
+		s = RoundRules.step(s, 100 + c.LobbyDuration - 1, group(3, 3))
+		expect.equal(s.endsAt, 100 + c.LobbyDuration)
 	end)
 
 	t.test("salle d'attente : un joueur du groupe manque, départ au bout du délai quand même", function()
-		local s = RoundRules.step(RoundRules.initial(), 100, { players = 1, alive = 0, expected = 3 })
-		local late = RoundRules.step(s, 100 + c.LobbyDuration, { players = 2, alive = 0, expected = 3 })
-		expect.equal(late.phase, "Starting")
+		local s = RoundRules.step(RoundRules.initial(), 100, group(1, 1))
+		expect.equal(RoundRules.step(s, 100 + c.LobbyDuration, group(2, 2)).phase, "Starting")
+	end)
+
+	t.test("la découverte dure plus longtemps dans les arènes qui le demandent", function()
+		for arena = 2, #Config.Arena.Order do
+			local s = { phase = "Transition", wave = 5, endsAt = 20, won = false, arena = arena - 1 }
+			s = RoundRules.step(s, 20, counts(2, 2))
+			expect.equal(s.phase, "Reveal")
+			local wanted = Config.Arena.RevealDuration[Config.Arena.Order[arena]] or c.RevealDuration
+			expect.equal(s.endsAt, 20 + wanted)
+		end
+		expect.truthy(Config.Arena.RevealDuration.Gladiator > c.RevealDuration)
 	end)
 
 	t.test("tout le monde part entre deux manches : salle d'attente et 1re arène", function()

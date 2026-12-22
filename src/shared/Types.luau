@@ -11,6 +11,8 @@ export type BallKind = "Normal" | "Rolling"
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
 --   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
 --                                    Arena (number : rang de l'arène en cours dans Config.Arena.Order),
+--                                    FlyoverEndsAt (number, temps serveur, en Lobby seulement : qui arrive après est
+--                                    un retardataire, sans cinématique),
 --                                    EndsAt (number ; math.huge = salle d'attente sans joueur, pas de compte à
 --                                    rebours). EndsAt est écrit en dernier et change à chaque étape : écouter
 --                                    EndsAt suffit, les autres attributs sont déjà à jour.
@@ -25,8 +27,11 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
---                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges,
---                                    Recovery, EternalShield ; voir Systems/Bonuses), RecoveryAt et ShieldAt
+--                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges, LevelBoost (0 à 0,15, niveau),
+--                                    Recovery, EternalShield, StyleMagnet, SafetyNet, Artist, AuraBubble,
+--                                    Pact, AuraStorm ; voir Systems/Bonuses), MomentumUntil, ShockwaveAt, FlawlessAt,
+--                                    AuraStormAt (number, temps serveur : fin de l'Élan, dernier effet de ces
+--                                    cartes ; voir Systems/CardReactions), RecoveryAt et ShieldAt
 --                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
 --                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
 --                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)

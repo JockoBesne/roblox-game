@@ -57,6 +57,9 @@ return {
 	HubRecapScore = "Score : %d",
 	HubRecapXP = "+%d XP",
 	HubRecapLevel = "Niveau %d",
+	-- Barre d'XP du hub (Controllers/XPBar) : XP dans le niveau, puis XP pour le suivant.
+	LevelXP = "%s / %s XP",
+	LevelMax = "NIVEAU MAX",
 	HubRecapLevelUp = "Niveau supérieur !",
 	HubRecapNewRecord = "Nouveau record !",
 	HubRecapNewArena = "Nouvelle arène débloquée !",
@@ -112,7 +115,7 @@ return {
 
 	-- Combos (GAME.md, section 4 « Les annonces »)
 	ComboMultiplier = "x%d",
-	ComboFigure = "FIGURE ×2 !", -- remplace « COMBO » un instant après une esquive en figure
+	ComboFigure = "FIGURE ×%d !", -- remplace « COMBO » un instant après une esquive en figure
 	-- Grand titre à l'écran quand on atteint ce combo (Controllers/Combo), dans la couleur du combo. En anglais, dans
 	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Locked In », « Aura Farmer »…).
 	ComboStreaks = {
@@ -161,6 +164,7 @@ return {
 	Settings = {
 		Title = "RÉGLAGES",
 		Tabs = { Controls = "CONTRÔLES", Display = "AFFICHAGE", Sound = "SON" },
+		Mouse = "Sensibilité de la souris",
 		Keyboard = "Clavier",
 		Gamepad = "Manette",
 		Actions = {
@@ -198,5 +202,25 @@ return {
 		Locked = "PAS ENCORE OBTENU",
 		Wear = "PORTER LE TITRE",
 		Remove = "RETIRER LE TITRE",
+	},
+
+	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
+	Arenas = {
+		Tab = "ARÈNES",
+		Title = "MES ARÈNES",
+		Unknown = "???", -- arène jamais atteinte
+		Where = "VAGUE %d EN COUPE", -- arène fermée, dans le menu
+		Reach = "Atteins la vague %d en Coupe", -- arène fermée, devant son portail
+		Rate = "+%d XP/min",
+		RateUnknown = "+00 XP/min", -- tant que Config.Training vaut 0
+		Play = "EN JEU",
+		Afk = "AFK",
+		Rule = "Plus l'arène est loin, plus elle rapporte !",
+		Level = "NIV. %d",
+		XP = "%d / %d XP", -- XP gagnée dans ce niveau, puis XP du niveau entier
+		Max = "NIVEAU MAX",
+		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
+		Soon = "BIENTÔT", -- à la place d'ENTRER tant que l'entraînement n'existe pas
+		Closed = "FERMÉE",
 	},
 }

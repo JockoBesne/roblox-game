@@ -76,4 +76,10 @@ return function(t)
 		expect.falsy(MovementRules.inside(Vector3.new(0, 31.5, 0), center, radius, 0))
 		expect.falsy(MovementRules.inside(Vector3.new(0, 40, 0), center, radius, 12)) -- vol, même avec la carte
 	end)
+
+	t.test("hauteur en plus : Ressort sur les deux bonds, puis niveau du joueur en proportion", function()
+		t.expect.equal(MovementRules.extraHeight(0, 0), 0)
+		t.expect.equal(MovementRules.extraHeight(2, 0), 4)
+		t.expect.truthy(math.abs(MovementRules.extraHeight(2, 0.15) - (4 + 0.15 * 19)) < 1e-9)
+	end)
 end

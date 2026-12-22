@@ -14,6 +14,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local RunSummary = require(script.Parent.RunSummary)
+local XPBar = require(script.Parent.XPBar)
 
 local OPEN = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local CLOSE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -38,13 +39,33 @@ local function build(run: any): ScreenGui
 		if won then Texts.RecapTitle else Texts.RecapOver,
 		if won then Cartoon.YELLOW else Cartoon.VIOLET
 	)
-	RunSummary.grid(content, run, 1, 0.74)
+	local compact = gui.AbsoluteSize.Y < 500 -- téléphone : barre d'XP plus haute, pour rester lisible
+	RunSummary.grid(content, run, 1, if compact then 0.58 else 0.64)
 	RunSummary.news(content, run, 2)
 
-	local close = Cartoon.button(content, "Close", Cartoon.upper(Texts.Close), Cartoon.BLUE, 30)
-	close.LayoutOrder = 9
+	-- En bas : la barre d'XP du joueur, qui se remplit de l'XP de cette Coupe, et « Fermer » à sa droite.
+	local bottom = Instance.new("Frame")
+	bottom.Name = "Bottom"
+	bottom.LayoutOrder = 9
+	bottom.BackgroundTransparency = 1
+	bottom.Size = UDim2.fromScale(0.94, if compact then 0.27 else 0.2)
+	bottom.Parent = content
+	local before = run.XPBefore
+	local hasBar = typeof(before) == "number" -- absent tant que la sauvegarde n'est pas chargée
+	if hasBar then
+		local box = Instance.new("Frame")
+		box.Name = "XPBar"
+		box.BackgroundTransparency = 1
+		box.Size = UDim2.fromScale(0.6, 1)
+		box.Parent = bottom
+		XPBar.gain(box, before, before + RunSummary.count(run.XP), 1.6, scale)
+	end
+
+	local close = Cartoon.button(bottom, "Close", Cartoon.upper(Texts.Close), Cartoon.BLUE, 30)
+	close.AnchorPoint = Vector2.new(0.5, 0.5)
+	close.Position = UDim2.fromScale(if hasBar then 0.81 else 0.5, 0.55)
 	close.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
-	close.Size = UDim2.fromScale(0.34, 0.11)
+	close.Size = UDim2.fromScale(0.34, 0.55)
 	close.Activated:Connect(function()
 		Recap.hide()
 	end)
