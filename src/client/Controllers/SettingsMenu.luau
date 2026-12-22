@@ -6,7 +6,7 @@
 --   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
 -- - AFFICHAGE : éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
 -- - SON : volume des effets.
--- Ouverture : roue dentée en haut à droite (sous les pièces), ou la touche « Ouvrir les réglages » (P, croix haut).
+-- Ouverture : roue dentée en haut à droite, ou la touche « Ouvrir les réglages » (P, croix haut).
 -- Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings) et reviennent par l'attribut
 -- Settings (Controllers/Settings). Menu ouvert : le joueur ne bouge plus (Freeze) ; à la manette, B le ferme.
 
@@ -146,7 +146,7 @@ function SettingsMenu.start()
 	open.Name = "Open"
 	open.Text = ""
 	open.AnchorPoint = Vector2.new(1, 0)
-	open.Position = UDim2.new(1, -12, 0, 64) -- sous les pièces (Controllers/Wallet)
+	open.Position = UDim2.new(1, -12, 0, 64)
 	open.Size = UDim2.fromOffset(42, 42)
 	open.BorderSizePixel = 0
 	open.Parent = gui
