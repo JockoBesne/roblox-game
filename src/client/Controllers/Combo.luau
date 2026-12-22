@@ -472,7 +472,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	if label and label:IsA("TextLabel") and label.Text ~= figureText(player) then
 		label.Text = titleOf(combo)
 	end
-	ComboFx.set(view.pop, tier.style)
+	ComboFx.set(view.pop, if view.gui.Enabled then tier.style else nil)
 	view.halo.Visible = tier.halo ~= nil
 	if not tier.shake then
 		view.pop.Position = UDim2.fromScale(0.5, 0.5)
