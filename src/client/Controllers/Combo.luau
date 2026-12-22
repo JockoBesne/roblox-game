@@ -93,7 +93,7 @@ local TIERS: { Tier } = {
 		entrance = true,
 		style = "Glitch",
 	},
-	{ -- sans limites : texte presque blanc sur un trou noir, qui a son propre feu (ComboFx)
+	{ -- sans limites : texte presque blanc sur un petit trou noir et ses anneaux (ComboFx)
 		from = 300,
 		top = Color3.fromRGB(255, 255, 255),
 		middle = Color3.fromRGB(190, 135, 255),
@@ -411,7 +411,7 @@ end
 
 -- Entrée en scène des paliers divin et suivants : gros saut, onde de choc, rayons qui s'ouvrent.
 local function entrance(player: Player, view: View, tier: Tier)
-	local jump = if tier.style == "Void" then 1.8 else 2.6 -- le trou noir grossit avec : trop haut, il cacherait le jeu
+	local jump = if tier.style == "Void" then 1.8 else 2.6 -- le trou noir et ses anneaux grossissent avec : trop, ils cacheraient le jeu
 	view.pop.Size = UDim2.fromScale(jump, jump)
 	view.pop.Rotation = 0
 	TweenService:Create(
@@ -498,7 +498,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	view.gui.Size = UDim2.fromScale(SIZE.X * scale, SIZE.Y * scale)
 
 	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique,
-	-- aucune au trou noir : il a sa couronne de feu, et son disque les cacherait.
+	-- aucune au trou noir : tout y est à plat, pour laisser voir les balles.
 	local heat = math.clamp(combo - BIG + 1, 0, GROW_CAP)
 	view.flames.Rate = if combo >= BIG and tier.style ~= "Void" then 12 + heat // 2 else 0 -- 24/s au plus : léger sur téléphone
 	view.flames.Color = colors

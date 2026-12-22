@@ -1,7 +1,7 @@
 --!strict
 -- Effets des grands paliers de combo, au-delà de MACHIAVELLIAN (Controllers/Combo) : un geste par palier.
--- - Void (x300, LIMITLESS) : trou noir derrière le chiffre, couronne de feu violet, anneaux de lumière qui tournent,
---   étoiles étirées et ondes aspirées sans arrêt.
+-- - Void (x300, LIMITLESS) : petit trou noir derrière le chiffre et deux anneaux de lumière à plat, comme Saturne, qui se
+--   tordent sur les côtés. Rien au-dessus ni en dessous : on y voit les balles.
 -- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
 -- - Cosmic (x500, TRANSCENDENT) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
@@ -24,21 +24,21 @@ type Layers = { style: Style, box: Frame, text: TextLabel, animate: Animate, res
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Tailles en hauteurs du cadre.
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
+local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- tache de lumière douce
 local CYAN = Color3.fromRGB(0, 255, 240)
 local MAGENTA = Color3.fromRGB(255, 0, 165)
 local WHITE = Color3.new(1, 1, 1)
-local RINGS = { -- anneaux du trou noir, du plus serré au plus large ; `spin` : degrés par seconde
-	{ size = 1.06, spin = 260, color = Color3.fromRGB(255, 50, 195) },
-	{ size = 1.2, spin = -170, color = Color3.fromRGB(140, 40, 255) },
-	{ size = 1.36, spin = 110, color = Color3.fromRGB(20, 140, 255) },
+-- Trou noir. `streaks` : traînées de lumière qui forment l'anneau ; `wide`, `tall` : demi-largeur et demi-hauteur ;
+-- `spin` : radians par seconde.
+local PULL = { Color3.fromRGB(255, 50, 195), Color3.fromRGB(140, 40, 255), Color3.fromRGB(20, 140, 255) }
+local HOLE = 0.8 -- diamètre de la boule : petite, pour voir les balles
+local RINGS = {
+	{ streaks = 20, wide = 1.65, tall = 0.42, spin = 1.5, color = PULL[2] },
+	{ streaks = 16, wide = 1.3, tall = 0.27, spin = 2.3, color = PULL[1] },
 }
+local RIPPLES = 6 -- ondes qui partent sur les côtés, une à droite, une à gauche…
 -- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo, à x400 et x500).
-local HOLE = 1.2 -- diamètre du trou noir : plus grand, il cacherait les balles
-local SWALLOWED = 12 -- étoiles aspirées par le trou noir
-local COLLAPSING = 2 -- ondes qui s'effondrent dans le trou noir
-local CORONA = 18 -- langues de feu autour du trou noir : une moitié de grandes, une moitié de petites devant
-local HOT = Color3.fromRGB(255, 70, 220) -- les petites, au bord
-local COLD = Color3.fromRGB(120, 20, 255) -- les grandes
+local SWALLOWED = 8 -- étoiles aspirées par le trou noir
 local PIXELS = 12 -- pixels qui s'échappent du texte
 local ORBITING = 14 -- étoiles en orbite
 local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
@@ -89,91 +89,72 @@ local function reach(text: TextLabel, area: Frame): number
 	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5)
 end
 
--- Trait qui s'éteint des deux côtés : sur un anneau qui tourne, on voit deux comètes se poursuivre.
-local COMET = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0),
-	NumberSequenceKeypoint.new(0.35, 0.95),
-	NumberSequenceKeypoint.new(0.65, 0.95),
-	NumberSequenceKeypoint.new(1, 0),
-})
-
 local function void(box: Frame): Animate
 	local area = square(box)
-	local flames = {}
-	for _ = 1, CORONA do -- avant le disque : il cache leur pied
-		table.insert(flames, star(area)) -- l'étoile étirée garde des couleurs vives ; l'image de feu, teintée, vire au bordeaux
+	local function light(color: Color3): ImageLabel
+		local image = star(area)
+		image.Image = GLOW
+		image.ImageColor3 = color
+		return image
 	end
-	local disc = circle(area, 1)
+	local haze = light(PULL[2])
+	haze.Position = UDim2.fromScale(0.5, 0.5)
+	haze.Size = UDim2.fromScale(5.2, 1)
+	haze.ZIndex = -2 -- tout au fond, derrière la moitié arrière des anneaux
+	local disc = circle(area, HOLE)
 	disc.BackgroundColor3 = Color3.fromRGB(6, 0, 16)
 	local edge = Instance.new("UIStroke")
 	edge.Color = Color3.fromRGB(255, 190, 255)
+	edge.Thickness = 3
 	edge.Parent = disc
-	local rings = {}
-	for _, look in RINGS do
-		local ring = circle(area, 1)
-		ring.BackgroundTransparency = 1
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = 5
-		stroke.Color = look.color
-		stroke.Parent = ring
-		local gradient = Instance.new("UIGradient")
-		gradient.Transparency = COMET
-		gradient.Parent = stroke
-		table.insert(rings, { frame = ring, stroke = stroke, gradient = gradient, look = look })
+	local streaks = {}
+	for _, ring in RINGS do
+		for i = 1, ring.streaks do
+			local image = light(if i % 5 == 0 then PULL[3] else ring.color)
+			table.insert(streaks, { image = image, ring = ring, from = i / ring.streaks * 2 * math.pi })
+		end
 	end
-	local waves = {}
-	for _ = 1, COLLAPSING do
-		local wave = circle(area, 1)
-		wave.BackgroundTransparency = 1
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = RINGS[2].color
-		stroke.Parent = wave
-		table.insert(waves, { frame = wave, stroke = stroke })
+	local ripples = {}
+	for i = 1, RIPPLES do
+		table.insert(ripples, light(PULL[i % #PULL + 1]))
 	end
 	local stars = {}
 	for i = 1, SWALLOWED do
 		local image = star(area)
-		image.ImageColor3 = RINGS[i % #RINGS + 1].color
+		image.ImageColor3 = PULL[i % #PULL + 1]
 		table.insert(stars, image)
 	end
 	return function(clock, fade)
+		haze.ImageTransparency = 0.45 + 0.55 * fade
 		local size = HOLE * (1 + 0.05 * math.sin(clock * 5)) -- il respire
 		disc.Size = UDim2.fromScale(size, size)
-		disc.BackgroundTransparency = 0.5 + 0.5 * fade -- on voit les balles à travers
-		edge.Thickness = 4 + 1.5 * math.sin(clock * 11)
+		disc.BackgroundTransparency = 0.1 + 0.9 * fade
 		edge.Transparency = fade
-		for i, flame in flames do
-			local tall = i <= CORONA / 2
-			local angle = i * 4 * math.pi / CORONA + (if tall then clock * 0.5 else 2 * math.pi / CORONA - clock * 0.8)
-			local long = (if tall then 1.5 else 0.95) * (1 + 0.28 * math.sin(clock * (5 + i % 4) + i * 2.4)) -- elle vacille
-			flame.Position = UDim2.fromScale(0.5 + math.cos(angle) * 0.48 * size, 0.5 + math.sin(angle) * 0.48 * size)
-			flame.Rotation = math.deg(angle) + 90 -- pointe vers l'extérieur
-			flame.Size = UDim2.fromScale(if tall then 0.75 else 0.5, long)
-			flame.ImageColor3 = if tall then COLD else HOT
-			flame.ImageTransparency = math.max(fade, 0.15)
+		for _, streak in streaks do
+			local ring = streak.ring
+			local angle = streak.from + clock * ring.spin
+			local x, y = math.cos(angle), math.sin(angle)
+			local side = x ^ 4 -- 1 sur les côtés, 0 devant et derrière la boule
+			local warp = 1 + 0.09 * side * math.sin(5 * angle - clock * 9) -- l'anneau ondule sur les côtés
+			streak.image.Position = UDim2.fromScale(0.5 + x * ring.wide * warp, 0.5 + y * ring.tall * (1 + 0.35 * side))
+			streak.image.Size = UDim2.fromScale(0.42 + math.abs(y), 0.17 + 0.1 * side)
+			streak.image.Rotation = math.deg(math.atan2(ring.tall * x, -ring.wide * y)) -- couchée le long de l'anneau
+			streak.image.ZIndex = if y > 0 then 0 else -1 -- devant la boule, puis derrière
+			streak.image.ImageTransparency = fade
 		end
-		for i, wave in waves do
-			local fall = (clock * 0.9 + i / COLLAPSING) % 1 -- 0 : au loin, 1 : avalée
-			local wide = size * (1.5 - 0.5 * fall * fall)
-			wave.frame.Size = UDim2.fromScale(wide, wide)
-			wave.stroke.Thickness = 1 + 3 * fall
-			wave.stroke.Transparency = math.max(fade, 1 - 0.6 * fall)
-		end
-		for _, ring in rings do
-			ring.frame.Size = UDim2.fromScale(size * ring.look.size, size * ring.look.size)
-			ring.stroke.Transparency = fade
-			ring.gradient.Rotation = clock * ring.look.spin % 360
+		for i, ripple in ripples do
+			local trip = (clock * 0.8 + math.ceil(i / 2) * 2 / RIPPLES) % 1 -- 0 : au bord de l'anneau, 1 : loin
+			local way = if i % 2 == 0 then -1 else 1
+			ripple.Position = UDim2.fromScale(0.5 + way * (1.45 + 0.85 * trip), 0.5 + 0.05 * math.sin(clock * 13 + i))
+			ripple.Size = UDim2.fromScale(0.24, 0.95 - 0.35 * trip)
+			ripple.ImageTransparency = math.max(fade, 1 - math.sin(math.pi * trip))
 		end
 		for i, image in stars do
 			local fall = (clock * 0.7 + i / SWALLOWED) % 1 -- 0 : au loin, 1 : avalée
 			local angle = i * 2.4 + 5 * fall * fall -- de plus en plus vite en tombant
-			local radius = 1.15 * size * (1 - fall)
-			local x, y = math.cos(angle), math.sin(angle)
-			image.Position = UDim2.fromScale(0.5 + x * radius, 0.5 + y * radius)
-			-- Étirée dans le sens de sa chute, de plus en plus longue et fine.
-			local spin = radius * 10 * fall
-			image.Rotation = math.deg(math.atan2(-1.15 * size * y + spin * x, -1.15 * size * x - spin * y))
-			image.Size = UDim2.fromScale(0.4 + 0.5 * fall, 0.4 * (1 - fall))
+			local radius = 2.1 * (1 - fall)
+			image.Position = UDim2.fromScale(0.5 + math.cos(angle) * radius, 0.5 + math.sin(angle) * radius * 0.25)
+			image.Size = UDim2.fromScale(0.1 + 0.5 * (1 - fall), 0.3 * (1 - fall))
 			image.ImageTransparency = math.max(fade, 1 - fall * 4) -- apparaît en douceur
 		end
 	end
@@ -378,11 +359,11 @@ function ComboFx.entrance(style: Style, head: Vector3)
 	local at = Vector3.new(head.X, Ballistics.arena().Y + 0.1, head.Z) -- au sol, même franchi en plein saut
 	if style == "Void" then
 		-- Tout est aspiré, puis relâché.
-		local colors = ColorSequence.new(RINGS[1].color, RINGS[3].color)
+		local colors = ColorSequence.new(PULL[1], PULL[3])
 		CharacterFx.ring(at, colors, 28, 0.35, true)
 		task.delay(0.12, CharacterFx.ring, at, colors, 20, 0.25, true)
 		task.delay(0.37, CharacterFx.ring, at, colors, 30, 0.7)
-		task.delay(0.5, CharacterFx.ring, at, ColorSequence.new(RINGS[2].color), 24, 0.7)
+		task.delay(0.5, CharacterFx.ring, at, ColorSequence.new(PULL[2]), 24, 0.7)
 	elseif style == "Glitch" then
 		for i, color in { CYAN, MAGENTA, WHITE } do
 			local jump = Vector3.new(math.random() - 0.5, 0.02 * i, math.random() - 0.5) * 3
