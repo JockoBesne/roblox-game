@@ -24,6 +24,7 @@ export type Name =
 	| "PlayAgain"
 	| "SaveSettings"
 	| "EquipTitle"
+	| "SetShowcase"
 	| "ClaimGift"
 	| "ClaimChallenge"
 	| "BuyPass"
@@ -51,6 +52,7 @@ local directions: { [Name]: Direction } = {
 	PlayAgain = "ToServer", -- hub : bouton « PLAY AGAIN » du récap, entrer dans la file d'attente
 	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (JSON : touches, volume, affichage)
 	EquipTitle = "ToServer", -- hub : porter le titre d'un succès débloqué
+	SetShowcase = "ToServer", -- hub : mettre un succès débloqué en vitrine sur sa carte
 	ClaimGift = "ToServer", -- hub : récupérer le cadeau de connexion du jour
 	ClaimChallenge = "ToServer", -- hub : récupérer la récompense d'un défi du jour réussi
 	BuyPass = "ToServer", -- hub : acheter la voie Or du passe de saison, en pièces

@@ -6,19 +6,17 @@
 -- Le client demande (Buy, Equip, Unequip), le serveur décide (Systems/Shop) : l'écran se redessine seulement quand
 -- les attributs Wallet, Owned et Equipped du joueur changent, jamais en supposant que la demande a marché.
 -- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
--- Aperçu : les particules ne se dessinent pas dans une ViewportFrame, alors le cadre est un trou dans la fenêtre,
--- la caméra du jeu, fixe derrière le vrai personnage, le place dans ce trou (glisser le fait tourner) ; l'objet choisi est essayé sur lui
+-- Aperçu : le vrai personnage, vu à travers un trou de la fenêtre (Controllers/CharacterStage) ; l'objet choisi est essayé sur lui
 -- (Cosmetics.tryOn, vu par le joueur seulement).
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local CharacterStage = require(script.Parent.CharacterStage)
 local Cosmetics = require(script.Parent.Cosmetics)
 local Freeze = require(script.Parent.Freeze)
 local Settings = require(script.Parent.Settings)
@@ -54,7 +52,11 @@ local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
 
-local Shop = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
+-- IMAGES, RARITY, rarityTag et open servent aussi au vestiaire (Controllers/Profile).
+local Shop = { Place = "Hub", IMAGES = IMAGES, RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
+
+-- Ouvre la boutique. Remplie par start().
+function Shop.open() end
 
 local function box(parent: Instance, name: string, color: Color3, transparency: number): Frame
 	local f = Instance.new("Frame")
@@ -87,7 +89,7 @@ local function setActive(gui: GuiObject, active: boolean)
 end
 
 -- Pastille de rareté : mot blanc contouré sur la couleur de la rareté.
-local function rarityTag(parent: Instance, rarity: Catalog.Rarity): Frame
+function Shop.rarityTag(parent: Instance, rarity: Catalog.Rarity): Frame
 	local tag = box(parent, "Rarity", Color3.new(1, 1, 1), 0)
 	Cartoon.paint(tag, RARITY[rarity], true)
 	Cartoon.corner(tag, UDim.new(0.3, 0))
@@ -173,19 +175,7 @@ function Shop.start()
 
 	-- Bandeau jaune : titre, pièces ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
-	local header = box(window, "Header", Color3.new(1, 1, 1), 0)
-	place(header, 0, 0, 1, headerH)
-	local yellow = Cartoon.YELLOW
-	Cartoon.paint(header, yellow)
-	Cartoon.corner(header, UDim.new(0, radius))
-	-- Moitié basse du bandeau sans coins arrondis (mêmes couleurs que la moitié basse du dégradé).
-	local headerFill = box(header, "Square", Color3.new(1, 1, 1), 0)
-	place(headerFill, 0, 0.5, 1, 0.5)
-	Cartoon.paint(headerFill, { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
-	local headerLine = box(header, "Line", Cartoon.INK, 0)
-	headerLine.AnchorPoint = Vector2.new(0, 1)
-	headerLine.Position = UDim2.fromScale(0, 1)
-	headerLine.Size = UDim2.new(1, 0, 0, 3)
+	local header = Cartoon.header(window, headerH, radius)
 
 	local icon = box(header, "Icon", Color3.new(1, 1, 1), 0)
 	icon.AnchorPoint = Vector2.new(0, 0.5)
@@ -307,36 +297,14 @@ function Shop.start()
 	local dragText = Cartoon.label(dragHint, "Text", Texts.ShopDrag, 14, Cartoon.WINDOW[1], 0)
 	place(dragText, 0.05, 0.15, 0.9, 0.7)
 
-	-- Fond opaque de la fenêtre en 4 morceaux qui se chevauchent autour du trou ; leurs coins arrondis intérieurs
-	-- (chevauchement de 2 rayons) sont cachés par le morceau voisin, seuls les 4 coins extérieurs restent arrondis.
+	-- Fond de la fenêtre et jeu assombri, troués à la place de l'aperçu.
 	local pw = 0.975 - previewX
-	local holeX0, holeX1 = previewX + 0.04 * pw, previewX + 0.96 * pw
-	local holeY0 = bodyY + stageY * bodyH
-	local holeY1 = holeY0 + stageH * bodyH
-	local function piece(name: string, from: UDim2, to: UDim2)
-		local p = box(window, name, Cartoon.WINDOW[1]:Lerp(Cartoon.WINDOW[2], 0.5), 0)
-		p.Position = from
-		p.Size = to - from
-		p.ZIndex = 0
-		Cartoon.corner(p, UDim.new(0, radius))
-	end
-	piece("BackTop", UDim2.fromScale(0, 0), UDim2.fromScale(1, holeY0))
-	piece("BackLeft", UDim2.new(0, 0, holeY0, -2 * radius), UDim2.fromScale(holeX0, 1))
-	piece("BackRight", UDim2.new(holeX1, 0, holeY0, -2 * radius), UDim2.new(1, 0, holeY1, 2 * radius))
-	piece("BackBottom", UDim2.new(holeX0, -2 * radius, holeY1, 0), UDim2.fromScale(1, 1))
-
-	-- Assombrit le jeu tout autour du trou, jamais dedans : le personnage garde ses vraies couleurs.
-	local far = 4000 -- pixels : dépasse l'écran de tous les côtés
-	local function dim(from: UDim2, to: UDim2)
-		local d = box(window, "Dim", Color3.fromHex("0b0820"), 0.45)
-		d.Position = from
-		d.Size = to - from
-		d.ZIndex = -1
-	end
-	dim(UDim2.fromOffset(-far, -far), UDim2.new(holeX0, 0, 1, far)) -- gauche
-	dim(UDim2.new(holeX1, 0, 0, -far), UDim2.new(1, far, 1, far)) -- droite
-	dim(UDim2.new(holeX0, 0, 0, -far), UDim2.fromScale(holeX1, holeY0)) -- dessus
-	dim(UDim2.fromScale(holeX0, holeY1), UDim2.new(holeX1, 0, 1, far)) -- dessous
+	CharacterStage.surround(
+		window,
+		Rect.new(previewX + 0.04 * pw, bodyY + stageY * bodyH, previewX + 0.96 * pw, bodyY + (stageY + stageH) * bodyH),
+		radius
+	)
+	local character = CharacterStage.new(stage)
 
 	local infoY = stageY + stageH + 0.03
 	local itemName = Cartoon.label(preview, "Name", "", 34, nil, 3)
@@ -358,77 +326,8 @@ function Shop.start()
 	local selected: Catalog.Item? = nil
 	local confirmUntil = 0
 	local tabButtons: { [string]: TextButton } = {}
-	local spinning: RBXScriptConnection? = nil
-	local dragInput: InputObject? = nil -- doigt ou clic qui fait tourner le personnage dans l'aperçu
-	local dragX = 0 -- dernière position du pointeur (InputObject.Delta reste à 0 tant que la souris est libre)
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
-
-	-- Caméra du jeu fixe, derrière le vrai personnage comme en jeu (devant, elle passait dans le décor), qui le place au centre du trou de l'aperçu (sans rotation : ça donnait le tournis).
-	local function startSpin()
-		local cam = workspace.CurrentCamera
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if not (cam and root and root:IsA("BasePart")) then
-			return
-		end
-		cam.CameraType = Enum.CameraType.Scriptable
-		-- Côté d'où regardait la caméra du jeu à l'ouverture.
-		local back = -cam.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local base = if back.Magnitude > 0.01 then back.Unit else -root.CFrame.LookVector
-		spinning = RunService.RenderStepped:Connect(function()
-			local target = root.Position + Vector3.new(0, 0.4, 0)
-			-- Distance pour qu'environ 14 studs de haut (le personnage et son aura) remplissent le trou.
-			local holeHeight = math.max(stage.AbsoluteSize.Y, 1)
-			local distance = 14 * cam.ViewportSize.Y / (holeHeight * 2 * math.tan(math.rad(cam.FieldOfView) / 2))
-			cam.CFrame = CFrame.lookAt(target + base * distance + Vector3.new(0, distance * 0.08, 0), target)
-			local center = stage.AbsolutePosition + stage.AbsoluteSize / 2
-			local ray = cam:ScreenPointToRay(center.X, center.Y)
-			cam.CFrame = cam.CFrame.Rotation + (target - ray.Direction.Unit * distance)
-		end)
-	end
-
-	local function stopSpin()
-		dragInput = nil
-		if spinning then
-			spinning:Disconnect()
-			spinning = nil
-			local cam = workspace.CurrentCamera
-			if cam then
-				cam.CameraType = Enum.CameraType.Custom
-			end
-		end
-	end
-
-	-- Glisser dans l'aperçu fait tourner le personnage sur lui-même (la caméra ne bouge pas).
-	-- Un seul doigt ou le bouton gauche ; le relâcher n'importe où arrête.
-	stage.InputBegan:Connect(function(input: InputObject)
-		local kind = input.UserInputType
-		if not dragInput and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
-			dragInput = input
-			dragX = input.Position.X
-		end
-	end)
-	UserInputService.InputChanged:Connect(function(input: InputObject)
-		local drag = dragInput
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if not (drag and spinning and root and root:IsA("BasePart")) then
-			return
-		end
-		local follows = if drag.UserInputType == Enum.UserInputType.Touch
-			then input == drag
-			else input.UserInputType == Enum.UserInputType.MouseMovement
-		if follows then
-			local angle = (input.Position.X - dragX) * 0.015
-			dragX = input.Position.X
-			root.CFrame = CFrame.new(root.Position) * CFrame.Angles(0, angle, 0) * root.CFrame.Rotation
-		end
-	end)
-	UserInputService.InputEnded:Connect(function(input: InputObject)
-		if input == dragInput or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			dragInput = nil
-		end
-	end)
 
 	local redraw: () -> ()
 
@@ -446,7 +345,7 @@ function Shop.start()
 		end
 		itemName.Text = item.name
 		tagHolder:ClearAllChildren()
-		local tag = rarityTag(tagHolder, item.rarity)
+		local tag = Shop.rarityTag(tagHolder, item.rarity)
 		tag.Size = UDim2.fromScale(1, 1)
 		description.Text = Texts.ShopDescriptions[item.category] or ""
 
@@ -542,7 +441,7 @@ function Shop.start()
 			Cartoon.corner(image, UDim.new(0, if compact then 6 else 12))
 		end
 		-- Étiquette de rareté penchée qui dépasse du coin.
-		local tag = rarityTag(c, item.rarity)
+		local tag = Shop.rarityTag(c, item.rarity)
 		place(tag, -0.04, -0.05, if compact then 0.6 else 0.5, 0.1)
 		tag.Rotation = 6
 		Cartoon.paint(tag, Cartoon.WHITE)
@@ -741,11 +640,11 @@ function Shop.start()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
 			redraw()
-			startSpin()
+			character.start()
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
-			stopSpin()
+			character.stop()
 			Cosmetics.tryOn(nil, nil)
 			if removing then
 				removing:Disconnect()
@@ -757,9 +656,10 @@ function Shop.start()
 			end
 		end
 	end
-	openButton.Activated:Connect(function()
+	function Shop.open()
 		setOpen(true)
-	end)
+	end
+	openButton.Activated:Connect(Shop.open)
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)
@@ -803,9 +703,7 @@ function Shop.start()
 	end
 	keys()
 	Settings.changed.connect(keys)
-	talk.Triggered:Connect(function()
-		setOpen(true)
-	end)
+	talk.Triggered:Connect(Shop.open)
 	talk.Parent = root
 	prompt = talk
 end

@@ -187,7 +187,7 @@ function PassMenu.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Bouton PASSE, en haut de la colonne de gauche (SHOP est au milieu, une place reste libre entre les deux).
-	local openButton = Cartoon.button(gui, "OpenPass", T.Open, PassArt.GOLD, 24)
+	local openButton = Cartoon.button(gui, "OpenPass", T.Open, Cartoon.GREEN, 24)
 	openButton.AnchorPoint = Vector2.new(0, 0.5)
 	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	openButton.Size = UDim2.fromScale(if compact then 0.24 else 0.16, if compact then 0.12 else 0.075)
@@ -230,15 +230,7 @@ function PassMenu.start()
 	-- Bandeau : titre, onglets, pièces, fermer.
 	local headerH = if compact then 0.15 else 0.13
 	local yellow = Cartoon.YELLOW
-	local header = box(window, "Header", yellow)
-	place(header, 0, 0, 1, headerH)
-	Cartoon.corner(header, UDim.new(0, radius))
-	place(box(header, "Square", { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] }), 0, 0.5, 1, 0.5)
-	local headerLine = box(header, "Line")
-	headerLine.BackgroundTransparency = 0
-	headerLine.BackgroundColor3 = Cartoon.INK
-	headerLine.Position = UDim2.new(0, 0, 1, -3)
-	headerLine.Size = UDim2.new(1, 0, 0, 3)
+	local header = Cartoon.header(window, headerH, radius)
 	local title = Cartoon.label(header, "Title", T.Title .. " !", 44, nil, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	place(title, 0.03, 0.16, 0.36, 0.66)
