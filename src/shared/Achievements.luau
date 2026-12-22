@@ -190,6 +190,16 @@ local list: { Achievement } = {
 		title = true,
 	},
 	{
+		id = "Combo35",
+		family = "Combo",
+		tier = "Gold",
+		badge = "x35",
+		name = "Super Combo",
+		description = "Atteindre un combo x35",
+		stat = "BestCombo",
+		goal = 35,
+	},
+	{
 		id = "Combo50",
 		family = "Combo",
 		tier = "Gold",
@@ -208,6 +218,16 @@ local list: { Achievement } = {
 		description = "Atteindre un combo x75",
 		stat = "BestCombo",
 		goal = 75,
+	},
+	{
+		id = "Combo80",
+		family = "Combo",
+		tier = "Aura",
+		badge = "x80",
+		name = "Ultra Combo",
+		description = "Atteindre un combo x80",
+		stat = "BestCombo",
+		goal = 80,
 	},
 	{
 		id = "Combo100",
