@@ -188,10 +188,6 @@ local function build(theme: string, seed: number, dress: (any) -> ())
 			local cf = CFrame.fromMatrix(face + tangent * u + Vector3.yAxis * v, Vector3.yAxis, tangent)
 			return part(name, Vector3.new(h, d, d), cf, color, nil, Enum.PartType.Cylinder)
 		end
-		-- u d'un point du monde (pour se caler sur un canon).
-		function w.u(p: Vector3): number
-			return (p - face):Dot(tangent)
-		end
 		return w
 	end
 

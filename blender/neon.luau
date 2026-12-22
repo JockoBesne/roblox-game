@@ -55,10 +55,21 @@ for _, n in { "Neon_DJRobotMetal", "Neon_DJRobotDark" } do -- couleurs de l'anci
 		stale:Destroy()
 	end
 end
+-- Une arène posée dans Workspace (celle-ci ou une copie) garde ses pièces : elles portent les mêmes noms.
+local function inArena(d: Instance): boolean
+	local m = d.Parent
+	while m and m ~= workspace do
+		if m:FindFirstChild("Floor") then
+			return true
+		end
+		m = m.Parent
+	end
+	return false
+end
 for _, d in workspace:GetDescendants() do
 	local ours = d:IsA("MeshPart")
 		and (d.Name:match("^Neon_DJ") or d.Name:match("^Neon_Speaker") or d.Name:match("^Neon_Drone"))
-	if ours and not d:IsDescendantOf(arena) then
+	if ours and not inArena(d) then
 		local old = sources:FindFirstChild(d.Name)
 		if old then
 			old:Destroy()
