@@ -32,8 +32,7 @@ local WHITE = Color3.new(1, 1, 1)
 local PULL = { Color3.fromRGB(255, 50, 195), Color3.fromRGB(140, 40, 255), Color3.fromRGB(20, 140, 255) } -- trou noir
 local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalée
 -- Planche du trou noir, faite par art/combos/trou_noir.py (mêmes nombres là-bas).
--- À REMPLACER avant la fusion par le numéro de l'image publiée : cette adresse ne marche que sur le PC de BBCypher.
-local VORTEX = "rbxasset://textures/vfx-preview/019d61d2-TrouNoir.png"
+local VORTEX = "rbxassetid://90786448047712" -- publiée dans le groupe
 local VORTEX_CELL = Vector2.new(512, 146) -- une image de la planche, en pixels
 local VORTEX_COLUMNS, VORTEX_FRAMES = 2, 14
 local VORTEX_FPS = 14
