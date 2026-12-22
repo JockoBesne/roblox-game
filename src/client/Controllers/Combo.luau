@@ -51,7 +51,7 @@ local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace le titre
 local DARK = Color3.fromRGB(25, 10, 30) -- contour du texte
 local SHAKE = 2 -- pixels : tremblement du texte machiavélique
 
--- Paliers de couleur, du plus haut au plus bas. `glow` : flammes lumineuses (1) ou sombres (0).
+-- Paliers de couleur, du plus haut au plus bas. `glow` : flammes lumineuses (1) ou sombres (0) ; entre les deux, couleurs plus vives.
 -- `sparks` : étincelles par seconde autour du compteur. `halo` : rayons derrière, vitesse en degrés par seconde.
 -- `entrance` : grosse entrée en scène quand on l'atteint. `shake` : le texte tremble. `flash` : flash sombre du grand
 -- titre, à la place du flash clair. `style` : geste propre au palier (Controllers/ComboFx).
@@ -73,11 +73,11 @@ local TIERS: { Tier } = {
 	{ -- transcendant : le texte passe à l'arc-en-ciel (ComboFx), ces couleurs restent pour les flammes et la barre
 		from = 500,
 		top = Color3.fromRGB(255, 255, 255),
-		middle = Color3.fromRGB(255, 170, 250),
-		bottom = Color3.fromRGB(110, 100, 255),
+		middle = Color3.fromRGB(255, 80, 240),
+		bottom = Color3.fromRGB(85, 45, 255),
 		stroke = Color3.fromRGB(30, 10, 70),
-		glow = 1,
-		sparks = 12,
+		glow = 0.6,
+		sparks = 20,
 		halo = 60,
 		entrance = true,
 		style = "Cosmic",
@@ -85,19 +85,19 @@ local TIERS: { Tier } = {
 	{ -- mode dieu : blanc, cyan, magenta
 		from = 400,
 		top = Color3.fromRGB(255, 255, 255),
-		middle = Color3.fromRGB(150, 255, 250),
-		bottom = Color3.fromRGB(255, 60, 200),
+		middle = Color3.fromRGB(50, 255, 245),
+		bottom = Color3.fromRGB(255, 10, 165),
 		stroke = Color3.fromRGB(8, 8, 30),
-		glow = 1,
-		sparks = 8,
+		glow = 0.6,
+		sparks = 14,
 		entrance = true,
 		style = "Glitch",
 	},
 	{ -- sans limites : texte presque blanc sur un trou noir, qui avale les flammes et les étincelles
 		from = 300,
 		top = Color3.fromRGB(255, 255, 255),
-		middle = Color3.fromRGB(215, 200, 255),
-		bottom = Color3.fromRGB(125, 75, 255),
+		middle = Color3.fromRGB(190, 135, 255),
+		bottom = Color3.fromRGB(110, 25, 255),
 		stroke = Color3.fromRGB(12, 0, 30),
 		glow = 1,
 		sparks = 0,
@@ -425,11 +425,11 @@ local function entrance(player: Player, view: View, tier: Tier)
 		{ Size = UDim2.fromScale(2.4, 2.4) }
 	):Play()
 	view.flames:Emit(30)
-	view.sparks:Emit(30)
+	view.sparks:Emit(if tier.style then 30 + tier.sparks else 30) -- de plus en plus au-delà de MACHIAVELLIAN
 	local head = view.gui.Parent
 	if head and head:IsA("BasePart") then
 		CharacterFx.shockwave(head.Position, tier.middle, 14, 0.6)
-		CharacterFx.sparks(head.Position + Vector3.new(0, 2.4, 0), 24, tier.top)
+		CharacterFx.sparks(head.Position + Vector3.new(0, 2.4, 0), 24, if tier.style then tier.middle else tier.top)
 		if tier.style then
 			ComboFx.entrance(tier.style, head.Position)
 		end
@@ -447,6 +447,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		return
 	end
 	view.gui.Enabled = combo > 0 and Settings.shown("Combo") -- masquable dans le menu Réglages
+	view.flames.Enabled, view.sparks.Enabled = view.gui.Enabled, view.gui.Enabled
 	if combo <= 0 then
 		view.flames.Rate = 0
 		view.sparks.Rate = 0
@@ -479,7 +480,18 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	end
 	view.halo.ImageColor3 = tier.middle
 	view.sparks.Rate = tier.sparks
-	view.sparks.Color = ColorSequence.new(tier.top, tier.middle)
+	if tier.style then
+		-- Couleurs franches, projetées tout autour : du simple point de départ, elles resteraient derrière le texte.
+		view.sparks.Color = if tier.style == "Cosmic"
+			then ComboFx.rainbow(0)
+			else ColorSequence.new(tier.middle, tier.bottom)
+		view.sparks.SpreadAngle = Vector2.new(180, 180)
+		view.sparks.Speed = NumberRange.new(3, 6)
+	else
+		view.sparks.Color = ColorSequence.new(tier.top, tier.middle)
+		view.sparks.SpreadAngle = Vector2.zero
+		view.sparks.Speed = NumberRange.new(0.5, 1.5)
+	end
 	view.sparks.LightEmission = tier.glow
 	local scale = (1 + GROW * math.min(combo, GROW_CAP)) * (if player == Players.LocalPlayer then 1 else OTHERS)
 	view.gui.Size = UDim2.fromScale(SIZE.X * scale, SIZE.Y * scale)

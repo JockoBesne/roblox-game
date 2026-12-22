@@ -1,7 +1,7 @@
 --!strict
 -- Effets des grands paliers de combo, au-delà de MACHIAVELLIAN (Controllers/Combo) : un geste par palier.
 -- - Void (x300, LIMITLESS) : trou noir derrière le chiffre, anneaux de lumière qui tournent, étoiles aspirées.
--- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites.
+-- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
 -- - Cosmic (x500, TRANSCENDENT) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
 -- le grand titre à l'écran) ; nil les retire. ComboFx.step(clock), une fois par image, les anime. Ils suivent la
@@ -23,16 +23,19 @@ type Layers = { style: Style, box: Frame, text: TextLabel, animate: Animate, res
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Tailles en hauteurs du cadre.
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
-local CYAN = Color3.fromRGB(40, 255, 245)
-local MAGENTA = Color3.fromRGB(255, 30, 180)
+local CYAN = Color3.fromRGB(0, 255, 240)
+local MAGENTA = Color3.fromRGB(255, 0, 165)
 local WHITE = Color3.new(1, 1, 1)
 local RINGS = { -- anneaux du trou noir, du plus serré au plus large ; `spin` : degrés par seconde
-	{ size = 1.06, spin = 260, color = Color3.fromRGB(255, 130, 220) },
-	{ size = 1.2, spin = -170, color = Color3.fromRGB(160, 100, 255) },
-	{ size = 1.36, spin = 110, color = Color3.fromRGB(90, 180, 255) },
+	{ size = 1.06, spin = 260, color = Color3.fromRGB(255, 50, 195) },
+	{ size = 1.2, spin = -170, color = Color3.fromRGB(140, 40, 255) },
+	{ size = 1.36, spin = 110, color = Color3.fromRGB(20, 140, 255) },
 }
-local SWALLOWED = 8 -- étoiles aspirées par le trou noir
-local ORBITING = 8 -- étoiles en orbite
+-- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo, à x400 et x500).
+local SWALLOWED = 12 -- étoiles aspirées par le trou noir
+local PIXELS = 12 -- pixels qui s'échappent du texte
+local ORBITING = 14 -- étoiles en orbite
+local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
 local GLITCH_RATE = 15 -- changements par seconde des parasites
 local GLITCH_LASTS = 0.2 -- durée d'un sursaut de parasites
 
@@ -172,6 +175,15 @@ local function glitch(frame: Frame, box: Frame, text: TextLabel): Animate
 		bar.Parent = area
 		table.insert(bars, bar)
 	end
+	local pixels: { Frame } = {}
+	for i = 1, PIXELS do
+		local pixel = bars[1]:Clone()
+		pixel.BackgroundColor3 = if i % 2 == 0 then CYAN else MAGENTA
+		pixel.ZIndex = 0
+		pixel.Visible = true
+		pixel.Parent = area
+		table.insert(pixels, pixel)
+	end
 	local lastBeat, nextBurst, burstUntil = -1, 0, 0
 	return function(clock, fade)
 		for _, copy in copies do
@@ -205,14 +217,25 @@ local function glitch(frame: Frame, box: Frame, text: TextLabel): Animate
 			bar.Position = UDim2.fromScale(0.5 + half * (math.random() - 0.5), math.random())
 			bar.Size = UDim2.fromScale(half * (0.4 + math.random()), 0.03 + 0.04 * math.random())
 		end
+		for i, pixel in pixels do
+			local trip = clock * 0.8 + i / PIXELS
+			local away = trip % 1 -- 0 : sort du texte, 1 : loin et disparu
+			local angle = i * 2.4 + 1.7 * math.floor(trip) -- une autre direction à chaque départ
+			pixel.Position = UDim2.fromScale(
+				0.5 + math.cos(angle) * half * (0.7 + 0.6 * away),
+				0.5 + math.sin(angle) * (0.35 + 0.45 * away)
+			)
+			pixel.Size = UDim2.fromScale(0.11 * (1 - away), 0.11 * (1 - away))
+			pixel.BackgroundTransparency = math.max(fade, away * away)
+		end
 	end
 end
 
--- Arc-en-ciel pastel (lisible sur le jeu) ; `shift` le fait défiler.
+-- Arc-en-ciel ; `shift` le fait défiler.
 local function rainbow(shift: number): ColorSequence
 	local points = {}
 	for i = 0, 6 do
-		table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i / 7 + shift) % 1, 0.55, 1)))
+		table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i / 7 + shift) % 1, SATURATION, 1)))
 	end
 	return ColorSequence.new(points)
 end
@@ -239,7 +262,7 @@ local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -
 			gradient.Color = colors
 		end
 		for _, glow in glows do
-			glow.ImageColor3 = Color3.fromHSV(clock * 0.2 % 1, 0.5, 1)
+			glow.ImageColor3 = Color3.fromHSV(clock * 0.2 % 1, SATURATION, 1)
 		end
 		local width = reach(text, area) + 0.2
 		for i, image in stars do
@@ -250,7 +273,7 @@ local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -
 			image.Size = UDim2.fromScale(size, size)
 			image.ZIndex = if depth > 0 then 2 else 0
 			image.Rotation = clock * 90 % 360
-			image.ImageColor3 = Color3.fromHSV((i / ORBITING + clock * 0.1) % 1, 0.45, 1)
+			image.ImageColor3 = Color3.fromHSV((i / ORBITING + clock * 0.1) % 1, SATURATION, 1)
 			image.ImageTransparency = math.max(fade, 0.25 - 0.25 * depth)
 		end
 	end
@@ -260,6 +283,8 @@ local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -
 		end
 	end
 end
+
+ComboFx.rainbow = rainbow -- aussi pour les étincelles de Controllers/Combo
 
 -- Pose les calques d'un style sur le cadre (rien à faire s'il les a déjà), nil les retire.
 function ComboFx.set(frame: Frame, style: Style?)
