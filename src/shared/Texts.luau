@@ -111,7 +111,9 @@ return {
 	BonusTitle = "Choisis un bonus (%d s)",
 	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
-	BonusReplaces = "Remplace : %s", -- carte joker (épique, légendaire) qui prendrait la place de celle qu'on a
+	BonusFull = "Jokers pleins", -- carte joker (épique, légendaire) quand les deux cases sont prises
+	BonusReplaceTitle = "%s : à la place de laquelle ? (%d s)", -- nom de la nouvelle carte, secondes
+	BonusDiscard = "JETER LA NOUVELLE",
 
 	-- Combos (GAME.md, section 4 « Les annonces »)
 	ComboMultiplier = "x%d",

@@ -12,7 +12,7 @@ return {
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
-		PauseDuration = 8, -- choix du bonus
+		PauseDuration = 10, -- choix du bonus (et de la carte joker à remplacer)
 		PauseAfterChoice = 1.5, -- tout le monde a choisi : la vague suivante arrive après ce délai
 		EndDuration = 8, -- récap de fin de manche
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination

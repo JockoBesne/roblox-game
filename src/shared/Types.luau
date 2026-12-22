@@ -34,7 +34,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    cartes ; voir Systems/CardReactions), RecoveryAt et ShieldAt
 --                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
 --                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
---                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)
+--                                    Joker et Joker2 (string : ids des épiques ou légendaires tenues, "" = case vide)
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
 --                                    (boolean). Voir Systems/Queue.

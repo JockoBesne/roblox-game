@@ -353,7 +353,7 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 3. Fin de vague : les canons s'arrêtent, les balles en l'air éclatent.
 4. Pièces versées pour la vague survécue (montants en section 7).
 
-### La pause entre deux vagues (8 s)
+### La pause entre deux vagues (10 s)
 - Choix d'un bonus parmi 3 cartes (détails en section 5).
 - Annonce d'une nouvelle balle (« Nouvelle balle ! ») ou d'un événement de sol à venir.
 - **Petite fête de fin de vague** *(Sortie, issue #146)* : au début de la pause, une fois les balles éclatées,
@@ -477,8 +477,8 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Pas de régénération. Seuls les bonus « Vie en plus » et « Récupération » rendent des cœurs (maximum 5).
 
 ### Le choix des bonus
-- Pendant la pause de 8 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
-- Chacun choisit pour soi. Pas de choix au bout de 8 s = carte au hasard. Quand tout le monde a choisi, la vague
+- Pendant la pause de 10 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
+- Chacun choisit pour soi. Pas de choix au bout de 10 s = carte au hasard (jamais une qui en remplacerait une autre). Quand tout le monde a choisi, la vague
   suivante arrive 1,5 s plus tard (#132).
 - Les bonus durent toute la Coupe (on les garde en changeant d'arène), se cumulent, et disparaissent à la fin.
 - Rien ne s'achète : pas de relance de cartes payante.
@@ -488,6 +488,9 @@ En solo : pas de « gagne », juste le récap et le record perso.
 **Chances par carte** : commune 60 %, rare 28 %, épique 10 %, légendaire 2 %.
 
 ### La liste des bonus
+**Cartes joker** (épiques et légendaires, Paul) : **2 cases**. Quand les deux sont pleines et qu'on prend une 3e carte
+joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend alors rien).
+
 | Bonus | Rareté | Effet | Prototype |
 |---|---|---|---|
 | Pieds légers | Commune (×3 max) | +10 % de vitesse | ✅ |
