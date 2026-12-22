@@ -545,8 +545,8 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
 - Une animation tous les 50, chacune avec son geste : x150 INFINITE AURA (deux comètes en « ∞ »), x250 HIGH VOLTAGE
-  (éclairs), x300 LIMITLESS (trou noir), x350 SUPERNOVA (rayons), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED
-  (ailes), x500 TRANSCENDENT (arc-en-ciel et étoiles en orbite), rejouée ensuite tous les 50. Noms de x250, x350 et
+  (éclairs), x300 LIMITLESS (arc-en-ciel et étoiles en orbite), x350 SUPERNOVA (rayons), x400 GOD MODE (texte qui
+  « bugge »), x450 ASCENDED (ailes), x500 TRANSCENDENT (trou noir), rejouée ensuite tous les 50. Noms de x250, x350 et
   x450 provisoires, à valider par Gwendal.
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).

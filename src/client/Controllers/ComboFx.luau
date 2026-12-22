@@ -3,12 +3,12 @@
 -- MACHIAVELLIAN, a le sien dans Combo).
 -- - Infinity (x150, INFINITE AURA) : deux comètes, rose et or, qui tracent un « ∞ » derrière le chiffre.
 -- - Storm (x250, HIGH VOLTAGE) : petits éclairs nets qui claquent au bord du texte, avec une lueur à chaque coup.
--- - Void (x300, LIMITLESS) : trou noir dessiné, à plat derrière le chiffre, dont la lumière coule et ondule ; des
---   filaments s'étirent en tombant dedans (spaghettification). Presque rien au-dessus ni en dessous : on y voit les balles.
--- - Nova (x350, SUPERNOVA) : l'étoile explose après le trou noir ; des vagues de rayons plats partent du chiffre.
+-- - Cosmic (x300, LIMITLESS) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
+-- - Nova (x350, SUPERNOVA) : l'étoile explose ; des vagues de rayons plats partent du chiffre.
 -- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
 -- - Wings (x450, ASCENDED) : deux ailes de lumière qui battent de chaque côté du chiffre.
--- - Cosmic (x500, TRANSCENDENT) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
+-- - Void (x500, TRANSCENDENT) : trou noir dessiné, à plat derrière le chiffre, dont la lumière coule et ondule ; des
+--   filaments s'étirent en tombant dedans (spaghettification). Presque rien au-dessus ni en dessous : on y voit les balles.
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
 -- le grand titre à l'écran) ; nil les retire. ComboFx.step(clock), une fois par image, les anime. Ils suivent la
 -- transparence du premier texte du cadre : ils s'effacent avec lui.
@@ -538,7 +538,7 @@ function ComboFx.entrance(style: Style, head: Vector3)
 end
 
 function ComboFx.start()
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { VORTEX }) -- prête dès le premier x300
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { VORTEX }) -- prête dès le premier x500
 end
 
 return ComboFx

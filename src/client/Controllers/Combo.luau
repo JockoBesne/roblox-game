@@ -6,9 +6,9 @@
 --   aura DIVINE (or, rayons qui tournent) et à x200 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
 --   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène dès x50 (avec onde de choc dès x100).
 -- - Une animation tous les 50 : un geste par palier (Controllers/ComboFx), sur le compteur et sur le grand titre :
---   x150 INFINITE AURA (comètes en « ∞ »), x250 HIGH VOLTAGE (éclairs), x300 LIMITLESS (trou noir), x350 SUPERNOVA
---   (rayons), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes), x500 TRANSCENDENT (arc-en-ciel et étoiles en
---   orbite). Au-delà de x500, l'entrée en scène de TRANSCENDENT revient tous les 50.
+--   x150 INFINITE AURA (comètes en « ∞ »), x250 HIGH VOLTAGE (éclairs), x300 LIMITLESS (arc-en-ciel et étoiles en
+--   orbite), x350 SUPERNOVA (rayons), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes), x500 TRANSCENDENT
+--   (trou noir). Au-delà de x500, l'entrée en scène de TRANSCENDENT revient tous les 50.
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
 -- - Grand titre à l'écran à x5, 10, 20, 35, 75 et tous les 50 (Texts.ComboStreaks), dans la couleur du combo,
@@ -72,17 +72,17 @@ type Tier = {
 	style: ComboFx.Style?,
 }
 local TIERS: { Tier } = {
-	{ -- transcendant : le texte passe à l'arc-en-ciel (ComboFx), ces couleurs restent pour les flammes et la barre
+	{ -- transcendant : texte presque blanc sur un petit trou noir qui étire la lumière (ComboFx)
 		from = 500,
 		top = Color3.fromRGB(255, 255, 255),
-		middle = Color3.fromRGB(255, 80, 240),
-		bottom = Color3.fromRGB(85, 45, 255),
-		stroke = Color3.fromRGB(30, 10, 70),
-		glow = 0.6,
+		middle = Color3.fromRGB(190, 135, 255),
+		bottom = Color3.fromRGB(110, 25, 255),
+		stroke = Color3.fromRGB(12, 0, 30),
+		glow = 0.3,
 		sparks = 20,
-		halo = 60,
 		entrance = true,
-		style = "Cosmic",
+		flash = Color3.fromRGB(10, 0, 25),
+		style = "Void",
 	},
 	{ -- élevé : blanc glacé, entre deux ailes (ComboFx)
 		from = 450,
@@ -117,17 +117,17 @@ local TIERS: { Tier } = {
 		entrance = true,
 		style = "Nova",
 	},
-	{ -- sans limites : texte presque blanc sur un petit trou noir qui étire la lumière (ComboFx)
+	{ -- sans limites : le texte passe à l'arc-en-ciel (ComboFx), ces couleurs restent pour les flammes et la barre
 		from = 300,
 		top = Color3.fromRGB(255, 255, 255),
-		middle = Color3.fromRGB(190, 135, 255),
-		bottom = Color3.fromRGB(110, 25, 255),
-		stroke = Color3.fromRGB(12, 0, 30),
-		glow = 0.3,
+		middle = Color3.fromRGB(255, 80, 240),
+		bottom = Color3.fromRGB(85, 45, 255),
+		stroke = Color3.fromRGB(30, 10, 70),
+		glow = 0.6,
 		sparks = 12,
+		halo = 60,
 		entrance = true,
-		flash = Color3.fromRGB(10, 0, 25),
-		style = "Void",
+		style = "Cosmic",
 	},
 	{ -- haute tension : blanc, jaune, bleu électrique (ComboFx)
 		from = 250,
@@ -320,7 +320,7 @@ local function viewOf(player: Player): View?
 	pop.Size = UDim2.fromScale(1, 1)
 	pop.Parent = gui
 
-	-- Rayons qui tournent derrière le compteur, aux paliers divin, machiavélique et transcendant.
+	-- Rayons qui tournent derrière le compteur, aux paliers divin, machiavélique et sans limites.
 	local halo = Instance.new("ImageLabel")
 	halo.Name = "Halo"
 	halo.BackgroundTransparency = 1
