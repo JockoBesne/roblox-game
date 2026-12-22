@@ -4,10 +4,12 @@
 --   point gagné (plus fort aux paliers).
 -- - Couleur et titre par palier : orange jusqu'à x19, bleu (SUPER), violet (MÉGA), émeraude (ULTRA), puis à x100
 --   aura DIVINE (or, rayons qui tournent) et à x200 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
---   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène (onde de choc) à x100 et x200.
+--   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène (onde de choc) dès x100.
+-- - Au-delà, un geste par palier (Controllers/ComboFx), sur le compteur et sur le grand titre : x300 LIMITLESS (trou
+--   noir), x400 GOD MODE (texte qui « bugge »), x500 TRANSCENDENT (arc-en-ciel et étoiles en orbite).
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
--- - Grand titre à l'écran à x5, 10, 20, 35, 50, 75, 100, 150 et 200 (Texts.ComboStreaks), dans la couleur du combo,
+-- - Grand titre à l'écran à x5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 400 et 500 (Texts.ComboStreaks), dans la couleur du combo,
 --   avec une arrivée de plus en plus spectaculaire selon le rang (rayons, flash, tremblement). Ceux des autres joueurs
 --   seulement à partir de x100. « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
 -- Lit les attributs Combo et ComboUntil écrits par le serveur (Systems/Combo). Affichage seulement.
@@ -19,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
 local CharacterFx = require(script.Parent.CharacterFx)
+local ComboFx = require(script.Parent.ComboFx)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -34,7 +37,7 @@ local GROW_CAP = 25 -- …jusqu'à ce combo
 local OTHERS = 0.6 -- compteur des autres joueurs plus petit que le mien : lisible à 12 sans gêner
 local ANNOUNCE_OTHERS = 100 -- les paliers des autres joueurs ne sont annoncés qu'à partir de là
 local WARN = 2 -- secondes restantes où la barre clignote
--- Paliers du grand titre, dans l'ordre : le rang (1 à 9) règle la force de son arrivée. Sert aussi au saut du compteur.
+-- Paliers du grand titre, dans l'ordre : le rang (1 à 12) règle la force de son arrivée. Sert aussi au saut du compteur.
 local STREAKS: { number } = {} -- les clés de Texts.ComboStreaks, triées
 local MILESTONES: { [number]: boolean } = {}
 for m in Texts.ComboStreaks do
@@ -50,7 +53,8 @@ local SHAKE = 2 -- pixels : tremblement du texte machiavélique
 
 -- Paliers de couleur, du plus haut au plus bas. `glow` : flammes lumineuses (1) ou sombres (0).
 -- `sparks` : étincelles par seconde autour du compteur. `halo` : rayons derrière, vitesse en degrés par seconde.
--- `entrance` : grosse entrée en scène quand on l'atteint. `shake` : le texte tremble.
+-- `entrance` : grosse entrée en scène quand on l'atteint. `shake` : le texte tremble. `flash` : flash sombre du grand
+-- titre, à la place du flash clair. `style` : geste propre au palier (Controllers/ComboFx).
 type Tier = {
 	from: number,
 	top: Color3,
@@ -62,8 +66,45 @@ type Tier = {
 	halo: number?,
 	entrance: boolean?,
 	shake: boolean?,
+	flash: Color3?,
+	style: ComboFx.Style?,
 }
 local TIERS: { Tier } = {
+	{ -- transcendant : le texte passe à l'arc-en-ciel (ComboFx), ces couleurs restent pour les flammes et la barre
+		from = 500,
+		top = Color3.fromRGB(255, 255, 255),
+		middle = Color3.fromRGB(255, 170, 250),
+		bottom = Color3.fromRGB(110, 100, 255),
+		stroke = Color3.fromRGB(30, 10, 70),
+		glow = 1,
+		sparks = 12,
+		halo = 60,
+		entrance = true,
+		style = "Cosmic",
+	},
+	{ -- mode dieu : blanc, cyan, magenta
+		from = 400,
+		top = Color3.fromRGB(255, 255, 255),
+		middle = Color3.fromRGB(150, 255, 250),
+		bottom = Color3.fromRGB(255, 60, 200),
+		stroke = Color3.fromRGB(8, 8, 30),
+		glow = 1,
+		sparks = 8,
+		entrance = true,
+		style = "Glitch",
+	},
+	{ -- sans limites : texte presque blanc sur un trou noir, qui avale les flammes et les étincelles
+		from = 300,
+		top = Color3.fromRGB(255, 255, 255),
+		middle = Color3.fromRGB(215, 200, 255),
+		bottom = Color3.fromRGB(125, 75, 255),
+		stroke = Color3.fromRGB(12, 0, 30),
+		glow = 1,
+		sparks = 0,
+		entrance = true,
+		flash = Color3.fromRGB(10, 0, 25),
+		style = "Void",
+	},
 	{ -- machiavélique
 		from = 200,
 		top = Color3.fromRGB(255, 90, 80),
@@ -75,6 +116,7 @@ local TIERS: { Tier } = {
 		halo = -90,
 		entrance = true,
 		shake = true,
+		flash = Color3.fromRGB(60, 0, 8),
 	},
 	{ -- divin
 		from = 100,
@@ -367,7 +409,7 @@ local function flashFigure(player: Player, view: View)
 	end)
 end
 
--- Entrée en scène des paliers divin et machiavélique : gros saut, onde de choc, rayons qui s'ouvrent.
+-- Entrée en scène des paliers divin et suivants : gros saut, onde de choc, rayons qui s'ouvrent.
 local function entrance(player: Player, view: View, tier: Tier)
 	view.pop.Size = UDim2.fromScale(2.6, 2.6)
 	view.pop.Rotation = 0
@@ -388,6 +430,9 @@ local function entrance(player: Player, view: View, tier: Tier)
 	if head and head:IsA("BasePart") then
 		CharacterFx.shockwave(head.Position, tier.middle, 14, 0.6)
 		CharacterFx.sparks(head.Position + Vector3.new(0, 2.4, 0), 24, tier.top)
+		if tier.style then
+			ComboFx.entrance(tier.style, head.Position)
+		end
 	end
 	if player == Players.LocalPlayer then
 		Sounds.play("Milestone")
@@ -406,6 +451,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		view.flames.Rate = 0
 		view.sparks.Rate = 0
 		view.tier = TIERS[#TIERS]
+		ComboFx.set(view.pop, nil)
 		return
 	end
 	local count = view.pop:FindFirstChild("Count")
@@ -426,6 +472,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	if label and label:IsA("TextLabel") and label.Text ~= figureText(player) then
 		label.Text = titleOf(combo)
 	end
+	ComboFx.set(view.pop, if view.gui.Enabled then tier.style else nil)
 	view.halo.Visible = tier.halo ~= nil
 	if not tier.shake then
 		view.pop.Position = UDim2.fromScale(0.5, 0.5)
@@ -437,9 +484,10 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	local scale = (1 + GROW * math.min(combo, GROW_CAP)) * (if player == Players.LocalPlayer then 1 else OTHERS)
 	view.gui.Size = UDim2.fromScale(SIZE.X * scale, SIZE.Y * scale)
 
-	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique.
+	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique,
+	-- aucune au trou noir (il les avale).
 	local heat = math.clamp(combo - BIG + 1, 0, GROW_CAP)
-	view.flames.Rate = if combo >= BIG then 12 + heat // 2 else 0 -- 24/s au plus : léger sur téléphone
+	view.flames.Rate = if combo >= BIG and tier.style ~= "Void" then 12 + heat // 2 else 0 -- 24/s au plus : léger sur téléphone
 	view.flames.Color = colors
 	view.flames.LightEmission = tier.glow
 	local tall = math.min(heat, 12) -- au-delà, les flammes ne grandissent plus : elles cacheraient le jeu
@@ -493,6 +541,7 @@ local function tick()
 	local now = workspace:GetServerTimeNow()
 	local clock = os.clock()
 	local shine = (clock * 0.8) % 2 - 1
+	ComboFx.step(clock)
 	local paused = ReplicatedStorage:GetAttribute("Phase") ~= "Wave" -- hors vague, le combo attend : barre pleine
 	for player, view in views do
 		if not player.Parent then
@@ -635,7 +684,7 @@ local function titleGui(): Title
 end
 
 -- Rang 1 (x5) : simple saut. Plus le rang monte : saut plus fort, reflet, rayons de plus en plus grands, flash
--- (rang 7+ : x100, x150, x200), tremblement au machiavélique. Durée qui s'allonge un peu avec le rang.
+-- (rang 7+ : x100 et plus), tremblement au machiavélique, puis un geste par palier (ComboFx). Durée qui s'allonge un peu avec le rang.
 -- `who` : nom d'un autre joueur (nil = mon titre).
 local function showTitle(milestone: number, who: string?)
 	if who and os.clock() < mineUntil then
@@ -658,6 +707,7 @@ local function showTitle(milestone: number, who: string?)
 	t.who.Visible = who ~= nil
 	t.gradient.Color = sequence(tier)
 	t.stroke.Color = tier.stroke
+	ComboFx.set(t.holder, tier.style)
 	TweenService:Create(t.label, snap, { TextTransparency = 0 }):Play()
 	TweenService:Create(t.who, snap, { TextTransparency = 0 }):Play()
 	TweenService:Create(t.stroke, snap, { Transparency = 0 }):Play()
@@ -700,8 +750,8 @@ local function showTitle(milestone: number, who: string?)
 
 	-- Flash léger de la couleur du palier (x100 et plus).
 	if rank >= 7 then
-		t.flash.BackgroundColor3 = if tier.shake then Color3.fromRGB(60, 0, 8) else tier.top
-		t.flash.BackgroundTransparency = if tier.shake then 0.45 else 0.6
+		t.flash.BackgroundColor3 = tier.flash or tier.top
+		t.flash.BackgroundTransparency = if tier.flash then 0.45 else 0.6
 		TweenService:Create(t.flash, TweenInfo.new(0.45, Enum.EasingStyle.Quad), { BackgroundTransparency = 1 }):Play()
 	end
 
