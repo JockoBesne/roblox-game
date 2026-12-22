@@ -47,6 +47,7 @@ type Ball = {
 	graze: { [Player]: Graze },
 	jumped: { [Player]: true },
 	bounce: boolean?, -- rebondira au bord de l'arène
+	thrower: Player?, -- éclat d'une balle de tribune (Systems/Tribune)
 }
 
 local TICK = 0.05
@@ -54,6 +55,8 @@ local TICK = 0.05
 local Cannons = {
 	Place = "Match", -- partie seulement (Shared/Bootstrap)
 	rollingJumped = Signal.new() :: Signal.Signal<Player>,
+	-- Un éclat lancé depuis la tribune a touché : (lanceur).
+	thrownHit = Signal.new() :: Signal.Signal<Player>,
 }
 
 local balls: { [number]: Ball } = {}
@@ -298,6 +301,20 @@ local function removeBall(id: number)
 	end
 end
 
+-- Balle à fragmentation de la tribune : `count` balles partent de `at` dans toutes les directions.
+function Cannons.scatter(at: Vector3, count: number, speed: number, thrower: Player)
+	local center = Ballistics.arena()
+	local origin = Vector3.new(at.X, center.Y + Config.Balls.ChestHeight, at.Z)
+	for i = 1, count do
+		if ballCount >= Config.Balls.MaxInAir then
+			return
+		end
+		local angle = i / count * math.pi * 2
+		launch("Normal", origin, Vector3.new(math.cos(angle), 0, math.sin(angle)), speed)
+		balls[nextId].thrower = thrower
+	end
+end
+
 -- Fait éclater les balles à moins de `radius` studs de `center` (toutes sans ces arguments) : cartes Onde de choc et
 -- Tempête d'aura. À appeler hors de step (task.defer) : elle parcourt les mêmes balles.
 function Cannons.burst(center: Vector3?, radius: number?)
@@ -347,6 +364,9 @@ local function step()
 				ball.graze[player] = "touched"
 				if Lives.hit(player) then
 					Combo.hit(player)
+					if ball.thrower then
+						Cannons.thrownHit.fire(ball.thrower)
+					end
 					removeBall(id)
 					Net.fireAllClients("BallPopped", id, position)
 					break

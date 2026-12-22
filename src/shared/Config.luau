@@ -25,6 +25,31 @@ return {
 		RevealDuration = 5,
 	},
 
+	-- Lancers depuis la tribune (issue #248) : un tirage par arène, la rareté de la balle donne les lancers.
+	Tribune = {
+		Order = { "Slow", "Ice", "Frag", "Fire" }, -- de la plus commune à la plus rare
+		Balls = {
+			Slow = { Rarity = "Common", Chance = 40, Throws = 2, Color = Color3.fromRGB(80, 190, 255) },
+			Ice = { Rarity = "Rare", Chance = 30, Throws = 3, Color = Color3.fromRGB(150, 245, 255) },
+			Frag = { Rarity = "Epic", Chance = 20, Throws = 4, Color = Color3.fromRGB(190, 110, 255) },
+			Fire = { Rarity = "Legendary", Chance = 10, Throws = 5, Color = Color3.fromRGB(255, 130, 40) },
+		},
+		DrawTime = 2.8, -- secondes de roulette (client) : pas de lancer avant
+		Cooldown = 1, -- secondes entre deux lancers
+		FlightTime = 1, -- secondes de vol, de la tribune au point visé
+		ArcHeight = 14, -- hauteur de la courbe au milieu du vol, en studs
+		ZoneRadius = 8,
+		ZoneGap = 10, -- studs libres entre les bords de deux zones
+		MaxZones = 3,
+		ZoneTime = 6, -- secondes d'une zone après l'arrivée
+		SlowFactor = 0.6,
+		IceGrip = 1.5, -- plus petit : ça glisse plus
+		FireIgnite = 1.5, -- le feu s'allume : on a le temps de sortir
+		FragWarn = 0.8, -- avertissement avant l'éclatement
+		FragCount = 8,
+		FragSpeed = 35,
+	},
+
 	-- Vies (GAME.md, section 5).
 	Lives = {
 		Start = 3, -- cœurs au début de la Coupe

@@ -35,6 +35,17 @@ return {
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Rejouer",
 
+	-- Tribune (issue #248)
+	TribuneDraw = "Tirer ma balle",
+	TribuneThrow = "Lancer",
+	TribuneHelp = "Maintiens, vise, lâche",
+	TribuneWait = "Attends…",
+	TribuneEmpty = "Plus de lancers : reviens à la prochaine arène",
+	TribunePredict = "Qui va gagner ?",
+	TribunePredicted = "Ton pronostic : %s",
+	TribuneBalls = { Slow = "Ralentissement", Ice = "Glace", Frag = "Fragmentation", Fire = "Feu" },
+	TribuneRarities = { Common = "COMMUNE", Rare = "RARE", Epic = "ÉPIQUE", Legendary = "LÉGENDAIRE" },
+
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
 	RecapTitle = "Fin de la Coupe",
