@@ -187,7 +187,7 @@ function PassMenu.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	-- Bouton PASSE, en haut de la colonne de gauche (SHOP est au milieu, une place reste libre entre les deux).
-	local openButton = Cartoon.button(gui, "OpenPass", T.Open, PassArt.GOLD, 24)
+	local openButton = Cartoon.button(gui, "OpenPass", T.Open, Cartoon.GREEN, 24)
 	openButton.AnchorPoint = Vector2.new(0, 0.5)
 	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	openButton.Size = UDim2.fromScale(if compact then 0.24 else 0.16, if compact then 0.12 else 0.075)
