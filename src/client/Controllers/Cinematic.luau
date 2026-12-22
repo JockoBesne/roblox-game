@@ -2,7 +2,8 @@
 -- Cinématique d'arrivée dans une arène, côté affichage : la caméra survole l'arène en plongée, puis descend se placer
 -- derrière le joueur.
 -- - Lobby (1re arène) : survol tant que le serveur attend le groupe (Systems/Round), descente pendant « Prêt… » ;
--- - Reveal (arènes suivantes) : court survol, puis descente avant la vague.
+-- - Reveal (arènes suivantes) : court survol, puis descente avant la vague. Dans le Colisée, la caméra arrive de
+--   l'extérieur et entre par une arcade dont la porte s'ouvre (décor : blender/entree_colisee.luau).
 -- Retardataire (arrivé après FlyoverEndsAt, ou en cours de Coupe) : pas de cinématique d'arrivée.
 -- Toute autre phase rend la caméra aussitôt : jamais de tirs pendant la cinématique.
 -- La caméra de Roblox tourne toujours en dessous (pas de CameraType Scriptable) et on écrit par-dessus : elle repart de
@@ -19,22 +20,16 @@ local Settings = require(script.Parent.Settings)
 
 local Cinematic = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
--- Survol, en studs depuis le centre du sol : distance, hauteur et point regardé. `facing` : direction de départ fixe ;
--- sans elle, un quart de tour avant le joueur (LEAD). Mesuré dans les 5 arènes (rien de traversé, descente comprise) :
--- à revérifier si on change le décor en hauteur.
-type Shot = { radius: number, height: number, look: Vector3, facing: number? }
-local DEFAULT: Shot = { radius = 40, height = 36, look = Vector3.zero }
--- Plans larges, par thème : le décor en entier sans montrer le vide autour.
-local WIDE: { [string]: Shot } = {
-	Gladiator = { radius = 80, height = 60, look = Vector3.new(0, 10, 0) },
-	-- Face au vampire (il est vers +Z), assez bas pour que le bord du cratère cache le vide.
-	Inferno = { radius = 75, height = 28, look = Vector3.new(0, 15, 20), facing = math.rad(-102) },
-}
-local SPEED = math.rad(10) -- par seconde
 local LEAD = math.rad(90) -- départ d'un quart de tour avant le joueur : la descente finit de tourner vers lui
 local DIVE = 2 -- secondes de descente (moins que Config.Round.StartingDuration)
 local TILT = math.rad(35) -- plongée à l'arrivée : la caméra passe au-dessus de la tribune derrière le joueur
 local STEP = "ArenaCinematic"
+
+-- Trajet avant la descente : à `t` secondes du début, angle, distance et hauteur depuis le centre du sol (studs),
+-- point regardé, et ouverture de la porte (0 à 1). Mesurés dans les 5 arènes : rien de traversé, descente comprise, et
+-- le vide autour du décor ne se voit pas. À revérifier si on change le décor.
+type Flight = (t: number) -> (number, number, number, Vector3, number)
+type Door = { leaf: Model, closed: CFrame, open: number }
 
 local player = Players.LocalPlayer
 local lastPhase: any = nil
@@ -42,9 +37,44 @@ local active = false
 local startedAt = 0
 local diveAt = 0
 local startAngle = 0
-local shot = DEFAULT
+local doors: { Door } = {}
 local turn = 0 -- angle qui reste à tourner vers le joueur
 local head: Vector3? = nil -- dernière position connue de la tête, depuis le centre de l'arène
+
+local function smooth(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+-- Cercle autour de l'arène. `facing` : direction de départ fixe ; sans elle, un quart de tour avant le joueur (LEAD).
+local function orbit(radius: number, height: number, look: Vector3, speed: number, facing: number?): Flight
+	return function(t)
+		return (facing or startAngle) + t * speed, radius, height, look, 0
+	end
+end
+
+-- Colisée : de l'extérieur, côté soleil, jusqu'au terrain en passant sous l'arcade ouverte.
+local GATE = math.rad(-159) -- direction de l'arcade (AZ dans blender/entree_colisee.luau)
+local RUN = 7 -- secondes ; un peu plus que le temps avant la descente, qui prend le relais pendant qu'elle ralentit
+local function enterColosseum(t: number): (number, number, number, Vector3, number)
+	local run = TweenService:GetValue(math.min(t / RUN, 1), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local radius = math.lerp(230, 40, run)
+	local outside = smooth((radius - 130) / 100) -- 1 au départ, 0 dans l'axe de l'arcade avant d'y entrer (façade à 117)
+	local inside = smooth((56 - radius) / 16) -- la porte est à 60
+	return GATE - math.rad(35) * outside,
+		radius,
+		6.5 + 40 * outside + 16 * inside,
+		Vector3.new(0, 6.5 + 22 * outside - 3 * inside, 0),
+		smooth((130 - radius) / 30)
+end
+
+local DEFAULT = orbit(40, 36, Vector3.zero, math.rad(10))
+local FLIGHTS: { [string]: Flight } = {
+	Gladiator = enterColosseum,
+	-- Face au vampire (vers +Z) pendant son « 6-7 » ; assez bas pour que le bord du cratère cache le vide.
+	Inferno = orbit(75, 28, Vector3.new(0, 15, 20), math.rad(5.5), math.rad(-102)),
+}
+local flight = DEFAULT
 
 local function center(): Vector3
 	local arena = workspace:FindFirstChild("Arena")
@@ -61,8 +91,32 @@ local function trackHead()
 	end
 end
 
+-- Battants de la porte du Colisée, relevés fermés (ils le sont toujours hors cinématique).
+local function findDoors(): { Door }
+	local arena = workspace:FindFirstChild("Arena")
+	local decor = arena and arena:FindFirstChild("Decor")
+	local entrance = decor and decor:FindFirstChild("Entree")
+	local gate = entrance and entrance:FindFirstChild("Porte")
+	local found: { Door } = {}
+	for _, leaf in if gate then gate:GetChildren() else {} do
+		local open = leaf:GetAttribute("Open")
+		if leaf:IsA("Model") and typeof(open) == "number" then
+			table.insert(found, { leaf = leaf, closed = leaf:GetPivot(), open = math.rad(open) })
+		end
+	end
+	return found
+end
+
+local function moveDoors(alpha: number)
+	for _, door in doors do
+		door.leaf:PivotTo(door.closed * CFrame.Angles(0, door.open * alpha, 0))
+	end
+end
+
 local function stop()
 	active = false
+	moveDoors(0)
+	doors = {}
 	RunService:UnbindFromRenderStep(STEP)
 end
 
@@ -72,10 +126,15 @@ local function update()
 		return
 	end
 	local now = os.clock()
-	local angle = startAngle + (now - startedAt) * SPEED
-	local radius, height, look = shot.radius, shot.height, shot.look
+	local angle, radius, height, look, door = flight(now - startedAt)
 	local progress = math.clamp((now - diveAt) / DIVE, 0, 1)
 	trackHead()
+	if door > 0 then
+		if #doors == 0 then
+			doors = findDoors() -- la nouvelle arène peut arriver un peu après le début
+		end
+		moveDoors(door * (1 - smooth(progress * 2))) -- refermée pendant la descente
+	end
 	if progress > 0 and head then
 		-- Descente en spirale (angle, rayon et hauteur séparés) : on ne quitte jamais l'arène des yeux.
 		-- Zoom : celui que Roblox vient de calculer (la molette marche aussi pendant le survol) ; 1re personne : on
@@ -98,18 +157,18 @@ local function update()
 	end
 end
 
--- Survol, puis descente dans `orbit` secondes (math.huge : quand la phase Starting arrive).
-local function begin(orbit: number)
+-- Survol, puis descente dans `untilDive` secondes (math.huge : quand la phase Starting arrive).
+local function begin(untilDive: number)
 	if active or Settings.get().CameraFx == 0 then
 		return
 	end
 	active = true
 	startedAt = os.clock()
-	diveAt = startedAt + orbit
+	diveAt = startedAt + untilDive
 	turn = 0
 	trackHead()
-	shot = WIDE[Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""] or DEFAULT
-	startAngle = shot.facing or (if head then math.atan2(head.Z, head.X) else 0) - LEAD
+	flight = FLIGHTS[Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""] or DEFAULT
+	startAngle = (if head then math.atan2(head.Z, head.X) else 0) - LEAD
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
 end
 
@@ -130,7 +189,8 @@ local function onRoundChanged()
 	elseif phase == "Starting" then
 		diveAt = os.clock()
 	elseif phase == "Reveal" and previous ~= nil then
-		begin(Config.Round.RevealDuration - DIVE - 0.5)
+		local endsAt = ReplicatedStorage:GetAttribute("EndsAt") :: number
+		begin(endsAt - workspace:GetServerTimeNow() - DIVE - 0.5) -- la durée dépend de l'arène
 	elseif active then
 		stop()
 	end

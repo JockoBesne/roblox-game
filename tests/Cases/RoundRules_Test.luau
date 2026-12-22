@@ -201,6 +201,17 @@ return function(t)
 		expect.equal(RoundRules.step(s, 100 + c.LobbyDuration, group(2, 2)).phase, "Starting")
 	end)
 
+	t.test("la découverte dure plus longtemps dans les arènes qui le demandent", function()
+		for arena = 2, #Config.Arena.Order do
+			local s = { phase = "Transition", wave = 5, endsAt = 20, won = false, arena = arena - 1 }
+			s = RoundRules.step(s, 20, counts(2, 2))
+			expect.equal(s.phase, "Reveal")
+			local wanted = Config.Arena.RevealDuration[Config.Arena.Order[arena]] or c.RevealDuration
+			expect.equal(s.endsAt, 20 + wanted)
+		end
+		expect.truthy(Config.Arena.RevealDuration.Gladiator > c.RevealDuration)
+	end)
+
 	t.test("tout le monde part entre deux manches : salle d'attente et 1re arène", function()
 		for _, name in { "End", "Transition", "Reveal" } do
 			local s = { phase = name, wave = 0, endsAt = 20, won = false, arena = 4 }

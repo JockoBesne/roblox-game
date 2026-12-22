@@ -5,6 +5,7 @@
 -- Elbow en Attachment, et au-dessus de chaque main une boule qui contient un Fire.
 -- Côté client seulement, rien à valider. Heure du serveur : tous les joueurs voient le geste en même temps.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local EVERY = 20 -- secondes entre deux débuts de geste
@@ -13,6 +14,9 @@ local TIMES = 3 -- allers-retours par geste
 -- Au repos la main gauche est en haut (+37°) et la droite en bas (-14°) : à 40° elles échangent leur place.
 -- Au-delà, la paume levée bascule et cache sa boule de feu.
 local SWING = math.rad(40)
+-- Pendant la découverte de l'arène, le geste commence à ce temps de la fin : l'écran noir est levé, et il finit avant
+-- que la caméra quitte le vampire (Controllers/Cinematic).
+local REVEAL = 6.2
 local PALM_REACH = 30 -- la boule de feu est à moins de 30 studs du milieu de l'avant-bras (21 au plus)
 
 type Arm = { part: BasePart, base: CFrame, elbow: Vector3, axis: Vector3, fire: BasePart, fireBase: Vector3 }
@@ -62,22 +66,32 @@ local function pose(arms: { Arm }, angle: number)
 	end
 end
 
+-- Secondes depuis le début du geste (négatif : pas encore commencé).
+local function elapsed(): number
+	local now = workspace:GetServerTimeNow()
+	local endsAt = ReplicatedStorage:GetAttribute("EndsAt")
+	if ReplicatedStorage:GetAttribute("Phase") == "Reveal" and typeof(endsAt) == "number" then
+		return REVEAL - (endsAt - now)
+	end
+	return now % EVERY
+end
+
 function SixSeven.start()
 	local arms: { Arm } = {}
-	local playing = false
 	RunService.Heartbeat:Connect(function()
-		local t = workspace:GetServerTimeNow() % EVERY
-		local now = t < BEAT * TIMES
-		if now and not playing then
-			arms = find() -- vide ailleurs que dans l'Inferno : rien ne bouge
+		local t = elapsed()
+		local now = t >= 0 and t < BEAT * TIMES
+		if now and #arms == 0 and t % BEAT < 0.15 then
+			-- Vide ailleurs que dans l'Inferno : rien ne bouge. Vampire pas encore chargé : il commence à l'aller-retour
+			-- suivant (au début d'un aller-retour les bras sont au repos : pas de saut).
+			arms = find()
 		end
 		if now then
 			pose(arms, SWING * (1 - math.cos(t / BEAT * math.pi * 2)) / 2) -- part de la pose de repos et y revient
-		elseif playing then
+		elseif #arms > 0 then
 			pose(arms, 0) -- pose de repos exacte, pour que find() reparte toujours d'elle
 			arms = {}
 		end
-		playing = now
 	end)
 end
 

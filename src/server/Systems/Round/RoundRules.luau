@@ -108,7 +108,8 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 		end
 		if state.phase == "Transition" then
 			local nextArena = math.min(state.arena + 1, #Config.Arena.Order)
-			return moved(phase(state, "Reveal", state.wave, now + c.RevealDuration), nextArena)
+			local duration = Config.Arena.RevealDuration[Config.Arena.Order[nextArena]] or c.RevealDuration
+			return moved(phase(state, "Reveal", state.wave, now + duration), nextArena)
 		end
 		return phase(state, "Intro", state.wave + 1, now + c.IntroDuration) -- fin du Reveal : la Coupe continue
 	end

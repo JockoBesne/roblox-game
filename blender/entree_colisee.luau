@@ -9,7 +9,7 @@ local arena = game.ServerStorage.Arenas:FindFirstChild("Gladiator")
 local AZ = -159 -- milieu d'une travée de la façade, à 1,5° de la porte de bois d'origine (-157,5°), côté soleil
 local OLD_DOOR = -157.5
 local HALF, DOOR_H = 4.5, 9 -- demi-largeur du passage (celle des arches de la façade), hauteur de la porte
-local STONE, MARBLE, DARK, SAND = "C9B48E", "E6DDC8", "3E3226", "CFAE78"
+local STONE, MARBLE, SAND = "C9B48E", "E6DDC8", "CFAE78"
 local M = Enum.Material
 
 local decor = arena.Decor
@@ -158,14 +158,11 @@ for _, m in decor:GetChildren() do
 		m.Transparency = 1
 	end
 end
+local shade = decor.Gladiator_Shadow -- même aspect que les autres secteurs
 local function dark(az: number, w: number, y0: number, y1: number, r0: number, r1: number)
-	part(
-		Vector3.new(w, y1 - y0, r1 - r0),
-		frame(az) * CFrame.new(0, (y0 + y1) / 2, -(r0 + r1) / 2),
-		DARK,
-		M.SmoothPlastic
-	).CastShadow =
-		false
+	local cf = frame(az) * CFrame.new(0, (y0 + y1) / 2, -(r0 + r1) / 2)
+	local p = part(Vector3.new(w, y1 - y0, r1 - r0), cf, STONE, shade.Material)
+	p.Color, p.CastShadow = shade.Color, false
 end
 for b = 0, 9 do
 	local az = SECTOR - 27 + b * 6

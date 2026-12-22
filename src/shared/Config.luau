@@ -20,7 +20,9 @@ return {
 		FinalWave = 25,
 		WavesPerArena = 5, -- vagues dans une arène avant le trou noir vers la suivante (5 arènes × 5 = FinalWave)
 		TransitionDuration = 3, -- trou noir qui aspire les joueurs, puis écran noir
-		RevealDuration = 5, -- découverte de la nouvelle arène : survol (Controllers/Cinematic), pas de tirs
+		-- Découverte de la nouvelle arène : survol (Controllers/Cinematic), pas de tirs. Plus long pour certaines
+		-- arènes : voir Arena.RevealDuration.
+		RevealDuration = 5,
 	},
 
 	-- Vies (GAME.md, section 5).
@@ -260,6 +262,8 @@ return {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
 		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
+		-- Découvertes plus longues : entrée dans le Colisée par une arcade, « 6-7 » du vampire. Par Theme.
+		RevealDuration = { Gladiator = 9, Inferno = 7 } :: { [string]: number },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.

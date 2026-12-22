@@ -319,7 +319,10 @@ vies, ses cartes et son combo** (#136) :
 1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
 2. Pendant le noir, l'arène change.
 3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra
-   survole l'arène en plongée, puis descend derrière le joueur. Pas de tirs.
+   survole l'arène en plongée, puis descend derrière le joueur. Pas de tirs. Deux arènes ont la leur :
+   - **Le Colisée (9 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, et
+     débouche sur le terrain ;
+   - **L'Inferno (7 s)** : plan large face au vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
 Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
