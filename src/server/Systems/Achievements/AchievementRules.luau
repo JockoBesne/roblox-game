@@ -180,4 +180,21 @@ function AchievementRules.sanitize(data: Data)
 	end
 end
 
+-- Badges à donner : ceux des succès débloqués, pas encore tentés (`tried`, complété ici).
+function AchievementRules.badges(
+	unlocked: { [string]: number },
+	badgeIds: { [string]: number },
+	tried: { [number]: boolean }
+): { number }
+	local out = {}
+	for id in unlocked do
+		local badge = badgeIds[id]
+		if badge and not tried[badge] then
+			tried[badge] = true
+			table.insert(out, badge)
+		end
+	end
+	return out
+end
+
 return AchievementRules
