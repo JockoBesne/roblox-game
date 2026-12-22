@@ -34,13 +34,15 @@ function QueueView.start()
 	gui.Name = "QueueView"
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 15
-	gui.IgnoreGuiInset = true -- tout en haut, à hauteur de la barre de Roblox : ne recouvre pas les menus ouverts
+	-- Dans la barre de Roblox, à droite de ses icônes : le bandeau ne recouvre pas les menus ouverts.
+	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.new(0.5, 0, 0, 1)
-	panel.Size = UDim2.fromOffset(340, 70)
+	panel.Position = UDim2.fromScale(0.5, 0)
+	panel.Size = UDim2.new(0, 340, 1, 0)
+	panel.Active = true -- un appui à côté de « Quitter » ne traverse pas jusqu'au menu ouvert
 	panel.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false
