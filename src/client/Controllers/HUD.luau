@@ -587,17 +587,17 @@ local function build(screen: ScreenGui): Gui
 	fillShade.Transparency = NumberSequence.new(0.35, 0)
 	fillShade.Parent = timerFill
 
-	-- Pièces, tout en haut à gauche, juste après les icônes de Roblox.
-	local coinsPanel = makePanel(screen, "Coins", 0, 0, panelHeight)
+	-- Pièces, en haut à droite, au bord de l'écran, sur la ligne des boutons de Roblox.
+	local coinsPanel = makePanel(screen, "Coins", 1, 1, panelHeight)
+	coinsPanel.AnchorPoint = Vector2.new(1, 0.5)
 	local maxHeight = Instance.new("UISizeConstraint")
 	maxHeight.MaxSize = Vector2.new(math.huge, 44) -- tient dans la barre, comme au hub (Controllers/Wallet)
 	maxHeight.Parent = coinsPanel
 	-- La hauteur de la barre Roblox n'est connue qu'après son chargement : on suit ses changements.
 	local function lift()
-		local free = GuiService.TopbarInset
-		local y = 8 - free.Height
-		wavePanel.Position = UDim2.new(0.5, 0, 0, y)
-		coinsPanel.Position = UDim2.fromOffset(free.Min.X + 12, y)
+		local bar = GuiService.TopbarInset.Height
+		wavePanel.Position = UDim2.new(0.5, 0, 0, 8 - bar)
+		coinsPanel.Position = UDim2.new(1, -4, 0, -bar / 2)
 	end
 	lift()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(lift)
@@ -730,7 +730,7 @@ local function clean(value: any): number
 	return value
 end
 
--- « +N » doré sous le compteur, aligné à droite (les cœurs sont à gauche), qui monte et s'efface.
+-- « +N » doré sous le compteur, qui monte et s'efface.
 local function showGain(ui: Gui, gain: number)
 	local panel = ui.coinsPanel
 	local label = makeLabel(ui.screen, "Gain", 30, NUMBER_FONT, true)
@@ -738,7 +738,7 @@ local function showGain(ui: Gui, gain: number)
 	label.TextColor3 = GOLD
 	label.Rotation = 8
 	label.AnchorPoint = Vector2.new(1, 0)
-	local start = panel.Position + UDim2.fromOffset(panel.AbsoluteSize.X, panel.AbsoluteSize.Y + 12)
+	local start = panel.Position + UDim2.fromOffset(0, panel.AbsoluteSize.Y / 2 + 12)
 	label.Position = start
 	label.Size = UDim2.fromScale(0.07, 0.055)
 	local stroke = label:FindFirstChildOfClass("UIStroke")
