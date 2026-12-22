@@ -47,6 +47,9 @@ type Profile = {
 }
 
 local store = (ProfileStore :: any).New("PlayerData", PlayerDataRules.template())
+-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces offertes et
+-- les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
+local saves = if Catalog.studioTest then store.Mock else store
 local profiles: { [Player]: Profile } = {}
 local waveReached: { [Player]: number } = {} -- joueurs de la manche en cours → vague atteinte
 local newArena: { [Player]: true } = {} -- joueurs qui ont atteint une arène nouvelle pour eux pendant la Coupe
@@ -66,6 +69,10 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
 	player:SetAttribute("BestScore", profile.Data.BestScore)
+	if Place == "Hub" then
+		player:SetAttribute("Crown", profile.Data.Crown) -- en partie : Systems/Crown
+		player:SetAttribute("Totals", HttpService:JSONEncode(profile.Data.Totals))
+	end
 	player:SetAttribute("Settings", HttpService:JSONEncode(profile.Data.Settings))
 
 	local stats = player:FindFirstChild("leaderstats")
@@ -97,10 +104,7 @@ local function onPlayerAdded(player: Player)
 	if Place == "Hub" then
 		Analytics.onboarding(player, "ArriveeHub")
 	end
-	-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces
-	-- offertes et les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
-	local source = if Catalog.studioTest then store.Mock else store
-	local profile: Profile? = source:StartSessionAsync(`Player_{player.UserId}`, {
+	local profile: Profile? = saves:StartSessionAsync(`Player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -181,6 +185,7 @@ local function finishCup(player: Player, wave: number, won: boolean)
 			coins = coins,
 			newArena = newArena[player] == true,
 			stats = stats,
+			crown = player:GetAttribute("Crown") == true,
 		}
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
@@ -273,7 +278,27 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	end
 end
 
+-- Carte publique d'un joueur (titre et vitrine) pour les classements du hub, même s'il n'est pas là : lecture seule de
+-- sa sauvegarde, sans prendre le verrou. nil : jamais sauvegardé. Peut attendre (appel réseau).
+local function publicCard(userId: number): Leaderboards.Card?
+	local player = Players:GetPlayerByUserId(userId)
+	local profile: Profile? = if player then profiles[player] else nil
+	profile = profile or saves:GetAsync(`Player_{userId}`)
+	if not profile then
+		return nil
+	end
+	local data = profile.Data :: any
+	local showcase = {}
+	for _, id in if typeof(data.Showcase) == "table" then data.Showcase else {} do
+		if typeof(id) == "string" and id ~= "" then
+			table.insert(showcase, id)
+		end
+	end
+	return { title = if typeof(data.Title) == "string" then data.Title else "", showcase = showcase }
+end
+
 function PlayerData.init()
+	Leaderboards.setCardReader(publicCard)
 	Players.PlayerRemoving:Connect(function(player)
 		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
 		local wave = waveReached[player]

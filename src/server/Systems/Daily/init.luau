@@ -32,8 +32,16 @@ end
 function DailySystem.init()
 	-- À chaque changement de la sauvegarde (et à l'arrivée) : défis du jour tirés s'il le faut, puis publiés.
 	PlayerData.changed.connect(function(player)
+		-- Nouveau jour : `apply` republie tout (pièces et XP des défis de la veille), puis on repasse ici.
+		local fresh = false
+		PlayerData.apply(player, function(data)
+			fresh = DailyRules.refresh(data, today(), rng)
+			return fresh
+		end)
+		if fresh then
+			return
+		end
 		PlayerData.update(player, function(data)
-			DailyRules.refresh(data, today(), rng)
 			player:SetAttribute("DailyGift", HttpService:JSONEncode(data.Gift))
 			player:SetAttribute("Challenges", HttpService:JSONEncode(data.Challenges))
 		end)

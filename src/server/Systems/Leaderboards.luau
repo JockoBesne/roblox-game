@@ -8,6 +8,8 @@
 -- - Lecture (hub) : toutes les Config.Leaderboards.RefreshSeconds, une lecture du top 100 par tableau et par
 --   période, partagée par tout le serveur (aucune lecture par joueur). Publié en attributs (voir Types.luau) :
 --   Leaderboards (ReplicatedStorage) = top 10 avec pseudos, Ranks (chaque Player) = son rang dans le top 100.
+-- - Carte des joueurs du top 10 (titre porté, succès en vitrine) : lue dans leur sauvegarde par Systems/PlayerData
+--   (setCardReader), après la publication du top, et gardée CARD_LIFE secondes.
 -- - Studio sans accès aux API : les appels échouent, un seul avertissement, les panneaux restent vides.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -25,8 +27,10 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 type Board = Leaderboard.Board
 type Period = Leaderboard.Period
 type Entry = { key: string, value: number }
+export type Card = { title: string, showcase: { string } } -- ids de succès (Shared/Achievements)
 
 local ATTEMPTS = 3
+local CARD_LIFE = 300 -- secondes : une carte change rarement (et la sauvegarde s'écrit toutes les 5 min)
 local FIRST_DELAY = 2 -- secondes, doublé à chaque nouvel essai
 
 local Leaderboards = {}
@@ -37,6 +41,9 @@ local entries: { [string]: { Entry }? } = {} -- "Board.Period" → dernier top 1
 local rankOf: { [string]: { [number]: number }? } = {} -- "Board.Period" → UserId → rang
 local source: { [string]: string } = {} -- "Board.Period" → classement Roblox d'où vient le top gardé
 local names: { [number]: string } = {} -- UserId → pseudo affiché
+local cards: { [number]: { at: number, card: Card? } } = {} -- UserId → carte lue, et quand (os.clock)
+local readCard: ((number) -> Card?)? = nil
+local readingCards = false
 
 -- Appel DataStore avec nouvel essai et attente doublée ; budget épuisé = on attend comme pour un échec.
 local function call<T>(requestType: Enum.DataStoreRequestType, fn: () -> T): (boolean, T?)
@@ -150,6 +157,60 @@ local function publishRanks(player: Player)
 	player:SetAttribute("Ranks", HttpService:JSONEncode(ranks))
 end
 
+-- Donne à Leaderboards de quoi lire la carte d'un joueur (Systems/PlayerData, qui dépend déjà de ce module).
+function Leaderboards.setCardReader(reader: (number) -> Card?)
+	readCard = reader
+end
+
+local function publishTops()
+	local tops = {}
+	for _, board: Board in Leaderboard.boards do
+		tops[board] = {}
+		for _, period: Period in Leaderboard.periods do
+			local top = entries[`{board}.{period}`]
+			if top then
+				local rows: { Leaderboard.Row } = {}
+				for i = 1, math.min(Config.Leaderboards.Shown, #top) do
+					local userId = tonumber(top[i].key)
+					local known = userId and cards[userId]
+					local card = known and known.card
+					table.insert(rows, {
+						n = userId and names[userId] or Texts.LeaderboardEmpty,
+						v = top[i].value,
+						t = card and card.title,
+						s = card and card.showcase,
+					})
+				end
+				tops[board][period] = rows
+			end
+		end
+	end
+	ReplicatedStorage:SetAttribute("Leaderboards", HttpService:JSONEncode(tops))
+end
+
+-- Cartes des joueurs affichés, pas encore lues ou trop vieilles : une à la fois, puis on republie. À part : une lecture
+-- lente ne retarde pas les classements.
+local function refreshCards(userIds: { number })
+	local reader = readCard
+	if readingCards or not reader then
+		return
+	end
+	readingCards = true
+	local changed = false
+	for _, userId in userIds do
+		local known = cards[userId]
+		if not known or os.clock() - known.at > CARD_LIFE then
+			local ok, card = pcall(reader, userId)
+			cards[userId] = { at = os.clock(), card = if ok then card else known and known.card }
+			changed = true
+		end
+	end
+	readingCards = false
+	if changed then
+		publishTops()
+	end
+end
+
 local function refresh()
 	local shown = {}
 	for _, board: Board in Leaderboard.boards do
@@ -175,22 +236,8 @@ local function refresh()
 	end
 	resolveNames(shown)
 
-	local tops = {}
-	for _, board: Board in Leaderboard.boards do
-		tops[board] = {}
-		for _, period: Period in Leaderboard.periods do
-			local top = entries[`{board}.{period}`]
-			if top then
-				local rows = {}
-				for i = 1, math.min(Config.Leaderboards.Shown, #top) do
-					local userId = tonumber(top[i].key)
-					table.insert(rows, { n = userId and names[userId] or Texts.LeaderboardEmpty, v = top[i].value })
-				end
-				tops[board][period] = rows
-			end
-		end
-	end
-	ReplicatedStorage:SetAttribute("Leaderboards", HttpService:JSONEncode(tops))
+	publishTops()
+	task.spawn(refreshCards, shown)
 	for _, player in Players:GetPlayers() do
 		publishRanks(player)
 	end

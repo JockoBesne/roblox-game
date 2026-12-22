@@ -4,6 +4,7 @@
 -- jusqu'à 100, puis tous les 50 jusqu'à 500 (Level.rank) : couleurs, ailes, flammes et particules de RANKS.
 -- Les ornements sont des dessins gris d'une seule image (SHEET), teintés par un dégradé ; le feu est une animation de
 -- 16 images grises (FIRE), jouée en boucle.
+-- picture, colors, spaced et les dessins servent aussi à la carte du joueur (ProfileCard, Sparkles, Profile).
 -- XPBar.build(parent, level) fabrique la barre d'un niveau ; ses animations s'arrêtent quand elle est détruite.
 
 local Players = game:GetService("Players")
@@ -43,6 +44,7 @@ local SNOW: Sprite = { 768, 768, 128 }
 local LEAF: Sprite = { 896, 768, 128 }
 local HEART: Sprite = { 768, 896, 128 }
 local BUBBLE: Sprite = { 896, 896, 128 }
+XPBar.STAR, XPBar.RAYS, XPBar.GLOW, XPBar.CROWN = STAR, RAYS, GLOW, CROWN
 local ROOT = Vector2.new(0.1, 0.72)
 local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true } -- les autres particules montent
 
@@ -253,6 +255,12 @@ local RANKS: { Rank } = {
 	},
 }
 
+-- Couleurs du rang d'un niveau (bordure, accent) ; rainbow : dernier rang (Controllers/ProfileCard).
+function XPBar.colors(level: number): (Cartoon.Pair, Cartoon.Pair, boolean)
+	local rank = Level.rank(level)
+	return RANKS[rank + 1].rim, RANKS[rank + 1].accent, rank == #RANKS - 1
+end
+
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
 	ColorSequenceKeypoint.new(0.2, Color3.fromHex("ffe14d")),
@@ -285,7 +293,7 @@ local function frame(parent: Instance, name: string, position: UDim2, size: UDim
 end
 
 -- Dessin de la planche, teinté du clair (haut) au foncé (bas) ; flip = miroir.
-local function picture(
+function XPBar.picture(
 	parent: Instance,
 	sprite: Sprite,
 	at: Vector2,
@@ -313,7 +321,7 @@ local function picture(
 end
 
 -- 12500 → « 12 500 ».
-local function spaced(value: number): string
+function XPBar.spaced(value: number): string
 	local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1 "):reverse()
 	return (text:gsub("^ ", ""))
 end
@@ -366,12 +374,12 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
 
 	-- Derrière tout : halo qui respire (30 et plus), rayons qui tournent (100 et plus).
 	if rank >= 3 then
-		local glow = picture(holder, GLOW, MEDAL, 150 + rank * 7, 1, accent)
+		local glow = XPBar.picture(holder, GLOW, MEDAL, 150 + rank * 7, 1, accent)
 		glow.ImageTransparency = 0.45
 		loop(glow, 1.2, { ImageTransparency = 0.1 }, true)
 	end
 	if rank >= 10 then
-		local rays, tint = picture(holder, RAYS, MEDAL, 180 + (rank - 10) * 8, 1, { rim[1], accent[1] })
+		local rays, tint = XPBar.picture(holder, RAYS, MEDAL, 180 + (rank - 10) * 8, 1, { rim[1], accent[1] })
 		rays.ImageTransparency = 0.3
 		loop(rays, 14, { Rotation = 360 }, false)
 		spin(tint)
@@ -433,7 +441,7 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
 		pivot.BackgroundTransparency = 1
 		pivot.Rotation = -side * turn
 		local middle = Vector2.new(side * (0.5 - ROOT.X), 0.5 - ROOT.Y) * size
-		local _, tint = picture(pivot, sprite, middle, size, zindex, colors, side < 0)
+		local _, tint = XPBar.picture(pivot, sprite, middle, size, zindex, colors, side < 0)
 		spin(tint)
 		if flap > 0 then
 			loop(pivot, 1.1 + 0.02 * size, { Rotation = -side * (turn + flap) }, true)
@@ -508,7 +516,7 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
 		local size = if crowned then 40 + (rank - 10) else 24
 		local top = MEDAL - Vector2.new(0, MEDAL_SIZE / 2 + (if crowned then size * 0.3 else 2))
 		local colors = if crowned then GOLD else accent
-		local crest = picture(holder, if crowned then CROWN else GEM, top, size, 13, colors)
+		local crest = XPBar.picture(holder, if crowned then CROWN else GEM, top, size, 13, colors)
 		loop(crest, 0.9, { Position = UDim2.fromOffset(top.X, top.Y - 3) }, true)
 	end
 
@@ -521,7 +529,7 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
 			local reach = 55 + i * 13 % 50
 			local to = from + Vector2.new((i * 7 % 5 - 2) * 10, if falls then reach else -reach)
 			local size = smallest + i * 5 % 11
-			local grain = picture(holder, sprite, from, size, if i % 3 == 0 then 9 else 3, hot(i * 0.618))
+			local grain = XPBar.picture(holder, sprite, from, size, if i % 3 == 0 then 9 else 3, hot(i * 0.618))
 			loop(grain, 1 + 0.17 * (i * 3 % 8), {
 				Position = UDim2.fromOffset(to.X, to.Y),
 				Size = UDim2.new(),
@@ -551,7 +559,7 @@ end
 local function burst(bar: Frame, level: number)
 	local look = RANKS[Level.rank(level) + 1]
 	local function fling(sprite: Sprite, size: number, seconds: number, goal: { [string]: any })
-		local grain = picture(bar, sprite, MEDAL, size, 14, look.accent)
+		local grain = XPBar.picture(bar, sprite, MEDAL, size, 14, look.accent)
 		local tween =
 			TweenService:Create(grain, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
 		tween.Completed:Once(function()
@@ -581,7 +589,7 @@ local function write(bar: Frame, xp: number): Frame
 	number.Text = tostring(level)
 	text.Text = if Level.progress(xp) >= 1
 		then Texts.LevelMax
-		else string.format(Texts.LevelXP, spaced(xp - from), spaced(Level.xpAt(level + 1) - from))
+		else string.format(Texts.LevelXP, XPBar.spaced(xp - from), XPBar.spaced(Level.xpAt(level + 1) - from))
 	return track:FindFirstChild("Fill") :: Frame
 end
 
@@ -610,7 +618,9 @@ function XPBar.gain(box: Frame, before: number, after: number, wait: number, zoo
 	local value = Instance.new("NumberValue")
 	value.Value = before
 	value.Parent = box
-	value.Changed:Connect(show)
+	value.Changed:Connect(function(xp: number)
+		show(math.round(xp)) -- l'animation finit à une poussière près : 19 999 au lieu de 20 000
+	end)
 	local tween = TweenService:Create(
 		value,
 		TweenInfo.new(1.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, wait),

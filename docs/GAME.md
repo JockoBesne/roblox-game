@@ -249,15 +249,18 @@ précède son arrivée.
 |---|---|---|---|
 | Normale | 1 | Tout droit, vise le joueur (au sol ou en l'air) | Prototype |
 | Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
-| Rapide | 6 | Plus petite, 50 % plus rapide | Sortie |
-| Grosse | 8 | Lente, environ 6 studs | Sortie |
-| Rebond | 12 | Rebondit une fois sur le muret | Sortie |
+| Rapide | 6 | Plus petite (2 studs), 30 % plus rapide | Sortie |
+| Grosse | 11 | Lente, 4 studs, se saute | Sortie |
+| Rebond | 16 | Rebondit une fois sur le muret | Sortie |
 
 ### Les tirs multiples
 | Tir | Dès la vague | Quand |
 |---|---|---|
 | Tir double (2 canons face à face en même temps) | 5 | Prototype |
-| Salve de 3 balles en éventail | 10 | Sortie |
+| Salve de 3 balles en éventail | 21 (Inferno) | Sortie |
+
+Public dès 6 ans (Paul) : une seule nouveauté par arène, et seul l'Inferno est vraiment dur (salve, tirs 15 % plus
+rapprochés, balles 4 studs/s plus rapides).
 
 ### Pour les mises à jour
 Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle balle est prévue dès la MAJ 1.
@@ -350,7 +353,7 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 3. Fin de vague : les canons s'arrêtent, les balles en l'air éclatent.
 4. Pièces versées pour la vague survécue (montants en section 7).
 
-### La pause entre deux vagues (8 s)
+### La pause entre deux vagues (10 s)
 - Choix d'un bonus parmi 3 cartes (détails en section 5).
 - Annonce d'une nouvelle balle (« Nouvelle balle ! ») ou d'un événement de sol à venir.
 - **Petite fête de fin de vague** *(Sortie, issue #146)* : au début de la pause, une fois les balles éclatées,
@@ -474,8 +477,8 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Pas de régénération. Seuls les bonus « Vie en plus » et « Récupération » rendent des cœurs (maximum 5).
 
 ### Le choix des bonus
-- Pendant la pause de 8 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
-- Chacun choisit pour soi. Pas de choix au bout de 8 s = carte au hasard. Quand tout le monde a choisi, la vague
+- Pendant la pause de 10 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
+- Chacun choisit pour soi. Pas de choix au bout de 10 s = carte au hasard (jamais une qui en remplacerait une autre). Quand tout le monde a choisi, la vague
   suivante arrive 1,5 s plus tard (#132).
 - Les bonus durent toute la Coupe (on les garde en changeant d'arène), se cumulent, et disparaissent à la fin.
 - Rien ne s'achète : pas de relance de cartes payante.
@@ -485,6 +488,9 @@ En solo : pas de « gagne », juste le récap et le record perso.
 **Chances par carte** : commune 60 %, rare 28 %, épique 10 %, légendaire 2 %.
 
 ### La liste des bonus
+**Cartes joker** (épiques et légendaires, Paul) : **2 cases**. Quand les deux sont pleines et qu'on prend une 3e carte
+joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend alors rien).
+
 | Bonus | Rareté | Effet | Prototype |
 |---|---|---|---|
 | Pieds légers | Commune (×3 max) | +10 % de vitesse | ✅ |
@@ -538,8 +544,10 @@ En solo : pas de « gagne », juste le récap et le record perso.
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
-- Après MACHIAVELLIAN (x200), trois paliers avec chacun son animation : x300 LIMITLESS (trou noir), x400 GOD MODE
-  (texte qui « bugge »), x500 TRANSCENDENT (arc-en-ciel et étoiles en orbite).
+- Une animation tous les 50, chacune avec son geste : x150 SUPERNOVA (explosion), x200 INFINITE AURA (ruban en « ∞ »),
+  x250 HIGH VOLTAGE (foudre), x300 MACHIAVELLIAN (flammes noires), x350 LIMITLESS (arc-en-ciel et étoiles en orbite),
+  x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes, auréole, plumes), x500 TRANSCENDENT (trou noir), rejouée
+  ensuite tous les 50. Ordre choisi par BBCypher ; HIGH VOLTAGE, SUPERNOVA et ASCENDED : noms à valider par Gwendal.
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
 - Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
@@ -723,24 +731,30 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | Thumbs Up (caché) | Gagner une manche dans le Colosseum sans perdre de vie | Traverser les 5 vagues du Colosseum sans perdre de vie |
   | Last Gladiator (caché) | Dernier survivant d'une manche à 12 dans le Colosseum | Dernier survivant d'une Coupe à 12, dans le Colosseum |
 
-- **8 succès de combo de plus** (BBCypher, 22/12/2026 ; noms provisoires, à valider par Gwendal), soit 74 en tout.
+- **13 succès de combo de plus** (BBCypher et Paul, 22/12/2026 ; noms provisoires, à valider par Gwendal), soit 79 en tout.
 
   | Combo | Cadre | Nom |
   |---|---|---|
+  | x35 | Or | Super Combo |
   | x50 | Or | Mega Combo |
   | x75 | Aura | Legendary |
+  | x80 | Aura | Ultra Combo |
   | x100 | Aura | Divine |
-  | x150 | Aura | Aura Overload |
-  | x200 | Aura | Machiavellian |
-  | x300 | Aura | Limitless |
+  | x150 | Aura | Supernova |
+  | x200 | Aura | Aura Overload (« Infinite Aura » est déjà le succès du niveau 100) |
+  | x250 | Aura | High Voltage |
+  | x300 | Aura | Machiavellian |
+  | x350 | Aura | Limitless |
   | x400 | Aura | God Mode |
+  | x450 | Aura | Ascended |
   | x500 | Caché | Transcendent |
 
 ### Les raisons de revenir *(Sortie)*
 | Système | Détail |
 |---|---|
 | Cadeau de connexion (7 jours) | 100 / 150 / 200 / 250 / 300 / 400 pièces, jour 7 = cosmétique exclusif ou 1 000 pièces. Un jour raté = on reprend où on en était. Le cycle recommence ensuite |
-| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP |
+| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP. *Provisoire : 10 pièces chacun (décision de Paul), montants à fixer par Gwendal.* Donnent aussi 20 / 30 / 50 étoiles du passe |
+| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. *Provisoire : 10 pièces par case, passe Or à 10 pièces* ; objets et prix à fixer par Gwendal (`Shared/Pass`) |
 | Groupe Roblox du studio | Le rejoindre = +10 % de pièces à vie (sert aussi à envoyer nos annonces) |
 | Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP |
 

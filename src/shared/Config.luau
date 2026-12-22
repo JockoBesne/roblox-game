@@ -12,7 +12,7 @@ return {
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
-		PauseDuration = 8, -- choix du bonus
+		PauseDuration = 10, -- choix du bonus (et de la carte joker à remplacer)
 		PauseAfterChoice = 1.5, -- tout le monde a choisi : la vague suivante arrive après ce délai
 		EndDuration = 8, -- récap de fin de manche
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
@@ -23,6 +23,41 @@ return {
 		-- Découverte de la nouvelle arène : survol (Controllers/Cinematic), pas de tirs. Plus long pour certaines
 		-- arènes : voir Arena.RevealDuration.
 		RevealDuration = 5,
+	},
+
+	-- Lancers depuis la tribune (issue #248) : un tirage par arène. Deux hasards indépendants : la balle (son effet)
+	-- et la rareté (le nombre de lancers). Chances en %.
+	Tribune = {
+		Order = { "Slow", "Ice", "Frag", "Fire" }, -- de la plus fréquente à la moins fréquente
+		Balls = {
+			Slow = { Chance = 40, Color = Color3.fromRGB(80, 190, 255) },
+			Ice = { Chance = 30, Color = Color3.fromRGB(150, 245, 255) },
+			Frag = { Chance = 20, Color = Color3.fromRGB(190, 110, 255) },
+			Fire = { Chance = 10, Color = Color3.fromRGB(255, 130, 40) },
+		},
+		RarityOrder = { "Common", "Rare", "Epic", "Legendary", "Mythic" }, -- paliers montés un par un au tirage
+		Rarities = {
+			Common = { Chance = 50, Throws = 2 },
+			Rare = { Chance = 28, Throws = 3 },
+			Epic = { Chance = 14, Throws = 4 },
+			Legendary = { Chance = 7, Throws = 5 },
+			Mythic = { Chance = 1, Throws = 6 },
+		},
+		DrawTime = 6.2, -- secondes de tirage à l'écran pour une commune : pas de lancer avant
+		ClimbTime = 0.6, -- secondes en plus par palier de rareté monté (TribuneRules.drawTime)
+		Cooldown = 1, -- secondes entre deux lancers
+		FlightTime = 1, -- secondes de vol, de la tribune au point visé
+		ArcHeight = 14, -- hauteur de la courbe au milieu du vol, en studs
+		ZoneRadius = 8,
+		ZoneGap = 10, -- studs libres entre les bords de deux zones
+		MaxZones = 3,
+		ZoneTime = 6, -- secondes d'une zone après l'arrivée
+		SlowFactor = 0.6,
+		IceGrip = 1.5, -- plus petit : ça glisse plus
+		FireIgnite = 1.5, -- le feu s'allume : on a le temps de sortir
+		FragWarn = 0.8, -- avertissement avant l'éclatement
+		FragCount = 8,
+		FragSpeed = 35,
 	},
 
 	-- Vies (GAME.md, section 5).
@@ -316,8 +351,20 @@ return {
 		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,8 compté) : décalage réseau, et un jeu
 		-- d'esquive plutôt indulgent pour de jeunes joueurs (décision de Paul). À ne pas pousser plus : ça se verrait.
 		HitTolerance = 0.7,
-		-- Couleurs par défaut, tant que Assets.BallNormal / BallRolling n'existent pas.
-		Colors = { Normal = Color3.fromRGB(255, 85, 85), Rolling = Color3.fromRGB(255, 200, 40) },
+		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
+		Kinds = {
+			Fast = { Radius = 1, Speed = 1.3 },
+			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
+		} :: { [string]: { Radius: number, Speed: number } },
+		SalvoAngle = 15, -- degrés entre deux balles d'une salve
+		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
+		Colors = {
+			Normal = Color3.fromRGB(255, 85, 85),
+			Rolling = Color3.fromRGB(255, 200, 40),
+			Fast = Color3.fromRGB(80, 230, 255),
+			Big = Color3.fromRGB(170, 80, 255),
+			Bounce = Color3.fromRGB(90, 230, 90),
+		},
 	},
 
 	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
@@ -334,5 +381,17 @@ return {
 		DoubleShotChance = 0.2,
 		DoubleShotStepAfterCap = 0.02, -- par vague au-delà de CapWave
 		DoubleShotMaxChance = 0.5,
+		-- Une nouveauté par arène (public dès 6 ans) : rapide en arène 2, grosse en 3, rebond en 4, salve en 5.
+		FastFromWave = 6,
+		FastChance = 0.2,
+		BigFromWave = 11,
+		BigChance = 0.15,
+		BounceFromWave = 16,
+		BounceChance = 0.15,
+		-- Inferno : la seule arène vraiment dure.
+		InfernoFromWave = 21,
+		SalvoChance = 0.2, -- salve de 3 balles en éventail (remplace un tir simple)
+		InfernoInterval = 0.85, -- temps entre deux tirs × ça
+		InfernoSpeed = 4, -- studs/s en plus
 	},
 }

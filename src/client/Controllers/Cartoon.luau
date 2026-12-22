@@ -155,4 +155,39 @@ function Cartoon.coin(parent: Instance): Frame
 	return c
 end
 
+-- Bandeau jaune du haut d'une fenêtre (hauteur en part de la fenêtre), coins du bas droits et trait foncé dessous.
+function Cartoon.header(window: GuiObject, height: number, radius: number): Frame
+	-- Frame.Active n'arrête pas un clic vers un bouton placé derrière (le voile, qui ferme la fenêtre) : un bouton, si.
+	local shield = Instance.new("TextButton")
+	shield.Name = "ClickShield"
+	shield.Text = ""
+	shield.AutoButtonColor = false
+	shield.Selectable = false
+	shield.BackgroundTransparency = 1
+	shield.Size = UDim2.fromScale(1, 1)
+	shield.ZIndex = window.ZIndex -- premier enfant : au-dessus du voile, sous le reste de la fenêtre
+	shield.Parent = window
+
+	local function part(parent: Instance, name: string, y: number, h: number): Frame
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.BorderSizePixel = 0
+		f.Position = UDim2.fromScale(0, y)
+		f.Size = UDim2.fromScale(1, h)
+		f.Parent = parent
+		return f
+	end
+	local yellow = Cartoon.YELLOW
+	local header = part(window, "Header", 0, height)
+	Cartoon.paint(header, yellow)
+	Cartoon.corner(header, UDim.new(0, radius))
+	-- Moitié basse sans coins arrondis (mêmes couleurs que la moitié basse du dégradé).
+	Cartoon.paint(part(header, "Square", 0.5, 0.5), { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
+	local line = part(header, "Line", 1, 0)
+	line.BackgroundColor3 = Cartoon.INK
+	line.AnchorPoint = Vector2.new(0, 1)
+	line.Size = UDim2.new(1, 0, 0, 3)
+	return header
+end
+
 return Cartoon

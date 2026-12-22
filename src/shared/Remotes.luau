@@ -14,14 +14,22 @@ export type Name =
 	| "ChooseBonus"
 	| "LeaveQueue"
 	| "Replay"
+	| "DrawBall"
+	| "ThrowBall"
+	| "Predict"
+	| "TribuneThrown"
 	| "Buy"
 	| "Equip"
 	| "Unequip"
 	| "PlayAgain"
 	| "SaveSettings"
 	| "EquipTitle"
+	| "SetShowcase"
 	| "ClaimGift"
 	| "ClaimChallenge"
+	| "BuyPass"
+	| "ClaimPass"
+	| "ClaimPassAll"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -33,6 +41,10 @@ local directions: { [Name]: Direction } = {
 	Figure = "ToServer", -- le joueur lance une figure au sol (clic gauche ou E)
 	ChooseBonus = "ToServer", -- le joueur choisit une carte
 	LeaveQueue = "ToServer", -- hub : le joueur quitte la file d'attente (bouton « Quitter »)
+	DrawBall = "ToServer", -- partie : en tribune, tirer sa balle au sort (une fois par arène)
+	ThrowBall = "ToServer", -- partie : en tribune, lancer la balle en main vers un point de l'arène
+	Predict = "ToServer", -- partie : en tribune, pronostic du gagnant
+	TribuneThrown = "ToClient", -- une balle de tribune part, à tous
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé
@@ -40,8 +52,12 @@ local directions: { [Name]: Direction } = {
 	PlayAgain = "ToServer", -- hub : bouton « PLAY AGAIN » du récap, entrer dans la file d'attente
 	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (JSON : touches, volume, affichage)
 	EquipTitle = "ToServer", -- hub : porter le titre d'un succès débloqué
+	SetShowcase = "ToServer", -- hub : mettre un succès débloqué en vitrine sur sa carte
 	ClaimGift = "ToServer", -- hub : récupérer le cadeau de connexion du jour
 	ClaimChallenge = "ToServer", -- hub : récupérer la récompense d'un défi du jour réussi
+	BuyPass = "ToServer", -- hub : acheter la voie Or du passe de saison, en pièces
+	ClaimPass = "ToServer", -- hub : récupérer une case du passe (palier, voie Or ou non)
+	ClaimPassAll = "ToServer", -- hub : récupérer toutes les cases prêtes du passe
 }
 
 return directions

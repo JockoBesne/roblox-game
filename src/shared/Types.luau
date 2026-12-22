@@ -5,11 +5,12 @@
 -- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … (Transition → Reveal toutes les
 -- 5 vagues) → End (récap, puis retour au hub)
 export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
-export type BallKind = "Normal" | "Rolling"
+export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
 --   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
+--     LastSurvivor (number : userId du dernier survivant, 0 = personne) et Player Crown (boolean) : Systems/Crown,
 --                                    Arena (number : rang de l'arène en cours dans Config.Arena.Order),
 --                                    FlyoverEndsAt (number, temps serveur, en Lobby seulement : qui arrive après est
 --                                    un retardataire, sans cinématique),
@@ -34,7 +35,7 @@ export type BallKind = "Normal" | "Rolling"
 --                                    cartes ; voir Systems/CardReactions), RecoveryAt et ShieldAt
 --                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
 --                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
---                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)
+--                                    Joker et Joker2 (string : ids des épiques ou légendaires tenues, "" = case vide)
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
 --                                    (boolean). Voir Systems/Queue.
@@ -58,11 +59,14 @@ export type BallKind = "Normal" | "Rolling"
 --   Hub et partie, sur chaque Player : Achievements (string : JSON, id du succès → date du déblocage en os.time ;
 --                                    "[]" si aucun), AchievementProgress (string : JSON, compteur → valeur,
 --                                    Shared/Achievements.Stat), Title (string : id du succès dont le titre est
---                                    porté, "" = aucun). Voir Systems/Achievements.
+--                                    porté, "" = aucun), Showcase (string : JSON, ids des 3 succès en vitrine sur sa
+--                                    carte, "" = vide). Voir Systems/Achievements.
+--   Hub, sur chaque Player :         Totals (string : JSON, RunStatsRules.Counts cumulés sur toutes ses Coupes finies).
 --   Hub et partie, sur chaque Player : DailyGift (string : JSON, DailyRules.Gift { Streak, Last } ; cadeau prêt si
 --                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
 --                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
 --                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
+--   Hub, sur chaque Player :         Pass (string : JSON, Shared/Pass.State ; passe de saison). Voir Systems/Pass.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -77,6 +81,15 @@ export type BallFired = {
 }
 -- BallPopped(id: number, position: Vector3). Une balle disparaît sans message à `expiresAt` (bord de l'arène,
 -- calculé par le serveur) ; toutes éclatent quand la vague se termine.
+-- Lancers depuis la tribune (issue #248). Attributs sur chaque Player : HeldBall (string : Config.Tribune.Order, ""
+-- = rien en main), BallRarity (string : Config.Tribune.RarityOrder), ThrowsLeft (number), Drawn (boolean : tirage de l'arène déjà fait), Prediction (number : UserId
+-- du gagnant annoncé, 0 = aucun), Slowed (boolean : dans une zone de ralentissement).
+export type TribuneThrown = {
+	kind: string, -- Config.Tribune.Order
+	from: Vector3,
+	at: Vector3, -- point visé, au sol
+	landsAt: number, -- temps serveur
+}
 export type BonusOffer = { ids: { string }, endsAt: number }
 -- CannonWarning(muzzle: Vector3, color: Color3) : un canon va tirer sur toi (bonus Œil de lynx), avant les autres.
 
@@ -85,6 +98,9 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Figure(name: string)      -- nom de la figure : Check.string, puis l'une de Shared/FigurePoses
 -- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
 -- LeaveQueue()              -- sans argument (Check.none) ; le joueur doit être dans la file
+-- DrawBall()                -- sans argument (Check.none) ; en tribune, pendant une vague, un tirage par arène
+-- ThrowBall(point: Vector3) -- Check.vector3 ; ramené dans l'arène par le serveur
+-- Predict(userId: number)   -- entier ; joueur en jeu, au moins 2 en vie, une fois par Coupe
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
@@ -92,7 +108,10 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
 -- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
+-- SetShowcase(slot: number, id: string) -- entier de 1 à 3 et Check.string ; succès débloqué, ou "" pour vider ; hub
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
 -- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
+-- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub
+-- ClaimPass(tier: number, gold: boolean) -- entier de 1 à Pass.tiers et booléen ; case prête ; hub
 
 return {}

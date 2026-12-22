@@ -4,8 +4,8 @@
 -- - Aura (les plus durs) : anneau arc-en-ciel qui tourne, rayons, étincelles, médaillon qui flotte.
 -- - Caché : sombre, « ? » tant qu'il n'est pas obtenu, reflet violet.
 -- - Pas encore obtenu : gris, sans animation, cadenas.
--- Badge.new(parent, achievement, unlocked, secret) : un cadre carré (taille au choix de l'appelant) ; ses animations
--- s'arrêtent quand il est détruit. Pas de init/start : une boîte à outils pour les écrans (AchievementsMenu).
+-- Badge.new(parent, achievement, unlocked, secret, still?) : un cadre carré (taille au choix de l'appelant) ; ses
+-- animations s'arrêtent quand il est détruit ; still : aucune animation (longues listes). Pas de init/start : une boîte à outils pour les écrans (AchievementsMenu).
 -- Pictogrammes : emoji provisoires, à remplacer par les icônes de la planche (#155).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +50,8 @@ local LOOKS: { [AchievementList.Tier]: Look } = {
 }
 local LOCKED: Look = { ring = Cartoon.GREY, core = { Color3.fromHex("4a4470"), Color3.fromHex("2b2550") } }
 
+Badge.LOOKS = LOOKS
+
 Badge.TIERS = {
 	Bronze = "BRONZE",
 	Silver = "ARGENT",
@@ -75,7 +77,7 @@ local ICONS: { [AchievementList.Family]: string } = {
 	Hidden = "👻",
 }
 
-local RAINBOW = ColorSequence.new({
+Badge.RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
 	ColorSequenceKeypoint.new(0.17, Color3.fromHex("ffa51f")),
 	ColorSequenceKeypoint.new(0.33, Color3.fromHex("ffe14d")),
@@ -101,12 +103,16 @@ function Badge.new(
 	parent: Instance,
 	achievement: AchievementList.Achievement,
 	unlocked: boolean,
-	secret: boolean
+	secret: boolean,
+	still: boolean?
 ): Frame
 	-- Trophée caché pas encore obtenu : son propre style sombre avec « ? » (pas le gris des verrouillés).
 	local look = if unlocked or secret then LOOKS[achievement.tier] else LOCKED
 	local tweens: { Tween } = {}
 	local function loop(target: Instance, seconds: number, goal: { [string]: any }, reverses: boolean?, delay: number?)
+		if still then
+			return
+		end
 		local style = if reverses then Enum.EasingStyle.Sine else Enum.EasingStyle.Linear
 		local tween = TweenService:Create(
 			target,
@@ -162,7 +168,7 @@ function Badge.new(
 	if look.mythic then
 		ring.BackgroundColor3 = Color3.new(1, 1, 1)
 		local rainbow = Instance.new("UIGradient")
-		rainbow.Color = RAINBOW
+		rainbow.Color = Badge.RAINBOW
 		rainbow.Parent = ring
 		loop(rainbow, 2.5, { Rotation = 360 })
 	else
@@ -187,7 +193,7 @@ function Badge.new(
 	icon.TextTransparency = if unlocked or secret then 0 else 0.5
 
 	-- Reflet : bande claire qui traverse le cœur (disque du même rayon, seul son dégradé bouge).
-	if look.shine then
+	if look.shine and not still then
 		local shine = circle(core, "Shine", 1)
 		shine.BackgroundColor3 = if achievement.tier == "Hidden" then Cartoon.VIOLET[1] else Color3.new(1, 1, 1)
 		local band = Instance.new("UIGradient")
@@ -217,7 +223,7 @@ function Badge.new(
 		if look.mythic then
 			pill.BackgroundColor3 = Color3.new(1, 1, 1)
 			local slide = Instance.new("UIGradient")
-			slide.Color = RAINBOW
+			slide.Color = Badge.RAINBOW
 			slide.Parent = pill
 			loop(slide, 2.5, { Rotation = 360 }) -- comme l'anneau : un Offset répéterait la couleur du bord
 		else
@@ -238,7 +244,7 @@ function Badge.new(
 
 	-- Étincelles qui apparaissent tour à tour autour du médaillon.
 	local spots = { Vector2.new(0.85, 0.1), Vector2.new(0.05, 0.3), Vector2.new(0.95, 0.7), Vector2.new(0.15, 0.85) }
-	for i = 1, look.sparks or 0 do
+	for i = 1, if still then 0 else look.sparks or 0 do
 		local spark = Cartoon.label(body, "Spark", "✦", 40, if i % 2 == 0 then Cartoon.YELLOW[1] else nil, 0)
 		spark.AnchorPoint = Vector2.new(0.5, 0.5)
 		spark.Position = UDim2.fromScale(spots[i].X, spots[i].Y)

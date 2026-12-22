@@ -9,8 +9,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
+local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
 local PlayerDataRules = {}
@@ -37,6 +39,7 @@ export type Cup = {
 	coins: number,
 	newArena: boolean,
 	stats: RunStatsRules.Counts?,
+	crown: boolean?, -- dernier survivant ou vainqueur (Systems/Crown)
 }
 
 export type Data = {
@@ -54,9 +57,13 @@ export type Data = {
 	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
 	Achievements: { [string]: number }, -- succès débloqués : id → date (os.time), Systems/Achievements
 	Progress: { [string]: number }, -- compteurs des succès (AchievementRules)
+	Crown: boolean, -- a gagné sa dernière Coupe : couronne au hub
 	Title: string, -- id du succès dont le titre est porté, "" = aucun
+	Showcase: { string }, -- ids des succès en vitrine sur la carte du joueur (AchievementRules.SHOWCASE)
+	Totals: RunStatsRules.Counts, -- cumul de toutes les Coupes finies depuis le 22/12/2026 (onglet STATS)
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
+	Pass: Pass.State, -- passe de saison (Systems/Pass)
 }
 
 local function emptyRun(): Run
@@ -90,9 +97,13 @@ function PlayerDataRules.template(): Data
 		Settings = Settings.default(),
 		Achievements = {},
 		Progress = {},
+		Crown = false,
 		Title = "",
+		Showcase = { "", "", "" },
+		Totals = RunStatsRules.empty(),
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
+		Pass = PassRules.empty(),
 	}
 end
 
@@ -120,8 +131,10 @@ function PlayerDataRules.sanitize(data: Data)
 		raw.XPVersion = 1
 	end
 	raw.Settings = Settings.clean(raw.Settings)
+	raw.Totals = RunStatsRules.clean(raw.Totals)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
+	PassRules.sanitize(raw)
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -192,8 +205,13 @@ end
 -- retour au hub. `now` (os.time) et `rng` (tirage des défis) : à remplacer dans les tests.
 function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Random?)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
+	data.Crown = cup.crown == true
 	AchievementRules.finishCup(data, cup.won)
-	DailyRules.addCup(data, cup, Daily.day(now or os.time()), rng or Random.new())
+	local today = Daily.day(now or os.time())
+	DailyRules.addCup(data, cup, today, rng or Random.new())
+	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
+	local stats = RunStatsRules.clean(cup.stats)
+	RunStatsRules.addTo(data.Totals, stats)
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
 	local record = cup.score > data.BestScore
 	data.XP += xp
@@ -207,7 +225,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 		XP = xp,
 		NewRecord = record,
 		NewArena = cup.newArena,
-		Stats = RunStatsRules.clean(cup.stats),
+		Stats = stats,
 		Seen = false,
 	}
 end
