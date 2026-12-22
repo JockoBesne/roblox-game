@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cartoon = require(script.Parent.Cartoon)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -20,27 +21,13 @@ function Replay.start()
 	gui.DisplayOrder = 15
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Sous la barre de Roblox et la liste des joueurs repliée : petit et transparent, pour ne pas gêner la vue.
-	local button = Instance.new("TextButton")
-	button.Name = "Replay"
+	-- Sous la roue dentée (Controllers/SettingsMenu) : petit, pour ne pas gêner la vue.
+	local button = Cartoon.button(gui, "Replay", Cartoon.upper(Texts.Replay), Cartoon.GREEN, 22)
 	button.AnchorPoint = Vector2.new(1, 0)
-	button.Position = UDim2.new(1, -12, 0, 56)
-	button.Size = UDim2.fromOffset(104, 34)
-	button.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
-	button.BackgroundTransparency = 0.45
-	button.Font = Enum.Font.FredokaOne
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextScaled = true
-	button.Text = Texts.Replay
+	button.Position = UDim2.new(1, -12, 0, 114)
+	button.Size = UDim2.fromOffset(132, 44)
+	button.Rotation = -2
 	button.Visible = false
-	button.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 10)
-	corner.Parent = button
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, 5)
-	padding.PaddingBottom = UDim.new(0, 5)
-	padding.Parent = button
 
 	local sent = false
 	local refresh: () -> ()
