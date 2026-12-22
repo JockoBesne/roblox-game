@@ -9,8 +9,9 @@
 -- transparence du premier texte du cadre : ils s'effacent avec lui.
 -- ComboFx.entrance(style, head) : anneaux au sol, au moment où le palier est atteint. Au ras du sol, ils ne cachent
 -- pas les balles.
--- Pas de init/start : une boîte à outils, comme Badge. Images : le trou noir (art/combos), sinon les taches et étoiles fournies par Roblox.
+-- Une boîte à outils, comme Badge ; start() charge seulement l'image du trou noir. Images : le trou noir (art/combos), sinon les taches et étoiles fournies par Roblox.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
@@ -37,7 +38,7 @@ local VORTEX_CELL = Vector2.new(512, 146) -- une image de la planche, en pixels
 local VORTEX_COLUMNS, VORTEX_FRAMES = 2, 14
 local VORTEX_FPS = 14
 local VORTEX_WIDTH = 4.8 -- largeur du trou noir et de ses bras : la boule en fait 13 %
--- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo, à x400 et x500).
+-- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo).
 local NOODLES = 8 -- filaments étirés par le trou noir
 local PIXELS = 12 -- pixels qui s'échappent du texte
 local ORBITING = 14 -- étoiles en orbite
@@ -309,9 +310,10 @@ function ComboFx.entrance(style: Style, head: Vector3)
 		-- Tout est aspiré, puis relâché.
 		local colors = ColorSequence.new(PULL[1], PULL[3])
 		CharacterFx.ring(at, colors, 28, 0.35, true)
-		task.delay(0.12, CharacterFx.ring, at, colors, 20, 0.25, true)
+		local above = at + Vector3.new(0, 0.03, 0) -- deux anneaux à la même hauteur scintilleraient
+		task.delay(0.12, CharacterFx.ring, above, colors, 20, 0.25, true)
 		task.delay(0.37, CharacterFx.ring, at, colors, 30, 0.7)
-		task.delay(0.5, CharacterFx.ring, at, ColorSequence.new(PULL[2]), 24, 0.7)
+		task.delay(0.5, CharacterFx.ring, above, ColorSequence.new(PULL[2]), 24, 0.7)
 	elseif style == "Glitch" then
 		for i, color in { CYAN, MAGENTA, WHITE } do
 			local jump = Vector3.new(math.random() - 0.5, 0.02 * i, math.random() - 0.5) * 3
@@ -322,6 +324,10 @@ function ComboFx.entrance(style: Style, head: Vector3)
 			task.delay(0.18 * i, CharacterFx.ring, at + Vector3.new(0, 0.05 * i, 0), rainbow(i / 3), 24 + 6 * i, 0.9)
 		end
 	end
+end
+
+function ComboFx.start()
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { VORTEX }) -- prête dès le premier x300
 end
 
 return ComboFx

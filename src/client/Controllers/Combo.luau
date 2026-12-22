@@ -273,7 +273,7 @@ local function viewOf(player: Player): View?
 	pop.Size = UDim2.fromScale(1, 1)
 	pop.Parent = gui
 
-	-- Rayons qui tournent derrière le compteur, aux paliers divin et machiavélique.
+	-- Rayons qui tournent derrière le compteur, aux paliers divin, machiavélique et transcendant.
 	local halo = Instance.new("ImageLabel")
 	halo.Name = "Halo"
 	halo.BackgroundTransparency = 1
@@ -498,7 +498,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	view.gui.Size = UDim2.fromScale(SIZE.X * scale, SIZE.Y * scale)
 
 	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique,
-	-- aucune au trou noir : tout y est à plat, pour laisser voir les balles.
+	-- aucune au trou noir après son arrivée : tout y est à plat, pour laisser voir les balles.
 	local heat = math.clamp(combo - BIG + 1, 0, GROW_CAP)
 	view.flames.Rate = if combo >= BIG and tier.style ~= "Void" then 12 + heat // 2 else 0 -- 24/s au plus : léger sur téléphone
 	view.flames.Color = colors
@@ -512,7 +512,8 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	})
 
 	if step > 0 then
-		if climbed and tier.entrance then
+		-- Compteur masqué (Réglages) : le son seulement, Emit() marcherait même sur des particules éteintes.
+		if climbed and tier.entrance and view.gui.Enabled then
 			entrance(player, view, tier)
 		else
 			local milestone = false
@@ -529,7 +530,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 				TweenInfo.new(if milestone then 0.6 else 0.35, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
 				{ Size = UDim2.fromScale(1, 1), Rotation = 0 }
 			):Play()
-			if milestone and combo >= BIG then
+			if milestone and combo >= BIG and view.gui.Enabled then
 				view.flames:Emit(25)
 				view.sparks:Emit(15)
 			end
@@ -881,6 +882,11 @@ function Combo.start()
 	for _, player in Players:GetPlayers() do
 		watch(player)
 	end
+	Settings.changed.connect(function()
+		for player in views do
+			show(player, 0, 0) -- masquer ou remettre les compteurs tout de suite
+		end
+	end)
 	RunService.Heartbeat:Connect(tick)
 end
 
