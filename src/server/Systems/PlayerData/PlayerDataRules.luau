@@ -37,6 +37,7 @@ export type Cup = {
 	coins: number,
 	newArena: boolean,
 	stats: RunStatsRules.Counts?,
+	crown: boolean?, -- dernier survivant ou vainqueur (Systems/Crown)
 }
 
 export type Data = {
@@ -54,6 +55,7 @@ export type Data = {
 	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
 	Achievements: { [string]: number }, -- succès débloqués : id → date (os.time), Systems/Achievements
 	Progress: { [string]: number }, -- compteurs des succès (AchievementRules)
+	Crown: boolean, -- a gagné sa dernière Coupe : couronne au hub
 	Title: string, -- id du succès dont le titre est porté, "" = aucun
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
@@ -90,6 +92,7 @@ function PlayerDataRules.template(): Data
 		Settings = Settings.default(),
 		Achievements = {},
 		Progress = {},
+		Crown = false,
 		Title = "",
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
@@ -192,6 +195,7 @@ end
 -- retour au hub. `now` (os.time) et `rng` (tirage des défis) : à remplacer dans les tests.
 function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Random?)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
+	data.Crown = cup.crown == true
 	AchievementRules.finishCup(data, cup.won)
 	DailyRules.addCup(data, cup, Daily.day(now or os.time()), rng or Random.new())
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
