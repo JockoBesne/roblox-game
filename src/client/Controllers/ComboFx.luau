@@ -1,7 +1,7 @@
 --!strict
 -- Effets des grands paliers de combo, au-delà de MACHIAVELLIAN (Controllers/Combo) : un geste par palier.
--- - Void (x300, LIMITLESS) : petit trou noir derrière le chiffre. La lumière s'enroule autour de lui, à plat, et des
---   filaments s'étirent en tombant dedans (spaghettification). Rien au-dessus ni en dessous : on y voit les balles.
+-- - Void (x300, LIMITLESS) : trou noir dessiné, à plat derrière le chiffre, dont la lumière coule et ondule ; des
+--   filaments s'étirent en tombant dedans (spaghettification). Presque rien au-dessus ni en dessous : on y voit les balles.
 -- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
 -- - Cosmic (x500, TRANSCENDENT) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
@@ -9,7 +9,7 @@
 -- transparence du premier texte du cadre : ils s'effacent avec lui.
 -- ComboFx.entrance(style, head) : anneaux au sol, au moment où le palier est atteint. Au ras du sol, ils ne cachent
 -- pas les balles.
--- Pas de init/start : une boîte à outils, comme Badge. Aucune image à publier : formes d'interface et étoile de Roblox.
+-- Pas de init/start : une boîte à outils, comme Badge. Images : le trou noir (art/combos), sinon les taches et étoiles fournies par Roblox.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -30,12 +30,15 @@ local MAGENTA = Color3.fromRGB(255, 0, 165)
 local WHITE = Color3.new(1, 1, 1)
 local PULL = { Color3.fromRGB(255, 50, 195), Color3.fromRGB(140, 40, 255), Color3.fromRGB(20, 140, 255) } -- trou noir
 local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalée
-local HOLE = 0.8 -- diamètre de la boule : petite, pour voir les balles
-local ARMS = 4 -- bras de lumière qui s'enroulent autour de la boule
-local BEADS = 12 -- traînées par bras : en dessous, on voit les trous entre elles
-local RIPPLES = 6 -- ondes qui partent sur les côtés, une à droite, une à gauche…
+-- Planche du trou noir, faite par art/combos/trou_noir.py (mêmes nombres là-bas).
+-- À REMPLACER avant la fusion par le numéro de l'image publiée : cette adresse ne marche que sur le PC de BBCypher.
+local VORTEX = "rbxasset://textures/vfx-preview/019d61d2-TrouNoir.png"
+local VORTEX_CELL = Vector2.new(512, 146) -- une image de la planche, en pixels
+local VORTEX_COLUMNS, VORTEX_FRAMES = 2, 14
+local VORTEX_FPS = 14
+local VORTEX_WIDTH = 4.8 -- largeur du trou noir et de ses bras : la boule en fait 13 %
 -- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo, à x400 et x500).
-local NOODLES = 10 -- filaments étirés par le trou noir
+local NOODLES = 8 -- filaments étirés par le trou noir
 local PIXELS = 12 -- pixels qui s'échappent du texte
 local ORBITING = 14 -- étoiles en orbite
 local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
@@ -43,20 +46,6 @@ local GLITCH_RATE = 15 -- changements par seconde des parasites
 local GLITCH_LASTS = 0.2 -- durée d'un sursaut de parasites
 
 local active: { [Frame]: Layers } = {}
-
-local function circle(parent: Instance, size: number): Frame
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(size, size)
-	frame.BorderSizePixel = 0
-	frame.ZIndex = 0 -- derrière le texte
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = frame
-	frame.Parent = parent
-	return frame
-end
 
 local function star(parent: Instance): ImageLabel
 	local image = Instance.new("ImageLabel")
@@ -86,74 +75,24 @@ local function reach(text: TextLabel, area: Frame): number
 	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5)
 end
 
--- Point d'un bras de lumière, depuis le centre de la boule. fall : 0 au loin, 1 au bord de la boule.
-local function spiral(arm: number, fall: number, clock: number): (number, number)
-	local angle = arm / ARMS * 2 * math.pi + clock * 1.2 + 2.2 * fall + 3.2 * fall ^ 3 -- de plus en plus vite
-	local x, y = math.cos(angle), math.sin(angle)
-	local radius = 0.3 + 1.45 * (1 - fall ^ 1.7) -- reste au loin, puis plonge
-	radius *= 1 + 0.1 * x ^ 4 * math.sin(5 * angle - clock * 9) * (1 - fall) -- ondule sur les côtés
-	return x * radius, y * radius * 0.27 -- à plat
-end
-
 local function void(box: Frame): Animate
 	local area = square(box)
-	local function light(color: Color3): ImageLabel
-		local image = star(area)
-		image.Image = GLOW
-		image.ImageColor3 = color
-		return image
-	end
-	local haze = light(PULL[2])
-	haze.Position = UDim2.fromScale(0.5, 0.5)
-	haze.Size = UDim2.fromScale(5.2, 1)
-	haze.ZIndex = -2 -- tout au fond, derrière la moitié arrière des bras
-	local disc = circle(area, HOLE)
-	disc.BackgroundColor3 = Color3.fromRGB(6, 0, 16)
-	local edge = Instance.new("UIStroke")
-	edge.Color = Color3.fromRGB(255, 190, 255)
-	edge.Thickness = 3
-	edge.Parent = disc
-	local beads = {}
-	for _ = 1, ARMS * BEADS do
-		table.insert(beads, light(HOT))
-	end
-	local ripples = {}
-	for i = 1, RIPPLES do
-		table.insert(ripples, light(PULL[i % #PULL + 1]))
-	end
+	local vortex = star(area)
+	vortex.Image = VORTEX
+	vortex.ImageRectSize = VORTEX_CELL
+	vortex.Position = UDim2.fromScale(0.5, 0.5)
+	vortex.Size = UDim2.fromScale(VORTEX_WIDTH, VORTEX_WIDTH * VORTEX_CELL.Y / VORTEX_CELL.X)
+	vortex.ZIndex = -1 -- derrière les filaments
 	local noodles = {}
 	for _ = 1, NOODLES do
-		table.insert(noodles, light(HOT))
+		local noodle = star(area)
+		noodle.Image = GLOW
+		table.insert(noodles, noodle)
 	end
 	return function(clock, fade)
-		haze.ImageTransparency = 0.45 + 0.55 * fade
-		local size = HOLE * (1 + 0.05 * math.sin(clock * 5)) -- il respire
-		disc.Size = UDim2.fromScale(size, size)
-		disc.BackgroundTransparency = 0.1 + 0.9 * fade
-		edge.Transparency = fade
-		for i, bead in beads do
-			local arm = i % ARMS
-			local fall = (math.ceil(i / ARMS) / BEADS + clock * 0.3 + arm * 0.37) % 1
-			local x1, y1 = spiral(arm, math.max(fall - 0.045, 0), clock)
-			local x2, y2 = spiral(arm, math.min(fall + 0.045, 1), clock)
-			local y = (y1 + y2) / 2
-			local from = if arm == 0 then PULL[3] else PULL[2]
-			bead.ImageColor3 = if fall < 0.7
-				then from:Lerp(PULL[1], fall / 0.7)
-				else PULL[1]:Lerp(HOT, (fall - 0.7) / 0.3)
-			bead.Position = UDim2.fromScale(0.5 + (x1 + x2) / 2, 0.5 + y)
-			bead.Size = UDim2.fromScale(0.12 + 2.3 * math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2), 0.3 - 0.2 * fall)
-			bead.Rotation = math.deg(math.atan2(y2 - y1, x2 - x1)) -- couchée le long du bras
-			bead.ZIndex = if y > 0 then 0 else -1 -- devant la boule, puis derrière
-			bead.ImageTransparency = math.max(fade, 1 - fall * 8, 1 - (1 - fall) * 10)
-		end
-		for i, ripple in ripples do
-			local trip = (clock * 0.8 + math.ceil(i / 2) * 2 / RIPPLES) % 1 -- 0 : au bord de l'anneau, 1 : loin
-			local way = if i % 2 == 0 then -1 else 1
-			ripple.Position = UDim2.fromScale(0.5 + way * (1.45 + 0.85 * trip), 0.5 + 0.05 * math.sin(clock * 13 + i))
-			ripple.Size = UDim2.fromScale(0.24, 0.95 - 0.35 * trip)
-			ripple.ImageTransparency = math.max(fade, 1 - math.sin(math.pi * trip))
-		end
+		local frame = math.floor(clock * VORTEX_FPS) % VORTEX_FRAMES
+		vortex.ImageRectOffset = VORTEX_CELL * Vector2.new(frame % VORTEX_COLUMNS, frame // VORTEX_COLUMNS)
+		vortex.ImageTransparency = fade
 		for i, noodle in noodles do
 			local fall = (clock * 0.55 + i / NOODLES) % 1 -- 0 : au loin, 1 : avalé
 			local angle = i * 2.4 + 1.2 * fall
