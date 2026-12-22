@@ -753,7 +753,8 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
 | Système | Détail |
 |---|---|
 | Cadeau de connexion (7 jours) | 100 / 150 / 200 / 250 / 300 / 400 pièces, jour 7 = cosmétique exclusif ou 1 000 pièces. Un jour raté = on reprend où on en était. Le cycle recommence ensuite |
-| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP |
+| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP. *Provisoire : 10 pièces chacun (décision de Paul), montants à fixer par Gwendal.* Donnent aussi 20 / 30 / 50 étoiles du passe |
+| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. *Provisoire : 10 pièces par case, passe Or à 10 pièces* ; objets et prix à fixer par Gwendal (`Shared/Pass`) |
 | Groupe Roblox du studio | Le rejoindre = +10 % de pièces à vie (sert aussi à envoyer nos annonces) |
 | Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP |
 

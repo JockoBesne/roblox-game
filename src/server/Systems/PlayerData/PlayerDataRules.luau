@@ -9,8 +9,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
+local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
 local PlayerDataRules = {}
@@ -59,6 +61,7 @@ export type Data = {
 	Title: string, -- id du succès dont le titre est porté, "" = aucun
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
+	Pass: Pass.State, -- passe de saison (Systems/Pass)
 }
 
 local function emptyRun(): Run
@@ -96,6 +99,7 @@ function PlayerDataRules.template(): Data
 		Title = "",
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
+		Pass = PassRules.empty(),
 	}
 end
 
@@ -125,6 +129,7 @@ function PlayerDataRules.sanitize(data: Data)
 	raw.Settings = Settings.clean(raw.Settings)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
+	PassRules.sanitize(raw)
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -197,7 +202,9 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
 	data.Crown = cup.crown == true
 	AchievementRules.finishCup(data, cup.won)
-	DailyRules.addCup(data, cup, Daily.day(now or os.time()), rng or Random.new())
+	local today = Daily.day(now or os.time())
+	DailyRules.addCup(data, cup, today, rng or Random.new())
+	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
 	local record = cup.score > data.BestScore
 	data.XP += xp

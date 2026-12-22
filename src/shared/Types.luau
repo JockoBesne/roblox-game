@@ -64,6 +64,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
 --                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
 --                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
+--   Hub, sur chaque Player :         Pass (string : JSON, Shared/Pass.State ; passe de saison). Voir Systems/Pass.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
 export type BallFired = {
@@ -107,5 +108,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
 -- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
+-- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub
+-- ClaimPass(tier: number, gold: boolean) -- entier de 1 à Pass.tiers et booléen ; case prête ; hub
 
 return {}
