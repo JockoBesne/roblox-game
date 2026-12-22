@@ -243,7 +243,7 @@ local function addClover(card: TextButton)
 	local clover = Instance.new("TextLabel")
 	clover.Name = "Clover"
 	clover.AnchorPoint = Vector2.new(0.5, 0.5)
-	clover.Position = UDim2.fromScale(0.88, 0.08)
+	clover.Position = UDim2.fromScale(0.88, 0.24) -- sous le bandeau : il cacherait la fin de la rareté sur téléphone
 	clover.Size = UDim2.fromScale(0.16, 0.16)
 	clover.SizeConstraint = Enum.SizeConstraint.RelativeXX
 	clover.BackgroundTransparency = 1

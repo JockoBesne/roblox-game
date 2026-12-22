@@ -570,7 +570,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		if trick then
 			flashFigure(player, view)
 		end
-	elseif step < 0 then
+	elseif step < 0 and view.gui.Enabled and player:GetAttribute("SafetyNet") == true then
 		crack(view)
 	end
 end

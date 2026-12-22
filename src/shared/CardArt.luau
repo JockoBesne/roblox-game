@@ -23,7 +23,7 @@ local CardArt: { [string]: string } = {
 	DoubleDash = "rbxassetid://120664048098423",
 	Recovery = "rbxassetid://97189220588471",
 	EternalShield = "rbxassetid://92183844455860",
-	-- Cartes de #227 (dessin à faire : Clover, Flawless, SafetyNet, Artist, AuraBubble, AuraStorm)
+	-- Cartes de #227 (dessins faits, à publier par Paul : Clover, Flawless, SafetyNet, Artist, AuraBubble, AuraStorm)
 	Adrenaline = "rbxassetid://71104711116315",
 	StyleMagnet = "rbxassetid://89595930518782",
 	Momentum = "rbxassetid://115890842857560",

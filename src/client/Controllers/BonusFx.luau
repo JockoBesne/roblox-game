@@ -408,13 +408,17 @@ local function updateMomentum(target: Player)
 		trail.Enabled = left > 0
 	end
 	if left > 0 then
-		task.delay(left + 0.05, updateMomentum, target) -- s'éteint à la fin, ou se rallonge si l'élan a été relancé
+		task.delay(left + 0.05, function()
+			if target:GetAttribute("MomentumUntil") == untilTime then -- relancé entre-temps : l'autre délai s'en charge
+				updateMomentum(target)
+			end
+		end)
 	end
 end
 
 -- Dos au mur : un cœur rouge bat sur la poitrine tant qu'il n'en reste qu'un.
 local function updateHeart(target: Player)
-	local body = torso(target.Character)
+	local body = root(target.Character)
 	if not body then
 		return
 	end
@@ -431,8 +435,10 @@ local function updateHeart(target: Player)
 			TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, -1, true, 0.1),
 			{ Size = UDim2.fromScale(1.7, 1.7) }
 		)
-		gui.Destroying:Once(function()
-			beat:Cancel()
+		gui.AncestryChanged:Connect(function()
+			if not gui:IsDescendantOf(game) then -- détruit, ou parti avec l'ancien personnage
+				beat:Cancel()
+			end
 		end)
 		beat:Play()
 	elseif found and not on then
@@ -504,6 +510,7 @@ local function watch(target: Player): { RBXScriptConnection }
 		target.CharacterAdded:Connect(function(character)
 			character:WaitForChild("HumanoidRootPart", 10)
 			character:WaitForChild("Humanoid", 10)
+			character:WaitForChild("UpperTorso", 10) -- torso() : les effets du torse ne doivent pas changer de pièce ensuite
 			refresh(target)
 		end),
 		on("Bonuses", function()
@@ -574,9 +581,12 @@ local function watch(target: Player): { RBXScriptConnection }
 			local now = target:GetAttribute("Combo")
 			local dodged = typeof(now) == "number" and typeof(combo) == "number" and now > combo
 			combo = now
-			local magnets = stacks(target, "StyleMagnet")
+			local magnets = target:GetAttribute("StyleMagnet")
+			if not dodged or typeof(magnets) ~= "number" or magnets <= 0 then
+				return
+			end
 			local feet = feetOf(target)
-			if dodged and magnets > 0 and feet then
+			if feet then
 				local reach = Config.Combo.NearMargin + Config.Bonuses.MagnetMargin * magnets
 				CharacterFx.ring(feet, ColorSequence.new(THRILL), reach * 2, 0.35)
 			end
@@ -593,6 +603,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			if
 				at
 				and target:GetAttribute("Pact") == true
+				and target:GetAttribute("Alive") == true
 				and typeof(untilTime) == "number"
 				and untilTime > workspace:GetServerTimeNow()
 			then
