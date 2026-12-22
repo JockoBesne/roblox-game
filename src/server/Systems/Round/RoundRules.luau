@@ -4,7 +4,7 @@
 --
 -- Une Coupe = les vagues 1 à FinalWave (25), en changeant d'arène toutes les WavesPerArena (5) vagues, dans l'ordre
 -- de Config.Arena.Order (Sport → Forêt → Néon → Gladiator → Inferno).
--- Lobby (on attend le groupe venu du hub ; LobbyDuration au plus) → Starting (3 s) → Intro de la vague N (2 s)
+-- Lobby (survol de l'arène ; on attend que le groupe venu du hub ait chargé, LobbyDuration au plus) → Starting (3 s) → Intro de la vague N (2 s)
 -- → Wave (30 s) → Pause (cartes) → Intro N+1 → … Après la pause des vagues 5, 10, 15, 20 : Transition (trou noir)
 -- → Reveal (arène suivante) → Intro de la vague suivante, sans remise à zéro (vies, cartes, combo gardés).
 -- Fin de Coupe (End) : plus aucun joueur vivant, ou vague finale survécue. End est la dernière étape : après le
@@ -17,9 +17,19 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 -- won : vrai seulement en End après la vague finale survécue (« Arène vaincue ! »).
 -- arena : rang dans Config.Arena.Order. En Transition et Reveal, wave : la vague qui vient de finir.
-export type State = { phase: Types.Phase, wave: number, endsAt: number, won: boolean, arena: number }
+-- flyoverEndsAt : en Lobby, fin du survol garanti, compté du 1er joueur prêt (nil avant). Qui arrive après est un
+-- retardataire : pas de cinématique (Controllers/Cinematic), et on part dès qu'il est prêt.
+export type State = {
+	phase: Types.Phase,
+	wave: number,
+	endsAt: number,
+	won: boolean,
+	arena: number,
+	flyoverEndsAt: number?,
+}
+-- loaded : joueurs dont l'appareil a fini de charger le jeu (Player.Presence), parmi `players`.
 -- expected : taille du groupe parti ensemble du hub (données de téléportation), nil si inconnue.
-export type Counts = { players: number, alive: number, expected: number? }
+export type Counts = { players: number, loaded: number, alive: number, expected: number? }
 
 local WAITING = math.huge -- endsAt d'une salle d'attente sans joueur : pas de compte à rebours
 
@@ -43,6 +53,16 @@ local function moved(state: State, arena: number): State
 	return table.freeze(copy)
 end
 
+-- Même étape, mais qui finit au plus tard à `endsAt` (jamais plus tard que prévu).
+local function shortened(state: State, endsAt: number): State
+	if state.endsAt <= endsAt then
+		return state
+	end
+	local copy = table.clone(state)
+	copy.endsAt = endsAt
+	return table.freeze(copy)
+end
+
 -- Salle d'attente vide, en attente du premier joueur (on repart de la 1re arène).
 function RoundRules.initial(): State
 	return phase(nil, "Lobby", 0, WAITING)
@@ -57,11 +77,19 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 			return if state.endsAt == WAITING then state else RoundRules.initial()
 		end
 		if state.endsAt == WAITING then
-			return phase(state, "Lobby", 0, now + c.LobbyDuration)
+			state = phase(state, "Lobby", 0, now + c.LobbyDuration)
 		end
-		-- Tout le groupe est arrivé : on part sans attendre la fin du délai (qui reste le maximum).
-		local everyone = counts.expected ~= nil and counts.players >= counts.expected
-		return if now >= state.endsAt or everyone then phase(state, "Starting", 0, now + c.StartingDuration) else state
+		if now >= state.endsAt then
+			return phase(state, "Starting", 0, now + c.StartingDuration)
+		end
+		if state.flyoverEndsAt == nil and counts.loaded > 0 then
+			local copy = table.clone(state)
+			copy.flyoverEndsAt = now + c.ArrivalDuration
+			state = table.freeze(copy)
+		end
+		-- Tout le groupe a fini de charger : on part, une fois le survol fini (le délai reste le maximum).
+		local everyone = counts.expected ~= nil and counts.loaded >= counts.expected
+		return if everyone then shortened(state, math.max(now, state.flyoverEndsAt or now)) else state
 	end
 
 	-- Entre deux arènes, ou fin de Coupe : tout le monde est parti → salle d'attente ; sinon on attend la fin de l'étape.
@@ -80,7 +108,8 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 		end
 		if state.phase == "Transition" then
 			local nextArena = math.min(state.arena + 1, #Config.Arena.Order)
-			return moved(phase(state, "Reveal", state.wave, now + c.RevealDuration), nextArena)
+			local duration = Config.Arena.RevealDuration[Config.Arena.Order[nextArena]] or c.RevealDuration
+			return moved(phase(state, "Reveal", state.wave, now + duration), nextArena)
 		end
 		return phase(state, "Intro", state.wave + 1, now + c.IntroDuration) -- fin du Reveal : la Coupe continue
 	end
@@ -111,12 +140,7 @@ end
 
 -- Tout le monde a choisi sa carte : la pause finit dans `delay` secondes (jamais plus tard que prévu).
 function RoundRules.shortenPause(state: State, now: number, delay: number): State
-	if state.phase ~= "Pause" or state.endsAt <= now + delay then
-		return state
-	end
-	local copy = table.clone(state)
-	copy.endsAt = now + delay
-	return table.freeze(copy)
+	return if state.phase == "Pause" then shortened(state, now + delay) else state
 end
 
 -- Vrai pendant une manche (des joueurs sont dans l'arène).

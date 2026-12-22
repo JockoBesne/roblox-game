@@ -359,8 +359,8 @@ def sulfur(d: Vector) -> float:
 BALLS = {
     "Sport": {"Normal": (soccer, 35, "F4F4F0"), "Rolling": (basket, 35, "FF7A1A")},
     "Forest": {"Normal": (bud, 30, "FF3FB0", "B0166C"), "Rolling": (burr, 40, "FFA51F")},
-    "Neon": {"Normal": (atom, 60, "FFD21F", "4DF2FF"), "Rolling": (disco, 60, "FF3B7A", "240814")},
-    "Gladiator": {"Normal": (flail, 40, "9AA4AE"), "Rolling": (boulder, 18, "F2EEE6")},
+    "Neon": {"Normal": (atom, 60, "FFD21F", "1E8FB0"), "Rolling": (disco, 60, "FF3B7A", "240814")},
+    "Gladiator": {"Normal": (flail, 40, "383E42"), "Rolling": (boulder, 18, "C8C1B4")},
     "Inferno": {"Normal": (fireball, 60, "19E6FF"), "Rolling": (lambda: sculpt(sulfur), 40, "B6FF2E")},
 }
 TRIM = "1E1E1E"
