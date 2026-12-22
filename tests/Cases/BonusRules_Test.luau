@@ -200,4 +200,19 @@ return function(t)
 		expect.falsy(BonusRules.isValidChoice(offer, "BubbleShield"))
 		expect.falsy(BonusRules.isValidChoice(nil, "ExtraLife"))
 	end)
+
+	t.test("niveau du joueur : un peu plus d'épiques et légendaires, sans excès", function()
+		local function jokers(boost: number): number
+			local rng, count = Random.new(7), 0
+			for _ = 1, 20000 do
+				local id = BonusRules.draw({}, 3, 1, rng, 20, boost)[1]
+				if BonusData.isJoker(BonusData.byId[id]) then
+					count += 1
+				end
+			end
+			return count
+		end
+		local base, boosted = jokers(0), jokers(0.15)
+		t.expect.truthy(boosted > base * 1.05 and boosted < base * 1.25)
+	end)
 end

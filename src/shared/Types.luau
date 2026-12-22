@@ -27,7 +27,7 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Bonuses (string : JSON id → cumul des bonus pris pendant la manche),
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
---                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges,
+--                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges, LevelBoost (0 à 0,15, niveau),
 --                                    Recovery, EternalShield, StyleMagnet, SafetyNet, Artist, AuraBubble,
 --                                    Pact, AuraStorm ; voir Systems/Bonuses), MomentumUntil, ShockwaveAt, FlawlessAt,
 --                                    AuraStormAt (number, temps serveur : fin de l'Élan, dernier effet de ces

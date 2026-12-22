@@ -638,13 +638,15 @@ Tirelire et Roi de l'arène multiplient le total. **Repère** : un joueur moyen 
 Coupe, soit ~1 000-1 500 pièces par heure.
 
 ### Le niveau du joueur *(Sortie)*
-- XP gagnée seulement en jouant : 10 XP par vague survécue, 20 XP par Coupe jouée jusqu'au bout (même éliminé),
-  +50 au gagnant.
+- XP gagnée seulement en jouant : **score de la Coupe × arène atteinte** (×1 Sport … ×5 Inferno, ×6 si elle est
+  gagnée), même éliminé, après au moins une vague survécue.
 - Niveau affiché à côté du pseudo (hub, classements).
-- Rythme : niveau 2 dès la 1re Coupe, niveau 10 en ~3 h, niveau 50 en ~50 h, maximum 100 au lancement.
+- Niveaux 1 à **500** : 5 000 XP pour le niveau 2, puis 500 XP de plus à chaque niveau (le dernier coûte 254 000 XP).
+- La bordure du niveau et de la barre d'XP du hub change tous les 10 niveaux jusqu'à 100, puis tous les 50.
 - Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
 - Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
-- Le niveau ne donne **aucun avantage en jeu**.
+- Petit avantage (décision de Paul, 22/12/2026) : +0,03 % par niveau, **+15 % au niveau 500**, sur la vitesse, le saut,
+  la longueur et la recharge du dash, et les chances de cartes épiques et légendaires.
 
 ### Le score et les records
 **Score d'une Coupe** (sans plafond, affiché au récap) :
