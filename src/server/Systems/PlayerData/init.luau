@@ -66,6 +66,9 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
 	player:SetAttribute("BestScore", profile.Data.BestScore)
+	if Place == "Hub" then
+		player:SetAttribute("Crown", profile.Data.Crown) -- en partie : Systems/Crown
+	end
 	player:SetAttribute("Settings", HttpService:JSONEncode(profile.Data.Settings))
 
 	local stats = player:FindFirstChild("leaderstats")
@@ -181,6 +184,7 @@ local function finishCup(player: Player, wave: number, won: boolean)
 			coins = coins,
 			newArena = newArena[player] == true,
 			stats = stats,
+			crown = player:GetAttribute("Crown") == true,
 		}
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
