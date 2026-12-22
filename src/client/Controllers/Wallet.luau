@@ -1,6 +1,6 @@
 --!strict
--- Hub : porte-monnaie sauvegardé (attribut Wallet, écrit par Systems/PlayerData), tout en haut à gauche, dans la
--- barre de Roblox, juste après ses icônes.
+-- Hub : porte-monnaie sauvegardé (attribut Wallet, écrit par Systems/PlayerData), en haut à droite, au bord de
+-- l'écran, sur la ligne des boutons de Roblox.
 -- En partie, c'est le HUD qui affiche les pièces de la Coupe. Masquable dans le menu Réglages (Settings.shown("Coins")).
 
 local Players = game:GetService("Players")
@@ -24,8 +24,8 @@ function Wallet.start()
 	Settings.changed.connect(visible)
 
 	local panel = Instance.new("Frame")
-	panel.AnchorPoint = Vector2.new(0, 0.5)
-	panel.Position = UDim2.new(0, 12, 0.5, 0)
+	panel.AnchorPoint = Vector2.new(1, 0.5)
+	panel.Position = UDim2.new(1, -4, 0.5, 0)
 	panel.Size = UDim2.fromOffset(150, 44)
 	panel.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
 	panel.BackgroundTransparency = 0.15
