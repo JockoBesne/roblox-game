@@ -21,10 +21,10 @@ function Replay.start()
 	gui.DisplayOrder = 15
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Sous la roue dentée (Controllers/SettingsMenu) : petit, pour ne pas gêner la vue.
+	-- Un peu sous les pièces (Controllers/HUD) : petit, pour ne pas gêner la vue.
 	local button = Cartoon.button(gui, "Replay", Cartoon.upper(Texts.Replay), Cartoon.GREEN, 22)
 	button.AnchorPoint = Vector2.new(1, 0)
-	button.Position = UDim2.new(1, -12, 0, 114)
+	button.Position = UDim2.new(1, -12, 0, 12)
 	button.Size = UDim2.fromOffset(132, 44)
 	button.Rotation = -2
 	button.Visible = false
