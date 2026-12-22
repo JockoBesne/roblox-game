@@ -20,11 +20,11 @@ function Replay.start()
 	gui.DisplayOrder = 15
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Sous la barre de Roblox et la liste des joueurs repliée : petit et transparent, pour ne pas gêner la vue.
+	-- Sous la roue dentée (Controllers/SettingsMenu) : petit et transparent, pour ne pas gêner la vue.
 	local button = Instance.new("TextButton")
 	button.Name = "Replay"
 	button.AnchorPoint = Vector2.new(1, 0)
-	button.Position = UDim2.new(1, -12, 0, 56)
+	button.Position = UDim2.new(1, -12, 0, 114)
 	button.Size = UDim2.fromOffset(104, 34)
 	button.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
 	button.BackgroundTransparency = 0.45
