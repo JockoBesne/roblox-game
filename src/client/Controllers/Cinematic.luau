@@ -34,7 +34,8 @@ local active = false
 local startedAt = 0
 local diveAt = 0
 local startAngle = 0
-local zoom = 0 -- distance de la caméra au joueur à la fin
+local turn = 0 -- angle qui reste à tourner vers le joueur
+local head: Vector3? = nil -- dernière position connue de la tête, depuis le centre de l'arène
 
 local function center(): Vector3
 	local arena = workspace:FindFirstChild("Arena")
@@ -42,11 +43,13 @@ local function center(): Vector3
 	return if floor and floor:IsA("BasePart") then floor.Position else Vector3.zero
 end
 
--- Point que suit la caméra de Roblox (la tête), depuis le centre de l'arène.
-local function headOffset(): Vector3?
+-- Point que suit la caméra de Roblox. Sans personnage (réapparition), on garde le dernier connu.
+local function trackHead()
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root.Position + Vector3.new(0, 1.5, 0) - center() else nil
+	if root and root:IsA("BasePart") then
+		head = root.Position + Vector3.new(0, 1.5, 0) - center()
+	end
 end
 
 local function stop()
@@ -63,11 +66,16 @@ local function update()
 	local angle = startAngle + (now - startedAt) * SPEED
 	local radius, height, look = RADIUS, HEIGHT, Vector3.zero
 	local progress = math.clamp((now - diveAt) / DIVE, 0, 1)
-	local head = headOffset()
+	trackHead()
 	if progress > 0 and head then
 		-- Descente en spirale (angle, rayon et hauteur séparés) : on ne quitte jamais l'arène des yeux.
+		-- Zoom : celui que Roblox vient de calculer (la molette marche aussi pendant le survol) ; 1re personne : on
+		-- s'arrête juste derrière la tête.
+		local zoom = math.max((camera.CFrame.Position - camera.Focus.Position).Magnitude, 5)
 		local alpha = TweenService:GetValue(progress, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-		local turn = (math.atan2(head.Z, head.X) - angle + math.pi) % (2 * math.pi) - math.pi -- par le plus court
+		-- Par le plus court, puis toujours dans le même sens (sinon demi-tour d'un coup en passant à l'opposé).
+		local gap = math.atan2(head.Z, head.X) - angle - turn
+		turn += (gap + math.pi) % (2 * math.pi) - math.pi
 		angle += turn * alpha
 		radius = math.lerp(radius, Vector2.new(head.X, head.Z).Magnitude + zoom * math.cos(TILT), alpha)
 		height = math.lerp(height, head.Y + zoom * math.sin(TILT), alpha)
@@ -82,16 +90,16 @@ local function update()
 end
 
 -- Survol, puis descente dans `orbit` secondes (math.huge : quand la phase Starting arrive).
-local function begin(orbit: number, finalZoom: number)
+local function begin(orbit: number)
 	if active or Settings.get().CameraFx == 0 then
 		return
 	end
 	active = true
 	startedAt = os.clock()
 	diveAt = startedAt + orbit
-	zoom = math.max(finalZoom, 5) -- 1re personne : on s'arrête juste derrière la tête
-	local head = headOffset() or Vector3.zero
-	startAngle = math.atan2(head.Z, head.X) - LEAD
+	turn = 0
+	trackHead()
+	startAngle = (if head then math.atan2(head.Z, head.X) else 0) - LEAD
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
 end
 
@@ -102,19 +110,22 @@ local function onRoundChanged()
 	end
 	lastPhase = phase
 	if phase == "Lobby" then
-		begin(math.huge, player.CameraMaxZoomDistance) -- la Coupe commence dézoomée (Controllers/Camera)
+		begin(math.huge)
 	elseif phase == "Starting" then
 		diveAt = os.clock()
 	elseif phase == "Reveal" then
-		local camera = workspace.CurrentCamera
-		local current = (camera.CFrame.Position - camera.Focus.Position).Magnitude -- le joueur retrouve son zoom
-		begin(Config.Round.RevealDuration - DIVE - 0.5, current)
+		begin(Config.Round.RevealDuration - DIVE - 0.5)
 	elseif active then
 		stop()
 	end
 end
 
 function Cinematic.start()
+	Settings.changed.connect(function()
+		if active and Settings.get().CameraFx == 0 then
+			stop() -- réglages chargés (ou changés) après le début du survol
+		end
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
 	onRoundChanged() -- arrivée pendant l'attente du groupe : le survol commence tout de suite
 end
