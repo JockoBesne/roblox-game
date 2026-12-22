@@ -8,6 +8,8 @@
 -- - Bouclier bulle : bulle autour du personnage tant qu'elle est prête, qui éclate quand elle bloque une balle.
 -- - Jokers (effet durable) : contour lumineux du personnage à la couleur de la carte, plus
 --   Fantôme : volutes bleues ; Phénix : braises qui montent ; Roi de l'arène : aura dorée (déjà dans CharacterFx).
+-- - Onde de choc, Tempête d'aura, Sans-faute : onde ou reflets au moment où la carte agit (attributs ShockwaveAt,
+--   AuraStormAt, FlawlessAt). Effets simples, à enrichir par le graphiste (#227).
 -- Pas d'effet pour Réflexes, Souffle long, Frôleur et Œil de lynx : l'interface (combo, alerte des canons) les montre déjà.
 -- Mobile d'abord : une traînée, deux émetteurs lents et un contour au plus par joueur ; les éclats passent par Debris.
 
@@ -35,6 +37,9 @@ local JOKER_OUTLINE: { [string]: Color3 } = {
 	Ghost = Color3.fromRGB(150, 215, 255),
 	Phoenix = Color3.fromRGB(255, 130, 40),
 	ArenaKing = GOLD,
+	AuraBubble = Color3.fromRGB(170, 80, 255),
+	Pact = Color3.fromRGB(200, 20, 50),
+	AuraStorm = Color3.fromRGB(255, 225, 120),
 }
 
 local function root(character: Model?): BasePart?
@@ -367,6 +372,34 @@ local function watch(target: Player): { RBXScriptConnection }
 		end),
 		on("ArenaKing", function()
 			refresh(target)
+		end),
+		on("AuraBubble", function()
+			refresh(target)
+		end),
+		on("Pact", function()
+			refresh(target)
+		end),
+		on("AuraStorm", function()
+			refresh(target)
+		end),
+		on("ShockwaveAt", function()
+			local at = chestOf(target)
+			if at then
+				CharacterFx.shockwave(at, SPEED_COLOR, Config.Bonuses.ShockwaveRadius * 2, 0.45) -- taille réelle de l'effet
+			end
+		end),
+		on("AuraStormAt", function()
+			local at = chestOf(target)
+			if at then
+				CharacterFx.shockwave(at, GOLD, 120, 0.8) -- toute l'arène
+				CharacterFx.sparks(at, 24, GOLD)
+			end
+		end),
+		on("FlawlessAt", function()
+			local at = chestOf(target)
+			if at then
+				sparkle(at + Vector3.new(0, 3.5, 0), 10, GOLD, 3)
+			end
 		end),
 		on("Lives", function()
 			local now = target:GetAttribute("Lives")

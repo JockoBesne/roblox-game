@@ -510,8 +510,7 @@ local function build(screen: ScreenGui): Gui
 
 	-- Tableau de vague, en haut au centre : badge orange avec le numéro, puis minuteur et barre du temps.
 	local wavePanel, waveRim = makePanel(screen, "Wave", 0.5, 0.5, panelHeight * 1.15)
-	-- Vague et pièces montent dans la bande de la barre Roblox (vide au centre et à droite) ; les cœurs restent
-	-- dessous, à gauche il y a le menu Roblox.
+	-- Vague et pièces montent dans la bande de la barre Roblox ; les cœurs restent dessous.
 	local badge = Instance.new("Frame")
 	badge.Name = "Badge"
 	badge.LayoutOrder = 1
@@ -588,13 +587,17 @@ local function build(screen: ScreenGui): Gui
 	fillShade.Transparency = NumberSequence.new(0.35, 0)
 	fillShade.Parent = timerFill
 
-	-- Pièces, en haut à droite.
-	local coinsPanel = makePanel(screen, "Coins", 1, 0.98, panelHeight)
+	-- Pièces, en haut à droite, au bord de l'écran, sur la ligne des boutons de Roblox.
+	local coinsPanel = makePanel(screen, "Coins", 1, 1, panelHeight)
+	coinsPanel.AnchorPoint = Vector2.new(1, 0.5)
+	local maxHeight = Instance.new("UISizeConstraint")
+	maxHeight.MaxSize = Vector2.new(math.huge, 44) -- tient dans la barre, comme au hub (Controllers/Wallet)
+	maxHeight.Parent = coinsPanel
 	-- La hauteur de la barre Roblox n'est connue qu'après son chargement : on suit ses changements.
 	local function lift()
-		local y = 8 - GuiService.TopbarInset.Height
-		wavePanel.Position = UDim2.new(0.5, 0, 0, y)
-		coinsPanel.Position = UDim2.new(0.98, 0, 0, y)
+		local bar = GuiService.TopbarInset.Height
+		wavePanel.Position = UDim2.new(0.5, 0, 0, 8 - bar)
+		coinsPanel.Position = UDim2.new(1, -4, 0, -bar / 2)
 	end
 	lift()
 	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(lift)
@@ -735,14 +738,12 @@ local function showGain(ui: Gui, gain: number)
 	label.TextColor3 = GOLD
 	label.Rotation = 8
 	label.AnchorPoint = Vector2.new(1, 0)
-	local top = panel.Position.Y.Scale + panel.Size.Y.Scale
-	local lift = panel.Position.Y.Offset
-	local right = panel.Position.X.Scale
-	label.Position = UDim2.new(right, 0, top + 0.015, lift)
+	local start = panel.Position + UDim2.fromOffset(0, panel.AbsoluteSize.Y / 2 + 12)
+	label.Position = start
 	label.Size = UDim2.fromScale(0.07, 0.055)
 	local stroke = label:FindFirstChildOfClass("UIStroke")
 	local float = TweenService:Create(label, GAIN_FLOAT, {
-		Position = UDim2.new(right, 0, top - 0.01, lift),
+		Position = start - UDim2.fromOffset(0, 12),
 		TextTransparency = 1,
 	})
 	if stroke then

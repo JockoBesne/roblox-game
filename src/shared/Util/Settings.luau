@@ -1,7 +1,8 @@
 --!strict
 -- Réglages du joueur (menu Réglages, Controllers/SettingsMenu) : touches du clavier et boutons de la manette de chaque
--- action, volume des effets, éléments affichés à l'écran, force des effets de caméra. Règle pure, client et serveur :
--- touches permises, valeurs par défaut, nettoyage d'une valeur reçue d'un client ou lue dans une sauvegarde.
+-- action, sensibilité de la souris, volume des effets, éléments affichés à l'écran, force des effets de caméra. Règle
+-- pure, client et serveur : touches permises, valeurs par défaut, nettoyage d'une valeur reçue d'un client ou lue dans
+-- une sauvegarde.
 -- Sauvegardés par Systems/PlayerData (attribut Settings, JSON). Testé dans tests/Cases/Settings_Test.
 
 local HttpService = game:GetService("HttpService")
@@ -12,6 +13,7 @@ export type Data = {
 	Volume: number, -- effets sonores, 0 à 1
 	Show: { [string]: boolean }, -- élément (Settings.shows) → affiché
 	CameraFx: number, -- force des effets de caméra (dash, figures), 0 à 1
+	Mouse: number, -- sensibilité de la souris, Settings.MOUSE_MIN à MOUSE_MAX (1 : celle de Roblox)
 }
 
 local Settings = {}
@@ -20,6 +22,8 @@ local Settings = {}
 Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Figure", "Interact", "Menu" }
 Settings.padActions = { "Jump", "Dash", "Figure", "Interact", "Menu" }
 Settings.shows = { "Controls", "Combo", "Coins" }
+Settings.MOUSE_MIN = 0.1 -- jamais 0 : la caméra ne tournerait plus
+Settings.MOUSE_MAX = 3
 
 local DEFAULT_KEYS = {
 	Forward = "W",
@@ -133,11 +137,12 @@ function Settings.default(): Data
 		Volume = 1,
 		Show = { Controls = true, Combo = true, Coins = true },
 		CameraFx = 1,
+		Mouse = 1,
 	}
 end
 
-local function fraction(value: unknown): boolean
-	return typeof(value) == "number" and value >= 0 and value <= 1 -- faux pour NaN
+local function between(value: unknown, min: number, max: number): boolean
+	return typeof(value) == "number" and value >= min and value <= max -- faux pour NaN
 end
 
 -- Une table action → touche : chaque action a une touche permise, toutes différentes ; sinon `fallback`.
@@ -175,11 +180,14 @@ function Settings.clean(raw: unknown): Data
 	end
 	result.Keys = bindings(keys, "Keys", Settings.keyActions, DEFAULT_KEYS)
 	result.Pad = bindings(t.Pad, "Pad", Settings.padActions, DEFAULT_PAD)
-	if fraction(t.Volume) then
+	if between(t.Volume, 0, 1) then
 		result.Volume = t.Volume
 	end
-	if fraction(t.CameraFx) then
+	if between(t.CameraFx, 0, 1) then
 		result.CameraFx = t.CameraFx
+	end
+	if between(t.Mouse, Settings.MOUSE_MIN, Settings.MOUSE_MAX) then
+		result.Mouse = t.Mouse
 	end
 	if typeof(t.Show) == "table" then
 		for _, name in Settings.shows do

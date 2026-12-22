@@ -318,8 +318,11 @@ Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre
 vies, ses cartes et son combo** (#136) :
 1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
 2. Pendant le noir, l'arène change.
-3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. Les joueurs se
-   baladent, pas de tirs.
+3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra
+   survole l'arène en plongée, puis descend derrière le joueur. Pas de tirs. Deux arènes ont la leur :
+   - **Le Colisée (9 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, et
+     débouche sur le terrain ;
+   - **L'Inferno (7 s)** : plan large face au vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
 Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
@@ -329,14 +332,17 @@ noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome t
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
-**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 5 s de découverte de
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 7 s de découverte de
 l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
 l'écran rougissent un instant. Une fois par Coupe (à l'arrivée dans l'Inferno, vague 21), jamais pendant les
 tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
 
 ### Le début de la Coupe
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
-2. « Prêt… Partez ! » en 3 s.
+2. **Survol de l'arène** *(Prototype)* : la caméra tourne en plongée au-dessus de l'arène pendant qu'on attend que
+   tout le groupe ait **fini de charger** : 7 s au moins, 15 s au plus. **Pas de cinématique pour les retardataires**
+   (prêts après ces 7 s) : ils arrivent derrière leur personnage et la partie part aussitôt.
+3. « Prêt… Partez ! » en 3 s : la caméra descend derrière le joueur.
 
 ### Une vague
 1. Annonce « Vague N » pendant 2 s.
@@ -499,6 +505,17 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Phénix | Légendaire | Renaît une fois avec 1 cœur | ✅ |
 | Bouclier éternel | Légendaire | Bulle rechargée toutes les 20 s | |
 | Roi de l'arène | Légendaire | Pièces ×2 (cumul avec Tirelire) + aura dorée | ✅ (aura dorée : Sortie) |
+| Trèfle | Commune (×2 max) | Épiques et légendaires 1,5× plus fréquentes | ✅ |
+| Aimant à frissons | Commune (×2 max) | Les esquives comptent 1 stud plus loin | ✅ |
+| Élan | Commune (×2 max) | +15 % de vitesse pendant 2 s après une esquive en figure | ✅ |
+| Sans-faute | Commune (×2 max) | +10 pièces si la vague se finit sans être touché | ✅ |
+| Onde de choc | Rare (1 max) | Un cœur perdu fait éclater les balles proches | ✅ |
+| Filet de sécurité | Rare (1 max) | Touché, on ne perd que la moitié du combo | ✅ |
+| Dos au mur | Rare (1 max) | À 1 cœur : +20 % de vitesse, dash rechargé 1 s plus vite | ✅ |
+| Artiste | Rare (1 max) | Une esquive en figure vaut 3 points de combo au lieu de 2 | ✅ |
+| Bulle d'aura | Épique | Une bulle tous les 10 points de combo, 1 fois par vague | ✅ |
+| Pacte du vampire | Épique | 1 cœur perdu tout de suite, dash rechargé 2× plus vite ; jamais proposé à 1 cœur | ✅ |
+| Tempête d'aura | Légendaire | Toutes les balles éclatent tous les 15 points de combo, 1 fois par vague | ✅ |
 
 **Règles des légendaires** : à partir de la vague 8, 1 maximum par joueur et par Coupe, annonce à tout le serveur
 + effet doré.

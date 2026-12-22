@@ -11,6 +11,11 @@ function ComboRules.duration(longBreath: number): number
 	return Config.Combo.Time + Config.Combo.LongBreathTime * longBreath
 end
 
+-- Combo qui reste après une touche : rien, ou la moitié (arrondie en dessous) avec Filet de sécurité.
+function ComboRules.afterHit(combo: number, safetyNet: boolean): number
+	return if safetyNet then combo // 2 else 0
+end
+
 -- Pièces d'un palier de combo atteint, sans dépasser le plafond de la manche (`paid` = déjà versé).
 function ComboRules.milestoneCoins(previous: number, combo: number, paid: number): number
 	-- Paliers franchis entre `previous` (exclu) et `combo` (inclus) : une esquive en figure ajoute 2 d'un coup.

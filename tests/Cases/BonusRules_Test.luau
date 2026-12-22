@@ -65,6 +65,16 @@ return function(t)
 			Spring = 3,
 			DoubleDash = 1,
 			Recovery = 1,
+			Clover = 2,
+			StyleMagnet = 2,
+			Momentum = 2,
+			Flawless = 2,
+			Shockwave = 1,
+			SafetyNet = 1,
+			Adrenaline = 1,
+			Artist = 1,
+			AuraBubble = 1,
+			Pact = 1,
 		}
 		local cards = BonusRules.draw(all, 5, 3, Random.new(4))
 		expect.equal(#cards, 1)
@@ -135,6 +145,53 @@ return function(t)
 		expect.equal(BonusRules.replacedJoker("Phoenix", "Phoenix"), nil)
 		expect.equal(BonusRules.replacedJoker("Phoenix", "LightFeet"), nil) -- une commune ne touche pas au joker
 		expect.equal(BonusRules.replacedJoker("Phoenix", "ExtraLife"), nil)
+	end)
+
+	t.test("Pacte du vampire : jamais proposé au dernier cœur", function()
+		expect.falsy(BonusRules.eligible(BonusData.byId.Pact, {}, 1, 5))
+		expect.truthy(BonusRules.eligible(BonusData.byId.Pact, {}, 2, 5))
+	end)
+
+	t.test("Trèfle : les cartes joker sortent plus souvent", function()
+		local function jokers(owned)
+			local rng, found = Random.new(9), 0
+			for _ = 1, 4000 do
+				if BonusData.isJoker(BonusData.byId[BonusRules.draw(owned, 3, 1, rng, 8)[1]]) then
+					found += 1
+				end
+			end
+			return found
+		end
+		-- 12 % sans carte, 27 / 115 = 23 % avec deux
+		local without, with = jokers({}), jokers({ Clover = 2 })
+		expect.truthy(without > 400 and without < 560)
+		expect.truthy(with > 840 and with < 1040)
+	end)
+
+	t.test("vitesse : Pieds légers, Élan en cours, Dos au mur à 1 cœur", function()
+		local owned = { LightFeet = 1, Momentum = 2, Adrenaline = 1 }
+		local function near(value, wanted)
+			expect.truthy(math.abs(value - wanted) < 1e-6)
+		end
+		near(BonusRules.speed({}, 1, true), 1)
+		near(BonusRules.speed(owned, 3, false), 1.1)
+		near(BonusRules.speed(owned, 3, true), 1.4)
+		near(BonusRules.speed(owned, 1, false), 1.3)
+	end)
+
+	t.test("recharge du dash : cumul des cartes, jamais sous le minimum", function()
+		expect.equal(BonusRules.dashCooldown({}, 3, false), 3)
+		expect.equal(BonusRules.dashCooldown({}, 3, true), 1.5)
+		expect.equal(BonusRules.dashCooldown({ FastDash = 1, Adrenaline = 1 }, 2, false), 2.5)
+		expect.equal(BonusRules.dashCooldown({ FastDash = 1, Adrenaline = 1 }, 1, false), 1.5)
+		expect.equal(BonusRules.dashCooldown({ FastDash = 2, Adrenaline = 1 }, 1, true), 0.5)
+	end)
+
+	t.test("paliers de combo : franchis même en sautant le nombre exact", function()
+		expect.truthy(BonusRules.crossed(9, 12, 10))
+		expect.truthy(BonusRules.crossed(19, 20, 10))
+		expect.falsy(BonusRules.crossed(10, 13, 10))
+		expect.falsy(BonusRules.crossed(0, 3, 10))
 	end)
 
 	t.test("choix : seulement une carte de l'offre", function()
