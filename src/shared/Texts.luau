@@ -37,6 +37,7 @@ return {
 
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
+	LastSurvivor = "Dernier survivant !",
 	RecapTitle = "Fin de la Coupe",
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
