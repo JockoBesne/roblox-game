@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Recap = require(script.Parent.Recap)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TribuneDraw = require(script.Parent.TribuneDraw)
 local TribuneThrow = require(script.Parent.TribuneThrow)
@@ -61,6 +62,7 @@ function TribuneView.start()
 	local function refresh()
 		local phase = ReplicatedStorage:GetAttribute("Phase")
 		local out = player:GetAttribute("Alive") == false and phase ~= nil and phase ~= "Lobby" and phase ~= "End"
+		out = out and not Recap.isOpen() -- d'abord le choix : rejouer ou rester
 		local wave = out and phase == "Wave" and not drawing
 		local held = player:GetAttribute("HeldBall")
 		local kind = if typeof(held) == "string" then held else ""

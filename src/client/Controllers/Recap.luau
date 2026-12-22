@@ -5,6 +5,7 @@
 --     Il reste jusqu'à « Fermer », Recap.hide() ou le retour au hub ; le bouton « Rejouer » (Controllers/Replay,
 --     en haut à droite) reste libre et utilisable.
 --   Recap.hide() : le cache tout de suite.
+--   Recap.isOpen() : affiché ou sur le point de l'être (les Tribunes attendent sa fermeture).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local Replay = require(script.Parent.Replay)
 local RunSummary = require(script.Parent.RunSummary)
 local XPBar = require(script.Parent.XPBar)
 
@@ -23,6 +25,11 @@ local Recap = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local current: ScreenGui? = nil
 local shownCount = 0 -- chaque affichage a son numéro : une apparition en attente n'écrase pas un récap plus récent
+local open = false
+
+function Recap.isOpen(): boolean
+	return open
+end
 
 local function build(run: any): ScreenGui
 	local gui = Instance.new("ScreenGui")
@@ -43,7 +50,8 @@ local function build(run: any): ScreenGui
 	RunSummary.grid(content, run, 1, if compact then 0.58 else 0.64)
 	RunSummary.news(content, run, 2)
 
-	-- En bas : la barre d'XP du joueur, qui se remplit de l'XP de cette Coupe, et « Fermer » à sa droite.
+	-- En bas : la barre d'XP du joueur, qui se remplit de l'XP de cette Coupe, puis le choix : repartir tout de suite
+	-- (« Rejouer ») ou rester (« Rester » en tribune, « Fermer » en fin de Coupe).
 	local bottom = Instance.new("Frame")
 	bottom.Name = "Bottom"
 	bottom.LayoutOrder = 9
@@ -56,16 +64,27 @@ local function build(run: any): ScreenGui
 		local box = Instance.new("Frame")
 		box.Name = "XPBar"
 		box.BackgroundTransparency = 1
-		box.Size = UDim2.fromScale(0.6, 1)
+		box.Size = UDim2.fromScale(0.4, 1)
 		box.Parent = bottom
 		XPBar.gain(box, before, before + RunSummary.count(run.XP), 1.6, scale)
 	end
 
-	local close = Cartoon.button(bottom, "Close", Cartoon.upper(Texts.Close), Cartoon.BLUE, 30)
+	local again = Cartoon.button(bottom, "Replay", Cartoon.upper(Texts.Replay), Cartoon.GREEN, 30)
+	again.AnchorPoint = Vector2.new(0.5, 0.5)
+	again.Position = UDim2.fromScale(if hasBar then 0.57 else 0.3, 0.55)
+	again.Size = UDim2.fromScale(0.28, 0.55)
+	again.Activated:Connect(function()
+		Recap.hide()
+		Replay.go()
+	end)
+
+	local over = ReplicatedStorage:GetAttribute("Phase") == "End"
+	local label = Cartoon.upper(if over then Texts.Close else Texts.Stay)
+	local close = Cartoon.button(bottom, "Close", label, Cartoon.BLUE, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
-	close.Position = UDim2.fromScale(if hasBar then 0.81 else 0.5, 0.55)
+	close.Position = UDim2.fromScale(if hasBar then 0.86 else 0.7, 0.55)
 	close.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
-	close.Size = UDim2.fromScale(0.34, 0.55)
+	close.Size = UDim2.fromScale(0.28, 0.55)
 	close.Activated:Connect(function()
 		Recap.hide()
 	end)
@@ -76,6 +95,7 @@ end
 
 function Recap.show(run: any)
 	Recap.hide()
+	open = true
 	local myNumber = shownCount
 	task.delay(Config.Round.RecapDelay, function()
 		if shownCount == myNumber then
@@ -86,6 +106,7 @@ end
 
 function Recap.hide()
 	shownCount += 1 -- annule une apparition en attente
+	open = false
 	local gui = current
 	current = nil
 	if not gui then

@@ -34,6 +34,7 @@ return {
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Rejouer",
+	Stay = "Rester", -- récap d'un éliminé : rester en tribune
 
 	-- Tribune (issue #248)
 	TribuneDraw = "Tirer ma balle",

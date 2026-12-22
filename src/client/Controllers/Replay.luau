@@ -13,6 +13,21 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local Replay = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
+local sent = false
+local corner: TextButton? = nil -- le bouton en haut à droite
+
+-- Retour au hub, dans la file : bouton du coin, ou « Rejouer » du récap (Controllers/Recap).
+function Replay.go()
+	if sent then
+		return -- un seul départ ; le serveur refuse de toute façon un deuxième
+	end
+	sent = true
+	if corner then
+		corner.Visible = false
+	end
+	Net.fireServer("Replay")
+end
+
 function Replay.start()
 	local player = Players.LocalPlayer
 	local gui = Instance.new("ScreenGui")
@@ -29,15 +44,9 @@ function Replay.start()
 	button.Rotation = -2
 	button.Visible = false
 
-	local sent = false
+	corner = button
 	local refresh: () -> ()
-	button.Activated:Connect(function()
-		if not sent then
-			sent = true -- un seul départ ; le serveur refuse de toute façon un deuxième
-			button.Visible = false
-			Net.fireServer("Replay")
-		end
-	end)
+	button.Activated:Connect(Replay.go)
 	-- Départ raté (ou Studio, qui ne téléporte pas) : le serveur le signale, le bouton revient.
 	player:GetAttributeChangedSignal("ReplayFailedAt"):Connect(function()
 		sent = false
