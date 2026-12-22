@@ -11,6 +11,8 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local TICK = 0.2 -- secondes entre deux mises à jour du compte à rebours
+local WIDTH = 340 -- pixels
+local RIGHT = 205 -- pixels gardés à droite de la barre : pièces et roue dentée (Controllers/Wallet, SettingsMenu)
 
 local QueueView = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -40,13 +42,20 @@ function QueueView.start()
 
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(0.5, 0)
-	panel.Position = UDim2.fromScale(0.5, 0)
-	panel.Size = UDim2.new(0, 340, 1, 0)
 	panel.Active = true -- un appui à côté de « Quitter » ne traverse pas jusqu'au menu ouvert
 	panel.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
 	panel.BackgroundTransparency = 0.15
 	panel.Visible = false
 	panel.Parent = gui
+	-- Au centre de la barre ; sur un petit écran, décalé à gauche (et réduit s'il le faut) pour laisser les pièces.
+	local function fit()
+		local bar = gui.AbsoluteSize.X
+		local width = math.min(WIDTH, bar - RIGHT)
+		panel.Size = UDim2.new(0, width, 1, 0)
+		panel.Position = UDim2.new(0.5, math.min(0, bar / 2 - RIGHT - width / 2), 0, 0)
+	end
+	fit()
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 14)
 	corner.Parent = panel
