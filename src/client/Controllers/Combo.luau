@@ -5,11 +5,13 @@
 -- - Couleur et titre par palier : orange jusqu'à x19, bleu (SUPER), violet (MÉGA), émeraude (ULTRA), puis à x100
 --   aura DIVINE (or, rayons qui tournent) et à x200 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
 --   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène (onde de choc) dès x100.
--- - Au-delà, un geste par palier (Controllers/ComboFx), sur le compteur et sur le grand titre : x300 LIMITLESS (trou
---   noir), x400 GOD MODE (texte qui « bugge »), x500 TRANSCENDENT (arc-en-ciel et étoiles en orbite).
+-- - Une animation tous les 50 : un geste par palier (Controllers/ComboFx), sur le compteur et sur le grand titre :
+--   x150 INFINITE AURA (comètes en « ∞ »), x250 HIGH VOLTAGE (éclairs), x300 LIMITLESS (trou noir), x350 SUPERNOVA
+--   (rayons), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes), x500 TRANSCENDENT (arc-en-ciel et étoiles en
+--   orbite). Au-delà de x500, l'entrée en scène de TRANSCENDENT revient tous les 50.
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
--- - Grand titre à l'écran à x5, 10, 20, 35, 50, 75, 100, 150, 200, 300, 400 et 500 (Texts.ComboStreaks), dans la couleur du combo,
+-- - Grand titre à l'écran à x5, 10, 20, 35, 75 et tous les 50 (Texts.ComboStreaks), dans la couleur du combo,
 --   avec une arrivée de plus en plus spectaculaire selon le rang (rayons, flash, tremblement). Ceux des autres joueurs
 --   seulement à partir de x100. « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
 -- Lit les attributs Combo et ComboUntil écrits par le serveur (Systems/Combo). Affichage seulement.
@@ -24,6 +26,7 @@ local CharacterFx = require(script.Parent.CharacterFx)
 local ComboFx = require(script.Parent.ComboFx)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
+local ComboSteps = require(ReplicatedStorage.Shared.Util.ComboSteps)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -37,14 +40,13 @@ local GROW_CAP = 25 -- …jusqu'à ce combo
 local OTHERS = 0.6 -- compteur des autres joueurs plus petit que le mien : lisible à 12 sans gêner
 local ANNOUNCE_OTHERS = 100 -- les paliers des autres joueurs ne sont annoncés qu'à partir de là
 local WARN = 2 -- secondes restantes où la barre clignote
--- Paliers du grand titre, dans l'ordre : le rang (1 à 12) règle la force de son arrivée. Sert aussi au saut du compteur.
+-- Paliers du grand titre, dans l'ordre. Sert aussi au saut du compteur.
 local STREAKS: { number } = {} -- les clés de Texts.ComboStreaks, triées
-local MILESTONES: { [number]: boolean } = {}
 for m in Texts.ComboStreaks do
 	table.insert(STREAKS, m)
-	MILESTONES[m] = true
 end
 table.sort(STREAKS)
+local LAST = STREAKS[#STREAKS]
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace le titre
@@ -82,6 +84,17 @@ local TIERS: { Tier } = {
 		entrance = true,
 		style = "Cosmic",
 	},
+	{ -- élevé : blanc glacé, entre deux ailes (ComboFx)
+		from = 450,
+		top = Color3.fromRGB(255, 255, 255),
+		middle = Color3.fromRGB(205, 238, 255),
+		bottom = Color3.fromRGB(110, 190, 255),
+		stroke = Color3.fromRGB(20, 50, 120),
+		glow = 0.6,
+		sparks = 16,
+		entrance = true,
+		style = "Wings",
+	},
 	{ -- mode dieu : blanc, cyan, magenta
 		from = 400,
 		top = Color3.fromRGB(255, 255, 255),
@@ -92,6 +105,17 @@ local TIERS: { Tier } = {
 		sparks = 14,
 		entrance = true,
 		style = "Glitch",
+	},
+	{ -- supernova : jaune, corail, prune, au milieu de ses rayons (ComboFx)
+		from = 350,
+		top = Color3.fromRGB(255, 242, 170),
+		middle = Color3.fromRGB(255, 100, 50),
+		bottom = Color3.fromRGB(200, 0, 130),
+		stroke = Color3.fromRGB(45, 0, 35),
+		glow = 0.6,
+		sparks = 13,
+		entrance = true,
+		style = "Nova",
 	},
 	{ -- sans limites : texte presque blanc sur un petit trou noir qui étire la lumière (ComboFx)
 		from = 300,
@@ -105,6 +129,17 @@ local TIERS: { Tier } = {
 		flash = Color3.fromRGB(10, 0, 25),
 		style = "Void",
 	},
+	{ -- haute tension : blanc, jaune, bleu électrique (ComboFx)
+		from = 250,
+		top = Color3.fromRGB(255, 255, 255),
+		middle = Color3.fromRGB(255, 225, 40),
+		bottom = Color3.fromRGB(40, 130, 255),
+		stroke = Color3.fromRGB(5, 12, 55),
+		glow = 0.6,
+		sparks = 11,
+		entrance = true,
+		style = "Storm",
+	},
 	{ -- machiavélique
 		from = 200,
 		top = Color3.fromRGB(255, 90, 80),
@@ -117,6 +152,17 @@ local TIERS: { Tier } = {
 		entrance = true,
 		shake = true,
 		flash = Color3.fromRGB(60, 0, 8),
+	},
+	{ -- aura infinie : rose, avec deux comètes en « ∞ » (ComboFx)
+		from = 150,
+		top = Color3.fromRGB(255, 255, 255),
+		middle = Color3.fromRGB(255, 130, 190),
+		bottom = Color3.fromRGB(255, 45, 125),
+		stroke = Color3.fromRGB(80, 0, 45),
+		glow = 0.6,
+		sparks = 10,
+		entrance = true,
+		style = "Infinity",
 	},
 	{ -- divin
 		from = 100,
@@ -146,6 +192,7 @@ local TIERS: { Tier } = {
 		stroke = DARK,
 		glow = 1,
 		sparks = 5,
+		entrance = true,
 	},
 	{ -- super : bleu
 		from = 20,
@@ -513,15 +560,11 @@ local function show(player: Player, step: number, previous: number, trick: boole
 
 	if step > 0 then
 		-- Compteur masqué (Réglages) : le son seulement, Emit() marcherait même sur des particules éteintes.
-		if climbed and tier.entrance and view.gui.Enabled then
+		local reached = ComboSteps.crossed(STREAKS, previous, combo)
+		if (climbed and tier.entrance or reached > LAST) and view.gui.Enabled then
 			entrance(player, view, tier)
 		else
-			local milestone = false
-			for m in MILESTONES do
-				if previous < m and combo >= m then
-					milestone = true
-				end
-			end
+			local milestone = reached > 0
 			local kick = if milestone then 1.9 else 1.35
 			view.pop.Size = UDim2.fromScale(kick, kick)
 			view.pop.Rotation = (if math.random() < 0.5 then -1 else 1) * (if milestone then 14 else 7)
@@ -697,14 +740,16 @@ local function titleGui(): Title
 	return made
 end
 
--- Rang 1 (x5) : simple saut. Plus le rang monte : saut plus fort, reflet, rayons de plus en plus grands, flash
+-- Rang 1 (x5) à 9 (x200), puis un de plus tous les 100 (12 à x500). Rang 1 : simple saut. Plus le rang monte : saut plus fort, reflet, rayons de plus en plus grands, flash
 -- (rang 7+ : x100 et plus), tremblement au machiavélique, puis un geste par palier (ComboFx). Durée qui s'allonge un peu avec le rang.
 -- `who` : nom d'un autre joueur (nil = mon titre).
 local function showTitle(milestone: number, who: string?)
 	if who and os.clock() < mineUntil then
 		return
 	end
-	local rank = table.find(STREAKS, milestone) or 1
+	local rank = if milestone > 200
+		then 9 + (math.min(milestone, LAST) - 200) / 100
+		else table.find(STREAKS, milestone) or 1
 	local tier = tierOf(milestone)
 	local t = titleGui()
 	titleToken += 1
@@ -716,7 +761,7 @@ local function showTitle(milestone: number, who: string?)
 
 	-- Des tweens (et pas des affectations) : ils remplacent le fondu du titre précédent s'il tourne encore.
 	local snap = TweenInfo.new(0.05)
-	t.label.Text = Texts.ComboStreaks[milestone] or ""
+	t.label.Text = Texts.ComboStreaks[milestone] or `{Texts.ComboStreaks[LAST]} x{milestone}`
 	t.who.Text = who or ""
 	t.who.Visible = who ~= nil
 	t.gradient.Color = sequence(tier)
@@ -833,14 +878,9 @@ local function watch(player: Player)
 				view.startAt = workspace:GetServerTimeNow()
 				view.endsAt = endsAt
 			end
-			-- Plus haut palier franchi (deux figures dans la même image peuvent sauter le palier exact). Rejoué si
-			-- le joueur perd son combo et remonte. Les autres joueurs : seulement les grands paliers (pas de spam à 12).
-			local best = 0
-			for milestone in Texts.ComboStreaks do
-				if milestone > previous and milestone <= combo then
-					best = math.max(best, milestone)
-				end
-			end
+			-- Rejoué si le joueur perd son combo et remonte. Les autres joueurs : seulement les grands paliers (pas de
+			-- spam à 12).
+			local best = ComboSteps.crossed(STREAKS, previous, combo)
 			if best > 0 then
 				if player == Players.LocalPlayer then
 					showTitle(best)
