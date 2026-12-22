@@ -123,6 +123,7 @@ end
 box(-5.7, 5.7, 10.5, 12, 59.15, 60.05, STONE, M.Limestone)
 local door = Instance.new("Model")
 door.Name = "Porte"
+door.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- les deux battants arrivent ensemble chez le joueur
 door.Parent = root
 for _, side in { -1, 1 } do
 	local leaf = Instance.new("Model")
