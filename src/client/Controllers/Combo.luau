@@ -93,14 +93,14 @@ local TIERS: { Tier } = {
 		entrance = true,
 		style = "Glitch",
 	},
-	{ -- sans limites : texte presque blanc sur un trou noir, qui avale les flammes et les étincelles
+	{ -- sans limites : texte presque blanc sur un trou noir, qui a son propre feu (ComboFx)
 		from = 300,
 		top = Color3.fromRGB(255, 255, 255),
 		middle = Color3.fromRGB(190, 135, 255),
 		bottom = Color3.fromRGB(110, 25, 255),
 		stroke = Color3.fromRGB(12, 0, 30),
-		glow = 1,
-		sparks = 0,
+		glow = 0.3,
+		sparks = 12,
 		entrance = true,
 		flash = Color3.fromRGB(10, 0, 25),
 		style = "Void",
@@ -497,7 +497,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	view.gui.Size = UDim2.fromScale(SIZE.X * scale, SIZE.Y * scale)
 
 	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique,
-	-- aucune au trou noir (il les avale).
+	-- aucune au trou noir : il a sa couronne de feu, et son disque les cacherait.
 	local heat = math.clamp(combo - BIG + 1, 0, GROW_CAP)
 	view.flames.Rate = if combo >= BIG and tier.style ~= "Void" then 12 + heat // 2 else 0 -- 24/s au plus : léger sur téléphone
 	view.flames.Color = colors
