@@ -194,4 +194,18 @@ return function(t)
 		expect.equal(values.Level, 1)
 		expect.equal(values.Wins, 0)
 	end)
+
+	t.test("badges : chacun demandé une fois, seulement pour les succès débloqués qui en ont un", function()
+		local ids = { NPC = 11, Wave5 = 22 }
+		local tried = {}
+		local first = AchievementRules.badges({ NPC = 1, OnFire = 1 }, ids, tried)
+		expect.equal(#first, 1)
+		expect.equal(first[1], 11)
+		expect.equal(#AchievementRules.badges({ NPC = 1 }, ids, tried), 0)
+		expect.equal(AchievementRules.badges({ NPC = 1, Wave5 = 2 }, ids, tried)[1], 22)
+		local BadgeIds = require(ServerScriptService.Server.Systems.Achievements.BadgeIds)
+		for id in BadgeIds do
+			expect.truthy(AchievementList.byId[id]) -- faute de frappe dans BadgeIds
+		end
+	end)
 end

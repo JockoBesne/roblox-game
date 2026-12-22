@@ -15,9 +15,11 @@
 --   au hub, à chaque changement de la sauvegarde ;
 --   Title (string : id du succès dont le titre est porté, "" = aucun), lu par tous les clients.
 -- - EquipTitle(id) : hub seulement, porter le titre d'un succès débloqué ("" = aucun).
+-- - Badges Roblox (BadgeIds) : donnés à chaque publication pour les succès débloqués, donc aussi à l'arrivée.
 -- Ajouter un succès : une ligne dans Shared/Achievements ; un nouveau compteur : l'alimenter ici avec
 -- AchievementRules.add ou record.
 
+local BadgeService = game:GetService("BadgeService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,6 +41,7 @@ local RoundRules = require(script.Parent.Round.RoundRules)
 local Score = require(script.Parent.Score)
 local Tribune = require(script.Parent.Tribune)
 local AchievementRules = require(script.AchievementRules)
+local BadgeIds = require(script.BadgeIds)
 local CupRules = require(script.CupRules)
 
 local MAX_ID = 40 -- octets : plus long que tous les ids de la liste
@@ -52,8 +55,25 @@ local Achievements = {}
 
 local published: { [Player]: true } = {} -- joueurs dont les attributs ont été publiés une première fois
 local cups: { [Player]: CupRules.Cup } = {} -- joueurs de la Coupe en cours (éliminés compris)
+local triedBadges: { [Player]: { [number]: boolean } } = {} -- badges déjà demandés à Roblox
 local cupSize = 0 -- joueurs au départ de la Coupe
 local watching: { [Player]: { RBXScriptConnection } } = {} -- attributs suivis (cœurs, combo)
+
+local function awardBadges(player: Player, unlocked: { [string]: number })
+	local tried = triedBadges[player] or {}
+	triedBadges[player] = tried
+	for _, badge in AchievementRules.badges(unlocked, BadgeIds, tried) do
+		task.spawn(function()
+			local ok, result = pcall(BadgeService.AwardBadgeAsync, BadgeService, player.UserId, badge)
+			if not ok then
+				tried[badge] = nil -- panne de Roblox : retenté à la prochaine publication
+			end
+			if not ok or result == false then -- false : badge désactivé ou d'un autre jeu
+				warn(`[Achievements] badge {badge} non donné : {result}`)
+			end
+		end)
+	end
+end
 
 local function publish(player: Player, data: PlayerDataRules.Data)
 	if player.Parent ~= Players then
@@ -63,6 +83,7 @@ local function publish(player: Player, data: PlayerDataRules.Data)
 	player:SetAttribute("Achievements", HttpService:JSONEncode(data.Achievements))
 	player:SetAttribute("AchievementProgress", HttpService:JSONEncode(AchievementRules.progress(data)))
 	player:SetAttribute("Title", data.Title)
+	awardBadges(player, data.Achievements)
 end
 
 -- Change des compteurs (`apply`, facultatif), débloque ce qui est atteint, et publie si besoin (`refresh` : publier
@@ -269,6 +290,7 @@ end
 function Achievements.init()
 	Players.PlayerRemoving:Connect(function(player)
 		published[player] = nil
+		triedBadges[player] = nil
 		local connections = watching[player]
 		if connections then
 			for _, connection in connections do
