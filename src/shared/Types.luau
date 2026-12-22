@@ -11,6 +11,8 @@ export type BallKind = "Normal" | "Rolling"
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.
 --   Manche, sur ReplicatedStorage : Phase (Phase), Wave (number), Won (boolean : vague finale survécue, en End),
 --                                    Arena (number : rang de l'arène en cours dans Config.Arena.Order),
+--                                    FlyoverEndsAt (number, temps serveur, en Lobby seulement : qui arrive après est
+--                                    un retardataire, sans cinématique),
 --                                    EndsAt (number ; math.huge = salle d'attente sans joueur, pas de compte à
 --                                    rebours). EndsAt est écrit en dernier et change à chaque étape : écouter
 --                                    EndsAt suffit, les autres attributs sont déjà à jour.
