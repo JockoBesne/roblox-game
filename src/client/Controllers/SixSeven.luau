@@ -15,7 +15,7 @@ local TIMES = 3 -- allers-retours par geste
 local SWING = math.rad(40)
 local PALM_REACH = 30 -- la boule de feu est à moins de 30 studs du milieu de l'avant-bras (21 au plus)
 
-type Arm = { part: BasePart, base: CFrame, elbow: Vector3, axis: Vector3, fire: BasePart?, fireBase: Vector3 }
+type Arm = { part: BasePart, base: CFrame, elbow: Vector3, axis: Vector3, fire: BasePart, fireBase: Vector3 }
 
 local SixSeven = { Place = "Match" }
 
@@ -27,25 +27,23 @@ local function findArm(decor: Instance, name: string, lift: number): Arm?
 		return nil
 	end
 	local pivot = elbow.WorldPosition
-	local arm: Arm = {
-		part = part,
-		base = part.CFrame,
-		elbow = pivot,
-		axis = (part.Position - pivot):Cross(Vector3.yAxis).Unit * lift, -- axe horizontal du coude
-		fire = nil,
-		fireBase = Vector3.zero,
-	}
 	for _, p in decor:GetChildren() do
 		if
 			p:IsA("BasePart")
 			and p:FindFirstChildOfClass("Fire")
 			and (p.Position - part.Position).Magnitude < PALM_REACH
 		then
-			arm.fire, arm.fireBase = p, p.Position
-			break
+			return {
+				part = part,
+				base = part.CFrame,
+				elbow = pivot,
+				axis = (part.Position - pivot):Cross(Vector3.yAxis).Unit * lift, -- axe horizontal du coude
+				fire = p,
+				fireBase = p.Position,
+			}
 		end
 	end
-	return arm
+	return nil -- boule pas encore chargée (streaming) : pas de geste sans elle
 end
 
 local function find(): { Arm }
@@ -60,9 +58,7 @@ local function pose(arms: { Arm }, angle: number)
 	for _, arm in arms do
 		local turn = CFrame.new(arm.elbow) * CFrame.fromAxisAngle(arm.axis, angle) * CFrame.new(-arm.elbow)
 		arm.part.CFrame = turn * arm.base
-		if arm.fire then
-			arm.fire.Position = turn * arm.fireBase -- Position seule : la flamme reste droite
-		end
+		arm.fire.Position = turn * arm.fireBase -- Position seule : la flamme reste droite
 	end
 end
 
