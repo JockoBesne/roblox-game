@@ -853,6 +853,12 @@ local function watch(player: Player)
 	end)
 end
 
+-- Couleurs du palier de ce combo (Controllers/TopCombos).
+function Combo.colors(combo: number): ColorSequence
+	local tier = tierOf(combo)
+	return ColorSequence.new(tier.top, tier.middle)
+end
+
 function Combo.start()
 	Players.PlayerRemoving:Connect(function(player)
 		views[player] = nil
