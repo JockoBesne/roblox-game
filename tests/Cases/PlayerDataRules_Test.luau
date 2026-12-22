@@ -185,4 +185,14 @@ return function(t)
 		t.expect.equal(data.LastRun.Wave, 0)
 		t.expect.truthy(data.LastRun.Seen)
 	end)
+
+	t.test("couronne : gardée après une Coupe gagnée, retirée après la suivante", function()
+		local data = PlayerDataRules.template()
+		local cup = { wave = 8, won = false, score = 0, coins = 0, newArena = false, crown = true }
+		PlayerDataRules.finishCup(data, cup)
+		t.expect.truthy(data.Crown)
+		cup.crown = false
+		PlayerDataRules.finishCup(data, cup)
+		t.expect.falsy(data.Crown)
+	end)
 end
