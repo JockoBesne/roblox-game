@@ -27,14 +27,14 @@ local COLORS: { [string]: Color3 } = {
 	Inferno = Color3.fromHex("ff5a14"),
 }
 
--- Dessin de chaque arène (art/arenes/<Thème>.png, 512 × 512), à publier par Paul dans le groupe, comme les cartes bonus
+-- Dessin de chaque arène (art/arenes/<Thème>.png, 512 × 512), publié dans le groupe, comme les cartes bonus
 -- (Shared/CardArt). Vide : le dégradé de la couleur de l'arène à la place.
 local IMAGES: { [string]: string } = {
-	Sport = "",
-	Forest = "",
-	Neon = "",
-	Gladiator = "",
-	Inferno = "",
+	Sport = "rbxassetid://138276898985650",
+	Forest = "rbxassetid://76308931965477",
+	Neon = "rbxassetid://78938151881732",
+	Gladiator = "rbxassetid://74269125922238",
+	Inferno = "rbxassetid://89703133149625",
 }
 
 local ART, ARCH_ART = 512, 365 -- pixels : côté du dessin, et largeur du milieu montrée dans un portail
