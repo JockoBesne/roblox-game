@@ -15,18 +15,19 @@ sort avec une animation très satisfaisante, et il parie (sans mise) sur le gagn
 
 ## Règles
 - Qui : tout joueur en tribune (éliminé ou arrivé en cours), pendant les vagues seulement.
-- **3 lancers par arène**, non cumulés. Au changement d'arène le compteur revient à 3 et la balle en main est perdue.
+- **Un tirage par arène** : il donne une balle, et sa rareté donne le nombre de lancers (2 à 5). Au changement
+  d'arène, la balle et les lancers restants sont perdus et on peut tirer à nouveau.
   (Remplace « 1 lancer par vague, gardé » de GAME.md : à signaler à Gwendal.)
-- Deux gestes : **Tirer** (roulette → une balle en main), puis **viser et lancer**. Un tirage consomme un lancer.
-  Une balle non lancée à la fin de la vague reste en main.
+- Deux gestes : **Tirer** (roulette → la balle en main), puis **viser et lancer**, autant de fois qu'il reste de
+  lancers. Ce qui n'est pas lancé à la fin d'une vague reste en main.
 - Balles (valeurs dans `Config.Tribune`, à régler en jouant) :
 
-| Balle | Rareté | Chance | Au sol |
-|---|---|---|---|
-| Ralentissement | Commune | 40 % | zone de 6 s, vitesse −40 % |
-| Glace | Rare | 30 % | zone de 6 s, le sol glisse |
-| Fragmentation | Épique | 20 % | après 0,8 s d'avertissement, éclate en 8 balles |
-| Feu | Légendaire | 10 % | s'allume en 1,5 s puis enlève une vie, dure 6 s |
+| Balle | Rareté | Chance | Lancers | Au sol |
+|---|---|---|---|---|
+| Ralentissement | Commune | 40 % | 2 | zone de 6 s, vitesse −40 % |
+| Glace | Rare | 30 % | 3 | zone de 6 s, le sol glisse |
+| Fragmentation | Épique | 20 % | 4 | après 0,8 s d'avertissement, éclate en 8 balles |
+| Feu | Légendaire | 10 % | 5 | s'allume en 1,5 s puis enlève une vie, dure 6 s |
 
 - Zone : rayon 8 studs, 3 zones au plus, bords séparés d'au moins 10 studs. Refus : courbe grise « Wait… », la
   balle reste en main. Les zones disparaissent à la fin de la vague.
@@ -50,7 +51,7 @@ Les silhouettes et couleurs suivent l'arène en cours.
 3. Passer par le système des balles de canon : il ne fait que des lignes droites, pas de courbe ni de zones.
 
 ## Technique
-- `shared/Util/TribuneRules.luau` (pur, testé) : tirage pondéré, lancers restants, placement d'une zone, pronostic.
+- `shared/Util/TribuneRules.luau` (pur, testé) : tirage pondéré, lancers par rareté, placement d'une zone, pronostic.
 - `server/Systems/Tribune` : état, remotes, zones, dégâts, succès.
 - `client/Controllers` : `TribuneView` (boutons, pronostic), `TribuneDraw` (roulette), `TribuneThrow` (visée, vol,
   zones, glissade).
