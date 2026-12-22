@@ -14,6 +14,7 @@
 --   seulement à partir de x100. « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
 -- Lit les attributs Combo et ComboUntil écrits par le serveur (Systems/Combo). Affichage seulement.
 
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -385,6 +386,40 @@ local function viewOf(player: Player): View?
 	return made
 end
 
+-- Filet de sécurité : touché, le compteur se fissure au lieu de casser (on garde la moitié du combo).
+local CRACK = { Vector2.new(0.34, 0.24), Vector2.new(0.47, 0.45), Vector2.new(0.42, 0.62), Vector2.new(0.6, 0.9) }
+local function crack(view: View)
+	view.sparks:Emit(20)
+	view.pop.Size = UDim2.fromScale(0.6, 0.6)
+	view.pop.Rotation = 16
+	TweenService:Create(
+		view.pop,
+		TweenInfo.new(0.6, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromScale(1, 1), Rotation = 0 }
+	):Play()
+	local wide = SIZE.X / SIZE.Y -- le cadre n'est pas carré : angles et longueurs se calculent en hauteurs
+	for i = 1, #CRACK - 1 do
+		local from, to = CRACK[i], CRACK[i + 1]
+		local across, down = (to.X - from.X) * wide, to.Y - from.Y
+		local line = Instance.new("Frame")
+		line.Name = "Crack"
+		line.AnchorPoint = Vector2.new(0.5, 0.5)
+		line.Position = UDim2.fromScale((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+		line.Size = UDim2.fromScale(math.sqrt(across * across + down * down) / wide, 0.04)
+		line.Rotation = math.deg(math.atan2(down, across))
+		line.BackgroundColor3 = DARK
+		line.BorderSizePixel = 0
+		line.ZIndex = 3
+		line.Parent = view.pop
+		TweenService:Create(
+			line,
+			TweenInfo.new(1, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
+			{ BackgroundTransparency = 1 }
+		):Play()
+		Debris:AddItem(line, 1.1)
+	end
+end
+
 local figureShownAt: { [Player]: number } = {}
 
 -- « FIGURE ×2 ! » (×3 avec la carte Artiste).
@@ -533,6 +568,8 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		if trick then
 			flashFigure(player, view)
 		end
+	elseif step < 0 then
+		crack(view)
 	end
 end
 

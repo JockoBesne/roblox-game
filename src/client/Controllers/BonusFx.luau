@@ -8,16 +8,23 @@
 -- - Bouclier bulle : bulle autour du personnage tant qu'elle est prête, qui éclate quand elle bloque une balle.
 -- - Jokers (effet durable) : contour lumineux du personnage à la couleur de la carte, plus
 --   Fantôme : volutes bleues ; Phénix : braises qui montent ; Roi de l'arène : aura dorée (déjà dans CharacterFx).
--- - Onde de choc, Tempête d'aura, Sans-faute : onde ou reflets au moment où la carte agit (attributs ShockwaveAt,
---   AuraStormAt, FlawlessAt). Effets simples, à enrichir par le graphiste (#227).
+-- - Cartes de #227. Les ondes sont des anneaux au sol, à la taille réelle de l'effet : elles ne cachent pas les balles.
+--   Onde de choc : anneau bleu. Tempête d'aura : deux grands anneaux dorés, larges comme l'arène. Sans-faute : une médaille
+--   s'envole au-dessus de la tête. Aimant à frissons : anneau rose à chaque esquive, large comme la zone. Élan : traits de
+--   vent dans le dos. Dos au mur : un cœur bat sur la poitrine quand il n'en reste qu'un. Artiste : taches de peinture au
+--   sol à chaque figure. Bulle d'aura : l'aura se resserre et devient une bulle violette. Pacte du vampire : des
+--   chauves-souris s'envolent à chaque dash.
+-- Ailleurs : Trèfle (BonusCards, sur les cartes proposées) et Filet de sécurité (Combo, le compteur se fissure).
 -- Pas d'effet pour Réflexes, Souffle long, Frôleur et Œil de lynx : l'interface (combo, alerte des canons) les montre déjà.
 -- Mobile d'abord : une traînée, deux émetteurs lents et un contour au plus par joueur ; les éclats passent par Debris.
 
+local Debris = game:GetService("Debris")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
@@ -32,12 +39,16 @@ local DASH_COLOR = Color3.fromRGB(90, 240, 255)
 local GOLD = Color3.fromRGB(255, 200, 60)
 local HEART = Color3.fromRGB(255, 90, 140)
 local BUBBLE_COLOR = Color3.fromRGB(130, 210, 255)
+local AURA = Color3.fromRGB(170, 80, 255) -- Bulle d'aura
+local THRILL = Color3.fromRGB(255, 120, 220) -- Aimant à frissons
+local PAINT = { Color3.fromRGB(255, 70, 150), Color3.fromRGB(60, 210, 255), Color3.fromRGB(255, 215, 50) } -- Artiste
+local WIND = { Vector3.new(-1, 1.4, 0.6), Vector3.new(1.1, 0.3, 0.6), Vector3.new(-0.9, -0.9, 0.6) } -- traits de l'Élan
 local BUBBLE_SIZE = 6.5 -- studs : entoure un personnage R15 debout
 local JOKER_OUTLINE: { [string]: Color3 } = {
 	Ghost = Color3.fromRGB(150, 215, 255),
 	Phoenix = Color3.fromRGB(255, 130, 40),
 	ArenaKing = GOLD,
-	AuraBubble = Color3.fromRGB(170, 80, 255),
+	AuraBubble = AURA,
 	Pact = Color3.fromRGB(200, 20, 50),
 	AuraStorm = Color3.fromRGB(255, 225, 120),
 }
@@ -50,6 +61,54 @@ end
 local function torso(character: Model?): BasePart?
 	local part = character and (character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso"))
 	return if part and part:IsA("BasePart") then part else root(character)
+end
+
+-- Point du sol de l'arène sous le joueur, même s'il saute.
+local function feetOf(target: Player): Vector3?
+	local part = root(target.Character)
+	return part and Vector3.new(part.Position.X, Ballistics.arena().Y + 0.1, part.Position.Z)
+end
+
+-- Petite pièce invisible, ancrée, sans collision : support d'un effet, détruite après `life` secondes.
+local function anchor(position: Vector3, life: number): Part
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.one * 0.2
+	part.Position = position
+	part.Parent = workspace
+	Debris:AddItem(part, life)
+	return part
+end
+
+-- Émoji affiché dans le monde, `size` studs de haut.
+local function emoji(parent: Instance, text: string, size: number): (BillboardGui, TextLabel)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(size, size)
+	gui.LightInfluence = 0
+	gui.MaxDistance = 120
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Text = text
+	label.TextScaled = true
+	label.Parent = gui
+	gui.Parent = parent
+	return gui, label
+end
+
+-- Émoji qui s'envole de `from` vers `to` en s'effaçant.
+local function fly(text: string, from: Vector3, to: Vector3, size: number, seconds: number)
+	local holder = anchor(from, seconds + 0.1)
+	local _, label = emoji(holder, text, size)
+	local out = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local fade = TweenInfo.new(seconds, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+	TweenService:Create(holder, out, { Position = to }):Play()
+	TweenService:Create(label, fade, { TextTransparency = 1 }):Play()
 end
 
 local function stacks(target: Player, id: string): number
@@ -164,11 +223,16 @@ local function updateBubble(target: Player, character: Model, popped: boolean)
 	end
 	local on = target:GetAttribute("Shield") == true and target:GetAttribute("Alive") == true
 	if on and not bubble then
+		local aura = target:GetAttribute("AuraBubble") == true
+		local feet = feetOf(target)
+		if aura and feet then
+			CharacterFx.ring(feet, ColorSequence.new(AURA), 16, 0.35, true) -- l'aura se resserre sur le joueur
+		end
 		local new = Instance.new("Part")
 		new.Name = "ShieldBubble"
 		new.Shape = Enum.PartType.Ball
 		new.Material = Enum.Material.ForceField
-		new.Color = BUBBLE_COLOR
+		new.Color = if aura then AURA else BUBBLE_COLOR
 		new.Size = Vector3.one * 0.5
 		new.CanCollide = false
 		new.CanTouch = false
@@ -189,8 +253,8 @@ local function updateBubble(target: Player, character: Model, popped: boolean)
 		):Play()
 	elseif not on and bubble then
 		if popped then
-			CharacterFx.sparks(bubble.Position, 14, BUBBLE_COLOR)
-			CharacterFx.shockwave(bubble.Position, BUBBLE_COLOR, BUBBLE_SIZE * 1.6, 0.35)
+			CharacterFx.sparks(bubble.Position, 14, bubble.Color)
+			CharacterFx.shockwave(bubble.Position, bubble.Color, BUBBLE_SIZE * 1.6, 0.35)
 		end
 		bubble:Destroy()
 		bubbles[target] = nil
@@ -290,16 +354,7 @@ local function chestOf(target: Player): Vector3?
 end
 
 local function sparkle(position: Vector3, count: number, color: Color3, up: number)
-	local holder = Instance.new("Part")
-	holder.Anchored = true
-	holder.CanCollide = false
-	holder.CanTouch = false
-	holder.CanQuery = false
-	holder.Transparency = 1
-	holder.Size = Vector3.one * 0.2
-	holder.Position = position
-	holder.Parent = workspace
-	game:GetService("Debris"):AddItem(holder, 1.5)
+	local holder = anchor(position, 1.5)
 	local new = Instance.new("ParticleEmitter")
 	new.Enabled = false
 	new.Texture = SPARK
@@ -318,6 +373,112 @@ local function sparkle(position: Vector3, count: number, color: Color3, up: numb
 	new:Emit(count)
 end
 
+-- Élan : traits de vent derrière le joueur tant qu'il est accéléré (un Trail ne se voit que quand il court).
+local function updateMomentum(target: Player)
+	local part = root(target.Character)
+	local untilTime = target:GetAttribute("MomentumUntil")
+	if not part or typeof(untilTime) ~= "number" then
+		return
+	end
+	local left = untilTime - workspace:GetServerTimeNow()
+	local winds: { Trail } = {}
+	for _, item in part:GetChildren() do
+		if item:IsA("Trail") and item.Name == "MomentumWind" then
+			table.insert(winds, item)
+		end
+	end
+	if #winds == 0 and left > 0 then
+		for _, at in WIND do
+			local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+			top.Position, bottom.Position = at + Vector3.new(0, 0.07, 0), at - Vector3.new(0, 0.07, 0)
+			top.Parent, bottom.Parent = part, part
+			local trail = Instance.new("Trail")
+			trail.Name = "MomentumWind"
+			trail.Attachment0, trail.Attachment1 = top, bottom
+			trail.FaceCamera = true
+			trail.LightEmission = 1
+			trail.Lifetime = 0.25
+			trail.Color = ColorSequence.new(Color3.new(1, 1, 1), DASH_COLOR)
+			trail.Transparency = NumberSequence.new(0.2, 1)
+			trail.Parent = part
+			table.insert(winds, trail)
+		end
+	end
+	for _, trail in winds do
+		trail.Enabled = left > 0
+	end
+	if left > 0 then
+		task.delay(left + 0.05, updateMomentum, target) -- s'éteint à la fin, ou se rallonge si l'élan a été relancé
+	end
+end
+
+-- Dos au mur : un cœur rouge bat sur la poitrine tant qu'il n'en reste qu'un.
+local function updateHeart(target: Player)
+	local body = torso(target.Character)
+	if not body then
+		return
+	end
+	local on = target:GetAttribute("Alive") == true
+		and target:GetAttribute("Lives") == 1
+		and stacks(target, "Adrenaline") > 0
+	local found = body:FindFirstChild("LastHeart")
+	if on and not found then
+		local gui = emoji(body, "❤️", 1.1)
+		gui.Name = "LastHeart"
+		gui.StudsOffset = Vector3.new(0, 0.3, 1.4) -- vers la caméra : devant le corps, vu de face comme de dos
+		local beat = TweenService:Create(
+			gui,
+			TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, -1, true, 0.1),
+			{ Size = UDim2.fromScale(1.7, 1.7) }
+		)
+		gui.Destroying:Once(function()
+			beat:Cancel()
+		end)
+		beat:Play()
+	elseif found and not on then
+		found:Destroy()
+	end
+end
+
+-- Artiste : taches de peinture au sol, qui s'effacent vite.
+local function paint(at: Vector3)
+	local floor = Ballistics.arena()
+	for i = 1, 5 do
+		local size = 0.7 + 1.3 * math.random()
+		local angle, away = 2 * math.pi * math.random(), 3 * math.sqrt(math.random())
+		local spot = anchor(
+			Vector3.new(at.X + math.cos(angle) * away, floor.Y + 0.04 + 0.01 * i, at.Z + math.sin(angle) * away),
+			1.6
+		)
+		spot.Shape = Enum.PartType.Cylinder
+		spot.Orientation = Vector3.new(0, 0, 90) -- à plat
+		spot.Material = Enum.Material.SmoothPlastic
+		spot.Color = PAINT[i % #PAINT + 1]
+		spot.Transparency = 0.1
+		spot.Size = Vector3.new(0.04, 0.1, 0.1)
+		TweenService:Create(
+			spot,
+			TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Size = Vector3.new(0.04, size, size) }
+		):Play()
+		TweenService:Create(
+			spot,
+			TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1),
+			{ Transparency = 1 }
+		):Play()
+	end
+end
+
+-- Pacte du vampire : trois chauves-souris s'envolent du joueur.
+local function bats(at: Vector3)
+	local turn = 2 * math.pi * math.random()
+	for i = 1, 3 do
+		local angle = turn + i * 2 * math.pi / 3
+		local way = Vector3.new(math.cos(angle) * 6, 3 + 2 * math.random(), math.sin(angle) * 6)
+		fly("🦇", at, at + way, 1.4, 0.7)
+	end
+end
+
 local function refresh(target: Player)
 	local character = target.Character
 	if not character then
@@ -326,11 +487,14 @@ local function refresh(target: Player)
 	updateSpeed(target, character)
 	updateBubble(target, character, false)
 	updateJoker(target, character)
+	updateMomentum(target)
+	updateHeart(target)
 end
 
 local function watch(target: Player): { RBXScriptConnection }
 	local lives = target:GetAttribute("Lives")
 	local coins = target:GetAttribute("Coins")
+	local combo = target:GetAttribute("Combo")
 	local readyToken = 0
 	task.spawn(refresh, target) -- arrivé en cours de manche : les effets en cours s'affichent
 	local function on(name: string, handler: () -> ()): RBXScriptConnection
@@ -347,6 +511,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			if character then
 				updateSpeed(target, character)
 			end
+			updateHeart(target)
 		end),
 		on("Shield", function()
 			local character = target.Character
@@ -360,6 +525,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			if character then
 				updateBubble(target, character, false)
 			end
+			updateHeart(target)
 		end),
 		on("Joker", function()
 			refresh(target)
@@ -383,28 +549,68 @@ local function watch(target: Player): { RBXScriptConnection }
 			refresh(target)
 		end),
 		on("ShockwaveAt", function()
-			local at = chestOf(target)
-			if at then
-				CharacterFx.shockwave(at, SPEED_COLOR, Config.Bonuses.ShockwaveRadius * 2, 0.45) -- taille réelle de l'effet
+			local at, feet = chestOf(target), feetOf(target)
+			if at and feet then
+				local colors = ColorSequence.new(Color3.new(1, 1, 1), SPEED_COLOR)
+				CharacterFx.ring(feet, colors, Config.Bonuses.ShockwaveRadius * 2, 0.5) -- taille réelle de l'effet
+				CharacterFx.shockwave(at, SPEED_COLOR, 9, 0.3)
 			end
 		end),
 		on("AuraStormAt", function()
-			local at = chestOf(target)
-			if at then
-				CharacterFx.shockwave(at, GOLD, 120, 0.8) -- toute l'arène
+			local at, feet = chestOf(target), feetOf(target)
+			if at and feet then
+				local _, radius = Ballistics.arena()
+				local colors = ColorSequence.new(Color3.new(1, 1, 1), GOLD)
+				CharacterFx.ring(feet, colors, radius * 2, 0.9)
+				task.delay(0.2, CharacterFx.ring, feet, ColorSequence.new(GOLD), radius * 2, 0.9)
+				CharacterFx.shockwave(at, GOLD, 12, 0.4)
 				CharacterFx.sparks(at, 24, GOLD)
+			end
+		end),
+		on("MomentumUntil", function()
+			updateMomentum(target)
+		end),
+		on("Combo", function()
+			local now = target:GetAttribute("Combo")
+			local dodged = typeof(now) == "number" and typeof(combo) == "number" and now > combo
+			combo = now
+			local magnets = stacks(target, "StyleMagnet")
+			local feet = feetOf(target)
+			if dodged and magnets > 0 and feet then
+				local reach = Config.Combo.NearMargin + Config.Bonuses.MagnetMargin * magnets
+				CharacterFx.ring(feet, ColorSequence.new(THRILL), reach * 2, 0.35)
+			end
+		end),
+		on("LastTrickAt", function()
+			local at = chestOf(target)
+			if at and target:GetAttribute("Artist") == true then
+				paint(at)
+			end
+		end),
+		on("DashingUntil", function()
+			local untilTime = target:GetAttribute("DashingUntil")
+			local at = chestOf(target)
+			if
+				at
+				and target:GetAttribute("Pact") == true
+				and typeof(untilTime) == "number"
+				and untilTime > workspace:GetServerTimeNow()
+			then
+				bats(at)
 			end
 		end),
 		on("FlawlessAt", function()
 			local at = chestOf(target)
 			if at then
 				sparkle(at + Vector3.new(0, 3.5, 0), 10, GOLD, 3)
+				fly("🏅", at + Vector3.new(0, 2.5, 0), at + Vector3.new(0, 6, 0), 2, 1.4)
 			end
 		end),
 		on("Lives", function()
 			local now = target:GetAttribute("Lives")
 			local gained = typeof(now) == "number" and typeof(lives) == "number" and now > lives
 			lives = now
+			updateHeart(target)
 			local at = chestOf(target)
 			-- Vie en plus : seule source de cœur pendant la pause des bonus.
 			if gained and at and ReplicatedStorage:GetAttribute("Phase") == "Pause" then

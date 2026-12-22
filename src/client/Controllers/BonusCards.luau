@@ -238,6 +238,30 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	return slot, card, focus, art
 end
 
+-- Trèfle : il tourne dans le coin des cartes épiques et légendaires, celles qu'il fait sortir plus souvent.
+local function addClover(card: TextButton)
+	local clover = Instance.new("TextLabel")
+	clover.Name = "Clover"
+	clover.AnchorPoint = Vector2.new(0.5, 0.5)
+	clover.Position = UDim2.fromScale(0.88, 0.08)
+	clover.Size = UDim2.fromScale(0.16, 0.16)
+	clover.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	clover.BackgroundTransparency = 1
+	clover.Text = "🍀"
+	clover.TextScaled = true
+	clover.ZIndex = 3
+	clover.Parent = card
+	local spin = TweenService:Create(
+		clover,
+		TweenInfo.new(1.2, Enum.EasingStyle.Back, Enum.EasingDirection.InOut, -1, false, 0.6),
+		{ Rotation = 360 }
+	)
+	clover.Destroying:Once(function()
+		spin:Cancel()
+	end)
+	spin:Play()
+end
+
 local function open(offer: Types.BonusOffer)
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui") -- attendre avant de créer quoi que ce soit
 	close()
@@ -344,6 +368,9 @@ local function open(offer: Types.BonusOffer)
 		local slot, card, scale, art = makeCard(bonus, index, owned[bonus.id] or 0)
 		slot.Parent = row
 		table.insert(cards, card)
+		if (owned.Clover or 0) > 0 and BonusData.isJoker(bonus) then
+			addClover(card)
+		end
 
 		CardReveal.play(
 			bonus.rarity,
