@@ -1,8 +1,8 @@
-"""Trou noir du combo x300 : anime et colore TrouNoirSource.png (dessin de ChatGPT pour BBCypher).
+"""Trou noir du combo x500 : anime et colore TrouNoirSource.png (dessin de ChatGPT pour BBCypher).
 
 python art/combos/trou_noir.py  ->  art/combos/TrouNoir.png, planche de 2 x 7 images de 512 x 146, en boucle.
 La luminosité devient la transparence. La lumière coule le long des filaments, les côtés ondulent, la boule reste noire.
-Lu par ComboFx (VORTEX) : garder COLS, ROWS, W et H identiques des deux côtés.
+Lu par ComboFx (SHEETS.Void) : garder COLS, ROWS, W et H identiques des deux côtés.
 """
 
 import math
