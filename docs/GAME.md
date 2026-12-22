@@ -723,12 +723,14 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | Thumbs Up (caché) | Gagner une manche dans le Colosseum sans perdre de vie | Traverser les 5 vagues du Colosseum sans perdre de vie |
   | Last Gladiator (caché) | Dernier survivant d'une manche à 12 dans le Colosseum | Dernier survivant d'une Coupe à 12, dans le Colosseum |
 
-- **8 succès de combo de plus** (BBCypher, 22/12/2026 ; noms provisoires, à valider par Gwendal), soit 74 en tout.
+- **10 succès de combo de plus** (BBCypher et Paul, 22/12/2026 ; noms provisoires, à valider par Gwendal), soit 76 en tout.
 
   | Combo | Cadre | Nom |
   |---|---|---|
+  | x35 | Or | Super Combo |
   | x50 | Or | Mega Combo |
   | x75 | Aura | Legendary |
+  | x80 | Aura | Ultra Combo |
   | x100 | Aura | Divine |
   | x150 | Aura | Aura Overload |
   | x200 | Aura | Machiavellian |
