@@ -5,7 +5,7 @@
 -- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … (Transition → Reveal toutes les
 -- 5 vagues) → End (récap, puis retour au hub)
 export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
-export type BallKind = "Normal" | "Rolling"
+export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
 -- y compris ceux qui rejoignent en cours de manche. Côté client : GetAttribute + GetAttributeChangedSignal.

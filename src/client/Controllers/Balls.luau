@@ -36,9 +36,23 @@ local function makePart(kind: Types.BallKind): BasePart
 	else
 		local sphere = Instance.new("Part")
 		sphere.Shape = Enum.PartType.Ball
-		sphere.Size = Vector3.one * Config.Balls.Radius * 2
+		sphere.Size = Vector3.one * Ballistics.radius(kind) * 2
 		sphere.Color = Config.Balls.Colors[kind]
-		sphere.Material = Enum.Material.SmoothPlastic
+		sphere.Material = if kind == "Bounce" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		-- Reconnaissable autrement que par la couleur : la rapide est petite et laisse une traînée, la grosse est
+		-- grosse, la rebond brille.
+		if kind == "Fast" then
+			local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+			top.Position = Vector3.new(0, Ballistics.radius(kind), 0)
+			bottom.Position = -top.Position
+			top.Parent, bottom.Parent = sphere, sphere
+			local trail = Instance.new("Trail")
+			trail.Attachment0, trail.Attachment1 = top, bottom
+			trail.Color = ColorSequence.new(sphere.Color)
+			trail.Transparency = NumberSequence.new(0.3, 1)
+			trail.Lifetime = 0.2
+			trail.Parent = sphere
+		end
 		part = sphere
 	end
 	part.Anchored = true
@@ -119,6 +133,8 @@ local function onFired(data: Types.BallFired)
 	local template = BallAssets.find("BallShadow")
 	local shadow = if template and template:IsA("BasePart") then template:Clone() else nil
 	if shadow then
+		local scale = Ballistics.radius(data.kind) / Config.Balls.Radius
+		shadow.Size = Vector3.new(shadow.Size.X * scale, shadow.Size.Y, shadow.Size.Z * scale)
 		shadow.Position = Vector3.new(data.origin.X, floorY, data.origin.Z)
 		shadow.Parent = folder
 	end
