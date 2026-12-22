@@ -345,7 +345,13 @@ end
 
 local figureShownAt: { [Player]: number } = {}
 
--- « FIGURE ×2 ! » à la place du titre un court instant.
+-- « FIGURE ×2 ! » (×3 avec la carte Artiste).
+local function figureText(player: Player): string
+	local points = if player:GetAttribute("Artist") == true then Config.Combo.ArtistPoints else Config.Combo.TrickPoints
+	return string.format(Texts.ComboFigure, points)
+end
+
+-- Ce texte à la place du titre un court instant.
 local function flashFigure(player: Player, view: View)
 	local label = view.pop:FindFirstChild("Label")
 	if not (label and label:IsA("TextLabel")) then
@@ -353,7 +359,7 @@ local function flashFigure(player: Player, view: View)
 	end
 	local shownAt = os.clock()
 	figureShownAt[player] = shownAt
-	label.Text = Texts.ComboFigure
+	label.Text = figureText(player)
 	task.delay(FIGURE_SHOWN, function()
 		if figureShownAt[player] == shownAt then
 			label.Text = titleOf(number(player, "Combo"))
@@ -417,7 +423,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		stroke.Color = tier.stroke
 	end
 	local label = view.pop:FindFirstChild("Label")
-	if label and label:IsA("TextLabel") and label.Text ~= Texts.ComboFigure then
+	if label and label:IsA("TextLabel") and label.Text ~= figureText(player) then
 		label.Text = titleOf(combo)
 	end
 	view.halo.Visible = tier.halo ~= nil

@@ -28,7 +28,10 @@ export type BallKind = "Normal" | "Rolling"
 --                                    Combo (number), ComboUntil (number, temps serveur ; voir Systems/Combo),
 --                                    effets des bonus (InvincibleBonus, Ghost, Phoenix, ArenaKing,
 --                                    LongBreath, Grazer, Lynx, DashDistance, JumpBonus, DashCharges,
---                                    Recovery, EternalShield ; voir Systems/Bonuses), RecoveryAt et ShieldAt
+--                                    Recovery, EternalShield, StyleMagnet, SafetyNet, Artist, AuraBubble,
+--                                    Pact, AuraStorm ; voir Systems/Bonuses), MomentumUntil, ShockwaveAt, FlawlessAt,
+--                                    AuraStormAt (number, temps serveur : fin de l'Élan, dernier effet de ces
+--                                    cartes ; voir Systems/CardReactions), RecoveryAt et ShieldAt
 --                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
 --                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
 --                                    Joker (string : id de l'épique ou légendaire tenue, "" = aucune)

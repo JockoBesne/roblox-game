@@ -264,6 +264,17 @@ local function removeBall(id: number)
 	end
 end
 
+-- Fait éclater les balles à moins de `radius` studs de `center` (toutes sans ces arguments) : cartes Onde de choc et
+-- Tempête d'aura. À appeler hors de step (task.defer) : elle parcourt les mêmes balles.
+function Cannons.burst(center: Vector3?, radius: number?)
+	for id, ball in balls do
+		if not (center and radius) or (ball.last - center).Magnitude <= radius then
+			removeBall(id)
+			Net.fireAllClients("BallPopped", id, ball.last)
+		end
+	end
+end
+
 -- Avance les balles et vérifie les touches.
 local function step()
 	if ballCount == 0 then
@@ -289,6 +300,7 @@ local function step()
 			local graze = ball.graze[player]
 			-- Figure en l'air : les balles touchent le corps de l'animation, membre par membre (Systems/Figures).
 			local trick = Combo.trick(player, roots[i].Y, floorY)
+			local magnet = Combo.margin(player)
 			local pose = if trick then Figures.pose(player) else nil
 			if
 				if pose
@@ -297,7 +309,7 @@ local function step()
 			then
 				ball.graze[player] = "touched"
 				if Lives.hit(player) then
-					Combo.reset(player)
+					Combo.hit(player)
 					removeBall(id)
 					Net.fireAllClients("BallPopped", id, position)
 					break
@@ -309,7 +321,8 @@ local function step()
 					ball.last,
 					position,
 					roots[i],
-					if trick or Combo.dashing(player) then Config.Combo.FarMargin else Config.Combo.FigureMargin
+					magnet
+						+ (if trick or Combo.dashing(player) then Config.Combo.FarMargin else Config.Combo.FigureMargin)
 				)
 			then
 				-- Esquive : au sol il faut passer à NearMargin ; en sautant, FigureMargin suffit ; en dash ou pendant
@@ -321,12 +334,14 @@ local function step()
 					ball.graze[player] = "trick"
 				elseif graze == "figure" or Combo.performing(player, roots[i].Y, floorY) then
 					ball.graze[player] = "figure"
-				elseif graze == nil and Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin) then
+				elseif
+					graze == nil and Ballistics.hits(ball.last, position, roots[i], Config.Combo.NearMargin + magnet)
+				then
 					ball.graze[player] = "near"
 				end
 			elseif graze ~= nil then
 				ball.graze[player] = "done"
-				Combo.graze(player, if graze == "trick" then Config.Combo.TrickPoints else 1)
+				Combo.graze(player, graze == "trick")
 				if d.kind == "Rolling" and ball.jumped[player] then
 					Cannons.rollingJumped.fire(player)
 				end

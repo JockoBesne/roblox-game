@@ -34,4 +34,10 @@ return function(t)
 		expect.equal(ComboRules.grazeCoins(3, 30), 0)
 		expect.equal(ComboRules.grazeCoins(0, 0), 0)
 	end)
+
+	t.test("touche : combo perdu, ou coupé en deux avec Filet de sécurité", function()
+		expect.equal(ComboRules.afterHit(15, false), 0)
+		expect.equal(ComboRules.afterHit(15, true), 7)
+		expect.equal(ComboRules.afterHit(1, true), 0)
+	end)
 end

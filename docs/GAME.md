@@ -505,6 +505,17 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Phénix | Légendaire | Renaît une fois avec 1 cœur | ✅ |
 | Bouclier éternel | Légendaire | Bulle rechargée toutes les 20 s | |
 | Roi de l'arène | Légendaire | Pièces ×2 (cumul avec Tirelire) + aura dorée | ✅ (aura dorée : Sortie) |
+| Trèfle | Commune (×2 max) | Épiques et légendaires 1,5× plus fréquentes | ✅ |
+| Aimant à frissons | Commune (×2 max) | Les esquives comptent 1 stud plus loin | ✅ |
+| Élan | Commune (×2 max) | +15 % de vitesse pendant 2 s après une esquive en figure | ✅ |
+| Sans-faute | Commune (×2 max) | +10 pièces si la vague se finit sans être touché | ✅ |
+| Onde de choc | Rare (1 max) | Un cœur perdu fait éclater les balles proches | ✅ |
+| Filet de sécurité | Rare (1 max) | Touché, on ne perd que la moitié du combo | ✅ |
+| Dos au mur | Rare (1 max) | À 1 cœur : +20 % de vitesse, dash rechargé 1 s plus vite | ✅ |
+| Artiste | Rare (1 max) | Une esquive en figure vaut 3 points de combo au lieu de 2 | ✅ |
+| Bulle d'aura | Épique | Une bulle tous les 10 points de combo, 1 fois par vague | ✅ |
+| Pacte du vampire | Épique | 1 cœur perdu tout de suite, dash rechargé 2× plus vite ; jamais proposé à 1 cœur | ✅ |
+| Tempête d'aura | Légendaire | Toutes les balles éclatent tous les 15 points de combo, 1 fois par vague | ✅ |
 
 **Règles des légendaires** : à partir de la vague 8, 1 maximum par joueur et par Coupe, annonce à tout le serveur
 + effet doré.
