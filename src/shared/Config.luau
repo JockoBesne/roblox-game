@@ -25,16 +25,26 @@ return {
 		RevealDuration = 5,
 	},
 
-	-- Lancers depuis la tribune (issue #248) : un tirage par arène, la rareté de la balle donne les lancers.
+	-- Lancers depuis la tribune (issue #248) : un tirage par arène. Deux hasards indépendants : la balle (son effet)
+	-- et la rareté (le nombre de lancers). Chances en %.
 	Tribune = {
-		Order = { "Slow", "Ice", "Frag", "Fire" }, -- de la plus commune à la plus rare
+		Order = { "Slow", "Ice", "Frag", "Fire" }, -- de la plus fréquente à la moins fréquente
 		Balls = {
-			Slow = { Rarity = "Common", Chance = 40, Throws = 2, Color = Color3.fromRGB(80, 190, 255) },
-			Ice = { Rarity = "Rare", Chance = 30, Throws = 3, Color = Color3.fromRGB(150, 245, 255) },
-			Frag = { Rarity = "Epic", Chance = 20, Throws = 4, Color = Color3.fromRGB(190, 110, 255) },
-			Fire = { Rarity = "Legendary", Chance = 10, Throws = 5, Color = Color3.fromRGB(255, 130, 40) },
+			Slow = { Chance = 40, Color = Color3.fromRGB(80, 190, 255) },
+			Ice = { Chance = 30, Color = Color3.fromRGB(150, 245, 255) },
+			Frag = { Chance = 20, Color = Color3.fromRGB(190, 110, 255) },
+			Fire = { Chance = 10, Color = Color3.fromRGB(255, 130, 40) },
 		},
-		DrawTime = 5.6, -- secondes de roulette et de révélation (client) : pas de lancer avant
+		RarityOrder = { "Common", "Rare", "Epic", "Legendary", "Mythic" }, -- paliers montés un par un au tirage
+		Rarities = {
+			Common = { Chance = 50, Throws = 2 },
+			Rare = { Chance = 28, Throws = 3 },
+			Epic = { Chance = 14, Throws = 4 },
+			Legendary = { Chance = 7, Throws = 5 },
+			Mythic = { Chance = 1, Throws = 6 },
+		},
+		DrawTime = 6.2, -- secondes de tirage à l'écran pour une commune : pas de lancer avant
+		ClimbTime = 0.6, -- secondes en plus par palier de rareté monté (TribuneRules.drawTime)
 		Cooldown = 1, -- secondes entre deux lancers
 		FlightTime = 1, -- secondes de vol, de la tribune au point visé
 		ArcHeight = 14, -- hauteur de la courbe au milieu du vol, en studs

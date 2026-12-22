@@ -7,21 +7,35 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local TribuneRules = {}
 
--- Balle tirée pour un hasard `roll` dans [0, 1[, selon les chances de Config.Tribune.Balls.
-function TribuneRules.draw(roll: number): string
-	local t = Config.Tribune
+-- Tirage pondéré pour un hasard `roll` dans [0, 1[ : un nom de `order`, selon les `Chance` de `items`.
+local function pick(order: { string }, items: any, roll: number): string
 	local total = 0
-	for _, kind in t.Order do
-		total += (t.Balls :: any)[kind].Chance
+	for _, name in order do
+		total += items[name].Chance
 	end
 	local left = roll * total
-	for _, kind in t.Order do
-		left -= (t.Balls :: any)[kind].Chance
+	for _, name in order do
+		left -= items[name].Chance
 		if left < 0 then
-			return kind
+			return name
 		end
 	end
-	return t.Order[#t.Order]
+	return order[#order]
+end
+
+-- La balle et sa rareté : deux hasards indépendants.
+function TribuneRules.draw(roll: number): string
+	return pick(Config.Tribune.Order, Config.Tribune.Balls, roll)
+end
+
+function TribuneRules.drawRarity(roll: number): string
+	return pick(Config.Tribune.RarityOrder, Config.Tribune.Rarities, roll)
+end
+
+-- Durée du tirage à l'écran : chaque palier de rareté monté l'allonge.
+function TribuneRules.drawTime(rarity: string): number
+	local t = Config.Tribune
+	return t.DrawTime + t.ClimbTime * ((table.find(t.RarityOrder, rarity) or 1) - 1)
 end
 
 -- Point visé ramené dans l'arène (cercle `center`, `radius`), au sol.

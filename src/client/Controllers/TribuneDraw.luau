@@ -1,12 +1,14 @@
 --!strict
 -- Partie : le tirage au sort des Tribunes (issue #248), une machine à roulette cartoon.
---   1. Les ombres des balles défilent sur des cartes à la couleur de leur rareté, la carte du milieu grossit, un
---      « tic » à chaque passage (le curseur sursaute), les ampoules courent autour du cadre.
---   2. Arrêt : la gagnante tremble, puis la machine disparaît et la balle surgit en 3D, avec les effets de son
---      élément (gouttes, cristaux, morceaux, flammes) et d'autant plus de lumière qu'elle est rare.
---   3. Ses lancers apparaissent un par un, puis elle descend vers le bouton « Lancer ».
+--   1. La balle : les ombres défilent sur des cartes à la couleur de leur élément, la carte du milieu grossit, un
+--      « tic » à chaque passage (le curseur sursaute), les ampoules courent autour du cadre. À l'arrêt la gagnante
+--      tremble, la machine disparaît et la balle surgit en 3D avec les effets de son élément.
+--   2. La rareté : la balle commence commune et se charge (l'énergie converge, un anneau se referme). Si elle monte,
+--      tout explose à la couleur du palier suivant et elle gagne un lancer ; sinon elle s'arrête là. Finale d'autant
+--      plus forte que c'est rare (canons à confettis, arc-en-ciel pour une mythique).
+--   3. Elle descend vers le bouton « Lancer ».
 -- Affichage seulement : le résultat vient du serveur. Formes d'interface et balles 3D (TribuneBalls), sans texture.
--- TribuneDraw.play(écran, balle) dure exactement Config.Tribune.DrawTime, ou s'arrête avec la vague.
+-- TribuneDraw.play(écran, balle, rareté) dure TribuneRules.drawTime(rareté), ou s'arrête avec la vague.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,13 +19,15 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TribuneBalls = require(script.Parent.TribuneBalls)
+local TribuneRules = require(ReplicatedStorage.Shared.Util.TribuneRules)
 
 local TribuneDraw = {}
 
 local WIDTH, HEIGHT = 760, 190 -- la machine
 local CELL = 138
 local TARGET = 30 -- case où s'arrête la roulette
-local ENTER, SPIN, SETTLE, SUSPENSE, LEAVE = 0.3, 2.7, 0.35, 0.35, 0.25 -- secondes ; la révélation prend le reste
+local ENTER, SPIN, SETTLE, SUSPENSE = 0.3, 2.3, 0.3, 0.3 -- secondes de roulette
+local REVEAL, LEAVE = 0.6, 0.25 -- la balle seule, puis la sortie ; la finale prend le reste
 local SHADOW = Color3.fromRGB(22, 12, 44)
 local WHITE = Color3.new(1, 1, 1)
 local GOLD = Color3.fromHex("ffe14d")
@@ -32,17 +36,40 @@ local CENTER = UDim2.fromScale(0.5, 0.5)
 type Power = { pair: Cartoon.Pair, rays: number, bits: number, shake: number, veil: number }
 -- Plus c'est rare, plus il y a de rayons, d'éclats, de secousse et d'ombre autour. Couleurs : celles de la boutique.
 local POWER: { [string]: Power } = {
-	Common = { pair = Cartoon.GREEN, rays = 0, bits = 1, shake = 0, veil = 0.55 },
-	Rare = { pair = Cartoon.BLUE, rays = 8, bits = 1.3, shake = 5, veil = 0.5 },
-	Epic = { pair = Cartoon.VIOLET, rays = 12, bits = 1.7, shake = 10, veil = 0.4 },
+	Common = { pair = Cartoon.GREEN, rays = 0, bits = 0.6, shake = 4, veil = 0.5 },
+	Rare = { pair = Cartoon.BLUE, rays = 8, bits = 0.9, shake = 8, veil = 0.42 },
+	Epic = { pair = Cartoon.VIOLET, rays = 12, bits = 1.3, shake = 13, veil = 0.34 },
 	Legendary = {
 		pair = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
 		rays = 16,
+		bits = 1.7,
+		shake = 20,
+		veil = 0.24,
+	},
+	Mythic = {
+		pair = { Color3.fromHex("ff5a7a"), Color3.fromHex("c4103a") },
+		rays = 20,
 		bits = 2.2,
-		shake = 18,
-		veil = 0.25,
+		shake = 28,
+		veil = 0.12,
 	},
 }
+local RAINBOW: { Color3 } = {}
+for i = 1, 7 do
+	RAINBOW[i] = Color3.fromHSV((i - 1) / 7, 0.65, 1)
+end
+
+local current: Frame? = nil -- tirage affiché
+
+-- Tirage à l'écran : RoundView cache alors « Tu regardes depuis la tribune », qui passerait sur la rareté.
+function TribuneDraw.isOpen(): boolean
+	return current ~= nil and current.Parent ~= nil
+end
+
+function TribuneDraw.pair(rarity: string): Cartoon.Pair
+	return (POWER[rarity] or POWER.Common).pair
+end
+
 -- Couleur de la machine : une que n'utilise aucune rareté.
 local MACHINE: Cartoon.Pair = { Color3.fromHex("ff7ab0"), Color3.fromHex("d92f74") }
 
@@ -157,9 +184,10 @@ local function between(range: { number }): number
 	return range[1] + (range[2] - range[1]) * math.random()
 end
 
-local function spray(root: Frame, bits: { Bit }, s: Style, power: number)
+-- `from`, `aim` : canon en ce point, vers cet angle (sinon : tout autour du centre).
+local function spray(root: Frame, bits: { Bit }, s: Style, power: number, from: Vector2?, aim: number?)
 	for _ = 1, math.floor(s.count * power + 0.5) do
-		local angle = math.random() * math.pi * 2
+		local angle = if aim then aim + (math.random() - 0.5) * 0.7 else math.random() * math.pi * 2
 		local way = Vector2.new(math.cos(angle), math.sin(angle))
 		local size = between(s.size)
 		local colors = if s.mix then { s.colors[math.random(#s.colors)] } else s.colors
@@ -171,7 +199,7 @@ local function spray(root: Frame, bits: { Bit }, s: Style, power: number)
 		end
 		table.insert(bits, {
 			gui = gui,
-			at = way * 50,
+			at = (from or Vector2.zero) + way * 50,
 			speed = way * between(s.speed),
 			fall = s.fall,
 			drag = s.drag,
@@ -264,12 +292,49 @@ local LINGER: { [string]: { rate: number, style: Style } } = {
 }
 LINGER.Fire.style.tilt = 0
 
+-- Confettis de la rareté : à chaque palier, et par les canons de la finale.
+local function confetti(colors: { Color3 }): Style
+	return style(20, { 12, 26 }, 0.6, 0.2, { 700, 1500 }, { 1100, 1.5, 1.7 }, colors, 3, 40, true)
+end
+
+local function rarityColors(rarity: string): { Color3 }
+	if rarity == "Mythic" then
+		return RAINBOW
+	end
+	local pair = TribuneDraw.pair(rarity)
+	return { pair[1], pair[2], pair[1]:Lerp(WHITE, 0.6) }
+end
+
+-- Un trait d'énergie qui file vers la balle pendant qu'elle se charge.
+local function gather(root: Frame, bits: { Bit }, colors: { Color3 })
+	local angle = math.random() * math.pi * 2
+	local way = Vector2.new(math.cos(angle), math.sin(angle))
+	local life = 0.28 + math.random() * 0.12
+	local color = colors[math.random(#colors)]
+	local gui = frame(root, px(0, 0), CENTER, color, 12)
+	gui.Rotation = math.deg(angle) + 90
+	Cartoon.corner(gui, UDim.new(0.5, 0))
+	table.insert(bits, {
+		gui = gui,
+		at = way * 460,
+		speed = way * (-340 / life),
+		fall = 0,
+		drag = 0,
+		spin = 0,
+		size = Vector2.new(9, 70),
+		age = 0,
+		life = life,
+		colors = { color },
+	})
+end
+
 -- La machine --------------------------------------------------------------------------------------------------------
 
 type Cell = { gui: Frame, scale: UIScale, kind: string }
 
 local function makeCell(strip: Instance, kind: string): Cell
-	local pair = POWER[(Config.Tribune.Balls :: any)[kind].Rarity].pair
+	local color: Color3 = (Config.Tribune.Balls :: any)[kind].Color
+	local pair: Cartoon.Pair = { color, color:Lerp(Cartoon.INK, 0.4) }
 	local gui = frame(strip, px(CELL - 14, CELL - 6), CENTER, WHITE, 4)
 	Cartoon.paint(gui, pair, true)
 	Cartoon.corner(gui, UDim.new(0, 20))
@@ -357,99 +422,197 @@ end
 
 -- La révélation -----------------------------------------------------------------------------------------------------
 
-local function reveal(root: Frame, veil: Frame, kind: string, power: Power): (Frame, Frame, TribuneBalls.View)
-	local data = (Config.Tribune.Balls :: any)[kind]
-	local color: Color3 = data.Color
-	local light = color:Lerp(WHITE, 0.6)
+type Show = {
+	prize: Frame,
+	view: TribuneBalls.View,
+	rays: Frame,
+	climb: (level: number) -> (), -- passe à ce palier de Config.Tribune.RarityOrder
+	charge: (level: number) -> (), -- l'anneau de ce palier se referme sur la balle
+	stamp: () -> (), -- la rareté est définitive : le ruban claque
+}
 
-	local flash = frame(veil, UDim2.fromScale(1, 1), CENTER, light, 2)
-	flash.BackgroundTransparency = if power.shake > 0 then 0.1 else 0.5
-	tween(flash, 0.45, { BackgroundTransparency = 1 })
-
-	-- Rayons qui tournent derrière la balle, une fois sur deux plus courts.
-	local rays = frame(root, px(10, 10), CENTER, nil, 3)
-	for i = 1, power.rays do
-		local long = if i % 2 == 0 then 1150 else 800
-		local ray = frame(rays, px(if i % 2 == 0 then 44 else 26, long), CENTER, if i % 2 == 0 then color else light, 3)
-		ray.Rotation = i * 180 / power.rays
-		fade(ray, 90, { 1, 0.75, 0.2, 0.75, 1 })
-	end
-	scaler(rays, 0.2)
-	tween(rays:FindFirstChildOfClass("UIScale") :: UIScale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
-
-	-- Halo en paliers, comme un dessin animé, et ondes de choc encrées.
-	for i, size in { 420, 340, 262 } do
-		local halo = round(root, 0, CENTER, color:Lerp(WHITE, (i - 1) * 0.3), 4 + i)
-		halo.BackgroundTransparency = 0.72 - i * 0.12
-		tween(halo, 0.4, { Size = px(size, size) }, Enum.EasingStyle.Back, i * 0.04)
-	end
-	for i, tint in { WHITE, color, light } do
+-- Ondes de choc encrées, à chaque explosion.
+local function shock(root: Frame, tints: { Color3 })
+	for i, tint in tints do
 		local ring = round(root, 160, CENTER, nil, 9)
 		local stroke = Cartoon.outline(ring, 26, tint)
 		tween(ring, 0.6, { Size = px(980, 980) }, Enum.EasingStyle.Quart, i * 0.07)
 		tween(stroke, 0.6, { Thickness = 0 }, Enum.EasingStyle.Quad, i * 0.07)
+		task.delay(1, ring.Destroy, ring)
+	end
+end
+
+local function pop(object: Instance, from: number, time: number, late: number?)
+	local s = object:FindFirstChildOfClass("UIScale") or scaler(object, from)
+	s.Scale = from
+	tween(s, time, { Scale = 1 }, Enum.EasingStyle.Back, late)
+end
+
+local function reveal(root: Frame, veil: Frame, kind: string): Show
+	local t = Config.Tribune
+	local color: Color3 = (t.Balls :: any)[kind].Color
+	local light = color:Lerp(WHITE, 0.6)
+
+	local flash = frame(veil, UDim2.fromScale(1, 1), CENTER, light, 2)
+	local function blink(tint: Color3, strength: number)
+		flash.BackgroundColor3 = tint
+		flash.BackgroundTransparency = 1 - strength
+		tween(flash, 0.45, { BackgroundTransparency = 1 })
+	end
+
+	-- Halo en paliers, comme un dessin animé : à la couleur de la rareté, il grandit avec elle.
+	local halos: { Frame } = {}
+	for i = 1, 3 do
+		local halo = round(root, 0, CENTER, light, 4 + i)
+		halo.BackgroundTransparency = 0.72 - i * 0.12
+		table.insert(halos, halo)
 	end
 
 	-- La balle, énorme.
 	local prize = frame(root, px(300, 300), CENTER, nil, 20)
 	local view = TribuneBalls.view(prize, kind, 20)
-	local pop = scaler(prize, 0.15)
-	tween(pop, 0.5, { Scale = 1 }, Enum.EasingStyle.Back)
+	pop(prize, 0.15, 0.5)
 
-	-- Rareté sur un ruban au-dessus ; nom, effet et lancers en dessous.
+	-- Au-dessus : l'échelle des raretés (un losange par palier) et le ruban.
+	local steps: { Frame } = {}
+	for i, rarity in t.RarityOrder do
+		local step = frame(root, px(24, 24), middle((i - (#t.RarityOrder + 1) / 2) * 46, -252), WHITE, 45)
+		step.Name = rarity
+		step.Rotation = 45
+		Cartoon.paint(step, Cartoon.WINDOW)
+		Cartoon.corner(step, UDim.new(0, 5))
+		Cartoon.outline(step, 4)
+		table.insert(steps, step)
+	end
 	local ribbon = frame(root, px(280, 54), middle(0, -196), WHITE, 45)
-	Cartoon.paint(ribbon, power.pair, true)
 	Cartoon.corner(ribbon, UDim.new(0, 16))
 	Cartoon.outline(ribbon, 5)
 	ribbon.Rotation = -3
-	local rarity = Cartoon.label(ribbon, "Rarity", (Texts.TribuneRarities :: any)[data.Rarity], 34, WHITE, 3)
-	rarity.AnchorPoint = Vector2.new(0.5, 0.5)
-	rarity.Position = UDim2.fromScale(0.5, 0.44)
-	rarity.Size = UDim2.fromScale(0.88, 0.72)
-	rarity.ZIndex = 46
-	tween(scaler(ribbon, 0), 0.35, { Scale = 1 }, Enum.EasingStyle.Back, 0.12)
+	local title = Cartoon.label(ribbon, "Rarity", "", 34, WHITE, 3)
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, 0.44)
+	title.Size = UDim2.fromScale(0.88, 0.72)
+	title.ZIndex = 46
 
+	-- En dessous : nom et effet.
 	local name = Cartoon.label(root, "Name", Cartoon.upper((Texts.TribuneBalls :: any)[kind]), 62, light, 5)
 	name.AnchorPoint = Vector2.new(0.5, 0.5)
 	name.Position = middle(0, 166)
 	name.Size = px(WIDTH, 66)
 	name.ZIndex = 46
-	tween(scaler(name, 0), 0.35, { Scale = 1 }, Enum.EasingStyle.Back, 0.18)
+	pop(name, 0, 0.35, 0.12)
 	local effect = Cartoon.label(root, "Effect", (Texts.TribuneEffects :: any)[kind], 26, WHITE, 3)
 	effect.AnchorPoint = Vector2.new(0.5, 0.5)
 	effect.Position = middle(0, 211)
 	effect.Size = px(WIDTH, 30)
 	effect.ZIndex = 46
-	tween(scaler(effect, 0), 0.3, { Scale = 1 }, Enum.EasingStyle.Back, 0.26)
+	pop(effect, 0, 0.3, 0.2)
 
-	for i = 1, data.Throws do
-		local slot = round(root, 58, middle((i - (data.Throws + 1) / 2) * 68, 262), WHITE, 45)
-		Cartoon.paint(slot, power.pair, true)
-		Cartoon.outline(slot, 4)
-		local inner = frame(slot, UDim2.fromScale(0.92, 0.92), UDim2.fromScale(0.5, 0.47), nil, 46)
-		TribuneBalls.view(inner, kind, 46, nil, true)
-		local late = 0.35 + i * 0.1
-		tween(scaler(slot, 0), 0.3, { Scale = 1 }, Enum.EasingStyle.Back, late)
-		task.delay(late, function()
-			if slot.Parent then
-				Sounds.play("Graze", 0.9 + i * 0.12)
-			end
-		end)
+	-- Les lancers : une pastille chacun, une de plus à chaque palier.
+	local throws: { Frame } = {}
+	local function setThrows(count: number, pair: Cartoon.Pair)
+		while #throws < count do
+			local slot = round(root, 58, middle((#throws + 1 - (count + 1) / 2) * 68, 262), WHITE, 45)
+			Cartoon.outline(slot, 4)
+			local inner = frame(slot, UDim2.fromScale(0.92, 0.92), UDim2.fromScale(0.5, 0.47), nil, 46)
+			TribuneBalls.view(inner, kind, 46, nil, true)
+			table.insert(throws, slot)
+			pop(slot, 0, 0.35, 0.1)
+		end
+		for i, slot in throws do
+			Cartoon.paint(slot, pair, true)
+			tween(slot, 0.2, { Position = middle((i - (count + 1) / 2) * 68, 262) })
+		end
 	end
-	return prize, rays, view
+
+	local show: Show
+	local function climb(level: number)
+		local rarity = t.RarityOrder[level]
+		local power = POWER[rarity]
+		local colors = rarityColors(rarity)
+		tween(veil, 0.2, { BackgroundTransparency = power.veil })
+		if level > 1 then
+			blink(colors[3], 0.5 + level * 0.08)
+			shock(root, { WHITE, colors[1], colors[2] })
+			pop(prize, 1.45, 0.45)
+		end
+
+		-- Rayons qui tournent derrière la balle, une fois sur deux plus courts.
+		show.rays:Destroy()
+		local rays = frame(root, px(10, 10), CENTER, nil, 3)
+		for i = 1, power.rays do
+			local even = i % 2 == 0
+			local tint = if rarity == "Mythic"
+				then colors[(i - 1) % #colors + 1]
+				elseif even then colors[1]
+				else colors[3]
+			local ray = frame(rays, px(if even then 44 else 26, if even then 1150 else 800), CENTER, tint, 3)
+			ray.Rotation = i * 180 / power.rays
+			fade(ray, 90, { 1, 0.75, 0.2, 0.75, 1 })
+		end
+		pop(rays, 0.2, 0.45)
+		show.rays = rays
+
+		for i, halo in halos do
+			halo.BackgroundColor3 = power.pair[1]:Lerp(WHITE, (i - 1) * 0.3)
+			local size = 440 - i * 80 + level * 22
+			tween(halo, 0.4, { Size = px(size, size) }, Enum.EasingStyle.Back, i * 0.04)
+		end
+
+		Cartoon.paint(steps[level], power.pair, true)
+		pop(steps[level], 2.2, 0.35)
+		Cartoon.paint(ribbon, power.pair, true)
+		title.Text = (Texts.TribuneRarities :: any)[rarity]
+		pop(ribbon, if level > 1 then 1.5 else 0, 0.35)
+		setThrows((t.Rarities :: any)[rarity].Throws, power.pair)
+	end
+
+	show = {
+		prize = prize,
+		view = view,
+		rays = frame(root, px(10, 10), CENTER, nil, 3),
+		climb = climb,
+		charge = function(level)
+			local ring = round(root, 760, CENTER, nil, 19)
+			local stroke = Cartoon.outline(ring, 3, rarityColors(t.RarityOrder[level])[1])
+			stroke.Transparency = 0.8
+			local time = t.ClimbTime
+			TweenService:Create(ring, TweenInfo.new(time, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Size = px(250, 250),
+			}):Play()
+			tween(stroke, time, { Thickness = 16, Transparency = 0 })
+			task.delay(time, ring.Destroy, ring)
+		end,
+		stamp = function()
+			pop(ribbon, 1.8, 0.4)
+			for i, slot in throws do
+				pop(slot, 1.5, 0.35, i * 0.05)
+			end
+		end,
+	}
+	blink(light, 0.7)
+	shock(root, { WHITE, color, light })
+	climb(1)
+	return show
 end
 
-function TribuneDraw.play(screen: ScreenGui, kind: string)
+function TribuneDraw.play(screen: ScreenGui, kind: string, rarity: string)
 	local t = Config.Tribune
-	local power = POWER[(t.Balls :: any)[kind].Rarity]
+	local goal = table.find(t.RarityOrder, rarity) or 1
 	local began = os.clock()
 
 	-- Tout est dans ce cadre : si la vague finit pendant le tirage, il disparaît et tout s'arrête avec lui.
 	local stage = frame(screen, UDim2.fromScale(1, 1), CENTER, nil, 1)
 	stage.Name = "Stage"
+	current = stage
 	local ended = ReplicatedStorage:GetAttributeChangedSignal("Phase"):Once(function()
 		stage:Destroy()
 	end)
+	-- Attend, puis dit si le tirage continue.
+	local function hold(seconds: number): boolean
+		task.wait(seconds)
+		return stage.Parent ~= nil
+	end
 
 	local veil = frame(stage, UDim2.new(1, 0, 1, 200), CENTER, Color3.fromRGB(14, 6, 34), 1) -- + barre du haut
 	veil.Name = "Veil"
@@ -507,11 +670,12 @@ function TribuneDraw.play(screen: ScreenGui, kind: string)
 	local kick = 0 -- sursaut des curseurs
 	local last = 0
 	local bits: { Bit } = {}
-	local prizeView: TribuneBalls.View? = nil
-	local rays: Frame? = nil
+	local show: Show? = nil
 	local revealed = 0
-	local owed = 0 -- particules à émettre
-	local shake = 0
+	local owed, drawn = 0, 0 -- particules à émettre : autour de la balle, et vers elle pendant la charge
+	local charging: number? = nil -- début de la charge en cours
+	local goingTo: { Color3 } = {} -- couleurs du palier visé
+	local boom, force = 0, 0 -- dernière explosion : heure et secousse
 
 	local function machineStep(clock: number, dt: number)
 		local offset = past
@@ -551,23 +715,32 @@ function TribuneDraw.play(screen: ScreenGui, kind: string)
 	local connection: RBXScriptConnection
 	connection = RunService.RenderStepped:Connect(function(dt)
 		local clock = os.clock() - began
-		if not prizeView then
+		if not show then
 			machineStep(clock, dt)
 			return
 		end
 		local since = clock - revealed
-		TribuneBalls.turn(prizeView, since * 1.3 + 7 * (1 - math.exp(-4 * since)))
-		if rays then
-			rays.Rotation = since * 28
-		end
+		TribuneBalls.turn(show.view, since * 1.3 + 7 * (1 - math.exp(-4 * since)))
+		show.rays.Rotation = since * 28
 		local linger = LINGER[kind]
 		owed += dt * linger.rate
 		while owed >= 1 do
 			owed -= 1
 			spray(root, bits, linger.style, 1)
 		end
+		-- La charge : la balle tremble de plus en plus fort et aspire de l'énergie.
+		local tense = if charging then math.min(1, (clock - charging) / t.ClimbTime) else 0
+		if charging then
+			drawn += dt * 60
+			while drawn >= 1 do
+				drawn -= 1
+				gather(root, bits, goingTo)
+			end
+		end
+		show.prize.Position = middle((math.random() - 0.5) * 26 * tense, (math.random() - 0.5) * 26 * tense)
+		show.prize.Rotation = math.sin(clock * 60) * 6 * tense
 		stepBits(bits, dt)
-		shake = power.shake * math.max(0, 1 - since / 0.45)
+		local shake = force * math.max(0, 1 - (clock - boom) / 0.45)
 		root.Position = UDim2.new(0.5, (math.random() - 0.5) * 2 * shake, 0.46, (math.random() - 0.5) * 2 * shake)
 	end)
 
@@ -575,34 +748,72 @@ function TribuneDraw.play(screen: ScreenGui, kind: string)
 		connection:Disconnect()
 		ended:Disconnect()
 	end)
-
-	task.wait(ENTER + SPIN + SETTLE)
-	if not stage.Parent then
-		return
-	end
-	tween(veil, SUSPENSE, { BackgroundTransparency = power.veil })
-	task.wait(SUSPENSE)
-	if not stage.Parent then
-		return
+	local function explode(level: number)
+		boom = os.clock() - began
+		force = POWER[t.RarityOrder[level]].shake
 	end
 
-	Sounds.play("Milestone", 1)
+	if not hold(ENTER + SPIN + SETTLE) then
+		return
+	end
+	tween(veil, SUSPENSE, { BackgroundTransparency = 0.45 })
+	if not hold(SUSPENSE) then
+		return
+	end
+
+	-- La balle.
+	Sounds.play("Milestone", 0.9)
 	body:Destroy()
-	local prize, spinning, ballView = reveal(root, veil, kind, power)
-	rays = spinning
+	local s = reveal(root, veil, kind)
 	revealed = os.clock() - began
-	prizeView = ballView
-	for _, s in BURST[kind] do
-		spray(root, bits, s, power.bits)
+	show = s
+	explode(2)
+	for _, burst in BURST[kind] do
+		spray(root, bits, burst, 1)
 	end
+	if not hold(REVEAL) then
+		return
+	end
+
+	-- La rareté : une charge par palier, la dernière ne donne rien (sauf tout en haut, où il n'y a plus de palier).
+	for level = 1, math.min(goal, #t.RarityOrder - 1) do
+		goingTo = rarityColors(t.RarityOrder[level + 1])
+		charging = os.clock() - began
+		s.charge(level + 1)
+		Sounds.play("Graze", 0.6 + level * 0.2)
+		if not hold(t.ClimbTime) then
+			return
+		end
+		charging = nil
+		if level < goal then
+			s.climb(level + 1)
+			explode(level + 1)
+			spray(root, bits, confetti(goingTo), POWER[t.RarityOrder[level + 1]].bits)
+			Sounds.play("Milestone", 0.9 + level * 0.12)
+		end
+	end
+
+	-- La finale : le ruban claque, et dès l'épique les canons à confettis tirent des deux côtés.
+	s.stamp()
+	local power = POWER[t.RarityOrder[goal]]
+	if goal >= 3 then
+		for side = -1, 1, 2 do
+			local aim = -math.pi / 2 - side * 0.45
+			spray(root, bits, confetti(rarityColors(rarity)), power.bits, Vector2.new(side * 430, 330), aim)
+		end
+	else
+		spray(root, bits, confetti(rarityColors(rarity)), power.bits)
+	end
+	Sounds.play("Graze", 1.6)
 
 	-- Sortie : tout se range, la balle file vers le bouton « Lancer ».
-	task.wait(math.max(0, t.DrawTime - LEAVE - (os.clock() - began)))
-	if not stage.Parent then
+	if not hold(math.max(0, TribuneRules.drawTime(rarity) - LEAVE - (os.clock() - began))) then
 		return
 	end
 	connection:Disconnect()
+	local prize = s.prize
 	prize.Parent = stage
+	prize.Rotation = 0
 	prize.Position = UDim2.fromScale(0.5, 0.46)
 	local prizeScale = prize:FindFirstChildOfClass("UIScale") :: UIScale
 	prizeScale.Scale = fit

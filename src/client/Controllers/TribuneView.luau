@@ -12,6 +12,7 @@ local Recap = require(script.Parent.Recap)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TribuneBalls = require(script.Parent.TribuneBalls)
 local TribuneDraw = require(script.Parent.TribuneDraw)
+local TribuneRules = require(ReplicatedStorage.Shared.Util.TribuneRules)
 local TribuneThrow = require(script.Parent.TribuneThrow)
 
 local TribuneView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -86,8 +87,10 @@ function TribuneView.start()
 		help.Visible = throw.Visible
 		empty.Visible = wave and drawn and kind == ""
 		if kind ~= "" then
-			if badgeKind ~= kind then
-				badgeKind = kind
+			local rarity = tostring(player:GetAttribute("BallRarity"))
+			if badgeKind ~= kind .. rarity then
+				badgeKind = kind .. rarity
+				Cartoon.paint(badge, TribuneDraw.pair(rarity)) -- fond à la couleur de la rareté
 				local old = badge:FindFirstChild("Ball")
 				if old then
 					old:Destroy()
@@ -157,8 +160,9 @@ function TribuneView.start()
 		if typeof(kind) == "string" and kind ~= "" and player:GetAttribute("Alive") == false then
 			drawing = true
 			refresh()
-			task.spawn(TribuneDraw.play, gui, kind)
-			task.delay(Config.Tribune.DrawTime, function()
+			local rarity = tostring(player:GetAttribute("BallRarity"))
+			task.spawn(TribuneDraw.play, gui, kind, rarity)
+			task.delay(TribuneRules.drawTime(rarity), function()
 				drawing = false
 				refresh()
 			end)

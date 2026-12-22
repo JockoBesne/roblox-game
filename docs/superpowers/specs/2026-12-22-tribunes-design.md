@@ -15,19 +15,27 @@ sort avec une animation très satisfaisante, et il parie (sans mise) sur le gagn
 
 ## Règles
 - Qui : tout joueur en tribune (éliminé ou arrivé en cours), pendant les vagues seulement.
-- **Un tirage par arène** : il donne une balle, et sa rareté donne le nombre de lancers (2 à 5). Au changement
+- **Un tirage par arène** : deux hasards indépendants, la balle (son effet) et la rareté (2 à 6 lancers). Au changement
   d'arène, la balle et les lancers restants sont perdus et on peut tirer à nouveau.
   (Remplace « 1 lancer par vague, gardé » de GAME.md : à signaler à Gwendal.)
 - Deux gestes : **Tirer** (roulette → la balle en main), puis **viser et lancer**, autant de fois qu'il reste de
   lancers. Ce qui n'est pas lancé à la fin d'une vague reste en main.
 - Balles (valeurs dans `Config.Tribune`, à régler en jouant) :
 
-| Balle | Rareté | Chance | Lancers | Au sol |
-|---|---|---|---|---|
-| Ralentissement | Commune | 40 % | 2 | zone de 6 s, vitesse −40 % |
-| Glace | Rare | 30 % | 3 | zone de 6 s, le sol glisse |
-| Fragmentation | Épique | 20 % | 4 | après 0,8 s d'avertissement, éclate en 8 balles |
-| Feu | Légendaire | 10 % | 5 | s'allume en 1,5 s puis enlève une vie, dure 6 s |
+| Balle | Chance | Au sol |
+|---|---|---|
+| Ralentissement | 40 % | zone de 6 s, vitesse −40 % |
+| Glace | 30 % | zone de 6 s, le sol glisse |
+| Fragmentation | 20 % | après 0,8 s d'avertissement, éclate en 8 balles |
+| Feu | 10 % | s'allume en 1,5 s puis enlève une vie, dure 6 s |
+
+| Rareté | Chance | Lancers |
+|---|---|---|
+| Commune | 50 % | 2 |
+| Rare | 28 % | 3 |
+| Épique | 14 % | 4 |
+| Légendaire | 7 % | 5 |
+| Mythique | 1 % | 6 |
 
 - Zone : rayon 8 studs, 3 zones au plus, bords séparés d'au moins 10 studs. Refus : courbe grise « Wait… », la
   balle reste en main. Les zones disparaissent à la fin de la vague.
@@ -39,9 +47,9 @@ sort avec une animation très satisfaisante, et il parie (sans mise) sur le gagn
 
 ## Le tirage (roulette)
 Une bande d'ombres noires de balles défile au milieu de l'écran, ralentit avec un « tic » à chaque case et un léger
-dépassement, puis la case gagnante prend ses couleurs : éclair, gerbe de particules aux couleurs de la rareté,
-rebond de la balle, nom en gros. Plus la balle est rare, plus c'est fort (rayons tournants et secousse pour le Feu).
-Environ 2,5 s. Style `Controllers/Cartoon`, formes d'interface sans texture importée, comme `CardReveal`.
+dépassement, puis la balle surgit en 3D. Elle commence commune et se charge : à chaque palier de rareté monté, tout
+explose à la nouvelle couleur et elle gagne un lancer. Plus elle est rare, plus la finale est forte.
+De 6,2 s (commune) à 8,6 s (mythique). Style `Controllers/Cartoon`, formes d'interface sans texture importée, comme `CardReveal`.
 Les silhouettes et couleurs suivent l'arène en cours.
 
 ## Approches envisagées (résolution des lancers)

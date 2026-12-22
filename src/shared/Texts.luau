@@ -52,7 +52,13 @@ return {
 	TribunePredict = "Qui va gagner ?",
 	TribunePredicted = "Ton pronostic : %s",
 	TribuneBalls = { Slow = "Ralentissement", Ice = "Glace", Frag = "Fragmentation", Fire = "Feu" },
-	TribuneRarities = { Common = "COMMUNE", Rare = "RARE", Epic = "ÉPIQUE", Legendary = "LÉGENDAIRE" },
+	TribuneRarities = {
+		Common = "COMMUNE",
+		Rare = "RARE",
+		Epic = "ÉPIQUE",
+		Legendary = "LÉGENDAIRE",
+		Mythic = "MYTHIQUE",
+	},
 
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",

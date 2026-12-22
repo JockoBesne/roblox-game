@@ -14,9 +14,21 @@ return function(t)
 		expect.equal(Rules.draw(0.999999), "Fire")
 	end)
 
-	t.test("la rareté donne de 2 à 5 lancers", function()
-		for i, kind in Config.Tribune.Order do
-			expect.equal(Config.Tribune.Balls[kind].Throws, i + 1)
+	t.test("rareté : 50 / 28 / 14 / 7 / 1, tirée à part de la balle", function()
+		expect.equal(Rules.drawRarity(0), "Common")
+		expect.equal(Rules.drawRarity(0.499), "Common")
+		expect.equal(Rules.drawRarity(0.501), "Rare")
+		expect.equal(Rules.drawRarity(0.781), "Epic")
+		expect.equal(Rules.drawRarity(0.921), "Legendary")
+		expect.equal(Rules.drawRarity(0.989), "Legendary")
+		expect.equal(Rules.drawRarity(0.991), "Mythic")
+		expect.equal(Rules.drawRarity(0.999999), "Mythic")
+	end)
+
+	t.test("la rareté donne de 2 à 6 lancers, et un tirage plus long", function()
+		for i, rarity in Config.Tribune.RarityOrder do
+			expect.equal(Config.Tribune.Rarities[rarity].Throws, i + 1)
+			expect.equal(Rules.drawTime(rarity), Config.Tribune.DrawTime + Config.Tribune.ClimbTime * (i - 1))
 		end
 	end)
 

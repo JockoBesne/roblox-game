@@ -79,7 +79,7 @@ export type BallFired = {
 -- BallPopped(id: number, position: Vector3). Une balle disparaît sans message à `expiresAt` (bord de l'arène,
 -- calculé par le serveur) ; toutes éclatent quand la vague se termine.
 -- Lancers depuis la tribune (issue #248). Attributs sur chaque Player : HeldBall (string : Config.Tribune.Order, ""
--- = rien en main), ThrowsLeft (number), Drawn (boolean : tirage de l'arène déjà fait), Prediction (number : UserId
+-- = rien en main), BallRarity (string : Config.Tribune.RarityOrder), ThrowsLeft (number), Drawn (boolean : tirage de l'arène déjà fait), Prediction (number : UserId
 -- du gagnant annoncé, 0 = aucun), Slowed (boolean : dans une zone de ralentissement).
 export type TribuneThrown = {
 	kind: string, -- Config.Tribune.Order

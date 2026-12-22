@@ -1,7 +1,7 @@
 --!strict
 -- Lancers depuis la tribune et pronostic du gagnant (issue #248 ; règles : Shared/Util/TribuneRules).
--- - Un joueur qui ne joue plus (éliminé ou arrivé en cours de Coupe) tire une balle au sort, une fois par arène ; sa
---   rareté donne le nombre de lancers. Il vise un point : le serveur le ramène dans l'arène et décide de tout.
+-- - Un joueur qui ne joue plus (éliminé ou arrivé en cours de Coupe) tire au sort, une fois par arène, une balle
+--   et sa rareté (le nombre de lancers). Il vise un point : le serveur le ramène dans l'arène et décide de tout.
 -- - Zones au sol (Slow, Ice, Fire) et éclats (Frag, Systems/Cannons.scatter). Fin de vague : tout disparaît.
 --   La glissade de la glace est faite par le client (il contrôle sa physique) ; le serveur compte seulement.
 -- - Pronostic : un par Coupe, juste si le joueur choisi est parmi les gagnants.
@@ -128,10 +128,12 @@ local function onDraw(player: Player)
 		return
 	end
 	local kind = TribuneRules.draw(math.random())
+	local rarity = TribuneRules.drawRarity(math.random())
 	player:SetAttribute("Drawn", true)
-	player:SetAttribute("ThrowsLeft", (Config.Tribune.Balls :: any)[kind].Throws)
-	player:SetAttribute("HeldBall", kind)
-	readyAt[player] = workspace:GetServerTimeNow() + Config.Tribune.DrawTime
+	player:SetAttribute("ThrowsLeft", (Config.Tribune.Rarities :: any)[rarity].Throws)
+	player:SetAttribute("BallRarity", rarity)
+	player:SetAttribute("HeldBall", kind) -- en dernier : c'est lui qui lance le tirage à l'écran
+	readyAt[player] = workspace:GetServerTimeNow() + TribuneRules.drawTime(rarity)
 end
 
 local function onThrow(player: Player, point: Vector3)
