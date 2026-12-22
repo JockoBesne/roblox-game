@@ -171,7 +171,8 @@ local LOOK = {
 			end
 		end },
 		-- Rapides : traînée deux fois plus longue que celle de la normale, c'est elle qui dit « vite ».
-		Fast = { "FFC61A", M.SmoothPlastic, accent = { "EAF6FF", M.SmoothPlastic }, fx = function(b) -- guêpe
+		-- Guêpe. warning : bleu pâle des ailes, son jaune ressemblerait trop à l'orange de la roulante sur le canon.
+		Fast = { "FFC61A", M.SmoothPlastic, accent = { "EAF6FF", M.SmoothPlastic }, warning = "BFE4FF", fx = function(b)
 			trail(b, "FFE27A", "FFC61A", 0.35, 0)
 		end },
 	},
@@ -299,7 +300,7 @@ local LOOK = {
 			end },
 		-- Boule de boucliers : bronze, cerclages dorés, rayons sombres ; elle ricoche avec des étincelles.
 		Bounce = { "9C5A24", M.Metal, trim = { "D9A23A", M.Metal }, accent = { "3A1712", M.SmoothPlastic },
-			warning = "FFC45A", fx = function(b)
+			warning = "FFF04A", fx = function(b)
 				trail(b, "FFE0A0", "D9A23A", 0.2, 0.2)
 				emitter(b, "Glints", {
 					Texture = STAR,
