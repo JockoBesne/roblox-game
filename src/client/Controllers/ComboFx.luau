@@ -1,7 +1,7 @@
 --!strict
 -- Effets des grands paliers de combo, au-delà de MACHIAVELLIAN (Controllers/Combo) : un geste par palier.
--- - Void (x300, LIMITLESS) : petit trou noir derrière le chiffre et deux anneaux de lumière à plat, comme Saturne, qui se
---   tordent sur les côtés. Rien au-dessus ni en dessous : on y voit les balles.
+-- - Void (x300, LIMITLESS) : petit trou noir derrière le chiffre. La lumière s'enroule autour de lui, à plat, et des
+--   filaments s'étirent en tombant dedans (spaghettification). Rien au-dessus ni en dessous : on y voit les balles.
 -- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
 -- - Cosmic (x500, TRANSCENDENT) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
@@ -28,17 +28,14 @@ local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- t
 local CYAN = Color3.fromRGB(0, 255, 240)
 local MAGENTA = Color3.fromRGB(255, 0, 165)
 local WHITE = Color3.new(1, 1, 1)
--- Trou noir. `streaks` : traînées de lumière qui forment l'anneau ; `wide`, `tall` : demi-largeur et demi-hauteur ;
--- `spin` : radians par seconde.
-local PULL = { Color3.fromRGB(255, 50, 195), Color3.fromRGB(140, 40, 255), Color3.fromRGB(20, 140, 255) }
+local PULL = { Color3.fromRGB(255, 50, 195), Color3.fromRGB(140, 40, 255), Color3.fromRGB(20, 140, 255) } -- trou noir
+local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalée
 local HOLE = 0.8 -- diamètre de la boule : petite, pour voir les balles
-local RINGS = {
-	{ streaks = 20, wide = 1.65, tall = 0.42, spin = 1.5, color = PULL[2] },
-	{ streaks = 16, wide = 1.3, tall = 0.27, spin = 2.3, color = PULL[1] },
-}
+local ARMS = 4 -- bras de lumière qui s'enroulent autour de la boule
+local BEADS = 12 -- traînées par bras : en dessous, on voit les trous entre elles
 local RIPPLES = 6 -- ondes qui partent sur les côtés, une à droite, une à gauche…
 -- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo, à x400 et x500).
-local SWALLOWED = 8 -- étoiles aspirées par le trou noir
+local NOODLES = 10 -- filaments étirés par le trou noir
 local PIXELS = 12 -- pixels qui s'échappent du texte
 local ORBITING = 14 -- étoiles en orbite
 local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
@@ -89,6 +86,15 @@ local function reach(text: TextLabel, area: Frame): number
 	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5)
 end
 
+-- Point d'un bras de lumière, depuis le centre de la boule. fall : 0 au loin, 1 au bord de la boule.
+local function spiral(arm: number, fall: number, clock: number): (number, number)
+	local angle = arm / ARMS * 2 * math.pi + clock * 1.2 + 2.2 * fall + 3.2 * fall ^ 3 -- de plus en plus vite
+	local x, y = math.cos(angle), math.sin(angle)
+	local radius = 0.3 + 1.45 * (1 - fall ^ 1.7) -- reste au loin, puis plonge
+	radius *= 1 + 0.1 * x ^ 4 * math.sin(5 * angle - clock * 9) * (1 - fall) -- ondule sur les côtés
+	return x * radius, y * radius * 0.27 -- à plat
+end
+
 local function void(box: Frame): Animate
 	local area = square(box)
 	local function light(color: Color3): ImageLabel
@@ -100,29 +106,24 @@ local function void(box: Frame): Animate
 	local haze = light(PULL[2])
 	haze.Position = UDim2.fromScale(0.5, 0.5)
 	haze.Size = UDim2.fromScale(5.2, 1)
-	haze.ZIndex = -2 -- tout au fond, derrière la moitié arrière des anneaux
+	haze.ZIndex = -2 -- tout au fond, derrière la moitié arrière des bras
 	local disc = circle(area, HOLE)
 	disc.BackgroundColor3 = Color3.fromRGB(6, 0, 16)
 	local edge = Instance.new("UIStroke")
 	edge.Color = Color3.fromRGB(255, 190, 255)
 	edge.Thickness = 3
 	edge.Parent = disc
-	local streaks = {}
-	for _, ring in RINGS do
-		for i = 1, ring.streaks do
-			local image = light(if i % 5 == 0 then PULL[3] else ring.color)
-			table.insert(streaks, { image = image, ring = ring, from = i / ring.streaks * 2 * math.pi })
-		end
+	local beads = {}
+	for _ = 1, ARMS * BEADS do
+		table.insert(beads, light(HOT))
 	end
 	local ripples = {}
 	for i = 1, RIPPLES do
 		table.insert(ripples, light(PULL[i % #PULL + 1]))
 	end
-	local stars = {}
-	for i = 1, SWALLOWED do
-		local image = star(area)
-		image.ImageColor3 = PULL[i % #PULL + 1]
-		table.insert(stars, image)
+	local noodles = {}
+	for _ = 1, NOODLES do
+		table.insert(noodles, light(HOT))
 	end
 	return function(clock, fade)
 		haze.ImageTransparency = 0.45 + 0.55 * fade
@@ -130,17 +131,21 @@ local function void(box: Frame): Animate
 		disc.Size = UDim2.fromScale(size, size)
 		disc.BackgroundTransparency = 0.1 + 0.9 * fade
 		edge.Transparency = fade
-		for _, streak in streaks do
-			local ring = streak.ring
-			local angle = streak.from + clock * ring.spin
-			local x, y = math.cos(angle), math.sin(angle)
-			local side = x ^ 4 -- 1 sur les côtés, 0 devant et derrière la boule
-			local warp = 1 + 0.09 * side * math.sin(5 * angle - clock * 9) -- l'anneau ondule sur les côtés
-			streak.image.Position = UDim2.fromScale(0.5 + x * ring.wide * warp, 0.5 + y * ring.tall * (1 + 0.35 * side))
-			streak.image.Size = UDim2.fromScale(0.42 + math.abs(y), 0.17 + 0.1 * side)
-			streak.image.Rotation = math.deg(math.atan2(ring.tall * x, -ring.wide * y)) -- couchée le long de l'anneau
-			streak.image.ZIndex = if y > 0 then 0 else -1 -- devant la boule, puis derrière
-			streak.image.ImageTransparency = fade
+		for i, bead in beads do
+			local arm = i % ARMS
+			local fall = (math.ceil(i / ARMS) / BEADS + clock * 0.3 + arm * 0.37) % 1
+			local x1, y1 = spiral(arm, math.max(fall - 0.045, 0), clock)
+			local x2, y2 = spiral(arm, math.min(fall + 0.045, 1), clock)
+			local y = (y1 + y2) / 2
+			local from = if arm == 0 then PULL[3] else PULL[2]
+			bead.ImageColor3 = if fall < 0.7
+				then from:Lerp(PULL[1], fall / 0.7)
+				else PULL[1]:Lerp(HOT, (fall - 0.7) / 0.3)
+			bead.Position = UDim2.fromScale(0.5 + (x1 + x2) / 2, 0.5 + y)
+			bead.Size = UDim2.fromScale(0.12 + 2.3 * math.sqrt((x2 - x1) ^ 2 + (y2 - y1) ^ 2), 0.3 - 0.2 * fall)
+			bead.Rotation = math.deg(math.atan2(y2 - y1, x2 - x1)) -- couchée le long du bras
+			bead.ZIndex = if y > 0 then 0 else -1 -- devant la boule, puis derrière
+			bead.ImageTransparency = math.max(fade, 1 - fall * 8, 1 - (1 - fall) * 10)
 		end
 		for i, ripple in ripples do
 			local trip = (clock * 0.8 + math.ceil(i / 2) * 2 / RIPPLES) % 1 -- 0 : au bord de l'anneau, 1 : loin
@@ -149,13 +154,17 @@ local function void(box: Frame): Animate
 			ripple.Size = UDim2.fromScale(0.24, 0.95 - 0.35 * trip)
 			ripple.ImageTransparency = math.max(fade, 1 - math.sin(math.pi * trip))
 		end
-		for i, image in stars do
-			local fall = (clock * 0.7 + i / SWALLOWED) % 1 -- 0 : au loin, 1 : avalée
-			local angle = i * 2.4 + 5 * fall * fall -- de plus en plus vite en tombant
-			local radius = 2.1 * (1 - fall)
-			image.Position = UDim2.fromScale(0.5 + math.cos(angle) * radius, 0.5 + math.sin(angle) * radius * 0.25)
-			image.Size = UDim2.fromScale(0.1 + 0.5 * (1 - fall), 0.3 * (1 - fall))
-			image.ImageTransparency = math.max(fade, 1 - fall * 4) -- apparaît en douceur
+		for i, noodle in noodles do
+			local fall = (clock * 0.55 + i / NOODLES) % 1 -- 0 : au loin, 1 : avalé
+			local angle = i * 2.4 + 1.2 * fall
+			local x, y = math.cos(angle), math.sin(angle) * 0.3
+			local long = 0.12 + 1.1 * fall * fall -- il s'allonge et s'amincit en tombant
+			local far = 2.1 - 1.5 * fall * fall - 0.3 * fall
+			noodle.ImageColor3 = PULL[i % #PULL + 1]:Lerp(HOT, fall * fall)
+			noodle.Position = UDim2.fromScale(0.5 + x * far, 0.5 + y * far)
+			noodle.Size = UDim2.fromScale(long * 1.5, 0.24 - 0.13 * fall)
+			noodle.Rotation = math.deg(math.atan2(y, x)) -- pointé vers la boule
+			noodle.ImageTransparency = math.max(fade, 1 - fall * 5, 1 - (1 - fall) * 6)
 		end
 	end
 end
