@@ -161,6 +161,7 @@ return {
 	Settings = {
 		Title = "RÉGLAGES",
 		Tabs = { Controls = "CONTRÔLES", Display = "AFFICHAGE", Sound = "SON" },
+		Mouse = "Sensibilité de la souris",
 		Keyboard = "Clavier",
 		Gamepad = "Manette",
 		Actions = {

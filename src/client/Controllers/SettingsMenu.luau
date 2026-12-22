@@ -3,7 +3,7 @@
 -- - CONTRÔLES : touche du clavier (clavier et souris) ou bouton de la manette (manette) de chaque action. Clic dessus,
 --   puis appui sur la nouvelle ; au clavier, Retour arrière annule (Échap ouvre le menu de Roblox) ; à la manette,
 --   le bouton actuel annule. Une touche déjà prise par une autre action s'échange avec elle. Caché sur téléphone
---   (les boutons à l'écran ne se changent pas).
+--   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
 -- - AFFICHAGE : éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
 -- - SON : volume des effets.
 -- Ouverture : roue dentée en haut à droite (sous les pièces), ou la touche « Ouvrir les réglages » (P, croix haut).
@@ -31,7 +31,7 @@ local ROW = 50 -- px : assez haut pour un doigt
 local HEADER = 64 -- px : bandeau jaune
 local ICON = "rbxasset://textures/ui/Settings/MenuBarIcons/GameSettingsTab.png"
 local TOGGLE = "SettingsToggle"
-local STEP = 0.1 -- volume
+local STEP = 0.1 -- volume, sensibilité de la souris
 local FX_STEP = 0.25 -- effets de caméra
 -- Boutons de la souris que l'on peut choisir (nom de Enum.KeyCode, Shared/Util/Settings) ; le droit, refusé
 -- là-bas, ouvre la caméra libre.
@@ -323,10 +323,43 @@ function SettingsMenu.start()
 		return SettingsRules.assign(kind, map, action, key)
 	end
 
+	local function stepper(
+		order: number,
+		name: string,
+		text: string,
+		value: number,
+		step: number,
+		set: (number) -> (),
+		min: number?,
+		max: number?
+	)
+		local controls = row(body, order, name, text)
+		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
+		minus.LayoutOrder = 1
+		local shown = label(`{math.round(value * 100)} %`, 20, Cartoon.YELLOW[1], 1.5)
+		shown.Size = UDim2.fromOffset(70, ROW - 12)
+		shown.LayoutOrder = 2
+		shown.Parent = controls
+		local plus = button(controls, "Up", "+", Cartoon.BLUE, 42)
+		plus.LayoutOrder = 3
+		for b, sign in { [minus] = -1, [plus] = 1 } do
+			b.Activated:Connect(function()
+				set(math.clamp(math.round((value + sign * step) / step) * step, min or 0, max or 1))
+				refresh()
+			end)
+		end
+	end
+
 	local function controlsRows(order: number): number
 		local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 		local kind: "Keys" | "Pad" = if gamepad then "Pad" else "Keys"
 		local actions: { string } = if gamepad then SettingsRules.padActions else SettingsRules.keyActions
+		if not gamepad then -- en tête de liste : visible sans défiler
+			stepper(order, "Mouse", T.Mouse, draft.Mouse, STEP, function(v)
+				draft.Mouse = v
+			end, SettingsRules.MOUSE_MIN, SettingsRules.MOUSE_MAX)
+			order += 1
+		end
 		local section = label(if gamepad then T.Gamepad else T.Keyboard, 20, Cartoon.YELLOW[1], 2)
 		section.Size = UDim2.new(1, 0, 0, 30)
 		section.TextXAlignment = Enum.TextXAlignment.Left
@@ -368,24 +401,6 @@ function SettingsMenu.start()
 			note.Parent = body
 		end
 		return order
-	end
-
-	local function stepper(order: number, name: string, text: string, value: number, step: number, set: (number) -> ())
-		local controls = row(body, order, name, text)
-		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
-		minus.LayoutOrder = 1
-		local shown = label(`{math.round(value * 100)} %`, 20, Cartoon.YELLOW[1], 1.5)
-		shown.Size = UDim2.fromOffset(70, ROW - 12)
-		shown.LayoutOrder = 2
-		shown.Parent = controls
-		local plus = button(controls, "Up", "+", Cartoon.BLUE, 42)
-		plus.LayoutOrder = 3
-		for b, sign in { [minus] = -1, [plus] = 1 } do
-			b.Activated:Connect(function()
-				set(math.clamp(math.round((value + sign * step) / step) * step, 0, 1))
-				refresh()
-			end)
-		end
 	end
 
 	local function displayRows(order: number)
