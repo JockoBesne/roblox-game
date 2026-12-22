@@ -1,10 +1,12 @@
-# Balles par arène (issues #25, #26, refaites en #177). Génère blender/balles.fbx : maillages <Theme>_Ball<Type>,
-# plus <Theme>_Ball<Type>_Trim pour une balle à deux couleurs (pièce soudée dans la balle, 2e couleur).
+# Balles par arène (issues #25, #26, refaites en #177 ; rapide, grosse et rebond : #247). Génère blender/balles.fbx
+# (normale et roulante) et blender/balles-speciales.fbx (les autres) : maillages <Theme>_Ball<Type>, plus
+# <Theme>_Ball<Type>_Trim et _Accent pour les 2e et 3e couleurs (pièces soudées dans la balle).
 # Relancer : blender -b -P blender/balles.py            (aperçu en plus : ... -- --preview chemin.png)
-# Règles : boîte englobante exactement 3 x 3 x 3 (= taille de la balle pour le serveur), couleur principale vive
+#            seulement rapide, grosse et rebond : blender -b -P blender/balles.py -- --speciales
+# Règles : boîte englobante exactement SIZES (3 x 3 x 3 sinon ; = taille de la balle pour le serveur), couleur principale vive
 # (elle allume aussi le canon avant le tir), 1 500 triangles au plus par balle, garniture comprise (mobile).
 # Chaque arène a ses deux balles, reconnaissables à la forme et pas seulement à la couleur (daltoniens) :
-# - la normale ne tourne jamais en vol : pas d'avant ni d'arrière (le haut reste en haut) ;
+# - seule la roulante tourne : les autres n'ont ni avant ni arrière (le haut reste en haut) ;
 # - la roulante tourne en roulant, dans tous les sens : son relief le montre.
 # Couleurs, matières, traînées et particules : posées dans Studio par blender/studio.luau.
 import itertools
@@ -22,6 +24,8 @@ sys.path.insert(0, HERE)
 import relief  # noqa: E402
 
 SIZE = 3.0
+SIZES = {"Fast": 2.0, "Big": 4.0}  # Config.Balls.Kinds (rayon x 2) ; les autres : SIZE
+SPECIAL = ("Fast", "Big", "Bounce")
 MAX_TRIS = 1500
 Z = Vector((0, 0, 1))
 
@@ -353,29 +357,230 @@ def sulfur(d: Vector) -> float:
     return 0.97 - 0.13 * (1 - sstep(t / 0.05)) + 0.03 * sstep(t / 0.25) + 0.025 * noise.noise(d * 5)
 
 
+# --- Rapides (2 studs) : guêpe, pixel, balle de fronde, étincelle ---------------------------------------------------
+def wasp():
+    # Corps rayé (bandes noires un peu en relief), dard en bas, quatre ailes en haut : pareil de tous les côtés.
+    edges = [0.86, 1.16, 1.5, 1.86, 2.2, 2.5]  # latitudes : noir entre 1 et 2, 3 et 4, puis le bout à partir de 5
+    step = 0.012  # bord franc : deux lignes très proches de part et d'autre de chaque limite
+    lats = sorted([0.3, 0.6] + [e + k * step for e in edges for k in (-1, 1)] + [2.8])
+
+    def black(la):
+        return edges[0] < la < edges[1] or edges[2] < la < edges[3] or la > edges[4]
+
+    def point(la, lo):
+        r = 1.0 if black(la) else 0.95
+        z = math.cos(la) * r * 0.8 - 0.1
+        if la == math.pi:
+            z -= 0.16  # dard
+        return Vector((math.sin(la) * r * math.cos(lo), math.sin(la) * r * math.sin(lo), z))
+    body, bands = split(grid(lats, [math.tau * i / 20 for i in range(20)], point),
+                        lambda f: black(math.acos(max(-1, min(1, (f.calc_center_median().z + 0.1) / 0.8)))))
+    wings = bmesh.new()
+    for k in range(4):
+        m = Matrix.Rotation(math.pi / 4 + k * math.pi / 2, 4, "Z") @ Matrix.Translation((0.36, 0, 0.74)) \
+            @ Matrix.Rotation(math.radians(38), 4, "Y") @ Matrix.Diagonal((0.07, 0.27, 0.42, 1))
+        bmesh.ops.create_uvsphere(wings, u_segments=10, v_segments=6, radius=1, matrix=m)
+    return body, bands, wings
+
+
+def pixel():
+    # Boule en cubes (7 de large) ; quelques cubes plus clairs ou plus foncés, comme un vieux jeu d'arcade.
+    n, rng = 3, random.Random(5)
+    cells = {c for c in itertools.product(range(-n, n + 1), repeat=3) if Vector(c).length <= 3.4}
+    parts = [bmesh.new() for _ in range(3)]
+    for c in sorted(cells):
+        bm = parts[rng.choices((0, 1, 2), (72, 16, 12))[0]]
+        for axis, side in itertools.product(range(3), (-1, 1)):
+            near = list(c)
+            near[axis] += side
+            if tuple(near) in cells:
+                continue
+            u, w = [i for i in range(3) if i != axis]
+            pts = []
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                q = Vector(c)
+                q[axis] += side / 2
+                q[u] += a / 2
+                q[w] += b / 2
+                pts.append(bm.verts.new(q))
+            f = bm.faces.new(pts)
+            f.normal_update()
+            if f.normal[axis] * side < 0:
+                f.normal_flip()
+    return tuple(parts)
+
+
+def sling():
+    # Balle de cuir ; trois lanières inclinées se croisent en X tout autour, un clou à chaque croisement.
+    ball, straps, studs = bmesh.new(), bmesh.new(), bmesh.new()
+    bmesh.ops.create_uvsphere(ball, u_segments=20, v_segments=12, radius=0.93)
+    axes = []
+    for k in range(3):
+        m = Matrix.Rotation(math.tau * k / 3, 4, "Z") @ Matrix.Rotation(math.radians(50), 4, "X")
+        axes.append((m @ Z).normalized())
+        ring(straps, [(0.9, -0.1), (0.985, -0.085), (0.985, 0.085), (0.9, 0.1)], m, segs=28)
+    for a, b in itertools.combinations(axes, 2):
+        for s in (-1, 1):
+            d = a.cross(b).normalized() * s
+            cone(studs, d * 0.95, d * 1.03, 0.13, 0.07, 8, cap=True)
+    return ball, straps, studs
+
+
+def spark():
+    # Étoile à pointes courtes autour d'un cœur jaune.
+    spikes, core = bmesh.new(), bmesh.new()
+    bmesh.ops.create_icosphere(core, subdivisions=2, radius=0.62)
+    for d in ICO + DODECA:
+        cone(spikes, d * 0.5, d, 0.24, 0.0, 4)
+    return spikes, core
+
+
+# --- Grosses (4 studs) : caisson de basse, boulet de chêne, géode ---------------------------------------------------
+SIX = [Vector(v) for v in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+
+
+def speaker():
+    # Boule percée de six haut-parleurs : membrane noire en creux, tour et cache blancs.
+    shell, cones, white = bmesh.new(), bmesh.new(), bmesh.new()
+    bmesh.ops.create_uvsphere(shell, u_segments=20, v_segments=12, radius=1)
+    cutters = []
+    for d in SIX:
+        m = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        cut = bmesh.new()
+        cone(cut, d * 0.66, d * 1.3, 0.47, 0.47, 12, cap=True)
+        cutters.append(cut)
+        ring(white, [(0.4, 0.84), (0.5, 0.84), (0.45, 0.93)], m, segs=12)
+        a = [cones.verts.new(m @ Vector((0.45 * math.cos(t), 0.45 * math.sin(t), 0.87)))
+             for t in (math.tau * i / 12 for i in range(12))]
+        b = [cones.verts.new(m @ Vector((0.12 * math.cos(t), 0.12 * math.sin(t), 0.69)))
+             for t in (math.tau * i / 12 for i in range(12))]
+        for i in range(12):
+            cones.faces.new((a[i], a[(i + 1) % 12], b[(i + 1) % 12], b[i]))
+        cone(white, d * 0.68, d * 0.82, 0.18, 0.06, 7, cap=True)
+    return carve(shell, *cutters), cones, white
+
+
+def oak():
+    # Douves de chêne (rainures verticales), trois cerclages de fer, un gros clou à chaque croisement et entre deux.
+    w = 0.03
+    lons, deep = with_grooves([math.tau * (i + 0.5) / 12 for i in range(12)],
+                              [math.tau * i / 12 for i in range(12)], w, math.tau)
+
+    def point(la, lo):
+        r = 0.9 if la not in (0.0, math.pi) and deep(lo) else 0.95
+        return Vector((math.sin(la) * math.cos(lo), math.sin(la) * math.sin(lo), math.cos(la))) * r
+    wood = grid([math.pi * i / 8 for i in range(1, 8)], lons, point)
+    iron, nails = bmesh.new(), bmesh.new()
+    turns = (Matrix(), Matrix.Rotation(math.pi / 2, 4, "X"), Matrix.Rotation(math.pi / 2, 4, "Y"))
+    for m in turns:
+        ring(iron, [(0.9, -0.15), (0.985, -0.13), (0.985, 0.13), (0.9, 0.15)], m, segs=20)
+    for d in SIX:
+        cone(nails, d * 0.95, d * 1.04, 0.15, 0.08, 6, cap=True)
+    for a, b in itertools.combinations(range(3), 2):
+        for s, t in itertools.product((-1, 1), repeat=2):
+            d = Vector((0, 0, 0))
+            d[a], d[b] = s, t
+            d.normalize()
+            cone(nails, d * 0.95, d * 1.02, 0.085, 0.04, 5, cap=True)
+    return wood, iron, nails
+
+
+def geode():
+    # Roche bosselée ouverte par des creux d'où sortent des cristaux taillés (un grand, des petits autour).
+    rng = random.Random(11)
+    turn = Matrix.Rotation(0.5, 3, "Z") @ Matrix.Rotation(0.45, 3, "X")
+    spots = [(turn @ d).normalized() for d in SIX]
+    rock = bmesh.new()
+    bmesh.ops.create_icosphere(rock, subdivisions=4, radius=1)
+    for v in rock.verts:
+        d = v.co.normalized()
+        v.co = d * (0.9 + 0.1 * noise.noise(d * 2.3))
+    cutters = []
+    for d in spots:
+        c = bmesh.new()
+        bmesh.ops.create_icosphere(c, subdivisions=2, radius=0.6, matrix=Matrix.Translation(d * 1.02))
+        cutters.append(c)
+    rock = decimate(carve(rock, *cutters), 540)
+    big, small = bmesh.new(), bmesh.new()
+
+    def crystal(bm, base, direction, length, r):
+        neck = base + direction * length * 0.68
+        cone(bm, base, neck, r * 0.85, r, 5)
+        cone(bm, neck, base + direction * length, r, 0.0, 5)
+    for d in spots:
+        side = d.orthogonal().normalized()
+        crystal(big, d * 0.4, d, 0.62, 0.19)
+        for k in range(5):
+            out = Matrix.Rotation(math.tau * k / 5 + rng.uniform(-0.2, 0.2), 3, d) @ side
+            crystal(big if k % 2 else small, d * 0.42 + out * 0.2, (d + out * rng.uniform(0.35, 0.55)).normalized(),
+                    rng.uniform(0.38, 0.5), 0.13)
+    return rock, big, small
+
+
+# --- Rebonds (3 studs) : ressort de bronze, gomme --------------------------------------------------------------------
+def spring():
+    # Un seul fil enroulé en boule autour d'un cœur sombre : les spires se voient de tous les côtés.
+    coil, core = bmesh.new(), bmesh.new()
+    turns, segs, sides, wire = 5, 90, 6, 0.125
+    rows = []
+    for i in range(segs + 1):
+        t = i / segs
+        la = 0.2 + (math.pi - 0.4) * t
+        a = math.tau * turns * t
+        out = Vector((math.sin(la) * math.cos(a), math.sin(la) * math.sin(a), math.cos(la)))
+        along = Z.cross(out).normalized()
+        up = along.cross(out) * -1
+        rows.append([coil.verts.new(out * 0.875 + (out * math.cos(b) + up * math.sin(b)) * wire)
+                     for b in (math.tau * k / sides for k in range(sides))])
+    for a, b in zip(rows, rows[1:]):
+        for k in range(sides):
+            coil.faces.new((a[k], b[k], b[(k + 1) % sides], a[(k + 1) % sides]))
+    coil.faces.new(rows[0])
+    coil.faces.new(rows[-1][::-1])
+    bmesh.ops.recalc_face_normals(coil, faces=coil.faces)
+    bmesh.ops.create_uvsphere(core, u_segments=14, v_segments=8, radius=0.74)
+    return coil, core
+
+
+def gum():
+    # Soufflet de caoutchouc : cinq bourrelets empilés, ouverts en haut et en bas sur un fond sombre.
+    rolls, core = bmesh.new(), bmesh.new()
+    for i, segs in zip(range(-2, 3), (16, 22, 24, 22, 16)):
+        z = i * 0.37
+        torus(rolls, math.sqrt(0.93 - z * z) - 0.15, 0.2, Matrix.Translation((0, 0, z)), segs=segs, sides=6)
+    bmesh.ops.create_uvsphere(core, u_segments=16, v_segments=8, radius=0.8)
+    return rolls, core
+
+
 # --- Balles -------------------------------------------------------------------------------------------------------
-# (forme, angle des arêtes vives en degrés, couleur de l'aperçu, couleur de la garniture si ce n'est pas TRIM) ;
+# (forme, angle des arêtes vives en degrés, couleur de l'aperçu, couleurs de la garniture si ce n'est pas TRIM) ;
 # les vraies couleurs et matières sont dans studio.luau.
 BALLS = {
     "Sport": {"Normal": (soccer, 35, "F4F4F0"), "Rolling": (basket, 35, "FF7A1A")},
-    "Forest": {"Normal": (bud, 30, "FF3FB0", "B0166C"), "Rolling": (burr, 40, "FFA51F")},
-    "Neon": {"Normal": (atom, 60, "FFD21F", "1E8FB0"), "Rolling": (disco, 60, "FF3B7A", "240814")},
-    "Gladiator": {"Normal": (flail, 40, "383E42"), "Rolling": (boulder, 18, "C8C1B4")},
-    "Inferno": {"Normal": (fireball, 60, "19E6FF"), "Rolling": (lambda: sculpt(sulfur), 40, "B6FF2E")},
+    "Forest": {"Normal": (bud, 30, "FF3FB0", "B0166C"), "Rolling": (burr, 40, "FFA51F"),
+               "Fast": (wasp, 40, "FFC61A", "1E1E1E", "EAF6FF")},
+    "Neon": {"Normal": (atom, 60, "FFD21F", "1E8FB0"), "Rolling": (disco, 60, "FF3B7A", "240814"),
+             "Fast": (pixel, 30, "FF8A14", "FFD9A0", "C2540A"), "Big": (speaker, 40, "B45CFF", "1A1030", "FFFFFF")},
+    "Gladiator": {"Normal": (flail, 40, "383E42"), "Rolling": (boulder, 18, "C8C1B4"),
+                  "Fast": (sling, 50, "B3261E", "F6E6C4", "E8BF5A"), "Big": (oak, 40, "7A4A26", "3A3D42", "E8BF5A"),
+                  "Bounce": (spring, 70, "2FB396", "123F38")},
+    "Inferno": {"Normal": (fireball, 60, "19E6FF"), "Rolling": (lambda: sculpt(sulfur), 40, "B6FF2E"),
+                "Fast": (spark, 20, "FFFFFF", "FFE14D"), "Big": (geode, 30, "A39CAB", "C04DFF", "ECC4FF"),
+                "Bounce": (gum, 70, "FF2A9D", "3A0A26")},
 }
 TRIM = "1E1E1E"
 ROUND = {"Sport_BallNormal", "Sport_BallRolling"}  # panneaux éclairés comme une sphère parfaite, coutures nettes
 
 
-def finish(name: str, parts, sharp: float):
-    # Boîte englobante de la balle (garniture comprise) exactement SIZE sur chaque axe, centrée.
+def finish(name: str, parts, sharp: float, size: float):
+    # Boîte englobante de la balle (garniture comprise) exactement size sur chaque axe, centrée.
     verts = [v for bm in parts for v in bm.verts]
     lo = Vector([min(v.co[i] for v in verts) for i in range(3)])
     hi = Vector([max(v.co[i] for v in verts) for i in range(3)])
     for v in verts:
-        v.co = Vector([(v.co[i] - (lo[i] + hi[i]) / 2) * SIZE / (hi[i] - lo[i]) for i in range(3)])
+        v.co = Vector([(v.co[i] - (lo[i] + hi[i]) / 2) * size / (hi[i] - lo[i]) for i in range(3)])
     objs = []
-    for suffix, bm in zip(("", "_Trim"), parts):
+    for suffix, bm in zip(("", "_Trim", "_Accent"), parts):
         for f in bm.faces:
             f.smooth = True  # un carreau seul (disco) reste plat : ses sommets n'appartiennent qu'à lui
         if name in ROUND:
@@ -407,48 +612,55 @@ def srgb(hexa: str):
 
 
 def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    meshes = []
+    meshes, special, heavy = [], [], []
     for theme, kinds in BALLS.items():
         for kind, (make, sharp, color, *trim) in kinds.items():
+            if "--speciales" in argv and kind not in SPECIAL:
+                continue
             made = make()
-            objs = finish(f"{theme}_Ball{kind}", made if isinstance(made, tuple) else (made,), sharp)
+            objs = finish(f"{theme}_Ball{kind}", made if isinstance(made, tuple) else (made,), sharp,
+                          SIZES.get(kind, SIZE))
             for obj, hexa in zip(objs, (color, *trim, TRIM)):
                 mat = bpy.data.materials.new(obj.name)
                 mat.diffuse_color = srgb(hexa)
                 obj.data.materials.append(mat)
             n = sum(relief.tris(o) for o in objs)
             print(objs[0].name, "triangles:", n, "(avec garniture)" if len(objs) > 1 else "")
-            assert n <= MAX_TRIS, f"{objs[0].name} : {n} triangles, {MAX_TRIS} au plus"
-            meshes += objs
-    relief.export(meshes, os.path.join(HERE, "balles.fbx"))
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+            heavy += [objs[0].name] if n > MAX_TRIS else []
+            (special if kind in SPECIAL else meshes).extend(objs)
+    assert not heavy, f"plus de {MAX_TRIS} triangles : {heavy}"
+    if meshes:
+        relief.export(meshes, os.path.join(HERE, "balles.fbx"))
+    relief.export(special, os.path.join(HERE, "balles-speciales.fbx"))
     if "--preview" in argv:
         preview(argv[argv.index("--preview") + 1])
 
 
-# Aperçu : une colonne par arène (sur la couleur de son sol), la normale en haut, la roulante en bas.
+# Aperçu : une colonne par arène (sur la couleur de son sol), une ligne par type, sans rien là où la balle n'existe pas.
 FLOORS = {"Sport": "3F8F3F", "Forest": "5C7A3A", "Neon": "0E1633", "Gladiator": "D9C08A", "Inferno": "1C1A1A"}
 
 
 def preview(path):
     scene = bpy.context.scene
+    kinds = ("Normal", "Rolling", *SPECIAL)
     for col, theme in enumerate(BALLS):
-        bpy.ops.mesh.primitive_plane_add(size=1, location=(col * 5, -2.5, 0))
-        bpy.context.object.scale = (5, 10, 1)
+        bpy.ops.mesh.primitive_plane_add(size=1, location=(col * 5, -10, 0))
+        bpy.context.object.scale = (5, 25, 1)
         m = bpy.data.materials.new(f"floor{col}")
         m.diffuse_color = srgb(FLOORS[theme])
         bpy.context.object.data.materials.append(m)
-        for row, kind in enumerate(("Normal", "Rolling")):
-            for suffix in ("", "_Trim"):
+        for row, kind in enumerate(kinds):
+            for suffix in ("", "_Trim", "_Accent"):
                 obj = bpy.data.objects.get(f"{theme}_Ball{kind}{suffix}")
                 if obj:
-                    obj.location = (col * 5, -row * 5, 1.5)
+                    obj.location = (col * 5, -row * 5, SIZES.get(kind, SIZE) / 2)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = 25
     tilt = math.radians(35)
-    cam.location = (10, -2.5 - 40 * math.sin(tilt), 40 * math.cos(tilt) + 1.5)
+    cam.location = (10, -10 - 40 * math.sin(tilt), 40 * math.cos(tilt) + 1.5)
     cam.rotation_euler = (tilt, 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
@@ -457,7 +669,7 @@ def preview(path):
     scene.display.shading.light = "STUDIO"
     scene.display.shading.show_backface_culling = True  # comme Roblox : une face à l'envers serait un trou
     scene.display.shading.show_shadows = True
-    scene.render.resolution_x, scene.render.resolution_y = 1500, 700
+    scene.render.resolution_x, scene.render.resolution_y = 1500, 1300
     scene.render.filepath = path
     bpy.ops.render.render(write_still=True)
 
