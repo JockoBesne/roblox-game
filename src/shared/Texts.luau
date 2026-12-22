@@ -38,6 +38,13 @@ return {
 
 	-- Tribune (issue #248)
 	TribuneDraw = "Tirer ma balle",
+	TribuneDrawTitle = "Tirage au sort",
+	TribuneEffects = {
+		Slow = "Une flaque collante qui ralentit",
+		Ice = "Une plaque de glace qui fait glisser",
+		Frag = "Éclate en 8 balles",
+		Fire = "Un brasier qui enlève une vie",
+	},
 	TribuneThrow = "Lancer",
 	TribuneHelp = "Maintiens, vise, lâche",
 	TribuneWait = "Attends…",

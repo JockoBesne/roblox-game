@@ -1,14 +1,12 @@
 --!strict
--- Partie : les lancers de la tribune à l'écran (issue #248). Visée (courbe et cercle au sol), vol des balles, zones
--- au sol et glissade sur la glace. Affichage et saisie : le serveur (Systems/Tribune) décide de tout.
+-- Partie : les lancers de la tribune à l'écran (issue #248). Visée (courbe et cercle au sol), vol des balles et
+-- glissade sur la glace ; les dessins au sol sont dans TribuneZones, les balles dans TribuneBalls. Affichage et saisie : le serveur (Systems/Tribune) décide de tout.
 -- Controllers/TribuneView branche son bouton « Lancer » sur TribuneThrow.wire ; sur PC on peut aussi maintenir le
 -- clic sur le terrain.
 
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
@@ -16,17 +14,15 @@ local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local TribuneBalls = require(script.Parent.TribuneBalls)
 local TribuneRules = require(ReplicatedStorage.Shared.Util.TribuneRules)
+local TribuneZones = require(script.Parent.TribuneZones)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local TribuneThrow = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local DOTS = 22
-local INK = Color3.fromHex("1b1030")
 local GREY = Color3.fromRGB(140, 140, 150)
-local SPARKLES = "rbxasset://textures/particles/sparkles_main.dds"
-local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
-local FIRE = "rbxasset://textures/particles/fire_main.dds"
 
 type Zone = { kind: string, at: Vector3, landsAt: number, endsAt: number }
 
@@ -40,7 +36,7 @@ local aimScreen = Vector2.zero
 local aimAt: Vector3? = nil
 local origin: GuiObject? = nil -- bouton d'où part la visée : relâcher dessus annule
 local dots: { BasePart } = {}
-local ring: BasePart
+local ring: TribuneZones.Target
 
 local function info(kind: string): any
 	return (Config.Tribune.Balls :: any)[kind]
@@ -61,112 +57,6 @@ local function part(shape: Enum.PartType, size: Vector3, color: Color3, transpar
 	return p
 end
 
--- Disque posé au sol (cylindre couché).
-local function disc(at: Vector3, radius: number, color: Color3, transparency: number): Part
-	local p = part(Enum.PartType.Cylinder, Vector3.new(0.2, radius * 2, radius * 2), color, transparency)
-	p.CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	p.Parent = folder
-	return p
-end
-
-local function emitter(
-	parent: Instance,
-	texture: string,
-	color: Color3,
-	size: number,
-	lifetime: number,
-	speed: number,
-	rate: number
-): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = texture
-	e.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.2), color)
-	e.LightEmission = 0.6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
-	e.Lifetime = NumberRange.new(lifetime * 0.6, lifetime)
-	e.Speed = NumberRange.new(speed * 0.5, speed)
-	e.SpreadAngle = Vector2.new(30, 30)
-	e.Rotation = NumberRange.new(0, 360)
-	e.Rate = rate
-	e.Parent = parent
-	return e
-end
-
--- Gerbe au point d'impact : des éclats et un nuage cartoon.
-local function burst(at: Vector3, color: Color3)
-	local holder = part(Enum.PartType.Block, Vector3.one, color, 1)
-	holder.Position = at + Vector3.new(0, 1, 0)
-	holder.Parent = folder
-	local sparks = emitter(holder, SPARKLES, color, 2.2, 0.8, 30, 0)
-	sparks.SpreadAngle = Vector2.new(180, 180)
-	sparks.Acceleration = Vector3.new(0, -50, 0)
-	sparks:Emit(40)
-	local puff = emitter(holder, SMOKE, Color3.new(1, 1, 1):Lerp(color, 0.3), 5, 0.6, 14, 0)
-	puff.SpreadAngle = Vector2.new(180, 40)
-	puff.LightEmission = 0.2
-	puff:Emit(14)
-	local shock = disc(at, 1, Color3.new(1, 1, 1), 0.2)
-	local reach = Config.Tribune.ZoneRadius * 2.6
-	TweenService:Create(shock, TweenInfo.new(0.35, Enum.EasingStyle.Quart), {
-		Size = Vector3.new(0.2, reach, reach),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(shock, 0.4)
-	Debris:AddItem(holder, 1.5)
-end
-
--- La zone au sol après l'arrivée : disque, bord et particules de la balle.
-local function showZone(zone: Zone)
-	local t = Config.Tribune
-	local color: Color3 = info(zone.kind).Color
-	local life = zone.endsAt - zone.landsAt
-	local radius = t.ZoneRadius
-	local floor = disc(zone.at, radius, color, 0.55)
-	local edge = disc(zone.at - Vector3.new(0, 0.05, 0), radius + 0.5, INK, 0.3)
-	Debris:AddItem(floor, life)
-	Debris:AddItem(edge, life)
-
-	local holder = part(Enum.PartType.Block, Vector3.new(radius * 1.4, 0.2, radius * 1.4), color, 1)
-	holder.Position = zone.at + Vector3.new(0, 0.3, 0)
-	holder.Parent = folder
-	Debris:AddItem(holder, life)
-
-	if zone.kind == "Frag" then
-		-- Avertissement : le disque clignote jusqu'à l'éclatement.
-		TweenService
-			:Create(floor, TweenInfo.new(t.FragWarn / 6, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 5, true), {
-				Transparency = 0.1,
-			})
-			:Play()
-		local mine = generation
-		task.delay(life, function()
-			if mine == generation then
-				burst(zone.at, color)
-			end
-		end)
-	elseif zone.kind == "Fire" then
-		-- Il s'allume progressivement : pâle, puis les flammes.
-		floor.Transparency = 0.9
-		TweenService:Create(floor, TweenInfo.new(t.FireIgnite, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Transparency = 0.3,
-		}):Play()
-		task.delay(t.FireIgnite, function()
-			if holder.Parent then
-				burst(zone.at, color)
-				emitter(holder, FIRE, color, 4, 0.8, 8, 60)
-				emitter(holder, SPARKLES, Color3.fromRGB(255, 220, 90), 0.8, 1.2, 12, 20)
-			end
-		end)
-	elseif zone.kind == "Ice" then
-		floor.Material = Enum.Material.Glass
-		floor.Transparency = 0.35
-		emitter(holder, SPARKLES, color, 1.1, 1, 3, 30)
-	else
-		emitter(holder, SMOKE, color, 2, 1.4, 2, 14)
-		emitter(holder, SPARKLES, color, 0.9, 1, 4, 10)
-	end
-end
-
 local function onThrown(data: Types.TribuneThrown)
 	local t = Config.Tribune
 	local color: Color3 = info(data.kind).Color
@@ -178,42 +68,66 @@ local function onThrown(data: Types.TribuneThrown)
 	}
 	table.insert(zones, zone)
 
-	local ball = part(Enum.PartType.Ball, Vector3.one * 3, color, 0)
-	ball.Material = Enum.Material.SmoothPlastic
-	ball.Position = data.from
+	-- La balle 3D qui tournoie, encrée, avec deux rubans (cœur blanc, couleur large) et les particules de son élément.
+	local ball = TribuneBalls.build(data.kind)
 	local outline = Instance.new("Highlight")
 	outline.FillTransparency = 1
-	outline.OutlineColor = INK
+	outline.OutlineColor = Cartoon.INK
 	outline.DepthMode = Enum.HighlightDepthMode.Occluded
 	outline.Parent = ball
-	local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
-	top.Position, bottom.Position = Vector3.new(0, 1.3, 0), Vector3.new(0, -1.3, 0)
-	top.Parent, bottom.Parent = ball, ball
-	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1 = top, bottom
-	trail.Color = ColorSequence.new(color)
-	trail.Transparency = NumberSequence.new(0.2, 1)
-	trail.Lifetime = 0.3
-	trail.Parent = ball
+	local rider = part(Enum.PartType.Block, Vector3.one, color, 1) -- suit la balle sans tourner : rubans droits
+	rider.Parent = ball
+	local ribbons =
+		{ { color = color, half = 1.5, life = 0.45 }, { color = Color3.new(1, 1, 1), half = 0.55, life = 0.22 } }
+	for i, look in ribbons do
+		local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+		top.Position, bottom.Position = Vector3.new(0, look.half, 0), Vector3.new(0, -look.half, 0)
+		top.Parent, bottom.Parent = rider, rider
+		local trail = Instance.new("Trail")
+		trail.Attachment0, trail.Attachment1 = top, bottom
+		trail.Color = ColorSequence.new(look.color)
+		trail.Transparency = NumberSequence.new(i * 0.15, 0.5)
+		trail.WidthScale = NumberSequence.new(1, 0)
+		trail.Lifetime = look.life
+		trail.LightInfluence = 0
+		trail.FaceCamera = true
+		trail.Parent = rider
+	end
+	TribuneZones.flight(rider, data.kind)
+	ball:PivotTo(CFrame.new(data.from))
 	ball.Parent = folder
-	emitter(ball, SPARKLES, color, 1, 0.5, 2, 30)
+	-- Où elle va tomber : les joueurs ont le temps de sortir.
+	local target = TribuneZones.target(folder, data.at)
+	target.paint(color)
 
 	local start = data.landsAt - t.FlightTime
+	local spin = CFrame.identity
 	local connection: RBXScriptConnection
-	connection = RunService.RenderStepped:Connect(function()
+	connection = RunService.RenderStepped:Connect(function(dt: number)
 		local a = math.clamp((workspace:GetServerTimeNow() - start) / t.FlightTime, 0, 1)
 		if ball.Parent then
-			ball.Position = TribuneRules.arc(data.from, data.at, a)
+			spin *= CFrame.Angles(dt * 9, dt * 4, 0)
+			local at = TribuneRules.arc(data.from, data.at, a)
+			ball:PivotTo(CFrame.new(at) * spin)
+			rider.CFrame = CFrame.new(at)
 		end
 		if a >= 1 then
 			connection:Disconnect()
+			-- Sans dossier, la vague s'est finie pendant le vol.
 			if ball.Parent and table.find(zones, zone) then
-				ball:Destroy()
-				burst(data.at, color)
-				showZone(zone)
-			else
-				ball:Destroy() -- la vague s'est finie pendant le vol
+				TribuneZones.impact(folder, data.at, data.kind)
+				TribuneZones.zone(folder, data.at, data.kind, zone.endsAt - zone.landsAt)
+				if data.kind == "Frag" then
+					local mine = generation
+					task.delay(t.FragWarn, function()
+						if mine == generation then
+							TribuneZones.impact(folder, data.at, data.kind)
+						end
+					end)
+				end
 			end
+			ball:Destroy()
+			target.part:Destroy()
 		end
 	end)
 end
@@ -229,7 +143,7 @@ local function hideAim()
 	for _, dot in dots do
 		dot.Parent = nil
 	end
-	ring.Parent = nil
+	ring.part.Parent = nil
 end
 
 -- Point du sol sous le doigt ou la souris.
@@ -274,11 +188,9 @@ local function drawAim()
 		dot.Color = color
 		dot.Parent = folder
 	end
-	local size = Config.Tribune.ZoneRadius * 2 * (1 + 0.04 * math.sin(os.clock() * 8))
-	ring.Size = Vector3.new(0.2, size, size)
-	ring.CFrame = CFrame.new(at + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	ring.Color = color
-	ring.Parent = folder
+	ring.part.Position = at + Vector3.new(0, 0.3, 0)
+	ring.paint(color)
+	ring.part.Parent = folder
 end
 
 local function begin(input: InputObject, from: GuiObject?)
@@ -360,13 +272,14 @@ function TribuneThrow.start()
 	for _ = 1, DOTS do
 		table.insert(dots, part(Enum.PartType.Ball, Vector3.one * 0.9, GREY, 0.1))
 	end
-	ring = part(Enum.PartType.Cylinder, Vector3.one, GREY, 0.6)
+	ring = TribuneZones.target(folder, Vector3.zero)
+	ring.part.Parent = nil
 	wait = Instance.new("BillboardGui")
 	wait.Size = UDim2.fromOffset(140, 36)
 	wait.StudsOffsetWorldSpace = Vector3.new(0, 4, 0)
 	wait.AlwaysOnTop = true
 	wait.Enabled = false
-	wait.Parent = ring
+	wait.Parent = ring.part
 	Cartoon.label(wait, "Text", Texts.TribuneWait, 28)
 
 	Net.onClient("TribuneThrown", onThrown)

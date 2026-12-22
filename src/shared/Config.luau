@@ -34,7 +34,7 @@ return {
 			Frag = { Rarity = "Epic", Chance = 20, Throws = 4, Color = Color3.fromRGB(190, 110, 255) },
 			Fire = { Rarity = "Legendary", Chance = 10, Throws = 5, Color = Color3.fromRGB(255, 130, 40) },
 		},
-		DrawTime = 2.8, -- secondes de roulette (client) : pas de lancer avant
+		DrawTime = 5.6, -- secondes de roulette et de révélation (client) : pas de lancer avant
 		Cooldown = 1, -- secondes entre deux lancers
 		FlightTime = 1, -- secondes de vol, de la tribune au point visé
 		ArcHeight = 14, -- hauteur de la courbe au milieu du vol, en studs

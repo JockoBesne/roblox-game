@@ -10,6 +10,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Recap = require(script.Parent.Recap)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local TribuneBalls = require(script.Parent.TribuneBalls)
 local TribuneDraw = require(script.Parent.TribuneDraw)
 local TribuneThrow = require(script.Parent.TribuneThrow)
 
@@ -34,6 +35,18 @@ function TribuneView.start()
 	place(draw, 0, -90, 250, 64)
 	local throw = Cartoon.button(gui, "Throw", "", Cartoon.YELLOW, 26)
 	place(throw, 0, -112, 250, 62)
+	-- La balle en main, dans une pastille qui déborde à gauche du bouton.
+	local badge = Instance.new("Frame")
+	badge.Name = "Ball"
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.new(0, -34, 0.5, -2)
+	badge.Size = UDim2.fromOffset(78, 78)
+	badge.ZIndex = 3
+	badge.Parent = throw
+	Cartoon.paint(badge, Cartoon.ROW)
+	Cartoon.corner(badge, UDim.new(0.5, 0))
+	Cartoon.outline(badge, 4)
+	local badgeKind = ""
 	local help = Cartoon.label(gui, "Help", Texts.TribuneHelp, 18)
 	place(help, 0, -90, 300, 20)
 	local empty = Cartoon.label(gui, "Empty", Texts.TribuneEmpty, 20)
@@ -73,6 +86,14 @@ function TribuneView.start()
 		help.Visible = throw.Visible
 		empty.Visible = wave and drawn and kind == ""
 		if kind ~= "" then
+			if badgeKind ~= kind then
+				badgeKind = kind
+				local old = badge:FindFirstChild("Ball")
+				if old then
+					old:Destroy()
+				end
+				TribuneBalls.view(badge, kind, 3)
+			end
 			local left = player:GetAttribute("ThrowsLeft")
 			local name = (Texts.TribuneBalls :: any)[kind]
 			Cartoon.setText(throw, `{Cartoon.upper(Texts.TribuneThrow)} {Cartoon.upper(name)} x{left}`)
