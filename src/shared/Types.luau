@@ -78,6 +78,15 @@ export type BallFired = {
 }
 -- BallPopped(id: number, position: Vector3). Une balle disparaît sans message à `expiresAt` (bord de l'arène,
 -- calculé par le serveur) ; toutes éclatent quand la vague se termine.
+-- Lancers depuis la tribune (issue #248). Attributs sur chaque Player : HeldBall (string : Config.Tribune.Order, ""
+-- = rien en main), BallRarity (string : Config.Tribune.RarityOrder), ThrowsLeft (number), Drawn (boolean : tirage de l'arène déjà fait), Prediction (number : UserId
+-- du gagnant annoncé, 0 = aucun), Slowed (boolean : dans une zone de ralentissement).
+export type TribuneThrown = {
+	kind: string, -- Config.Tribune.Order
+	from: Vector3,
+	at: Vector3, -- point visé, au sol
+	landsAt: number, -- temps serveur
+}
 export type BonusOffer = { ids: { string }, endsAt: number }
 -- CannonWarning(muzzle: Vector3, color: Color3) : un canon va tirer sur toi (bonus Œil de lynx), avant les autres.
 
@@ -86,6 +95,9 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Figure(name: string)      -- nom de la figure : Check.string, puis l'une de Shared/FigurePoses
 -- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
 -- LeaveQueue()              -- sans argument (Check.none) ; le joueur doit être dans la file
+-- DrawBall()                -- sans argument (Check.none) ; en tribune, pendant une vague, un tirage par arène
+-- ThrowBall(point: Vector3) -- Check.vector3 ; ramené dans l'arène par le serveur
+-- Predict(userId: number)   -- entier ; joueur en jeu, au moins 2 en vie, une fois par Coupe
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie

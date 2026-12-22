@@ -653,8 +653,10 @@ local function build(screen: ScreenGui): Gui
 	dashIcon.ZIndex = 3
 	centered(dashIcon, 0.8)
 
+	local dashKey: Frame? = nil
 	if showKey then
 		local key = Instance.new("Frame")
+		dashKey = key
 		key.Name = "DashKey"
 		key.AnchorPoint = Vector2.new(0.5, 0)
 		key.Position = UDim2.fromScale(0.5, 0.93)
@@ -669,6 +671,18 @@ local function build(screen: ScreenGui): Gui
 		centered(keyLabel, 0.8)
 		keyLabel.Size = UDim2.fromScale(0.85, 0.8)
 	end
+
+	-- Éliminé : plus de dash, et la place revient aux boutons des Tribunes (Controllers/TribuneView).
+	local me = Players.LocalPlayer
+	local function showDash()
+		local playing = me:GetAttribute("Alive") ~= false
+		dash.Visible = playing
+		if dashKey then
+			dashKey.Visible = playing
+		end
+	end
+	me:GetAttributeChangedSignal("Alive"):Connect(showDash)
+	showDash()
 
 	return {
 		screen = screen,
