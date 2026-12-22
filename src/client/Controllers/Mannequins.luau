@@ -17,12 +17,11 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(script.Parent.Cosmetics)
 
--- Mannequin → id de l'aura dans Shared/Catalog : dorée, orange, bleue.
--- ponytail: FrostAura en attendant notre aura d'éclairs (#160), aucune aura du catalogue n'est électrique.
+-- Mannequin → id de l'aura dans assets/Cosmetics/Auras, trois de nos rares. Aura absente : mannequin sans effet.
 local AURAS: { [string]: string } = {
-	MannequinGolden = "DivineWrath",
-	MannequinFire = "EmberDrift",
-	MannequinElectric = "FrostAura",
+	MannequinGolden = "TestRare2", -- fumée dorée, éclairs bleus
+	MannequinFire = "BattleAura", -- fond orange-rouge, flammes jaunes
+	MannequinElectric = "TestRare1", -- fumée violette, éclairs rouges
 }
 local NEAR = 40 -- studs
 local CHECK = 0.25 -- secondes entre deux mesures de distance
