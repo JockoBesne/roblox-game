@@ -3,6 +3,7 @@
 -- derrière le joueur.
 -- - Lobby (1re arène) : survol tant que le serveur attend le groupe (Systems/Round), descente pendant « Prêt… » ;
 -- - Reveal (arènes suivantes) : court survol, puis descente avant la vague.
+-- Retardataire (arrivé après FlyoverEndsAt, ou en cours de Coupe) : pas de cinématique d'arrivée.
 -- Toute autre phase rend la caméra aussitôt : jamais de tirs pendant la cinématique.
 -- La caméra de Roblox tourne toujours en dessous (pas de CameraType Scriptable) et on écrit par-dessus : elle repart de
 -- la direction où on la laisse. En Scriptable, elle se recalait d'un coup derrière le personnage à la fin.
@@ -103,17 +104,23 @@ local function begin(orbit: number)
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
 end
 
+local function isLate(): boolean
+	local endsAt = ReplicatedStorage:GetAttribute("FlyoverEndsAt")
+	return typeof(endsAt) == "number" and workspace:GetServerTimeNow() >= endsAt
+end
+
 local function onRoundChanged()
 	local phase = ReplicatedStorage:GetAttribute("Phase")
-	if phase == lastPhase then
+	local previous = lastPhase
+	if phase == previous then
 		return
 	end
 	lastPhase = phase
-	if phase == "Lobby" then
+	if phase == "Lobby" and not isLate() then
 		begin(math.huge)
 	elseif phase == "Starting" then
 		diveAt = os.clock()
-	elseif phase == "Reveal" then
+	elseif phase == "Reveal" and previous ~= nil then
 		begin(Config.Round.RevealDuration - DIVE - 0.5)
 	elseif active then
 		stop()

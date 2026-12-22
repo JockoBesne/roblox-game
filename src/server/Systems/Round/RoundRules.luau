@@ -17,7 +17,16 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 -- won : vrai seulement en End après la vague finale survécue (« Arène vaincue ! »).
 -- arena : rang dans Config.Arena.Order. En Transition et Reveal, wave : la vague qui vient de finir.
-export type State = { phase: Types.Phase, wave: number, endsAt: number, won: boolean, arena: number }
+-- flyoverEndsAt : en Lobby, fin du survol garanti, compté du 1er joueur prêt (nil avant). Qui arrive après est un
+-- retardataire : pas de cinématique (Controllers/Cinematic), et on part dès qu'il est prêt.
+export type State = {
+	phase: Types.Phase,
+	wave: number,
+	endsAt: number,
+	won: boolean,
+	arena: number,
+	flyoverEndsAt: number?,
+}
 -- loaded : joueurs dont l'appareil a fini de charger le jeu (Player.Presence), parmi `players`.
 -- expected : taille du groupe parti ensemble du hub (données de téléportation), nil si inconnue.
 export type Counts = { players: number, loaded: number, alive: number, expected: number? }
@@ -68,14 +77,19 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 			return if state.endsAt == WAITING then state else RoundRules.initial()
 		end
 		if state.endsAt == WAITING then
-			return phase(state, "Lobby", 0, now + c.LobbyDuration)
+			state = phase(state, "Lobby", 0, now + c.LobbyDuration)
 		end
 		if now >= state.endsAt then
 			return phase(state, "Starting", 0, now + c.StartingDuration)
 		end
-		-- Tout le groupe a fini de charger : encore le temps du survol, puis on part (le délai reste le maximum).
+		if state.flyoverEndsAt == nil and counts.loaded > 0 then
+			local copy = table.clone(state)
+			copy.flyoverEndsAt = now + c.ArrivalDuration
+			state = table.freeze(copy)
+		end
+		-- Tout le groupe a fini de charger : on part, une fois le survol fini (le délai reste le maximum).
 		local everyone = counts.expected ~= nil and counts.loaded >= counts.expected
-		return if everyone then shortened(state, now + c.ArrivalDuration) else state
+		return if everyone then shortened(state, math.max(now, state.flyoverEndsAt or now)) else state
 	end
 
 	-- Entre deux arènes, ou fin de Coupe : tout le monde est parti → salle d'attente ; sinon on attend la fin de l'étape.

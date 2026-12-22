@@ -212,6 +212,7 @@ local function publish()
 	ReplicatedStorage:SetAttribute("Wave", state.wave)
 	ReplicatedStorage:SetAttribute("Won", state.won)
 	ReplicatedStorage:SetAttribute("Arena", state.arena)
+	ReplicatedStorage:SetAttribute("FlyoverEndsAt", state.flyoverEndsAt)
 	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt) -- en dernier : change à chaque transition
 end
 

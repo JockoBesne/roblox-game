@@ -6,7 +6,9 @@ return {
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
 		LobbyDuration = 15, -- attente maximale du groupe venu du hub (dans l'arène), dès qu'il y a 1 joueur
-		ArrivalDuration = 5, -- survol de l'arène une fois tout le groupe chargé (Controllers/Cinematic), avant « Prêt… »
+		-- Survol de l'arène au moins ce temps après le 1er joueur prêt ; qui arrive ensuite est un retardataire. Le joueur en
+		-- voit moins : dans Studio, l'image s'affiche ~4 s après que Roblox le dit prêt (Player.Presence).
+		ArrivalDuration = 7,
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,

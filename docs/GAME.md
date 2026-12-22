@@ -337,8 +337,8 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 ### Le début de la Coupe
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
 2. **Survol de l'arène** *(Prototype)* : la caméra tourne en plongée au-dessus de l'arène pendant qu'on attend que
-   tout le groupe ait **fini de charger**. Départ 5 s après le dernier, ou 15 s après le premier arrivé au plus tard.
-   Un joueur dont l'appareil est lent ne découvre donc plus la partie déjà commencée.
+   tout le groupe ait **fini de charger** : 7 s au moins, 15 s au plus. **Pas de cinématique pour les retardataires**
+   (prêts après ces 7 s) : ils arrivent derrière leur personnage et la partie part aussitôt.
 3. « Prêt… Partez ! » en 3 s : la caméra descend derrière le joueur.
 
 ### Une vague
