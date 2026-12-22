@@ -1,12 +1,14 @@
 --!strict
 -- Hub : niveau et barre d'XP, en bas au centre de l'écran (sous le personnage), style cartoon.
--- Attribut XP du joueur (Systems/PlayerData), courbe dans Util/Level. La bordure du niveau et de la barre change de
--- rang tous les 10 niveaux jusqu'à 100, puis tous les 50 jusqu'à 500 (Level.rank) : nouvelle couleur à chaque rang,
--- et de plus en plus d'ornements (gemmes, reflet, pointes, étincelles, couronne, pointes qui tournent, arc-en-ciel).
+-- Attribut XP du joueur (Systems/PlayerData), courbe dans Util/Level. Le cadre change de rang tous les 10 niveaux
+-- jusqu'à 100, puis tous les 50 jusqu'à 500 (Level.rank) : couleurs, ailes, flammes et particules de RANKS.
+-- Les ornements sont des dessins gris d'une seule image (SHEET), teintés par un dégradé ; le feu est une animation de
+-- 16 images grises (FIRE), jouée en boucle.
 -- XPBar.build(parent, level) fabrique la barre d'un niveau ; ses animations s'arrêtent quand elle est détruite.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
@@ -15,33 +17,241 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local XPBar = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
+local SHEET = "rbxassetid://135422422446130"
+local FIRE = "rbxassetid://133322354873725" -- 2 colonnes de 8 images
+local FIRE_CELL = Vector2.new(512, 128)
+local FIRE_EDGE = Vector2.new(0, 2) -- marge : pas de liseré de l'image voisine
+local FIRE_COUNT, FIRE_RATE = 16, 18 -- images, images par seconde
+
+-- Dessins de la planche : x, y et côté en px. Les ornements de côté sont dessinés pour la droite, attache en bas à
+-- gauche (ROOT) ; le côté gauche est leur miroir.
+type Sprite = { number }
+local FEATHERS: Sprite = { 0, 0, 256 }
+local DRAGON: Sprite = { 256, 0, 256 }
+local HORN: Sprite = { 512, 0, 256 }
+local CRYSTAL: Sprite = { 768, 0, 256 }
+local LAUREL: Sprite = { 0, 256, 256 }
+local SWIRL: Sprite = { 256, 256, 256 }
+local BLADES: Sprite = { 512, 256, 256 }
+local BOLT: Sprite = { 768, 256, 256 }
+local CROWN: Sprite = { 512, 512, 256 }
+local GEM: Sprite = { 768, 512, 256 }
+local RAYS: Sprite = { 0, 768, 256 }
+local GLOW: Sprite = { 256, 768, 256 }
+local STAR: Sprite = { 512, 768, 256 }
+local SNOW: Sprite = { 768, 768, 128 }
+local LEAF: Sprite = { 896, 768, 128 }
+local HEART: Sprite = { 768, 896, 128 }
+local BUBBLE: Sprite = { 896, 896, 128 }
+local ROOT = Vector2.new(0.1, 0.72)
+local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true } -- les autres particules montent
+
 local function pair(light: string, dark: string): Cartoon.Pair
 	return { Color3.fromHex(light), Color3.fromHex(dark) }
 end
 
--- Bordure de chaque rang, dans l'ordre (rang 0 en premier).
-local RIMS: { Cartoon.Pair } = {
-	pair("a9a3c9", "6b6490"), -- niveaux 1 à 9 : pierre
-	pair("f0a868", "a8572a"), -- 10 : bronze
-	pair("ffffff", "9aa3b8"), -- 20 : argent
-	pair("ffe14d", "ffa51f"), -- 30 : or
-	pair("7dffa8", "14a35a"), -- 40 : émeraude
-	pair("7cc4ff", "2156e0"), -- 50 : saphir
-	pair("d49bff", "7a2fe0"), -- 60 : améthyste
-	pair("ff8a8a", "d3142f"), -- 70 : rubis
-	pair("b8fff6", "17b6c4"), -- 80 : diamant
-	pair("ffb3e6", "f03c9c"), -- 90 : quartz rose
-	pair("fff7c2", "ff8a00"), -- 100 : or royal
-	pair("eafcff", "5aa9ff"), -- 150 : glace
-	pair("e4ff5c", "4fb800"), -- 200 : toxique
-	pair("ffd23d", "ff3b14"), -- 250 : flamme
-	pair("7df9ff", "8a2cff"), -- 300 : foudre
-	pair("ff7ad9", "3a5bff"), -- 350 : néon
-	pair("ffd86b", "3a2408"), -- 400 : or noir
-	pair("d08bff", "1c0640"), -- 450 : cosmos
-	pair("ffffff", "ffffff"), -- 500 : arc-en-ciel (RAINBOW)
+type Wing = { sprite: Sprite, size: number, turn: number, accent: boolean? }
+type Rank = {
+	rim: Cartoon.Pair, -- bordure et ailes
+	accent: Cartoon.Pair, -- remplissage, flammes, particules, halo
+	wings: { Wing }, -- du fond vers l'avant ; turn = degrés vers le haut
+	tip: Sprite?, -- bouts de la barre
+	spark: Sprite?, -- particules
+	fire: number?, -- hauteur des flammes, px
 }
-local MAX_RANK = #RIMS - 1
+
+local GOLD = pair("ffe14d", "ffa51f")
+local RANKS: { Rank } = {
+	-- 1 à 9 : pierre
+	{ rim = pair("c9c4e6", "6b6490"), accent = GOLD, wings = {} },
+	-- 10 : bronze
+	{
+		rim = pair("ffbf85", "a8572a"),
+		accent = pair("ffc93d", "f07a1a"),
+		wings = { { sprite = HORN, size = 62, turn = 0 } },
+		spark = STAR,
+	},
+	-- 20 : argent
+	{
+		rim = pair("ffffff", "8f9ab5"),
+		accent = pair("bfe6ff", "4d9be8"),
+		wings = { { sprite = BLADES, size = 78, turn = 0 } },
+		tip = BLADES,
+		spark = STAR,
+	},
+	-- 30 : or
+	{
+		rim = GOLD,
+		accent = pair("fff07a", "ff9d1f"),
+		wings = { { sprite = LAUREL, size = 86, turn = 8 } },
+		tip = BLADES,
+		spark = STAR,
+	},
+	-- 40 : émeraude
+	{
+		rim = pair("8dffb0", "14a35a"),
+		accent = pair("c8ff5e", "3fc23a"),
+		wings = { { sprite = LAUREL, size = 80, turn = 34, accent = true }, { sprite = SWIRL, size = 84, turn = 0 } },
+		tip = SWIRL,
+		spark = LEAF,
+	},
+	-- 50 : saphir, premières flammes
+	{
+		rim = pair("8fd0ff", "2156e0"),
+		accent = pair("7df2ff", "2a8dff"),
+		wings = { { sprite = CRYSTAL, size = 96, turn = 0 } },
+		tip = CRYSTAL,
+		spark = STAR,
+		fire = 20,
+	},
+	-- 60 : améthyste
+	{
+		rim = pair("dcaaff", "7a2fe0"),
+		accent = pair("ff9df5", "a53dff"),
+		wings = { { sprite = CRYSTAL, size = 88, turn = 26, accent = true }, { sprite = SWIRL, size = 92, turn = -4 } },
+		tip = CRYSTAL,
+		spark = STAR,
+		fire = 22,
+	},
+	-- 70 : rubis
+	{
+		rim = pair("ff8a8a", "c4102c"),
+		accent = pair("ffb52e", "ff3324"),
+		wings = { { sprite = BLADES, size = 98, turn = -6, accent = true }, { sprite = HORN, size = 92, turn = 10 } },
+		tip = HORN,
+		spark = GLOW,
+		fire = 28,
+	},
+	-- 80 : diamant
+	{
+		rim = pair("e6fffb", "17b6c4"),
+		accent = pair("b8fff6", "2fd0ff"),
+		wings = {
+			{ sprite = CRYSTAL, size = 100, turn = 24, accent = true },
+			{ sprite = FEATHERS, size = 98, turn = 0 },
+		},
+		tip = CRYSTAL,
+		spark = STAR,
+		fire = 26,
+	},
+	-- 90 : quartz rose
+	{
+		rim = pair("ffd0ee", "f03c9c"),
+		accent = pair("ff9ddb", "ff3f8e"),
+		wings = { { sprite = SWIRL, size = 96, turn = 30, accent = true }, { sprite = FEATHERS, size = 104, turn = 0 } },
+		tip = SWIRL,
+		spark = HEART,
+		fire = 28,
+	},
+	-- 100 : or royal
+	{
+		rim = pair("fff27a", "ff9a0a"),
+		accent = pair("ffe14d", "ff7a1a"),
+		wings = {
+			{ sprite = LAUREL, size = 100, turn = 30, accent = true },
+			{ sprite = FEATHERS, size = 116, turn = 2 },
+		},
+		tip = LAUREL,
+		spark = STAR,
+		fire = 34,
+	},
+	-- 150 : glace
+	{
+		rim = pair("f2fdff", "5aa9ff"),
+		accent = pair("c9f6ff", "4fb8ff"),
+		wings = {
+			{ sprite = CRYSTAL, size = 122, turn = 26, accent = true },
+			{ sprite = CRYSTAL, size = 112, turn = -8 },
+		},
+		tip = CRYSTAL,
+		spark = SNOW,
+		fire = 32,
+	},
+	-- 200 : toxique
+	{
+		rim = pair("e4ff5c", "4fb800"),
+		accent = pair("d4ff3d", "2fc22b"),
+		wings = {
+			{ sprite = SWIRL, size = 108, turn = 34, accent = true },
+			{ sprite = DRAGON, size = 114, turn = -4 },
+		},
+		tip = SWIRL,
+		spark = BUBBLE,
+		fire = 36,
+	},
+	-- 250 : flamme
+	{
+		rim = pair("ffd23d", "ff3b14"),
+		accent = pair("ffd83d", "ff4a12"),
+		wings = {
+			{ sprite = HORN, size = 116, turn = 14, accent = true },
+			{ sprite = FEATHERS, size = 122, turn = 4 },
+		},
+		tip = HORN,
+		spark = GLOW,
+		fire = 46,
+	},
+	-- 300 : foudre
+	{
+		rim = pair("b5fbff", "7a3cff"),
+		accent = pair("fff56b", "38c6ff"),
+		wings = {
+			{ sprite = BLADES, size = 120, turn = 18 },
+			{ sprite = BOLT, size = 116, turn = -2, accent = true },
+		},
+		tip = BOLT,
+		spark = BOLT,
+		fire = 40,
+	},
+	-- 350 : néon
+	{
+		rim = pair("ff8fe0", "3a5bff"),
+		accent = pair("5ef7ff", "ff3fd0"),
+		wings = {
+			{ sprite = FEATHERS, size = 124, turn = 16, accent = true },
+			{ sprite = BLADES, size = 118, turn = -6 },
+		},
+		tip = BLADES,
+		spark = STAR,
+		fire = 42,
+	},
+	-- 400 : or noir
+	{
+		rim = pair("ffe08a", "5a3a10"),
+		accent = pair("ffd23d", "d95a00"),
+		wings = {
+			{ sprite = DRAGON, size = 132, turn = 12 },
+			{ sprite = HORN, size = 104, turn = 0, accent = true },
+		},
+		tip = HORN,
+		spark = GLOW,
+		fire = 46,
+	},
+	-- 450 : cosmos
+	{
+		rim = pair("dba0ff", "3a1080"),
+		accent = pair("ff8dfb", "5f2bff"),
+		wings = {
+			{ sprite = CRYSTAL, size = 126, turn = 30, accent = true },
+			{ sprite = DRAGON, size = 132, turn = 4 },
+		},
+		tip = DRAGON,
+		spark = STAR,
+		fire = 48,
+	},
+	-- 500 : arc-en-ciel (RAINBOW)
+	{
+		rim = pair("ffffff", "ffffff"),
+		accent = GOLD,
+		wings = {
+			{ sprite = DRAGON, size = 150, turn = 8 },
+			{ sprite = FEATHERS, size = 138, turn = 0 },
+		},
+		tip = FEATHERS,
+		spark = STAR,
+		fire = 52,
+	},
+}
 
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
@@ -52,8 +262,14 @@ local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromHex("ff5a5a")),
 })
 
-local HEIGHT = 56 -- px : côté du médaillon
-local BAR = 28 -- px : hauteur de la barre, bordure comprise
+-- Mesures en px avant mise à l'échelle (UIScale) : le médaillon est posé au milieu du bord haut de la barre.
+local WIDTH, HEIGHT = 460, 150
+local BAR = Vector2.new(230, 128) -- centre de la barre
+local BAR_SIZE = Vector2.new(420, 34)
+local MEDAL = Vector2.new(230, 80) -- centre du médaillon
+local MEDAL_SIZE = 66
+local SPARKS = 16 -- particules au premier rang, puis une de plus par rang
+local EMBERS = 14 -- braises des rangs qui brûlent
 
 local function frame(parent: Instance, name: string, position: UDim2, size: UDim2, zindex: number): Frame
 	local f = Instance.new("Frame")
@@ -68,16 +284,47 @@ local function frame(parent: Instance, name: string, position: UDim2, size: UDim
 	return f
 end
 
+-- Dessin de la planche, teinté du clair (haut) au foncé (bas) ; flip = miroir.
+local function picture(
+	parent: Instance,
+	sprite: Sprite,
+	at: Vector2,
+	size: number,
+	zindex: number,
+	colors: Cartoon.Pair,
+	flip: boolean?
+): (ImageLabel, UIGradient)
+	local side = sprite[3]
+	local image = Instance.new("ImageLabel")
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.BackgroundTransparency = 1
+	image.Image = SHEET
+	image.ImageRectOffset = Vector2.new(if flip then sprite[1] + side else sprite[1], sprite[2])
+	image.ImageRectSize = Vector2.new(if flip then -side else side, side)
+	image.Position = UDim2.fromOffset(at.X, at.Y)
+	image.Size = UDim2.fromOffset(size, size)
+	image.ZIndex = zindex
+	image.Parent = parent
+	local tint = Instance.new("UIGradient")
+	tint.Rotation = 90
+	tint.Color = ColorSequence.new(colors[1], colors[2])
+	tint.Parent = image
+	return image, tint
+end
+
 -- 12500 → « 12 500 ».
 local function spaced(value: number): string
 	local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1 "):reverse()
 	return (text:gsub("^ ", ""))
 end
 
-function XPBar.build(parent: Instance, level: number): Frame
+-- lite (téléphone) : moitié moins de particules.
+function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
+	local amount = if lite then 0.5 else 1
 	local rank = Level.rank(level)
-	local rim = RIMS[rank + 1]
-	local rainbow = rank == MAX_RANK
+	local look = RANKS[rank + 1]
+	local rim, accent = look.rim, look.accent
+	local rainbow = rank == #RANKS - 1
 	local tweens: { Tween } = {}
 	local function loop(target: Instance, seconds: number, goal: { [string]: any }, reverses: boolean, delay: number?)
 		local style = if reverses then Enum.EasingStyle.Sine else Enum.EasingStyle.Linear
@@ -86,155 +333,247 @@ function XPBar.build(parent: Instance, level: number): Frame
 		tween:Play()
 		table.insert(tweens, tween)
 	end
-	local function paintRim(f: GuiObject)
-		local paint = Cartoon.paint(f, rim, true)
-		if rainbow and f.Name ~= "Border" then
+	local function spin(paint: UIGradient)
+		if rainbow then
 			paint.Color = RAINBOW
-			loop(paint, 3, { Rotation = 450 }, false)
+			loop(paint, 3, { Rotation = paint.Rotation + 360 }, false)
 		end
+	end
+	-- Arc-en-ciel couché qui glisse, pour ce qui est très large (en tournant, il serait presque tout rouge).
+	local function slide(paint: UIGradient)
+		if rainbow then
+			paint.Color = RAINBOW
+			paint.Rotation = 0
+			paint.Offset = Vector2.new(-0.25, 0)
+			loop(paint, 2, { Offset = Vector2.new(0.25, 0) }, true)
+		end
+	end
+	-- Couleur d'une flamme ou d'une particule : celle du rang, ou un bout d'arc-en-ciel.
+	local function hot(share: number): Cartoon.Pair
+		if rainbow then
+			return { Color3.fromHSV(share % 1, 0.45, 1), Color3.fromHSV((share + 0.06) % 1, 0.8, 1) }
+		end
+		return accent
 	end
 
 	local holder = Instance.new("Frame")
 	holder.Name = "Bar"
 	holder.AnchorPoint = Vector2.new(0.5, 1)
-	holder.Position = UDim2.new(0.5, 0, 1, -16)
-	holder.Size = UDim2.new(0.36, 0, 0, HEIGHT)
+	holder.Position = UDim2.new(0.5, 0, 1, -8)
+	holder.Size = UDim2.fromOffset(WIDTH, HEIGHT)
 	holder.BackgroundTransparency = 1
 	holder.Parent = parent
-	local limit = Instance.new("UISizeConstraint")
-	limit.MinSize = Vector2.new(240, HEIGHT)
-	limit.MaxSize = Vector2.new(480, HEIGHT)
-	limit.Parent = holder
 
-	-- Barre : bordure du rang (plus épaisse avec le rang), fond sombre, remplissage jaune.
-	local border = frame(
-		holder,
-		"Border",
-		UDim2.new(0.5, HEIGHT / 4, 0.5, 0),
-		UDim2.new(1, -HEIGHT / 2, 0, BAR + math.min(rank, 10) * 0.6),
-		2
+	-- Derrière tout : halo qui respire (30 et plus), rayons qui tournent (100 et plus).
+	if rank >= 3 then
+		local glow = picture(holder, GLOW, MEDAL, 150 + rank * 7, 1, accent)
+		glow.ImageTransparency = 0.45
+		loop(glow, 1.2, { ImageTransparency = 0.1 }, true)
+	end
+	if rank >= 10 then
+		local rays, tint = picture(holder, RAYS, MEDAL, 180 + (rank - 10) * 8, 1, { rim[1], accent[1] })
+		rays.ImageTransparency = 0.3
+		loop(rays, 14, { Rotation = 360 }, false)
+		spin(tint)
+	end
+
+	-- Feu derrière le bord haut de la barre : grandes flammes au fond, petites et claires devant (en miroir et décalées).
+	local flicker: RBXScriptConnection? = nil
+	if look.fire then
+		local white = Color3.new(1, 1, 1)
+		local layers: { ImageLabel } = {}
+		for i, colors in { { accent[2], accent[1] }, { accent[1], accent[1]:Lerp(white, 0.2) } } do
+			local flames = Instance.new("ImageLabel")
+			flames.Name = "Fire"
+			flames.AnchorPoint = Vector2.new(0.5, 1)
+			flames.BackgroundTransparency = 1
+			flames.Image = FIRE
+			flames.Position = UDim2.fromOffset(BAR.X, BAR.Y - BAR_SIZE.Y / 2 + 6)
+			flames.Size = UDim2.fromOffset(BAR_SIZE.X - 10, look.fire * (if i == 1 then 2.3 else 0.65) + 18)
+			flames.ZIndex = 2
+			flames.Parent = holder
+			local tint = Instance.new("UIGradient")
+			tint.Rotation = 90
+			tint.Color = ColorSequence.new(colors[1], colors[2])
+			tint.Parent = flames
+			slide(tint)
+			layers[i] = flames
+		end
+		layers[2].ImageTransparency = 0.1
+		local clock, last = 0, -1
+		local function step(dt: number)
+			clock += dt
+			local now = math.floor(clock * FIRE_RATE)
+			if now == last then
+				return
+			end
+			last = now
+			local a, b = now % FIRE_COUNT, (now + 7) % FIRE_COUNT
+			layers[1].ImageRectOffset = Vector2.new(a % 2, a // 2) * FIRE_CELL + FIRE_EDGE
+			layers[2].ImageRectOffset = Vector2.new(b % 2 + 1, b // 2) * FIRE_CELL + FIRE_EDGE
+		end
+		layers[1].ImageRectSize = FIRE_CELL - 2 * FIRE_EDGE
+		layers[2].ImageRectSize = Vector2.new(-FIRE_CELL.X, FIRE_CELL.Y - 2 * FIRE_EDGE.Y)
+		step(0)
+		flicker = RunService.Heartbeat:Connect(step)
+	end
+
+	-- Ailes et bouts de barre, en miroir. Chaque ornement est accroché à un pivot sans taille : c'est lui qui tourne.
+	local function ornament(
+		sprite: Sprite,
+		at: Vector2,
+		size: number,
+		turn: number,
+		colors: Cartoon.Pair,
+		side: number,
+		zindex: number,
+		flap: number
 	)
+		local pivot = frame(holder, "Pivot", UDim2.fromOffset(at.X, at.Y), UDim2.new(), zindex)
+		pivot.BackgroundTransparency = 1
+		pivot.Rotation = -side * turn
+		local middle = Vector2.new(side * (0.5 - ROOT.X), 0.5 - ROOT.Y) * size
+		local _, tint = picture(pivot, sprite, middle, size, zindex, colors, side < 0)
+		spin(tint)
+		if flap > 0 then
+			loop(pivot, 1.1 + 0.02 * size, { Rotation = -side * (turn + flap) }, true)
+		end
+	end
+	for _, side in { -1, 1 } do
+		for i, wing in look.wings do
+			local colors = if wing.accent then accent else rim
+			local at = MEDAL + Vector2.new(side * MEDAL_SIZE * 0.3, 8)
+			ornament(wing.sprite, at, wing.size, wing.turn, colors, side, 3 + i, 2 + rank * 0.4)
+		end
+		if look.tip then
+			local at = BAR + Vector2.new(side * (BAR_SIZE.X / 2 - 12), 6)
+			ornament(look.tip, at, 38 + rank, 0, rim, side, 4, 0)
+		end
+	end
+
+	-- Barre : bordure du rang, fond sombre, remplissage de la couleur du rang.
+	local border = frame(holder, "Border", UDim2.fromOffset(BAR.X, BAR.Y), UDim2.fromOffset(BAR_SIZE.X, BAR_SIZE.Y), 6)
 	Cartoon.corner(border, UDim.new(0.4, 0))
 	Cartoon.outline(border, 3)
-	paintRim(border)
-	if rainbow then -- barre très large : l'arc-en-ciel reste couché et glisse (en tournant, il serait presque tout rouge)
-		local paint = Cartoon.paint(border, rim)
-		paint.Color = RAINBOW
-		paint.Rotation = 0
-		paint.Offset = Vector2.new(-0.25, 0)
-		loop(paint, 2, { Offset = Vector2.new(0.25, 0) }, true)
-	end
-	local track =
-		frame(border, "Track", UDim2.fromScale(0.5, 0.5), UDim2.new(1, -10, 1, -10 - math.min(rank, 10) * 0.6), 3)
+	slide(Cartoon.paint(border, rim, true))
+	local track = frame(border, "Track", UDim2.fromScale(0.5, 0.5), UDim2.new(1, -12, 1, -12), 7)
 	track.ClipsDescendants = true
 	Cartoon.corner(track, UDim.new(0.4, 0))
 	Cartoon.outline(track, 2)
 	Cartoon.paint(track, Cartoon.WINDOW)
-	local fill = frame(track, "Fill", UDim2.fromScale(0, 0.5), UDim2.fromScale(0, 1), 3)
+	local fill = frame(track, "Fill", UDim2.fromScale(0, 0.5), UDim2.fromScale(0, 1), 7)
 	fill.AnchorPoint = Vector2.new(0, 0.5)
 	Cartoon.corner(fill, UDim.new(0.4, 0))
-	Cartoon.paint(fill, Cartoon.YELLOW, true)
-	local text = Cartoon.label(track, "XP", "", 15, nil, 2)
-	text.AnchorPoint = Vector2.new(0.5, 0.5)
-	text.Position = UDim2.new(0.5, HEIGHT / 6, 0.5, 0)
-	text.Size = UDim2.fromScale(0.8, 0.95)
-	text.ZIndex = 5
+	slide(Cartoon.paint(fill, accent, true))
+	local text = Cartoon.label(track, "XP", "", 19, nil, 2.5)
+	text.ZIndex = 9
 
 	-- Reflet qui traverse la barre (dès l'argent), plus rapide avec le rang.
 	if rank >= 2 then
-		local shine = frame(track, "Shine", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 4)
+		local shine = frame(track, "Shine", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 8)
+		Cartoon.corner(shine, UDim.new(0.4, 0))
 		local band = Instance.new("UIGradient")
 		band.Rotation = 20
 		band.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.45, 1),
-			NumberSequenceKeypoint.new(0.5, 0.45),
-			NumberSequenceKeypoint.new(0.55, 1),
+			NumberSequenceKeypoint.new(0.42, 1),
+			NumberSequenceKeypoint.new(0.5, 0.3),
+			NumberSequenceKeypoint.new(0.58, 1),
 			NumberSequenceKeypoint.new(1, 1),
 		})
 		band.Offset = Vector2.new(-1, 0)
 		band.Parent = shine
-		loop(band, 3 - rank * 0.08, { Offset = Vector2.new(1, 0) }, false, 1)
+		loop(band, 3 - rank * 0.08, { Offset = Vector2.new(1, 0) }, false)
 	end
 
-	-- Gemmes posées sur le bord du bas de la barre : une de plus tous les deux rangs.
-	local gems = math.min(math.ceil(rank / 2), 7)
-	for i = 1, gems do
-		local gem = frame(border, "Gem", UDim2.fromScale(0.12 + 0.8 * i / (gems + 1), 1), UDim2.fromOffset(9, 9), 6)
-		gem.Rotation = 45
-		Cartoon.outline(gem, 2)
-		paintRim(gem)
-	end
-
-	-- Médaillon du niveau, à gauche, posé sur la barre. Derrière : des carrés tournés font une étoile à 4, 8 puis 12
-	-- pointes ; elle tourne à partir du niveau 200.
-	local medal =
-		frame(holder, "Medal", UDim2.new(0, HEIGHT / 2, 0.5, 0), UDim2.fromOffset(HEIGHT - 10, HEIGHT - 10), 8)
-	medal.BackgroundTransparency = 1
-	local squares = if rank >= 10 then 3 elseif rank >= 6 then 2 elseif rank >= 3 then 1 else 0
-	if squares > 0 then
-		local star = frame(medal, "Star", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.92, 0.92), 8)
-		star.BackgroundTransparency = 1
-		for i = 1, squares do
-			local square = frame(star, "Square", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 8)
-			square.Rotation = 45 + (i - 1) * 90 / squares
-			Cartoon.corner(square, UDim.new(0.12, 0))
-			Cartoon.outline(square, 2.5)
-			paintRim(square)
-		end
-		if rank >= 12 then
-			loop(star, 12 - (rank - 12), { Rotation = 360 }, false)
-		end
-	end
-	local ring = frame(medal, "Ring", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), 9)
+	-- Médaillon du niveau.
+	local ring =
+		frame(holder, "Medal", UDim2.fromOffset(MEDAL.X, MEDAL.Y), UDim2.fromOffset(MEDAL_SIZE, MEDAL_SIZE), 10)
 	Cartoon.corner(ring, UDim.new(0.5, 0))
-	Cartoon.outline(ring, 3)
-	paintRim(ring)
-	local core = frame(ring, "Core", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.76, 0.76), 10)
+	Cartoon.outline(ring, 3.5)
+	spin(Cartoon.paint(ring, rim, true))
+	local core = frame(ring, "Core", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.76, 0.76), 11)
 	Cartoon.corner(core, UDim.new(0.5, 0))
-	Cartoon.outline(core, 2)
+	Cartoon.outline(core, 2.5)
 	Cartoon.paint(core, Cartoon.ROW)
-	local number = Cartoon.label(core, "Level", tostring(level), 24, nil, 2)
+	local number = Cartoon.label(core, "Level", tostring(level), 32, nil, 3)
 	number.AnchorPoint = Vector2.new(0.5, 0.5)
 	number.Position = UDim2.fromScale(0.5, 0.5)
-	number.Size = UDim2.fromScale(0.9, 0.7)
-	number.ZIndex = 11
+	number.Size = UDim2.fromScale(0.92, 0.74)
+	number.ZIndex = 12
 
-	-- Étincelles autour du médaillon et au bout de la barre (dès le niveau 50).
-	local spots = {
-		UDim2.fromOffset(2, 6),
-		UDim2.new(1, -4, 0, 8),
-		UDim2.fromOffset(HEIGHT, 4),
-		UDim2.new(1, -30, 1, -6),
-		UDim2.new(0, 4, 1, -4),
-	}
-	for i = 1, math.clamp((rank - 3) // 2, 0, #spots) do
-		local spark = Cartoon.label(holder, "Spark", "✦", 20, rim[1], 0)
-		spark.AnchorPoint = Vector2.new(0.5, 0.5)
-		spark.Position = spots[i]
-		spark.Size = UDim2.fromOffset(16, 16)
-		spark.TextTransparency = 1
-		spark.ZIndex = 12
-		loop(spark, 0.7, { TextTransparency = 0, Rotation = 45 }, true, 0.3 * i)
+	-- Au sommet du médaillon : gemme (50 et plus), puis couronne (100 et plus).
+	if rank >= 5 then
+		local crowned = rank >= 10
+		local size = if crowned then 40 + (rank - 10) else 24
+		local top = MEDAL - Vector2.new(0, MEDAL_SIZE / 2 + (if crowned then size * 0.3 else 2))
+		local colors = if crowned then GOLD else accent
+		local crest = picture(holder, if crowned then CROWN else GEM, top, size, 13, colors)
+		loop(crest, 0.9, { Position = UDim2.fromOffset(top.X, top.Y - 3) }, true)
 	end
 
-	-- Niveau 100 et plus : couronne.
-	if rank >= 10 then
-		local crown = Cartoon.label(holder, "Crown", "👑", 26, nil, 0)
-		crown.AnchorPoint = Vector2.new(0.5, 1)
-		crown.Position = UDim2.fromOffset(HEIGHT / 2, 8)
-		crown.Size = UDim2.fromOffset(24, 24)
-		crown.ZIndex = 13
-		loop(crown, 0.9, { Position = UDim2.fromOffset(HEIGHT / 2, 5) }, true)
+	-- Particules : chacune refait son trajet en boucle, avec sa durée et son départ ; elle rapetisse jusqu'à disparaître.
+	local function scatter(sprite: Sprite, count: number, smallest: number, seed: number)
+		local falls = FALLING[sprite]
+		for i = 1, count do
+			local x = BAR.X + ((i * 0.618 + seed) % 1 - 0.5) * BAR_SIZE.X
+			local from = Vector2.new(x, if falls then 4 + i * 11 % 40 else BAR.Y - 18)
+			local reach = 55 + i * 13 % 50
+			local to = from + Vector2.new((i * 7 % 5 - 2) * 10, if falls then reach else -reach)
+			local size = smallest + i * 5 % 11
+			local grain = picture(holder, sprite, from, size, if i % 3 == 0 then 9 else 3, hot(i * 0.618))
+			loop(grain, 1 + 0.17 * (i * 3 % 8), {
+				Position = UDim2.fromOffset(to.X, to.Y),
+				Size = UDim2.new(),
+				Rotation = if falls or sprite == STAR then 160 else 0,
+			}, false)
+		end
+	end
+	if look.spark then
+		scatter(look.spark, (SPARKS + rank) * amount, 17, 0)
+	end
+	if look.fire then
+		scatter(GLOW, EMBERS * amount, 14, 0.3)
 	end
 
 	holder.Destroying:Connect(function()
+		if flicker then
+			flicker:Disconnect()
+		end
 		for _, tween in tweens do
 			tween:Cancel()
 		end
 	end)
 	return holder
 end
+
+-- Montée de niveau : éclair et gerbe de particules qui partent du médaillon, une seule fois.
+local function burst(bar: Frame, level: number)
+	local look = RANKS[Level.rank(level) + 1]
+	local function fling(sprite: Sprite, size: number, seconds: number, goal: { [string]: any })
+		local grain = picture(bar, sprite, MEDAL, size, 14, look.accent)
+		local tween =
+			TweenService:Create(grain, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+		tween.Completed:Once(function()
+			grain:Destroy()
+		end)
+		tween:Play()
+	end
+	fling(GLOW, 80, 0.6, { Size = UDim2.fromOffset(420, 420), ImageTransparency = 1 })
+	for i = 1, 28 do
+		local angle = i / 28 * 2 * math.pi
+		local far = 110 + i * 37 % 90
+		fling(if i % 2 == 0 then STAR else look.spark or STAR, 24 + i * 5 % 14, 0.8 + i * 3 % 5 * 0.12, {
+			Position = UDim2.fromOffset(MEDAL.X + math.cos(angle) * far, MEDAL.Y + math.sin(angle) * far * 0.8),
+			Size = UDim2.new(),
+			Rotation = 200,
+		})
+	end
+end
+
+-- Fête la montée de niveau (rebond et gerbe). Remplie par start() ; HubRecap l'appelle quand on ferme le récap d'une
+-- Coupe qui a fait monter de niveau.
+function XPBar.celebrate() end
 
 function XPBar.start()
 	local player = Players.LocalPlayer
@@ -244,8 +583,30 @@ function XPBar.start()
 	gui.DisplayOrder = 5 -- sous les menus et les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
 
+	-- Taille selon l'écran : plus petite sur téléphone.
+	local function fit(): number
+		local screen = gui.AbsoluteSize
+		return math.clamp(math.min(screen.X / 1200, screen.Y / 680), 0.62, 1.2)
+	end
+
 	local bar: Frame? = nil
 	local shown = 0 -- niveau affiché
+	local pop: Tween? = nil -- rebond de montée de niveau
+	function XPBar.celebrate()
+		local scale = bar and bar:FindFirstChildOfClass("UIScale")
+		if not bar or not scale then
+			return
+		end
+		burst(bar, shown)
+		scale.Scale = fit() * 1.3
+		local bounce = TweenService:Create(
+			scale,
+			TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Scale = fit() }
+		)
+		bounce:Play()
+		pop = bounce
+	end
 	local function refresh()
 		local xp = player:GetAttribute("XP")
 		if typeof(xp) ~= "number" then
@@ -257,15 +618,13 @@ function XPBar.start()
 			if bar then
 				bar:Destroy()
 			end
-			local built = XPBar.build(gui, level)
+			local built = XPBar.build(gui, level, math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) < 500)
+			local scale = Instance.new("UIScale")
+			scale.Scale = fit()
+			scale.Parent = built
 			bar, shown = built, level
 			if climbed then
-				local scale = Instance.new("UIScale")
-				scale.Scale = 1.25
-				scale.Parent = built
-				TweenService
-					:Create(scale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
-					:Play()
+				XPBar.celebrate()
 			end
 		end
 		local track = (bar :: Frame):FindFirstChild("Track", true) :: Instance
@@ -281,6 +640,15 @@ function XPBar.start()
 		):Play()
 	end
 	player:GetAttributeChangedSignal("XP"):Connect(refresh)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local scale = bar and bar:FindFirstChildOfClass("UIScale")
+		if scale then
+			if pop then
+				pop:Cancel()
+			end
+			scale.Scale = fit()
+		end
+	end)
 	refresh()
 end
 

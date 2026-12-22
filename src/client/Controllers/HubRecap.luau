@@ -15,6 +15,7 @@ local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local RunSummary = require(script.Parent.RunSummary)
+local XPBar = require(script.Parent.XPBar)
 
 local HubRecap = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -81,6 +82,9 @@ local function show(run: any)
 		local tween = TweenService:Create(scale, TweenInfo.new(0.15), { Scale = 0 })
 		tween.Completed:Connect(function()
 			gui:Destroy()
+			if levelUp then
+				XPBar.celebrate()
+			end
 		end)
 		tween:Play()
 	end
