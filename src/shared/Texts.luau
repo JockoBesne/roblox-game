@@ -34,6 +34,31 @@ return {
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Rejouer",
+	Stay = "Rester", -- récap d'un éliminé : rester en tribune
+
+	-- Tribune (issue #248)
+	TribuneDraw = "Tirer ma balle",
+	TribuneDrawTitle = "Tirage au sort",
+	TribuneEffects = {
+		Slow = "Une flaque collante qui ralentit",
+		Ice = "Une plaque de glace qui fait glisser",
+		Frag = "Éclate en 8 balles",
+		Fire = "Un brasier qui enlève une vie",
+	},
+	TribuneThrow = "Lancer",
+	TribuneHelp = "Maintiens, vise, lâche",
+	TribuneWait = "Attends…",
+	TribuneEmpty = "Plus de lancers : reviens à la prochaine arène",
+	TribunePredict = "Qui va gagner ?",
+	TribunePredicted = "Ton pronostic : %s",
+	TribuneBalls = { Slow = "Ralentissement", Ice = "Glace", Frag = "Fragmentation", Fire = "Feu" },
+	TribuneRarities = {
+		Common = "COMMUNE",
+		Rare = "RARE",
+		Epic = "ÉPIQUE",
+		Legendary = "LÉGENDAIRE",
+		Mythic = "MYTHIQUE",
+	},
 
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
