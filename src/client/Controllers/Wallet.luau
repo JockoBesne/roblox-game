@@ -24,6 +24,7 @@ function Wallet.start()
 	Settings.changed.connect(visible)
 
 	local panel = Instance.new("Frame")
+	panel.Name = "Coins" -- la roue dentée s'y colle (Controllers/SettingsMenu)
 	panel.AnchorPoint = Vector2.new(1, 0.5)
 	panel.Position = UDim2.new(1, -4, 0.5, 0)
 	panel.Size = UDim2.fromOffset(150, 44)

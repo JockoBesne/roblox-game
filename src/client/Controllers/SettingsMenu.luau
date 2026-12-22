@@ -6,7 +6,7 @@
 --   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
 -- - AFFICHAGE : éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
 -- - SON : volume des effets.
--- Ouverture : roue dentée en haut à droite, ou la touche « Ouvrir les réglages » (P, croix haut).
+-- Ouverture : roue dentée en haut à droite, collée aux pièces, ou la touche « Ouvrir les réglages » (P, croix haut).
 -- Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings) et reviennent par l'attribut
 -- Settings (Controllers/Settings). Menu ouvert : le joueur ne bouge plus (Freeze) ; à la manette, B le ferme.
 
@@ -20,11 +20,26 @@ local UserInputService = game:GetService("UserInputService")
 local Cartoon = require(script.Parent.Cartoon)
 local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
 local SettingsRules = require(ReplicatedStorage.Shared.Util.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local SettingsMenu = {}
+
+-- Colle la roue dentée à gauche des pièces (Coins de Controllers/HUD en partie, de Controllers/Wallet au hub), dont
+-- la largeur change, sur la ligne des boutons de Roblox ; au bord de l'écran si les pièces sont masquées.
+local function stickToCoins(open: GuiObject, gui: ScreenGui, screen: ScreenGui, coins: GuiObject)
+	local function place()
+		local right = if screen.Enabled then coins.AbsolutePosition.X - gui.AbsolutePosition.X else gui.AbsoluteSize.X
+		open.Position = UDim2.fromOffset(right - 5, -GuiService.TopbarInset.Height / 2)
+	end
+	place()
+	coins:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
+	screen:GetPropertyChangedSignal("Enabled"):Connect(place)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(place)
+end
 
 local T = Texts.Settings
 local ROW = 50 -- px : assez haut pour un doigt
@@ -145,9 +160,9 @@ function SettingsMenu.start()
 	local open = Instance.new("TextButton")
 	open.Name = "Open"
 	open.Text = ""
-	open.AnchorPoint = Vector2.new(1, 0)
-	open.Position = UDim2.new(1, -12, 0, 64)
-	open.Size = UDim2.fromOffset(42, 42)
+	open.AnchorPoint = Vector2.new(1, 0.5)
+	open.Position = UDim2.new(1, -5, 0, -29) -- en attendant les pièces (stickToCoins)
+	open.Size = UDim2.fromOffset(38, 38) -- 44 avec le contour, comme les pièces
 	open.BorderSizePixel = 0
 	open.Parent = gui
 	Cartoon.paint(open, Cartoon.BLUE, true)
@@ -621,7 +636,11 @@ function SettingsMenu.start()
 	end)
 
 	refresh()
-	gui.Parent = player:WaitForChild("PlayerGui")
+	local playerGui = player:WaitForChild("PlayerGui")
+	gui.Parent = playerGui
+	-- math.huge : en partie, le HUD n'arrive qu'à la première phase.
+	local screen = playerGui:WaitForChild(if Place == "Hub" then "Wallet" else "HUD", math.huge) :: ScreenGui
+	stickToCoins(open, gui, screen, screen:WaitForChild("Coins") :: GuiObject)
 end
 
 return SettingsMenu
