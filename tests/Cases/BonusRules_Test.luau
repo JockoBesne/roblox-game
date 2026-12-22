@@ -138,13 +138,25 @@ return function(t)
 		end
 	end)
 
-	t.test("joker : une nouvelle carte joker remplace l'ancienne", function()
-		expect.equal(BonusRules.replacedJoker("Phoenix", "Ghost"), "Phoenix")
-		expect.equal(BonusRules.replacedJoker("Ghost", "ArenaKing"), "Ghost")
-		expect.equal(BonusRules.replacedJoker("", "Ghost"), nil) -- emplacement vide : rien à remplacer
-		expect.equal(BonusRules.replacedJoker("Phoenix", "Phoenix"), nil)
-		expect.equal(BonusRules.replacedJoker("Phoenix", "LightFeet"), nil) -- une commune ne touche pas au joker
-		expect.equal(BonusRules.replacedJoker("Phoenix", "ExtraLife"), nil)
+	t.test("joker : case libre d'abord, sinon celle choisie, sinon rien", function()
+		expect.equal(BonusRules.jokerSlot({ "", "" }, 0), 1)
+		expect.equal(BonusRules.jokerSlot({ "Ghost", "" }, 1), 2) -- une case libre : rien n'est remplacé
+		expect.equal(BonusRules.jokerSlot({ "", "Ghost" }, 2), 1)
+		expect.equal(BonusRules.jokerSlot({ "Ghost", "Phoenix" }, 2), 2)
+		expect.equal(BonusRules.jokerSlot({ "Ghost", "Phoenix" }, 0), nil)
+		expect.equal(BonusRules.jokerSlot({ "Ghost", "Phoenix" }, 3), nil)
+	end)
+
+	t.test("joker : un Phénix consommé libère sa case", function()
+		local player = Instance.new("Folder")
+		player:SetAttribute("Joker", "Phoenix")
+		player:SetAttribute("Joker2", "Ghost")
+		player:SetAttribute("Ghost", true)
+		player:SetAttribute("Phoenix", false)
+		local held = BonusData.heldJokers(player)
+		expect.equal(held[1], "")
+		expect.equal(held[2], "Ghost")
+		player:Destroy()
 	end)
 
 	t.test("Pacte du vampire : jamais proposé au dernier cœur", function()

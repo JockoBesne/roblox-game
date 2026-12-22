@@ -18,6 +18,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local BonusData = require(game:GetService("ReplicatedStorage").Shared.BonusData)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
@@ -212,9 +213,9 @@ end
 
 -- Carte joker : contour du personnage à la couleur de la carte, et un émetteur lent selon la carte.
 local function updateJoker(target: Player, character: Model)
-	local joker = target:GetAttribute("Joker")
-	local active = if typeof(joker) == "string" and target:GetAttribute(joker) == true then joker else ""
-	local outline = JOKER_OUTLINE[active]
+	-- Un seul contour par personnage : celui de la 2e case s'il y en a un, sinon de la 1re.
+	local held = BonusData.heldJokers(target)
+	local outline = JOKER_OUTLINE[held[2]] or JOKER_OUTLINE[held[1]]
 
 	local highlight = character:FindFirstChild("JokerOutline")
 	if outline then
@@ -235,7 +236,7 @@ local function updateJoker(target: Player, character: Model)
 	if not body then
 		return
 	end
-	if active == "Ghost" then
+	if table.find(held, "Ghost") then
 		emitter("GhostWisps", body, {
 			Texture = SMOKE,
 			Color = ColorSequence.new(Color3.fromRGB(200, 235, 255), Color3.fromRGB(110, 180, 255)),
@@ -260,7 +261,7 @@ local function updateJoker(target: Player, character: Model)
 			found:Destroy()
 		end
 	end
-	if active == "Phoenix" then
+	if table.find(held, "Phoenix") then
 		emitter("PhoenixEmbers", body, {
 			Texture = SPARK,
 			Color = ColorSequence.new(Color3.fromRGB(255, 220, 120), Color3.fromRGB(255, 80, 20)),
@@ -362,6 +363,9 @@ local function watch(target: Player): { RBXScriptConnection }
 			end
 		end),
 		on("Joker", function()
+			refresh(target)
+		end),
+		on("Joker2", function()
 			refresh(target)
 		end),
 		on("Ghost", function()

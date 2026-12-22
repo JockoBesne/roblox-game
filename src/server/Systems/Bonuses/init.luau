@@ -1,8 +1,9 @@
 --!strict
 -- Bonus entre les vagues (GAME.md, section 5).
 -- - Début de pause : 3 cartes tirées pour chaque joueur en jeu (BonusRules.draw), envoyées par BonusOffer.
--- - ChooseBonus(id) : accepté pendant la pause, une seule fois, si l'id fait partie de l'offre du joueur.
--- - Fin de pause sans choix : une des cartes au hasard.
+-- - ChooseBonus(id, case) : accepté pendant la pause, une seule fois, si l'id fait partie de l'offre du joueur. `case`
+--   (1 ou 2) : carte joker à remplacer quand les deux cases sont pleines. id "" : le joueur jette, il ne prend rien.
+-- - Fin de pause sans choix : une carte au hasard, jamais une qui en remplacerait une autre.
 -- - Effets : Pieds légers (vitesse), Dash rapide (recharge), Tirelire (pièces), Vie en plus, Bouclier bulle,
 --   Réflexes (InvincibleBonus), Fantôme (Ghost), Phénix (Phoenix),
 --   Roi de l'arène (ArenaKing, pièces ×2)… Vitesse et recharge du dash : refresh. Cartes qui réagissent à une
@@ -10,8 +11,8 @@
 --   Tout est remis à zéro au départ de la manche suivante et au retour en salle d'attente.
 -- Signal Bonuses.cardTaken(player, id, count) : une carte est prise (count : combien de fois pendant la Coupe) (choisie, ou tirée au hasard faute de choix).
 -- Attribut Bonuses sur chaque Player : JSON { id = cumul }, pour l'affichage.
--- Attribut Joker : id de l'épique ou légendaire tenue ("" = aucune). En prendre une autre retire l'effet de
--- l'ancienne (BonusRules.replacedJoker) ; l'ancienne reste comptée et ne revient pas de la manche.
+-- Attributs Joker et Joker2 : ids des épiques et légendaires tenues ("" = case vide). En remplacer une retire son
+-- effet ; elle reste comptée et ne revient pas de la manche.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -85,7 +86,8 @@ local function applyCoins(player: Player)
 	-- Tirelire +20 % par carte, Roi de l'arène ×2 tant qu'il est le joker : les deux se multiplient.
 	player:SetAttribute(
 		"CoinMultiplier",
-		(1 + 0.2 * Bonuses.count(player, "PiggyBank")) * (if player:GetAttribute("Joker") == "ArenaKing" then 2 else 1)
+		(1 + 0.2 * Bonuses.count(player, "PiggyBank"))
+			* (if table.find(BonusData.heldJokers(player), "ArenaKing") then 2 else 1)
 	)
 end
 
@@ -102,17 +104,24 @@ local function publish(player: Player)
 	player:SetAttribute("Bonuses", HttpService:JSONEncode(owned[player] or {}))
 end
 
-local function apply(player: Player, id: string)
+-- La carte peut-elle être prise sans demander quoi remplacer ?
+local function fits(player: Player, id: string): boolean
+	local bonus = BonusData.byId[id]
+	return not (bonus and BonusData.isJoker(bonus)) or BonusRules.jokerSlot(BonusData.heldJokers(player), 0) ~= nil
+end
+
+-- `chosen` : case joker à remplacer, lue seulement quand les deux sont pleines (vérifié par l'appelant).
+local function apply(player: Player, id: string, chosen: number)
 	local mine = owned[player] or {}
 	owned[player] = mine
 	mine[id] = (mine[id] or 0) + 1
 	local bonus = BonusData.byId[id]
 	if bonus and BonusData.isJoker(bonus) then
-		local current = player:GetAttribute("Joker")
-		local replaced = BonusRules.replacedJoker(if typeof(current) == "string" then current else "", id)
-		player:SetAttribute("Joker", id) -- avant de retirer l'ancienne : le client sait que ce n'est pas une renaissance
-		if replaced then
-			removeJoker(player, replaced)
+		local held = BonusData.heldJokers(player)
+		local slot = BonusRules.jokerSlot(held, chosen) :: number
+		player:SetAttribute(BonusData.jokerSlots[slot], id) -- avant de retirer l'ancienne : pas une renaissance
+		if held[slot] ~= "" then
+			removeJoker(player, held[slot])
 		end
 	end
 	if id == "LightFeet" or id == "FastDash" or id == "Adrenaline" or id == "LongDash" then
@@ -162,7 +171,9 @@ end
 local function reset(player: Player)
 	owned[player] = nil
 	offers[player] = nil
-	player:SetAttribute("Joker", "")
+	for _, attribute in BonusData.jokerSlots do
+		player:SetAttribute(attribute, "")
+	end
 	Dash.freeze(player) -- avant DashCharges
 	player:SetAttribute("JumpBonus", 0)
 	player:SetAttribute("DashCharges", 1)
@@ -214,22 +225,42 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 		for player, ids in offers do
 			offers[player] = nil
 			if player.Parent then -- parti pendant la pause : rien à donner (ni annonce de légendaire)
-				apply(player, ids[rng:NextInteger(1, #ids)])
+				local safe = {}
+				for _, id in ids do
+					if fits(player, id) then
+						table.insert(safe, id)
+					end
+				end
+				if #safe > 0 then
+					apply(player, safe[rng:NextInteger(1, #safe)], 0)
+				end
 			end
 		end
 	end
 end
 
-local function onChoose(player: Player, id: string)
+local function onChoose(player: Player, id: string, chosen: number)
 	if not Round.isPlaying(player) then
 		offers[player] = nil
 		return
 	end
-	if Round.getState().phase ~= "Pause" or not BonusRules.isValidChoice(offers[player], id) then
+	if Round.getState().phase ~= "Pause" or not offers[player] then
 		return
 	end
+	local discard = id == ""
+	if not discard then
+		local bonus = BonusData.byId[id]
+		if not BonusRules.isValidChoice(offers[player], id) then
+			return
+		end
+		if bonus and BonusData.isJoker(bonus) and not BonusRules.jokerSlot(BonusData.heldJokers(player), chosen) then
+			return
+		end
+	end
 	offers[player] = nil -- avant l'effet : un deuxième message ne peut plus rien choisir
-	apply(player, id)
+	if not discard then
+		apply(player, id, chosen)
+	end
 	if next(offers) == nil then
 		Round.endPauseSoon()
 	end
@@ -266,8 +297,8 @@ function Bonuses.init()
 		connections[player] = nil
 	end)
 	Round.onPhaseChanged(onPhaseChanged)
-	Net.on("ChooseBonus", function(id)
-		return Check.string(id, 32)
+	Net.on("ChooseBonus", function(id, slot)
+		return Check.string(id, 32) and (slot == 0 or slot == 1 or slot == 2)
 	end, onChoose)
 end
 

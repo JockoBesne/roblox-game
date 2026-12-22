@@ -404,7 +404,8 @@ local function watch(target: Player): { RBXScriptConnection }
 			if target:GetAttribute("Phoenix") == true then
 				announceLegendary(target, "Phoenix", "Phoenix")
 			elseif
-				target:GetAttribute("Joker") == "Phoenix" -- sinon : Phénix remplacé par une autre carte joker
+				-- sinon : Phénix remplacé par une autre carte joker
+				(target:GetAttribute("Joker") == "Phoenix" or target:GetAttribute("Joker2") == "Phoenix")
 				and target:GetAttribute("Lives") == 1
 				and target:GetAttribute("Alive") == true
 			then
