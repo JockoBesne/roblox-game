@@ -1,15 +1,17 @@
 --!strict
 -- Effets des grands paliers de combo, au-delà de MACHIAVELLIAN (Controllers/Combo) : un geste par palier.
--- - Void (x300, LIMITLESS) : trou noir derrière le chiffre, anneaux de lumière qui tournent, étoiles aspirées.
--- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites.
+-- - Void (x300, LIMITLESS) : trou noir dessiné, à plat derrière le chiffre, dont la lumière coule et ondule ; des
+--   filaments s'étirent en tombant dedans (spaghettification). Presque rien au-dessus ni en dessous : on y voit les balles.
+-- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
 -- - Cosmic (x500, TRANSCENDENT) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
 -- le grand titre à l'écran) ; nil les retire. ComboFx.step(clock), une fois par image, les anime. Ils suivent la
 -- transparence du premier texte du cadre : ils s'effacent avec lui.
 -- ComboFx.entrance(style, head) : anneaux au sol, au moment où le palier est atteint. Au ras du sol, ils ne cachent
 -- pas les balles.
--- Pas de init/start : une boîte à outils, comme Badge. Aucune image à publier : formes d'interface et étoile de Roblox.
+-- Une boîte à outils, comme Badge ; start() charge seulement l'image du trou noir. Images : le trou noir (art/combos), sinon les taches et étoiles fournies par Roblox.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
@@ -23,34 +25,27 @@ type Layers = { style: Style, box: Frame, text: TextLabel, animate: Animate, res
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Tailles en hauteurs du cadre.
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
-local CYAN = Color3.fromRGB(40, 255, 245)
-local MAGENTA = Color3.fromRGB(255, 30, 180)
+local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- tache de lumière douce
+local CYAN = Color3.fromRGB(0, 255, 240)
+local MAGENTA = Color3.fromRGB(255, 0, 165)
 local WHITE = Color3.new(1, 1, 1)
-local RINGS = { -- anneaux du trou noir, du plus serré au plus large ; `spin` : degrés par seconde
-	{ size = 1.06, spin = 260, color = Color3.fromRGB(255, 130, 220) },
-	{ size = 1.2, spin = -170, color = Color3.fromRGB(160, 100, 255) },
-	{ size = 1.36, spin = 110, color = Color3.fromRGB(90, 180, 255) },
-}
-local SWALLOWED = 8 -- étoiles aspirées par le trou noir
-local ORBITING = 8 -- étoiles en orbite
+local PULL = { Color3.fromRGB(255, 50, 195), Color3.fromRGB(140, 40, 255), Color3.fromRGB(20, 140, 255) } -- trou noir
+local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalée
+-- Planche du trou noir, faite par art/combos/trou_noir.py (mêmes nombres là-bas).
+local VORTEX = "rbxassetid://90786448047712" -- publiée dans le groupe
+local VORTEX_CELL = Vector2.new(512, 146) -- une image de la planche, en pixels
+local VORTEX_COLUMNS, VORTEX_FRAMES = 2, 14
+local VORTEX_FPS = 14
+local VORTEX_WIDTH = 4.8 -- largeur du trou noir et de ses bras : la boule en fait 13 %
+-- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo).
+local NOODLES = 8 -- filaments étirés par le trou noir
+local PIXELS = 12 -- pixels qui s'échappent du texte
+local ORBITING = 14 -- étoiles en orbite
+local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
 local GLITCH_RATE = 15 -- changements par seconde des parasites
 local GLITCH_LASTS = 0.2 -- durée d'un sursaut de parasites
 
 local active: { [Frame]: Layers } = {}
-
-local function circle(parent: Instance, size: number): Frame
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(0.5, 0.5)
-	frame.Size = UDim2.fromScale(size, size)
-	frame.BorderSizePixel = 0
-	frame.ZIndex = 0 -- derrière le texte
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = frame
-	frame.Parent = parent
-	return frame
-end
 
 local function star(parent: Instance): ImageLabel
 	local image = Instance.new("ImageLabel")
@@ -80,53 +75,35 @@ local function reach(text: TextLabel, area: Frame): number
 	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5)
 end
 
--- Trait qui s'éteint des deux côtés : sur un anneau qui tourne, on voit deux comètes se poursuivre.
-local COMET = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 0),
-	NumberSequenceKeypoint.new(0.35, 0.95),
-	NumberSequenceKeypoint.new(0.65, 0.95),
-	NumberSequenceKeypoint.new(1, 0),
-})
-
-local function void(_frame: Frame, box: Frame, text: TextLabel): Animate
+local function void(box: Frame): Animate
 	local area = square(box)
-	local disc = circle(area, 1)
-	disc.BackgroundColor3 = Color3.fromRGB(6, 0, 16)
-	local rings = {}
-	for _, look in RINGS do
-		local ring = circle(area, 1)
-		ring.BackgroundTransparency = 1
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = 3
-		stroke.Color = look.color
-		stroke.Parent = ring
-		local gradient = Instance.new("UIGradient")
-		gradient.Transparency = COMET
-		gradient.Parent = stroke
-		table.insert(rings, { frame = ring, stroke = stroke, gradient = gradient, look = look })
-	end
-	local stars = {}
-	for i = 1, SWALLOWED do
-		local image = star(area)
-		image.ImageColor3 = RINGS[i % #RINGS + 1].color
-		table.insert(stars, image)
+	local vortex = star(area)
+	vortex.Image = VORTEX
+	vortex.ImageRectSize = VORTEX_CELL
+	vortex.Position = UDim2.fromScale(0.5, 0.5)
+	vortex.Size = UDim2.fromScale(VORTEX_WIDTH, VORTEX_WIDTH * VORTEX_CELL.Y / VORTEX_CELL.X)
+	vortex.ZIndex = -1 -- derrière les filaments
+	local noodles = {}
+	for _ = 1, NOODLES do
+		local noodle = star(area)
+		noodle.Image = GLOW
+		table.insert(noodles, noodle)
 	end
 	return function(clock, fade)
-		local size = math.min(1.35 * reach(text, area), 1.9) * (1 + 0.04 * math.sin(clock * 5)) -- il respire
-		disc.Size = UDim2.fromScale(size, size)
-		disc.BackgroundTransparency = 0.25 + 0.75 * fade
-		for _, ring in rings do
-			ring.frame.Size = UDim2.fromScale(size * ring.look.size, size * ring.look.size)
-			ring.stroke.Transparency = fade
-			ring.gradient.Rotation = clock * ring.look.spin % 360
-		end
-		for i, image in stars do
-			local fall = (clock * 0.7 + i / SWALLOWED) % 1 -- 0 : au loin, 1 : avalée
-			local angle = i * 2.4 + 5 * fall * fall -- de plus en plus vite en tombant
-			local radius = size * (1 - fall)
-			image.Position = UDim2.fromScale(0.5 + math.cos(angle) * radius, 0.5 + math.sin(angle) * radius)
-			image.Size = UDim2.fromScale(0.3 * (1 - fall), 0.3 * (1 - fall))
-			image.ImageTransparency = math.max(fade, 1 - fall * 4) -- apparaît en douceur
+		local frame = math.floor(clock * VORTEX_FPS) % VORTEX_FRAMES
+		vortex.ImageRectOffset = VORTEX_CELL * Vector2.new(frame % VORTEX_COLUMNS, frame // VORTEX_COLUMNS)
+		vortex.ImageTransparency = fade
+		for i, noodle in noodles do
+			local fall = (clock * 0.55 + i / NOODLES) % 1 -- 0 : au loin, 1 : avalé
+			local angle = i * 2.4 + 1.2 * fall
+			local x, y = math.cos(angle), math.sin(angle) * 0.3
+			local long = 0.12 + 1.1 * fall * fall -- il s'allonge et s'amincit en tombant
+			local far = 2.1 - 1.5 * fall * fall - 0.3 * fall
+			noodle.ImageColor3 = PULL[i % #PULL + 1]:Lerp(HOT, fall * fall)
+			noodle.Position = UDim2.fromScale(0.5 + x * far, 0.5 + y * far)
+			noodle.Size = UDim2.fromScale(long * 1.5, 0.24 - 0.13 * fall)
+			noodle.Rotation = math.deg(math.atan2(y, x)) -- pointé vers la boule
+			noodle.ImageTransparency = math.max(fade, 1 - fall * 5, 1 - (1 - fall) * 6)
 		end
 	end
 end
@@ -172,6 +149,15 @@ local function glitch(frame: Frame, box: Frame, text: TextLabel): Animate
 		bar.Parent = area
 		table.insert(bars, bar)
 	end
+	local pixels: { Frame } = {}
+	for i = 1, PIXELS do
+		local pixel = bars[1]:Clone()
+		pixel.BackgroundColor3 = if i % 2 == 0 then CYAN else MAGENTA
+		pixel.ZIndex = 0
+		pixel.Visible = true
+		pixel.Parent = area
+		table.insert(pixels, pixel)
+	end
 	local lastBeat, nextBurst, burstUntil = -1, 0, 0
 	return function(clock, fade)
 		for _, copy in copies do
@@ -205,14 +191,25 @@ local function glitch(frame: Frame, box: Frame, text: TextLabel): Animate
 			bar.Position = UDim2.fromScale(0.5 + half * (math.random() - 0.5), math.random())
 			bar.Size = UDim2.fromScale(half * (0.4 + math.random()), 0.03 + 0.04 * math.random())
 		end
+		for i, pixel in pixels do
+			local trip = clock * 0.8 + i / PIXELS
+			local away = trip % 1 -- 0 : sort du texte, 1 : loin et disparu
+			local angle = i * 2.4 + 1.7 * math.floor(trip) -- une autre direction à chaque départ
+			pixel.Position = UDim2.fromScale(
+				0.5 + math.cos(angle) * half * (0.7 + 0.6 * away),
+				0.5 + math.sin(angle) * (0.35 + 0.45 * away)
+			)
+			pixel.Size = UDim2.fromScale(0.11 * (1 - away), 0.11 * (1 - away))
+			pixel.BackgroundTransparency = math.max(fade, away * away)
+		end
 	end
 end
 
--- Arc-en-ciel pastel (lisible sur le jeu) ; `shift` le fait défiler.
+-- Arc-en-ciel ; `shift` le fait défiler.
 local function rainbow(shift: number): ColorSequence
 	local points = {}
 	for i = 0, 6 do
-		table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i / 7 + shift) % 1, 0.55, 1)))
+		table.insert(points, ColorSequenceKeypoint.new(i / 6, Color3.fromHSV((i / 7 + shift) % 1, SATURATION, 1)))
 	end
 	return ColorSequence.new(points)
 end
@@ -239,7 +236,7 @@ local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -
 			gradient.Color = colors
 		end
 		for _, glow in glows do
-			glow.ImageColor3 = Color3.fromHSV(clock * 0.2 % 1, 0.5, 1)
+			glow.ImageColor3 = Color3.fromHSV(clock * 0.2 % 1, SATURATION, 1)
 		end
 		local width = reach(text, area) + 0.2
 		for i, image in stars do
@@ -250,7 +247,7 @@ local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -
 			image.Size = UDim2.fromScale(size, size)
 			image.ZIndex = if depth > 0 then 2 else 0
 			image.Rotation = clock * 90 % 360
-			image.ImageColor3 = Color3.fromHSV((i / ORBITING + clock * 0.1) % 1, 0.45, 1)
+			image.ImageColor3 = Color3.fromHSV((i / ORBITING + clock * 0.1) % 1, SATURATION, 1)
 			image.ImageTransparency = math.max(fade, 0.25 - 0.25 * depth)
 		end
 	end
@@ -260,6 +257,8 @@ local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -
 		end
 	end
 end
+
+ComboFx.rainbow = rainbow -- aussi pour les étincelles de Controllers/Combo
 
 -- Pose les calques d'un style sur le cadre (rien à faire s'il les a déjà), nil les retire.
 function ComboFx.set(frame: Frame, style: Style?)
@@ -284,7 +283,7 @@ function ComboFx.set(frame: Frame, style: Style?)
 	local animate: Animate
 	local restore = function() end
 	if style == "Void" then
-		animate = void(frame, box, text)
+		animate = void(box)
 	elseif style == "Glitch" then
 		animate = glitch(frame, box, text)
 	else
@@ -308,9 +307,12 @@ function ComboFx.entrance(style: Style, head: Vector3)
 	local at = Vector3.new(head.X, Ballistics.arena().Y + 0.1, head.Z) -- au sol, même franchi en plein saut
 	if style == "Void" then
 		-- Tout est aspiré, puis relâché.
-		local colors = ColorSequence.new(RINGS[1].color, RINGS[3].color)
-		CharacterFx.ring(at, colors, 24, 0.35, true)
-		task.delay(0.35, CharacterFx.ring, at, colors, 27, 0.7)
+		local colors = ColorSequence.new(PULL[1], PULL[3])
+		CharacterFx.ring(at, colors, 28, 0.35, true)
+		local above = at + Vector3.new(0, 0.03, 0) -- deux anneaux à la même hauteur scintilleraient
+		task.delay(0.12, CharacterFx.ring, above, colors, 20, 0.25, true)
+		task.delay(0.37, CharacterFx.ring, at, colors, 30, 0.7)
+		task.delay(0.5, CharacterFx.ring, above, ColorSequence.new(PULL[2]), 24, 0.7)
 	elseif style == "Glitch" then
 		for i, color in { CYAN, MAGENTA, WHITE } do
 			local jump = Vector3.new(math.random() - 0.5, 0.02 * i, math.random() - 0.5) * 3
@@ -321,6 +323,10 @@ function ComboFx.entrance(style: Style, head: Vector3)
 			task.delay(0.18 * i, CharacterFx.ring, at + Vector3.new(0, 0.05 * i, 0), rainbow(i / 3), 24 + 6 * i, 0.9)
 		end
 	end
+end
+
+function ComboFx.start()
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { VORTEX }) -- prête dès le premier x300
 end
 
 return ComboFx
