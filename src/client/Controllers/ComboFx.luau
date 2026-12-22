@@ -46,7 +46,7 @@ local VORTEX_WIDTH = 4.8 -- largeur du trou noir et de ses bras : la boule en fa
 local NOODLES = 8 -- filaments étirés par le trou noir
 local PIXELS = 12 -- pixels qui s'échappent du texte
 local ORBITING = 14 -- étoiles en orbite
-local BEADS = 28 -- morceaux des deux comètes du « ∞ »
+local BEADS = 20 -- morceaux des deux comètes du « ∞ »
 local TAIL = 2.5 -- longueur de leur traînée, en radians : à deux, elles dessinent presque tout le « ∞ » (2π)
 local BOLTS, JOINTS = 4, 5 -- éclairs, et segments de chacun
 local BOLT_LASTS = 0.22 -- durée d'un éclair
@@ -180,7 +180,7 @@ local function storm(box: Frame, text: TextLabel): Animate
 	return function(clock, fade)
 		local half = reach(text, area)
 		local light = 0
-		for _, bolt in bolts do
+		for index, bolt in bolts do
 			if clock >= bolt.next then
 				strike(bolt, half)
 				bolt.at = clock
@@ -188,7 +188,9 @@ local function storm(box: Frame, text: TextLabel): Animate
 			end
 			local age = math.min((clock - bolt.at) / BOLT_LASTS, 1)
 			local off = math.max(fade, age * age * age) -- net, puis coupé
-			light = math.max(light, 1 - age)
+			if index == 1 then
+				light = 1 - age -- la lueur suit un seul éclair (3 fois par seconde) : avec les quatre, elle clignoterait
+			end
 			for i, core in bolt.cores do
 				core.BackgroundTransparency = off
 				bolt.halos[i].BackgroundTransparency = math.max(off, 0.45)

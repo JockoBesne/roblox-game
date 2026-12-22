@@ -4,7 +4,7 @@
 --   point gagné (plus fort aux paliers).
 -- - Couleur et titre par palier : orange jusqu'à x19, bleu (SUPER), violet (MÉGA), émeraude (ULTRA), puis à x100
 --   aura DIVINE (or, rayons qui tournent) et à x200 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
---   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène (onde de choc) dès x100.
+--   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène dès x50 (avec onde de choc dès x100).
 -- - Une animation tous les 50 : un geste par palier (Controllers/ComboFx), sur le compteur et sur le grand titre :
 --   x150 INFINITE AURA (comètes en « ∞ »), x250 HIGH VOLTAGE (éclairs), x300 LIMITLESS (trou noir), x350 SUPERNOVA
 --   (rayons), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes), x500 TRANSCENDENT (arc-en-ciel et étoiles en
@@ -456,7 +456,7 @@ local function flashFigure(player: Player, view: View)
 	end)
 end
 
--- Entrée en scène des paliers divin et suivants : gros saut, onde de choc, rayons qui s'ouvrent.
+-- Entrée en scène de x50, x100, x150… : gros saut, étincelles, rayons qui s'ouvrent, onde de choc dès x100.
 local function entrance(player: Player, view: View, tier: Tier)
 	local jump = if tier.style == "Void" then 1.8 else 2.6 -- le trou noir grossit avec : trop, il cacherait le jeu
 	view.pop.Size = UDim2.fromScale(jump, jump)
@@ -476,7 +476,9 @@ local function entrance(player: Player, view: View, tier: Tier)
 	view.sparks:Emit(if tier.style then 30 + tier.sparks else 30) -- de plus en plus au-delà de MACHIAVELLIAN
 	local head = view.gui.Parent
 	if head and head:IsA("BasePart") then
-		CharacterFx.shockwave(head.Position, tier.middle, 14, 0.6)
+		if tier.from >= 100 then -- à x50, bien plus fréquent, la sphère cacherait les balles
+			CharacterFx.shockwave(head.Position, tier.middle, 14, 0.6)
+		end
 		CharacterFx.sparks(head.Position + Vector3.new(0, 2.4, 0), 24, if tier.style then tier.middle else tier.top)
 		if tier.style then
 			ComboFx.entrance(tier.style, head.Position)
@@ -508,7 +510,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		count.Text = string.format(Texts.ComboMultiplier, combo)
 	end
 	local tier = tierOf(combo)
-	local climbed = tier.from > view.tier.from
+	local climbed = previous < tier.from
 	view.tier = tier
 	local colors = sequence(tier)
 	for _, gradient in view.gradients do

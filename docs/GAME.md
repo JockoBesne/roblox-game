@@ -544,8 +544,10 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
-- Après MACHIAVELLIAN (x200), trois paliers avec chacun son animation : x300 LIMITLESS (trou noir), x400 GOD MODE
-  (texte qui « bugge »), x500 TRANSCENDENT (arc-en-ciel et étoiles en orbite).
+- Une animation tous les 50, chacune avec son geste : x150 INFINITE AURA (deux comètes en « ∞ »), x250 HIGH VOLTAGE
+  (éclairs), x300 LIMITLESS (trou noir), x350 SUPERNOVA (rayons), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED
+  (ailes), x500 TRANSCENDENT (arc-en-ciel et étoiles en orbite), rejouée ensuite tous les 50. Noms de x250, x350 et
+  x450 provisoires, à valider par Gwendal.
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
 - Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
