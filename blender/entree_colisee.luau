@@ -56,6 +56,28 @@ local function box(x0, x1, y0, y1, r0, r1, color, material, parent: Instance?): 
 	)
 end
 
+-- 0. Couleurs du Colisée (celles de blender/decor.py) : l'import 3D les perd et laisse les maillages gris.
+local COLORS = {
+	Facade = "D9C7A0",
+	Shadow = "3E3226",
+	Cavea = "CDBB98",
+	VelariumCream = "EDE3CC",
+	VelariumRed = "9C2B22",
+	CrowdWhite = "E3D7BF",
+	CrowdRed = "9C2B22",
+	CrowdBlue = "4E5F80",
+	CrowdHeads = "B9855A",
+	Brazier = "8C5A2B",
+	Scutum = "8E1F1A",
+	Column = "E8E0CC",
+}
+for _, m in decor:GetDescendants() do
+	local hex = m:IsA("MeshPart") and COLORS[m.Name:gsub("^Gladiator_", "")]
+	if hex then
+		m.Color = Color3.fromHex(hex)
+	end
+end
+
 -- 1. Gradins jouables : les 5 blocs au-dessus du passage perdent leur dessous (le dessus ne bouge pas).
 local LOW = 12.6
 for _, p in arena.Tribune:GetChildren() do
