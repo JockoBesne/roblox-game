@@ -411,11 +411,13 @@ local function crack(view: View)
 		line.BorderSizePixel = 0
 		line.ZIndex = 3
 		line.Parent = view.pop
-		TweenService:Create(
-			line,
-			TweenInfo.new(1, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
-			{ BackgroundTransparency = 1 }
-		):Play()
+		TweenService
+			:Create(
+				line,
+				TweenInfo.new(1, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
+				{ BackgroundTransparency = 1 }
+			)
+			:Play()
 		Debris:AddItem(line, 1.1)
 	end
 end
