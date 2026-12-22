@@ -13,8 +13,8 @@ return function(t)
 		return table.find(list, id) ~= nil
 	end
 
-	t.test("liste : 66 succès, ids uniques, familles connues, 12 titres, cachés dans leur famille", function()
-		expect.equal(#AchievementList.list, 66)
+	t.test("liste : 74 succès, ids uniques, familles connues, 12 titres, cachés dans leur famille", function()
+		expect.equal(#AchievementList.list, 74)
 		local families = {}
 		for _, family in AchievementList.families do
 			families[family.id] = true
@@ -90,6 +90,18 @@ return function(t)
 		expect.equal(AchievementRules.stat(data, "BestCombo"), 12)
 		AchievementRules.add(data, "Inconnu" :: any, 1)
 		expect.equal(data.Progress.Inconnu, nil)
+	end)
+
+	t.test("combos : chaque palier de x50 à x400 à son chiffre exact ; x500 est un trophée caché", function()
+		local data = PlayerDataRules.template()
+		for _, goal in { 50, 75, 100, 150, 200, 300, 400, 500 } do
+			local id = "Combo" .. goal
+			AchievementRules.record(data, "BestCombo", goal - 1)
+			expect.falsy(has(AchievementRules.unlock(data, 1), id))
+			AchievementRules.record(data, "BestCombo", goal)
+			expect.truthy(has(AchievementRules.unlock(data, 1), id))
+			expect.equal(AchievementList.byId[id].tier == "Hidden", goal == 500)
+		end
 	end)
 
 	t.test("série de victoires : Dynasty après 3 de suite, une défaite remet la série à zéro", function()

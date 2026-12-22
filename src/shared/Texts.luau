@@ -128,6 +128,9 @@ return {
 		[100] = "DIVINE!",
 		[150] = "INFINITE AURA!",
 		[200] = "MACHIAVELLIAN!",
+		[300] = "LIMITLESS!",
+		[400] = "GOD MODE!",
+		[500] = "TRANSCENDENT!",
 	},
 	-- Titre au-dessus du compteur, par palier de couleur (Controllers/Combo) : à partir de ce combo.
 	ComboTitles = {
@@ -137,6 +140,9 @@ return {
 		[80] = "ULTRA COMBO",
 		[100] = "DIVINE",
 		[200] = "MACHIAVELLIAN",
+		[300] = "LIMITLESS",
+		[400] = "GOD MODE",
+		[500] = "TRANSCENDENT",
 	},
 	ComboBroken = "Combo brisé !",
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },

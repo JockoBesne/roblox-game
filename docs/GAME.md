@@ -538,6 +538,8 @@ En solo : pas de « gagne », juste le récap et le record perso.
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
+- Après MACHIAVELLIAN (x200), trois paliers avec chacun son animation : x300 LIMITLESS (trou noir), x400 GOD MODE
+  (texte qui « bugge »), x500 TRANSCENDENT (arc-en-ciel et étoiles en orbite).
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
 - Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
@@ -720,6 +722,19 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | Glitch (caché) | Gagner une manche dans Neon City sans perdre de vie | Traverser les 5 vagues de Neon City sans perdre de vie |
   | Thumbs Up (caché) | Gagner une manche dans le Colosseum sans perdre de vie | Traverser les 5 vagues du Colosseum sans perdre de vie |
   | Last Gladiator (caché) | Dernier survivant d'une manche à 12 dans le Colosseum | Dernier survivant d'une Coupe à 12, dans le Colosseum |
+
+- **8 succès de combo de plus** (BBCypher, 22/12/2026 ; noms provisoires, à valider par Gwendal), soit 74 en tout.
+
+  | Combo | Cadre | Nom |
+  |---|---|---|
+  | x50 | Or | Mega Combo |
+  | x75 | Aura | Legendary |
+  | x100 | Aura | Divine |
+  | x150 | Aura | Aura Overload |
+  | x200 | Aura | Machiavellian |
+  | x300 | Aura | Limitless |
+  | x400 | Aura | God Mode |
+  | x500 | Caché | Transcendent |
 
 ### Les raisons de revenir *(Sortie)*
 | Système | Détail |
