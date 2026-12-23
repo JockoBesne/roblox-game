@@ -55,6 +55,14 @@ local function box(parent: Instance, name: string): Frame
 	return f
 end
 
+-- Carte lue de loin (podium) : le texte remplit toute la place qu'on lui donne.
+local function fill(label: TextLabel)
+	local limit = label:FindFirstChildOfClass("UITextSizeConstraint")
+	if limit then
+		limit:Destroy()
+	end
+end
+
 local function loop(target: Instance, seconds: number, goal: { [string]: any }, reverses: boolean?, delay: number?)
 	local style = if reverses then Enum.EasingStyle.Sine else Enum.EasingStyle.Linear
 	local info = TweenInfo.new(seconds, style, Enum.EasingDirection.InOut, -1, reverses or false, delay or 0)
@@ -129,7 +137,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 	Cartoon.outline(inner, 2.5)
 
 	-- Pseudo et niveau.
-	local name = Cartoon.label(inner, "Name", first.name, if podiumRim then 60 else 34, nil, 3)
+	local name = Cartoon.label(inner, "Name", first.name, 34, nil, 3)
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	place(name, 0.05, 0.022, 0.62, 0.075)
 	local levelTag = box(inner, "Level")
@@ -141,12 +149,6 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 	end
 	Cartoon.corner(levelTag, UDim.new(0.35, 0))
 	Cartoon.outline(levelTag, 2.5)
-	if podiumRim then -- lu de loin : pseudo sur toute la largeur, niveau posé sur le portrait
-		place(name, 0.05, 0.006, 0.9, 0.106)
-		name.TextXAlignment = Enum.TextXAlignment.Center
-		place(levelTag, 0.62, 0.13, 0.31, 0.085)
-		levelTag.ZIndex = 5
-	end
 	local levelText = Cartoon.label(levelTag, "Text", "", 22)
 	place(levelText, 0.08, 0.14, 0.84, 0.62)
 
@@ -213,6 +215,27 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		place(footer[i], 0.06, 0.16, 0.88, 0.68)
 	end
 
+	if podiumRim then -- lu de loin : tout est plus gros, et les chiffres sont sous leur symbole
+		place(name, 0.04, 0.004, 0.92, 0.116)
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		fill(name)
+		place(art, 0.04, 0.125, 0.92, 0.37)
+		portrait.Position = UDim2.fromScale(0.32, 1)
+		rays.Position = UDim2.fromScale(0.32, 0.52)
+		place(levelTag, 0.6, 0.15, 0.33, 0.225)
+		levelTag.ZIndex = 5
+		place(levelText, 0.06, 0.05, 0.88, 0.82)
+		fill(levelText)
+		place(ribbonHolder, 0.03, 0.445, 0.94, 0.125)
+		for i, slot in slots do
+			place(slot.button, 0.04 + (i - 1) * 0.315, 0.59, 0.29, 0.195)
+			local cell = footer[i].Parent :: Frame
+			place(cell, 0.04 + (i - 1) * 0.315, 0.8, 0.29, 0.18)
+			place(footer[i], 0.04, 0.03, 0.92, 0.94)
+			fill(footer[i])
+		end
+	end
+
 	-- Reflet qui traverse toute la carte, comme une carte brillante.
 	local shine = box(frame, "Shine")
 	shine.Size = UDim2.fromScale(1, 1)
@@ -235,11 +258,19 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 	local function refresh()
 		local info = read()
 		levelText.Text = string.format(T.Level, info.level)
+		if podiumRim then
+			levelText.Text = levelText.Text:gsub(" ", "\n")
+		end
 		local titleId = info.title
 		if titleId ~= shownTitle then
 			shownTitle = titleId
 			ribbonHolder:ClearAllChildren()
-			ProfileCard.ribbon(ribbonHolder, AchievementList.byId[titleId], true).Size = UDim2.fromScale(1, 1)
+			local ribbon = ProfileCard.ribbon(ribbonHolder, AchievementList.byId[titleId], true)
+			ribbon.Size = UDim2.fromScale(1, 1)
+			local text = ribbon:FindFirstChild("Text")
+			if podiumRim and text and text:IsA("TextLabel") then
+				fill(text)
+			end
 		end
 		for i, slot in slots do
 			local id = info.showcase[i] or ""
@@ -267,9 +298,10 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 				slot.shown = id
 			end
 		end
-		footer[1].Text = `🏆 {XPBar.spaced(info.stats[1] or 0)}`
-		footer[2].Text = `🔥 x{XPBar.spaced(info.stats[2] or 0)}`
-		footer[3].Text = `🌊 {XPBar.spaced(info.stats[3] or 0)}`
+		local gap = if podiumRim then "\n" else " "
+		footer[1].Text = `🏆{gap}{XPBar.spaced(info.stats[1] or 0)}`
+		footer[2].Text = `🔥{gap}x{XPBar.spaced(info.stats[2] or 0)}`
+		footer[3].Text = `🌊{gap}{XPBar.spaced(info.stats[3] or 0)}`
 	end
 	refresh()
 
