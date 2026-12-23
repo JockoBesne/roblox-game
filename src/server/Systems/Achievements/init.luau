@@ -92,6 +92,9 @@ end
 -- Change des compteurs (`apply`, facultatif), débloque ce qui est atteint, et publie si besoin (`refresh` : publier
 -- l'avancée même sans déblocage).
 local function progress(player: Player, apply: ((PlayerDataRules.Data) -> ())?, refresh: boolean?)
+	if apply and Round.isTraining() then
+		return -- entraînement : rien ne compte pour les succès
+	end
 	PlayerData.update(player, function(data)
 		if apply then
 			apply(data)

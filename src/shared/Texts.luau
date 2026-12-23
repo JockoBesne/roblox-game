@@ -36,6 +36,16 @@ return {
 	Replay = "Rejouer",
 	Stay = "Rester", -- récap d'un éliminé : rester en tribune
 
+	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap, et bouton HUB de Controllers/Replay)
+	Training = {
+		Hub = "HUB",
+		Wave = "VAGUE %d",
+		Best = "Ton record ici : vague %d",
+		NewRecord = "NOUVEAU RECORD !",
+		XP = "+%s XP",
+		Limit = "Limite d'XP du jour atteinte : reviens demain, ou joue pour le record",
+	},
+
 	-- Tribune (issue #248)
 	TribuneDraw = "Tirer ma balle",
 	TribuneDrawTitle = "Tirage au sort",
@@ -362,7 +372,10 @@ return {
 		XP = "%d / %d XP", -- XP gagnée dans ce niveau, puis XP du niveau entier
 		Max = "NIVEAU MAX",
 		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
-		Soon = "BIENTÔT", -- à la place d'ENTRER tant que l'entraînement n'existe pas
 		Closed = "FERMÉE",
+		Endless = "VAGUES INFINIES",
+		Free = "ARÈNE LIBRE\nBIENTÔT",
+		Leaving = "DÉPART…",
+		Failed = "Départ raté, réessaie",
 	},
 }

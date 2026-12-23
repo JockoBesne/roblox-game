@@ -10,6 +10,8 @@
 -- Fin de Coupe (End) : plus aucun joueur vivant, ou vague finale survécue. End est la dernière étape : après le
 -- récap, Systems/HubReturn renvoie tout le monde au hub et le serveur (réservé à ce groupe) s'éteint une fois vide.
 -- Plus aucun joueur avant la fin : retour au Lobby.
+-- Entraînement (#224, `training`) : mêmes étapes, mais des vagues sans fin dans la même arène (ni vague finale, ni
+-- changement d'arène) ; après la fin, RoundRules.restart relance sur place.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -26,6 +28,7 @@ export type State = {
 	won: boolean,
 	arena: number,
 	flyoverEndsAt: number?,
+	training: boolean?, -- vagues infinies de l'entraînement
 }
 -- loaded : joueurs dont l'appareil a fini de charger le jeu (Player.Presence), parmi `players`.
 -- expected : taille du groupe parti ensemble du hub (données de téléportation), nil si inconnue.
@@ -36,7 +39,7 @@ local WAITING = math.huge -- endsAt d'une salle d'attente sans joueur : pas de c
 local RoundRules = {}
 
 -- États gelés : un autre système qui lit Round.getState() ne peut pas les modifier par erreur.
--- `from` : état précédent, dont on garde l'arène.
+-- `from` : état précédent, dont on garde l'arène et le mode.
 local function phase(from: State?, name: Types.Phase, wave: number, endsAt: number, won: boolean?): State
 	return table.freeze({
 		phase = name,
@@ -44,6 +47,7 @@ local function phase(from: State?, name: Types.Phase, wave: number, endsAt: numb
 		endsAt = endsAt,
 		won = won == true,
 		arena = if from then from.arena else 1,
+		training = if from then from.training else nil,
 	})
 end
 
@@ -63,9 +67,29 @@ local function shortened(state: State, endsAt: number): State
 	return table.freeze(copy)
 end
 
--- Salle d'attente vide, en attente du premier joueur (on repart de la 1re arène).
-function RoundRules.initial(): State
-	return phase(nil, "Lobby", 0, WAITING)
+-- Salle d'attente vide, en attente du premier joueur : 1re arène, ou arène `trainingArena` de l'entraînement.
+function RoundRules.initial(trainingArena: number?): State
+	local state = phase(nil, "Lobby", 0, WAITING)
+	if trainingArena then
+		local copy = table.clone(state)
+		copy.arena = trainingArena
+		copy.training = true
+		return table.freeze(copy)
+	end
+	return state
+end
+
+-- Salle d'attente du même mode que `state`.
+local function emptied(state: State): State
+	return RoundRules.initial(if state.training then state.arena else nil)
+end
+
+-- Entraînement fini : nouvelle partie tout de suite, dans la même arène. Sinon, rien.
+function RoundRules.restart(state: State, now: number): State
+	if state.training and state.phase == "End" then
+		return phase(state, "Starting", 0, now + Config.Round.StartingDuration)
+	end
+	return state
 end
 
 -- Renvoie l'état suivant, ou `state` lui-même s'il ne change pas.
@@ -74,7 +98,7 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 
 	if state.phase == "Lobby" then
 		if counts.players == 0 then
-			return if state.endsAt == WAITING then state else RoundRules.initial()
+			return if state.endsAt == WAITING then state else emptied(state)
 		end
 		if state.endsAt == WAITING then
 			state = phase(state, "Lobby", 0, now + c.LobbyDuration)
@@ -95,7 +119,7 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 	-- Entre deux arènes, ou fin de Coupe : tout le monde est parti → salle d'attente ; sinon on attend la fin de l'étape.
 	if state.phase == "End" or state.phase == "Transition" or state.phase == "Reveal" then
 		if counts.players == 0 then
-			return RoundRules.initial()
+			return emptied(state)
 		end
 		if state.phase == "End" then
 			return state -- dernière étape : le retour au hub est fait par Systems/HubReturn
@@ -126,13 +150,13 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 	elseif state.phase == "Intro" then
 		return phase(state, "Wave", state.wave, now + c.WaveDuration)
 	elseif state.phase == "Wave" then
-		if state.wave >= c.FinalWave then
+		if state.wave >= c.FinalWave and not state.training then
 			return phase(state, "End", state.wave, now + c.VictoryEndDuration, true)
 		end
 		return phase(state, "Pause", state.wave, now + c.PauseDuration)
 	end
 	-- Fin de la pause : arène suivante toutes les WavesPerArena vagues, sinon vague suivante.
-	if state.wave % c.WavesPerArena == 0 and state.arena < #Config.Arena.Order then
+	if not state.training and state.wave % c.WavesPerArena == 0 and state.arena < #Config.Arena.Order then
 		return phase(state, "Transition", state.wave, now + c.TransitionDuration)
 	end
 	return phase(state, "Intro", state.wave + 1, now + c.IntroDuration)

@@ -315,16 +315,21 @@ return {
 		MaxBoost = 0.15,
 	},
 
-	-- Entraînement dans les arènes (#224) : XP par minute, en jouant (Play) et en restant AFK (Afk). Affichage seulement
-	-- pour l'instant. 0 = pas encore choisi, montré « +00 XP/min ».
+	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
+	-- (Afk) : chiffres de Gwendal et Chêne. Seulement de l'XP, jamais de pièces ni de succès.
 	Training = {
 		XPPerMinute = {
-			Sport = { Play = 0, Afk = 0 },
-			Forest = { Play = 0, Afk = 0 },
-			Neon = { Play = 0, Afk = 0 },
-			Gladiator = { Play = 0, Afk = 0 },
-			Inferno = { Play = 0, Afk = 0 },
+			Sport = { Play = 200, Afk = 50 },
+			Forest = { Play = 600, Afk = 150 },
+			Neon = { Play = 1000, Afk = 250 },
+			Gladiator = { Play = 1400, Afk = 350 },
+			Inferno = { Play = 1800, Afk = 450 },
 		} :: { [string]: { Play: number, Afk: number } },
+		EndDuration = 20, -- après une défaite, sans clic sur REJOUER : retour au hub
+		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
+		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
+		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
+		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },
 	},
 
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.

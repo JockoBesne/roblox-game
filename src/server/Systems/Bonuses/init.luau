@@ -213,7 +213,8 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 					CARDS,
 					rng,
 					state.wave,
-					levelBoost(player)
+					levelBoost(player),
+					state.training
 				)
 				if #ids > 0 then
 					offers[player] = ids

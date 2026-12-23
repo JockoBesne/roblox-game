@@ -41,6 +41,10 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    (boolean). Voir Systems/Queue.
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
+--   Entraînement (#224) :             Training (boolean, ReplicatedStorage : ce serveur sert aux vagues infinies) ;
+--                                    TrainingRun (string, Player : JSON du récap, type Run de Systems/Training, écrit
+--                                    à la fin, absent pendant la partie) ; au hub, TrainingFailedAt (number, Player,
+--                                    temps serveur : le départ a raté ; Systems/TrainingGate).
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
@@ -103,6 +107,8 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- ThrowBall(point: Vector3) -- Check.vector3 ; ramené dans l'arène par le serveur
 -- Predict(userId: number)   -- entier ; joueur en jeu, au moins 2 en vie, une fois par Coupe
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
+-- EnterTraining(arena: number) -- Check.integer, 1 à 5 ; arène débloquée, joueur ni en file ni déjà en partance ; hub
+-- LeaveTraining()           -- sans argument (Check.none) ; seulement en entraînement
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories

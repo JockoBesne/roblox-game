@@ -11,6 +11,7 @@ local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRu
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
+local TrainingRules = require(script.Parent.Parent.Training.TrainingRules)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
@@ -66,6 +67,7 @@ export type Data = {
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
+	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
 }
 
 local function emptyRun(): Run
@@ -108,6 +110,7 @@ function PlayerDataRules.template(): Data
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
 		Pass = PassRules.empty(),
+		Training = TrainingRules.empty(),
 	}
 end
 
@@ -144,6 +147,7 @@ function PlayerDataRules.sanitize(data: Data)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
 	PassRules.sanitize(raw)
+	TrainingRules.sanitize(raw)
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do

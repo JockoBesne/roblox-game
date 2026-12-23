@@ -3,6 +3,8 @@
 -- - « Rejouer » (remote Replay, sans argument) : un joueur éliminé ou en tribune retourne au hub, directement dans
 --   la file d'attente (données de téléportation { queue = true }, lues par Systems/Queue du hub).
 -- - Fin de Coupe : après le récap (EndDuration, VictoryEndDuration si la vague 25 est survécue), tout le monde retourne au hub. End est la dernière étape de Round.
+-- - Entraînement (#224) : « Rejouer » relance sur place une fois la partie finie ; LeaveTraining (bouton HUB) repart au
+--   hub à tout moment ; sans clic après une défaite, retour au bout de Config.Training.EndDuration.
 -- - Serveur de partie non réservé (quelqu'un a rejoint la place de partie directement) : renvoyé au hub.
 
 local Players = game:GetService("Players")
@@ -41,6 +43,12 @@ end
 
 function HubReturn.init()
 	Net.on("Replay", Check.none, function(player)
+		if Round.isTraining() then
+			if not leaving[player] then
+				Round.restart() -- sans effet pendant la partie
+			end
+			return
+		end
 		local phase = Round.getState().phase
 		-- Éliminé ou spectateur, ou n'importe qui en fin de Coupe (un retour raté doit pouvoir se refaire).
 		if phase == "End" or (phase ~= "Lobby" and not Round.isPlaying(player)) then
@@ -48,8 +56,20 @@ function HubReturn.init()
 		end
 	end, { rate = 1, burst = 2 })
 
+	Net.on("LeaveTraining", Check.none, function(player)
+		if Round.isTraining() then
+			toHub({ player }, false, "fin de l'entraînement")
+		end
+	end, { rate = 1, burst = 2 })
+
 	Round.onPhaseChanged(function(_previous, current)
-		if current.phase == "End" then
+		if current.phase == "End" and current.training then
+			task.delay(Config.Training.EndDuration, function()
+				if Round.getState() == current then -- pas relancé entre-temps
+					toHub(Players:GetPlayers(), false, "fin de l'entraînement")
+				end
+			end)
+		elseif current.phase == "End" then
 			local wait = if current.won then Config.Round.VictoryEndDuration else Config.Round.EndDuration
 			task.delay(wait, function()
 				toHub(Players:GetPlayers(), false, "fin de Coupe")
