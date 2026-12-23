@@ -568,7 +568,7 @@ local function shot(t: number): (Vector3, number, number, number, number)
 	-- 1. Longue focale derrière le joueur : tout petit devant le géant.
 	local from, right, up, roll, fov = Vector3.new(1.6, 1.3, 13 - 1.4 * t), 0, 12.5 + t, -2, 53
 	-- 2. Grand-angle au ras du sol, tout près : le joueur à gauche, aussi grand que le vampire à droite.
-	local near = Vector3.new(4.1, 1, 5) * (1.1 - 0.04 * (t - AT.Turn))
+	local near = Vector3.new(4.1, 1, 5) * (1.1 - 0.04 * (math.min(t, 8) - AT.Turn))
 	local swing = ease(t, AT.Turn, 0.42, Enum.EasingStyle.Cubic)
 	-- 3. Le vampire disparu, on se recentre sur le joueur.
 	local last = ease(t, AT.Dark + 0.1, 0.9)
