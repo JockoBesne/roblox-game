@@ -439,7 +439,7 @@ Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à l
 |---|---|---|
 | Touche finale | Ralenti de 2 s | Sortie |
 | Annonce | « [Pseudo] gagne ! » pour tout le serveur (pas en solo) | Sortie |
-| Récap (8 s) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord l'élimination ; 5,2 s après la vague 25 survécue (scène contre le vampire) | Prototype |
+| Récap (8 s, 11 s après une victoire) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord l'élimination ; 5,2 s après la vague 25 survécue (scène contre le vampire) | Prototype |
 | Récap complet | + score, meilleur combo, « Nouveau record ! » | Sortie |
 | Classement | Ordre d'élimination, podium mis à jour, pronostics payés | Sortie |
 | Couronne | Le gagnant la porte dans le hub | Sortie |
