@@ -227,4 +227,13 @@ return function(t)
 		local base, boosted = jokers(0), jokers(0.15)
 		t.expect.truthy(boosted > base * 1.05 and boosted < base * 1.25)
 	end)
+
+	t.test("entraînement : jamais de carte à pièces", function()
+		local rng = Random.new(7)
+		for _ = 1, 300 do
+			for _, id in BonusRules.draw({}, 3, 3, rng, 20, 0, true) do
+				t.expect.truthy(id ~= "PiggyBank" and id ~= "ArenaKing")
+			end
+		end
+	end)
 end

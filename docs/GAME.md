@@ -298,9 +298,13 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
 - **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
   portail éteint, aperçu flouté et « ? » (celui de l'Inferno est enchaîné). Arène atteinte (sauvegardé) : le portail
-  s'allume aux couleurs de l'arène, avec son nom. **Ils montrent la progression seulement** : on ne choisit pas son
-  arène de départ, la Coupe se joue toujours en entier. *Plus tard* : toucher un portail allumé affiche une carte de
-  l'arène (nom, meilleure vague atteinte).
+  s'allume aux couleurs de l'arène, avec son nom. On ne choisit pas l'arène de départ d'une Coupe : elle se joue
+  toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
+  (issue #224) :
+  - **Vagues infinies**, seul : les balles de l'arène dès la vague 1, de plus en plus dur sans fin après la vague 25.
+    XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
+    Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée.
+  - **Arène libre** *(à venir)* : un exercice AFK par arène. Puis un classement des vagues par arène.
 - **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
   arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.
 - **Classements dans le décor** : 2 panneaux, un de chaque côté du portail « PLAY NOW » : « Meilleur score » à

@@ -325,6 +325,7 @@ return {
 			Gladiator = { Play = 1400, Afk = 350 },
 			Inferno = { Play = 1800, Afk = 450 },
 		} :: { [string]: { Play: number, Afk: number } },
+		EndDuration = 20, -- après une défaite, sans clic sur REJOUER : retour au hub
 		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
 		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
 		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.

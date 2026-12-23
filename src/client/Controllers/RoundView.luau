@@ -70,6 +70,7 @@ end
 local function onRoundChanged()
 	local current = phase()
 	HUD.setVisible(RUNNING[current] == true)
+	HUD.showCoins(ReplicatedStorage:GetAttribute("Training") ~= true)
 	HUD.setWave(math.max(1, number(ReplicatedStorage, "Wave"))) -- pas de « Vague 0 » pendant le départ
 	if lastPhase ~= nil and lastPhase ~= current then
 		announce(current)
