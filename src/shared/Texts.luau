@@ -310,20 +310,20 @@ return {
 
 	-- Hub : passe de saison et défis du jour (Controllers/PassMenu et DailyTab)
 	Pass = {
-		Open = "PASSE",
-		Title = "PASSE DE SAISON",
+		Open = "PASS",
+		Title = "PASS DE SAISON",
 		Season = "SAISON %d",
-		Tabs = { Track = "PASSE", Daily = "DÉFIS" },
+		Tabs = { Track = "PASS", Daily = "DÉFIS" },
 		DaysLeft = "Fin dans %d j",
 		HoursLeft = "Fin dans %d h",
 		Ended = "Saison terminée",
 		Tier = "PALIER %d",
 		Stars = "%d / %d", -- étoiles dans le palier, puis étoiles du palier entier
-		Max = "PASSE TERMINÉ !",
+		Max = "PASS TERMINÉ !",
 		Free = "GRATUIT",
 		Gold = "OR",
-		GoldPass = "PASSE OR",
-		GoldOwned = "PASSE OR ACTIF",
+		GoldPass = "PASS OR",
+		GoldOwned = "PASS OR ACTIF",
 		Confirm = "CONFIRMER ?", -- 2e appui : l'achat part
 		NotEnough = "PAS ASSEZ DE PIÈCES",
 		Claim = "PRENDRE",
@@ -337,7 +337,7 @@ return {
 		Claim = "RÉCUPÉRER",
 		Running = "EN COURS",
 		Done = "RÉCUPÉRÉ",
-		Hint = "Chaque vague survécue donne aussi %d étoile pour ton passe !",
+		Hint = "Chaque vague survécue donne aussi %d étoile pour ton pass !",
 	},
 
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
