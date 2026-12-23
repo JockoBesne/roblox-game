@@ -188,6 +188,7 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
+		Rep = { Id = "rbxassetid://9126013639", Volume = 0.25, Speed = 0.7 }, -- arène libre : le son des esquives, doux et plus grave
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.

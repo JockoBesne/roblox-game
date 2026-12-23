@@ -21,6 +21,7 @@ export type Name =
 	| "Hit"
 	| "Eliminated"
 	| "Victory"
+	| "Squat"
 	| Figure
 
 local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "PasDAir" }
@@ -94,6 +95,16 @@ function Animations.play(name: Name, speed: number?, from: number?)
 		end
 		t:AdjustSpeed(speed or Config.Animations[name].Speed)
 	end
+end
+
+-- Joue l'animation en boucle jusqu'à son Stop (exercices de l'arène libre) ; nil si elle n'est pas publiée.
+function Animations.loop(name: Name): AnimationTrack?
+	Animations.play(name)
+	local t = tracks[name]
+	if t then
+		t.Looped = true
+	end
+	return t
 end
 
 -- Durée de l'animation (secondes, à vitesse 1), ou nil si elle n'est pas encore chargée.

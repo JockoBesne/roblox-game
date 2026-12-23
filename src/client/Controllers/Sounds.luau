@@ -26,6 +26,7 @@ export type Name =
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
+	| "Rep"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -81,6 +82,7 @@ function Sounds.init()
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
+	make(output, "Rep", Config.Sounds.Rep)
 end
 
 -- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).

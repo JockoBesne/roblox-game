@@ -44,6 +44,14 @@ return {
 		NewRecord = "NOUVEAU RECORD !",
 		XP = "+%s XP",
 		Limit = "Limite d'XP du jour atteinte : reviens demain, ou joue pour le record",
+		-- Arène libre
+		Start = "S'ENTRAÎNER",
+		Stop = "ARRÊTER",
+		Reps = "répétitions",
+		NextGear = "Nouveau matériel à %s",
+		LastGear = "Matériel au maximum !",
+		FreeLimit = "C'est tout pour aujourd'hui : reviens demain !",
+		Idle = "Toujours là ? Touche l'écran pour rester",
 	},
 
 	-- Tribune (issue #248)
@@ -374,7 +382,8 @@ return {
 		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
 		Closed = "FERMÉE",
 		Endless = "VAGUES INFINIES",
-		Free = "ARÈNE LIBRE\nBIENTÔT",
+		Free = "ARÈNE LIBRE",
+		FreeSoon = "ARÈNE LIBRE\nBIENTÔT",
 		Leaving = "DÉPART…",
 		Failed = "Départ raté, réessaie",
 	},
