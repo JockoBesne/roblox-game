@@ -188,24 +188,24 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
-		-- Arène libre (Sounds.exercise) : sons maison, à importer après l'accord de Paul (Id vide = muet). Nom suivi de la
+		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
 		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
 		Exercise = {
-			Orb1 = { Id = "", Volume = 0.4, Speed = 1 }, -- clic « Bien »
-			Orb2 = { Id = "", Volume = 0.45, Speed = 1 },
-			Orb3 = { Id = "", Volume = 0.5, Speed = 1 },
-			Perfect1 = { Id = "", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
-			Perfect2 = { Id = "", Volume = 0.5, Speed = 1 },
-			Perfect3 = { Id = "", Volume = 0.55, Speed = 1 },
-			Bass1 = { Id = "", Volume = 0.45, Speed = 1 }, -- l'énergie arrive dans l'haltère
-			Bass2 = { Id = "", Volume = 0.55, Speed = 1 },
-			Bass3 = { Id = "", Volume = 0.65, Speed = 1 },
-			Fury1 = { Id = "", Volume = 0.5, Speed = 1 },
-			Fury2 = { Id = "", Volume = 0.6, Speed = 1 },
-			Fury3 = { Id = "", Volume = 0.7, Speed = 1 },
-			NewGear1 = { Id = "", Volume = 0.55, Speed = 1 },
-			NewGear2 = { Id = "", Volume = 0.65, Speed = 1 },
-			NewGear3 = { Id = "", Volume = 0.75, Speed = 1 },
+			Orb1 = { Id = "rbxassetid://131043880662258", Volume = 0.4, Speed = 1 }, -- clic « Bien »
+			Orb2 = { Id = "rbxassetid://89132966403617", Volume = 0.45, Speed = 1 },
+			Orb3 = { Id = "rbxassetid://85161044621251", Volume = 0.5, Speed = 1 },
+			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
+			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1 },
+			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1 },
+			Bass1 = { Id = "rbxassetid://76950131512391", Volume = 0.45, Speed = 1 }, -- l'énergie arrive dans l'haltère
+			Bass2 = { Id = "rbxassetid://94025714111122", Volume = 0.55, Speed = 1 },
+			Bass3 = { Id = "rbxassetid://134133290447865", Volume = 0.65, Speed = 1 },
+			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1 },
+			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
+			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
+			NewGear1 = { Id = "rbxassetid://113457007486586", Volume = 0.55, Speed = 1 },
+			NewGear2 = { Id = "rbxassetid://75031101417992", Volume = 0.65, Speed = 1 },
+			NewGear3 = { Id = "rbxassetid://133596452658632", Volume = 0.75, Speed = 1 },
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
