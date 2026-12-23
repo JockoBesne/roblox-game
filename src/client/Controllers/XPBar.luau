@@ -71,7 +71,7 @@ local RANKS: { Rank } = {
 		rim = pair("ffbf85", "a8572a"),
 		accent = pair("ffc93d", "f07a1a"),
 		wings = { { sprite = HORN, size = 62, turn = 0 } },
-		spark = STAR,
+		spark = GLOW,
 	},
 	-- 20 : argent
 	{
@@ -87,7 +87,7 @@ local RANKS: { Rank } = {
 		accent = pair("fff07a", "ff9d1f"),
 		wings = { { sprite = LAUREL, size = 86, turn = 8 } },
 		tip = BLADES,
-		spark = STAR,
+		spark = LEAF,
 	},
 	-- 40 : émeraude
 	{
@@ -103,7 +103,7 @@ local RANKS: { Rank } = {
 		accent = pair("7df2ff", "2a8dff"),
 		wings = { { sprite = CRYSTAL, size = 96, turn = 0 } },
 		tip = CRYSTAL,
-		spark = STAR,
+		spark = GEM,
 		fire = 20,
 	},
 	-- 60 : améthyste
@@ -112,7 +112,7 @@ local RANKS: { Rank } = {
 		accent = pair("ff9df5", "a53dff"),
 		wings = { { sprite = CRYSTAL, size = 88, turn = 26, accent = true }, { sprite = SWIRL, size = 92, turn = -4 } },
 		tip = CRYSTAL,
-		spark = STAR,
+		spark = SWIRL,
 		fire = 22,
 	},
 	-- 70 : rubis
@@ -133,7 +133,7 @@ local RANKS: { Rank } = {
 			{ sprite = FEATHERS, size = 98, turn = 0 },
 		},
 		tip = CRYSTAL,
-		spark = STAR,
+		spark = GEM,
 		fire = 26,
 	},
 	-- 90 : quartz rose
@@ -154,7 +154,7 @@ local RANKS: { Rank } = {
 			{ sprite = FEATHERS, size = 116, turn = 2 },
 		},
 		tip = LAUREL,
-		spark = STAR,
+		spark = CROWN,
 		fire = 34,
 	},
 	-- 150 : glace
@@ -214,7 +214,7 @@ local RANKS: { Rank } = {
 			{ sprite = BLADES, size = 118, turn = -6 },
 		},
 		tip = BLADES,
-		spark = STAR,
+		spark = BUBBLE,
 		fire = 42,
 	},
 	-- 400 : or noir
@@ -571,7 +571,7 @@ local function burst(bar: Frame, level: number)
 	for i = 1, 28 do
 		local angle = i / 28 * 2 * math.pi
 		local far = 110 + i * 37 % 90
-		fling(if i % 2 == 0 then STAR else look.spark or STAR, 24 + i * 5 % 14, 0.8 + i * 3 % 5 * 0.12, {
+		fling(look.spark or STAR, 24 + i * 5 % 14, 0.8 + i * 3 % 5 * 0.12, {
 			Position = UDim2.fromOffset(MEDAL.X + math.cos(angle) * far, MEDAL.Y + math.sin(angle) * far * 0.8),
 			Size = UDim2.new(),
 			Rotation = 200,
