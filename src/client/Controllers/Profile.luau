@@ -1,9 +1,10 @@
 --!strict
 -- Hub : fenêtre « Ma carte », ouverte par le bouton MA CARTE à gauche, au-dessus du SHOP. Trois onglets :
--- - CARTE : la carte du joueur (Controllers/ProfileCard) et, à droite, ses succès à mettre en vitrine et ses titres.
+-- - CARTE : la carte du joueur (Controllers/ProfileCard) et, à droite, ses succès à mettre en vitrine, ses titres,
+--   le cadre de sa carte et la bordure de sa barre d'XP.
 -- - STATS : l'hexagone (Controllers/Hexagon), la barre de niveau et tous les chiffres de sa carrière.
 -- - VESTIAIRE : les cosmétiques possédés ; toucher équipe ou retire, vu tout de suite sur le vrai personnage.
--- Données : attributs du joueur (Types.luau). Le client demande (SetShowcase, EquipTitle, Equip, Unequip), le serveur
+-- Données : attributs du joueur (Types.luau). Le client demande (SetShowcase, SetBorder, EquipTitle, Equip…), le serveur
 -- décide : l'écran ne change que quand les attributs changent.
 -- Une page est construite quand on l'ouvre et détruite quand on la quitte : fermée, la fenêtre ne coûte rien.
 
@@ -145,38 +146,149 @@ end
 
 -- CARTE ------------------------------------------------------------------------------------------------------------
 
+local FRONT = 15 -- au-dessus d'une barre d'XP (Controllers/XPBar va jusqu'à 14)
+
+local function mark(parent: Instance): TextLabel
+	local check = Cartoon.label(parent, "Check", "✓", 30, Cartoon.GREEN[1], 3)
+	check.AnchorPoint = Vector2.new(1, 0)
+	place(check, 1, 0, 0.32, 0.28)
+	check.ZIndex = FRONT
+	return check
+end
+
+-- Case du cadre de la carte : ses couleurs, et le niveau qui le débloque.
+local function cardSample(cell: TextButton, view: View, level: number, text: string)
+	local rim, accent, rainbow = XPBar.colors(level)
+	local paint = Cartoon.paint(cell, rim, false)
+	paint.Rotation = 60
+	if rainbow then
+		paint.Color = Badge.RAINBOW
+	end
+	local inner = box(cell, "Inner")
+	inner.BackgroundTransparency = 0
+	place(inner, 0.1, 0.08, 0.8, 0.84)
+	Cartoon.paint(inner, accent)
+	Cartoon.corner(inner, UDim.new(0, if view.compact then 5 else 8))
+	Cartoon.outline(inner, 2.5)
+	place(Cartoon.label(cell, "Level", text, 22), 0.14, 0.36, 0.72, 0.28)
+end
+
+-- Case de la barre d'XP : la vraie barre, en petit et sans animation.
+local function barSample(cell: TextButton, view: View, level: number)
+	Cartoon.paint(cell, Cartoon.WINDOW)
+	local bar = XPBar.build(cell, level, true, true)
+	bar.Position = UDim2.fromScale(0.5, 1)
+	local fit = Instance.new("UIScale")
+	fit.Parent = bar
+	local function size()
+		fit.Scale = cell.AbsoluteSize.X / math.max(view.scale.Scale, 0.1) / (bar.Size.X.Offset + 60)
+	end
+	size()
+	cell:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
+end
+
+-- Choix d'une bordure (`field` : attribut CardBorder ou BarBorder). La première case suit le niveau ; celles des niveaux
+-- pas encore atteints sont grisées. Renvoie la fonction qui remet le ✓ à jour.
+local function borderCells(grid: ScrollingFrame, view: View, field: string): () -> ()
+	local level = Level.of(number("XP"))
+	local radius = UDim.new(0, if view.compact then 8 else 12)
+	local marks: { [number]: GuiObject } = {}
+	local choices = table.clone(Level.borders)
+	table.insert(choices, 1, 0)
+	for i, choice in choices do
+		local shown = if choice == 0 then level else choice
+		local cell = Instance.new("TextButton")
+		cell.Name = `Border{choice}`
+		cell.Text = ""
+		cell.AutoButtonColor = false
+		cell.BorderSizePixel = 0
+		cell.LayoutOrder = i
+		cell.Parent = grid
+		Cartoon.corner(cell, radius)
+		Cartoon.outline(cell, 3)
+		if field == "CardBorder" then
+			cardSample(cell, view, shown, if choice == 0 then T.BorderAuto else string.format(T.Level, choice))
+		else
+			barSample(cell, view, shown)
+			if choice == 0 then
+				local auto = Cartoon.label(cell, "Auto", T.BorderAuto, 16)
+				auto.ZIndex = FRONT
+				auto.TextXAlignment = Enum.TextXAlignment.Left
+				place(auto, 0.04, 0.04, 0.6, 0.18)
+			end
+		end
+		if choice <= level then
+			marks[choice] = mark(cell)
+			cell.Activated:Connect(function()
+				Net.fireServer("SetBorder", field, choice)
+			end)
+		else
+			local own = cell:FindFirstChild("Level")
+			if own then
+				own:Destroy() -- le cadenas donne déjà le niveau
+			end
+			local veil = box(cell, "Locked")
+			veil.BackgroundTransparency = 0.35
+			veil.BackgroundColor3 = Cartoon.INK
+			veil.Size = UDim2.fromScale(1, 1)
+			veil.ZIndex = FRONT
+			Cartoon.corner(veil, radius)
+			local lock = Cartoon.label(veil, "Lock", `🔒 {string.format(T.Level, choice)}`, 20)
+			lock.ZIndex = FRONT + 1
+			place(lock, 0.08, 0.36, 0.84, 0.28)
+		end
+	end
+	return function()
+		local worn = number(field)
+		for choice, check in marks do
+			check.Visible = choice == worn
+		end
+	end
+end
+
+type Picker = string -- "Badges", "Titles", "CardBorder" ou "BarBorder"
+
 local function cardPage(page: Frame, view: View): () -> ()
 	local holder = box(page, "CardHolder")
 	place(holder, 0.02, view.bodyY, 0.36, view.bodyH)
-	local card = ProfileCard.new(holder, player)
+	local card: ProfileCard.Card? = nil
+	local cardBorder: unknown = nil -- cadre de la carte affichée
 
 	local right = panel(page, "Picker", view)
 	place(right, 0.4, view.bodyY, 0.58, view.bodyH)
-	local badgesTab = Cartoon.button(right, "Badges", T.Badges, Cartoon.VIOLET, 22)
-	place(badgesTab, 0.03, 0.03, 0.3, 0.1)
-	local titlesTab = Cartoon.button(right, "Titles", T.Ranks, Cartoon.ROW, 22)
-	place(titlesTab, 0.35, 0.03, 0.3, 0.1)
+	local pickers: { { id: Picker, text: string } } = {
+		{ id = "Badges", text = T.Badges },
+		{ id = "Titles", text = T.Ranks },
+		{ id = "CardBorder", text = T.Borders.CardBorder },
+		{ id = "BarBorder", text = T.Borders.BarBorder },
+	}
+	local tabs: { [Picker]: TextButton } = {}
+	for i, picker in pickers do
+		local b = Cartoon.button(right, picker.id, picker.text, Cartoon.ROW, 22)
+		place(b, 0.03 + (i - 1) * 0.24, 0.03, 0.22, 0.1)
+		tabs[picker.id] = b
+	end
 	local hint = Cartoon.label(right, "Hint", "", 18, Cartoon.MUTED, 0)
 	hint.TextXAlignment = Enum.TextXAlignment.Left
 	place(hint, 0.03, 0.145, 0.94, 0.055)
 
 	local badges = gridOf(right, view, if view.compact then 4 else 5, 1.25)
-	place(badges, 0.015, 0.21, 0.97, 0.77)
 	local titles = gridOf(right, view, 2, if view.compact then 0.46 else 0.36)
-	place(titles, 0.015, 0.21, 0.97, 0.77)
+	local grids: { [Picker]: ScrollingFrame } = {
+		Badges = badges,
+		Titles = titles,
+		CardBorder = gridOf(right, view, if view.compact then 4 else 5, 1.25),
+		BarBorder = gridOf(right, view, 2, 0.4),
+	}
+	for _, grid in grids do
+		place(grid, 0.015, 0.21, 0.97, 0.77)
+	end
+	local borderMarks: { [Picker]: () -> () } = {} -- cases construites la première fois qu'on ouvre l'onglet
 
 	local slot = 1 -- emplacement que le prochain succès remplira
-	local showingTitles = false
+	local showing: Picker = "Badges"
 	local marks: { [string]: GuiObject } = {} -- ✓ des succès en vitrine
 	local unlocked = -1 -- succès obtenus affichés
-
-	local function mark(parent: Instance): TextLabel
-		local check = Cartoon.label(parent, "Check", "✓", 30, Cartoon.GREEN[1], 3)
-		check.AnchorPoint = Vector2.new(1, 0)
-		place(check, 1, 0, 0.32, 0.28)
-		check.ZIndex = 3
-		return check
-	end
 
 	local function drawBadges()
 		local list: { AchievementList.Achievement } = {}
@@ -258,20 +370,48 @@ local function cardPage(page: Frame, view: View): () -> ()
 		end
 	end
 
-	local function refresh()
-		card.refresh()
+	local refresh: () -> ()
+	-- La carte affichée, refaite si le joueur vient de changer son cadre.
+	local function currentCard(): ProfileCard.Card
+		local border = player:GetAttribute("CardBorder")
+		if card and border == cardBorder then
+			return card
+		end
+		if card then
+			card.frame:Destroy()
+		end
+		local new = ProfileCard.new(holder, player)
+		new.pressed.connect(function(chosen)
+			slot = chosen
+			showing = "Badges"
+			refresh()
+			new.select(chosen) -- même déjà rempli : le prochain succès le remplace
+			slot = chosen
+		end)
+		card, cardBorder = new, border
+		return new
+	end
+
+	function refresh()
+		local now = currentCard()
+		now.refresh()
 		local showcase = Achievements.showcase(player)
 		if showcase[slot] ~= "" then
 			slot = table.find(showcase, "") or slot -- rempli : on passe au prochain vide
 		end
-		card.select(if showingTitles then 0 else slot)
-		badges.Visible = not showingTitles
-		titles.Visible = showingTitles
-		paintTab(badgesTab, not showingTitles)
-		paintTab(titlesTab, showingTitles)
-		if showingTitles then
+		now.select(if showing == "Badges" then slot else 0)
+		for id, grid in grids do
+			grid.Visible = id == showing
+			paintTab(tabs[id], id == showing)
+		end
+		if showing == "Titles" then
 			hint.Text = T.TitlesHint
 			drawTitles()
+		elseif showing == "CardBorder" or showing == "BarBorder" then
+			hint.Text = (T.BorderHints :: { [string]: string })[showing]
+			local update = borderMarks[showing] or borderCells(grids[showing], view, showing)
+			borderMarks[showing] = update
+			update()
 		else
 			drawBadges()
 			hint.Text = if unlocked == 0 then T.NoBadges else T.BadgesHint
@@ -280,21 +420,12 @@ local function cardPage(page: Frame, view: View): () -> ()
 			end
 		end
 	end
-	badgesTab.Activated:Connect(function()
-		showingTitles = false
-		refresh()
-	end)
-	titlesTab.Activated:Connect(function()
-		showingTitles = true
-		refresh()
-	end)
-	card.pressed.connect(function(chosen)
-		slot = chosen
-		showingTitles = false
-		refresh()
-		card.select(chosen) -- même déjà rempli : le prochain succès le remplace
-		slot = chosen
-	end)
+	for id, b in tabs do
+		b.Activated:Connect(function()
+			showing = id
+			refresh()
+		end)
+	end
 	refresh()
 	return refresh
 end
@@ -848,7 +979,7 @@ function Profile.start()
 		end
 	end
 	Achievements.changed.connect(later)
-	for _, name in { "Showcase", "Title", "Owned", "Equipped" } do
+	for _, name in { "Showcase", "Title", "Owned", "Equipped", "CardBorder", "BarBorder" } do
 		player:GetAttributeChangedSignal(name):Connect(later)
 	end
 end

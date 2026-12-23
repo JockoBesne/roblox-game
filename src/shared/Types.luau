@@ -45,7 +45,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
 --                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
---                                    volume du menu Réglages). Voir Systems/PlayerData
+--                                    volume du menu Réglages), CardBorder et BarBorder (number : niveau de la
+--                                    bordure choisie, 0 = celle de son niveau ; Util/Level.border). Voir Systems/PlayerData
 --                                    et Systems/Shop.
 --   Partie, sur chaque Player :      Score (number : score de la Coupe en cours ; voir Systems/Score),
 --                                    RunStats (string : JSON du récap de sa Coupe, même forme que
@@ -109,6 +110,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
 -- SetShowcase(slot: number, id: string) -- entier de 1 à 3 et Check.string ; succès débloqué, ou "" pour vider ; hub
+-- SetBorder(field: string, border: number) -- "CardBorder" ou "BarBorder" ; niveau de Level.borders atteint, ou 0 ; hub
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
 -- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
 -- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub

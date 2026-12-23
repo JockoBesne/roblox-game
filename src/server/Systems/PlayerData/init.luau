@@ -69,6 +69,8 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
 	player:SetAttribute("BestScore", profile.Data.BestScore)
+	player:SetAttribute("CardBorder", profile.Data.CardBorder)
+	player:SetAttribute("BarBorder", profile.Data.BarBorder)
 	if Place == "Hub" then
 		player:SetAttribute("Crown", profile.Data.Crown) -- en partie : Systems/Crown
 		player:SetAttribute("Totals", HttpService:JSONEncode(profile.Data.Totals))

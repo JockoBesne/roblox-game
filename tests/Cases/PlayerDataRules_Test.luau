@@ -1,4 +1,7 @@
 local ServerScriptService = game:GetService("ServerScriptService")
+local Daily = require(game:GetService("ReplicatedStorage").Shared.Daily)
+local Level = require(game:GetService("ReplicatedStorage").Shared.Util.Level)
+local DailyRules = require(ServerScriptService.Server.Systems.Daily.DailyRules)
 local PlayerDataRules = require(ServerScriptService.Server.Systems.PlayerData.PlayerDataRules)
 local RunStatsRules = require(ServerScriptService.Server.Systems.RunStats.RunStatsRules)
 
@@ -30,6 +33,33 @@ return function(t)
 		t.expect.equal(data.Wins, 1)
 	end)
 
+	t.test("reconnexion : une vraie sauvegarde revient identique, succès, titre et vitrine compris", function()
+		local HttpService = game:GetService("HttpService")
+		local now = os.time() -- vraies dates : plus d'un milliard de secondes
+		local data = PlayerDataRules.template()
+		data.XPVersion = 1
+		data.XP = 5e6
+		data.Coins = 12345
+		data.Achievements = { NPC = now - 86400, LockedIn = now, Wave5 = now }
+		data.Progress = { Wave = 12, Grazes = 340, Streak = 2 }
+		data.Title = "LockedIn"
+		data.Showcase = { "Wave5", "", "NPC" }
+		data.CardBorder = 90
+		data.BarBorder = 10
+		data.Owned = { InkStroke = true }
+		data.Equipped = { Trails = "InkStroke" }
+		data.Settings.Volume = 0.3
+		PlayerDataRules.finishCup(data, { wave = 12, won = false, score = 900, coins = 40, newArena = true }, now)
+		DailyRules.claimGift(data, Daily.day(now))
+		local saved = HttpService:JSONEncode(data)
+		for _ = 1, 3 do
+			data = HttpService:JSONDecode(HttpService:JSONEncode(data))
+			PlayerDataRules.sanitize(data)
+		end
+		t.expect.deepEqual(data, HttpService:JSONDecode(saved))
+		t.expect.equal(data.Title, "LockedIn")
+	end)
+
 	t.test("sauvegarde abîmée : les champs du mauvais type repartent de zéro, les autres sont gardés", function()
 		local data = PlayerDataRules.template() :: any
 		data.Coins = "beaucoup"
@@ -40,6 +70,27 @@ return function(t)
 		t.expect.equal(data.Wins, 0)
 		t.expect.equal(data.BestWave, 7)
 	end)
+
+	t.test(
+		"bordures : débloquées seulement, carte et barre séparées ; abîmées, elles suivent le niveau",
+		function()
+			local data = PlayerDataRules.template()
+			data.XPVersion = 1
+			data.XP = Level.xpAt(110)
+			t.expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 90))
+			t.expect.falsy(PlayerDataRules.setBorder(data, "CardBorder", 90)) -- rien ne change
+			t.expect.falsy(PlayerDataRules.setBorder(data, "BarBorder", 150)) -- pas atteinte
+			t.expect.falsy(PlayerDataRules.setBorder(data, "BarBorder", 0 / 0))
+			t.expect.falsy(PlayerDataRules.setBorder(data, "Coins", 100)) -- un autre champ de la sauvegarde
+			t.expect.equal(data.Coins, 0)
+			PlayerDataRules.sanitize(data)
+			t.expect.equal(data.CardBorder, 90)
+			t.expect.equal(data.BarBorder, 0)
+			data.BarBorder = 500
+			PlayerDataRules.sanitize(data)
+			t.expect.equal(data.BarBorder, 0)
+		end
+	)
 
 	t.test("arène atteinte : on garde la plus loin, valeurs absurdes ignorées", function()
 		local data = PlayerDataRules.template()
@@ -150,7 +201,6 @@ return function(t)
 	end)
 
 	t.test("ancienne courbe d'XP : le joueur garde son niveau, converti une seule fois", function()
-		local Level = require(game:GetService("ReplicatedStorage").Shared.Util.Level)
 		local data = PlayerDataRules.template()
 		data.XP = 1620 -- niveau 10 sur l'ancienne courbe
 		PlayerDataRules.sanitize(data)
