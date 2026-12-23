@@ -60,6 +60,8 @@ export type Data = {
 	Crown: boolean, -- a gagné sa dernière Coupe : couronne au hub
 	Title: string, -- id du succès dont le titre est porté, "" = aucun
 	Showcase: { string }, -- ids des succès en vitrine sur la carte du joueur (AchievementRules.SHOWCASE)
+	CardBorder: number, -- cadre choisi pour sa carte : un niveau de Level.borders, 0 = suit son niveau
+	BarBorder: number, -- pareil pour la barre d'XP
 	Totals: RunStatsRules.Counts, -- cumul de toutes les Coupes finies depuis le 22/12/2026 (onglet STATS)
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
@@ -100,6 +102,8 @@ function PlayerDataRules.template(): Data
 		Crown = false,
 		Title = "",
 		Showcase = { "", "", "" },
+		CardBorder = 0,
+		BarBorder = 0,
 		Totals = RunStatsRules.empty(),
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
@@ -130,6 +134,11 @@ function PlayerDataRules.sanitize(data: Data)
 		raw.XP = math.floor(Level.xpAt(level) + (old - level) * (Level.xpAt(level + 1) - Level.xpAt(level)))
 		raw.XPVersion = 1
 	end
+	for _, field in { "CardBorder", "BarBorder" } do
+		if not Level.canWear(raw[field], Level.of(raw.XP)) then
+			raw[field] = 0
+		end
+	end
 	raw.Settings = Settings.clean(raw.Settings)
 	raw.Totals = RunStatsRules.clean(raw.Totals)
 	AchievementRules.sanitize(raw)
@@ -159,6 +168,19 @@ function PlayerDataRules.sanitize(data: Data)
 			raw.Equipped[category] = nil
 		end
 	end
+end
+
+-- Bordure choisie pour la carte ou la barre d'XP (0 = suivre le niveau). Vrai si ça change quelque chose.
+function PlayerDataRules.setBorder(data: Data, field: string, border: number): boolean
+	if (field ~= "CardBorder" and field ~= "BarBorder") or not Level.canWear(border, Level.of(data.XP)) then
+		return false
+	end
+	local saved = data :: any
+	if saved[field] == border then
+		return false
+	end
+	saved[field] = border
+	return true
 end
 
 -- Pièces gagnées : seulement un entier positif (jamais de retrait par cette voie).

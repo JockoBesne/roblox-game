@@ -189,7 +189,8 @@ end
 -- reste gardé (on ne reprend rien) ; le titre porté doit être un titre débloqué.
 function AchievementRules.sanitize(data: Data)
 	for id, at in data.Achievements do
-		if typeof(id) ~= "string" or count(at) ~= at then
+		-- Pas `count` : une date (os.time) dépasse MAX, tous les succès seraient effacés à chaque connexion.
+		if typeof(id) ~= "string" or typeof(at) ~= "number" or not (at >= 0 and at < math.huge) then
 			data.Achievements[id] = nil
 		end
 	end

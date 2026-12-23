@@ -1,6 +1,6 @@
 --!strict
 -- Carte du joueur (onglet CARTE de Controllers/Profile), comme une carte à collectionner : cadre aux couleurs du rang
--- de son niveau (Controllers/XPBar), portrait, titre porté, 3 succès en vitrine et ses 3 meilleurs chiffres.
+-- de son niveau ou de celui qu'il a choisi (Controllers/XPBar, attribut CardBorder), portrait, titre porté, 3 succès en vitrine et ses 3 meilleurs chiffres.
 -- La vitrine et le titre se voient aussi sur les classements du hub (Controllers/Leaderboards).
 -- - new(parent, player) : remplit `parent` (proportions gardées) ; ses animations s'arrêtent quand il est détruit.
 --   refresh() redessine ce qui a changé ; select(slot) entoure un emplacement ; pressed(slot) : emplacement touché.
@@ -14,6 +14,7 @@ local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
 local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -73,7 +74,8 @@ end
 
 function ProfileCard.new(parent: GuiObject, player: Player): Card
 	local level = player:GetAttribute("Level")
-	local rim, accent, rainbow = XPBar.colors(if typeof(level) == "number" then level else 1)
+	local rim, accent, rainbow =
+		XPBar.colors(Level.border(player:GetAttribute("CardBorder"), if typeof(level) == "number" then level else 1))
 
 	local frame = box(parent, "Card")
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)

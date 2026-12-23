@@ -660,6 +660,7 @@ Coupe, soit ~1 000-1 500 pièces par heure.
 - Niveau affiché à côté du pseudo (hub, classements).
 - Niveaux 1 à **500** : 5 000 XP pour le niveau 2, puis 500 XP de plus à chaque niveau (le dernier coûte 254 000 XP).
 - La bordure du niveau et de la barre d'XP du hub change tous les 10 niveaux jusqu'à 100, puis tous les 50.
+  Dans « Ma carte », le joueur peut garder une bordure déjà débloquée, séparément pour sa carte et pour sa barre.
 - Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
 - Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
 - Petit avantage (décision de Paul, 22/12/2026) : +0,03 % par niveau, **+15 % au niveau 500**, sur la vitesse, le saut,
