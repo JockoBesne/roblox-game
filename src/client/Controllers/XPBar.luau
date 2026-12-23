@@ -363,6 +363,29 @@ function XPBar.picture(
 	return image, tint
 end
 
+-- Flammes animées pour un autre écran (Controllers/LeaderboardScreen) : à lui de les placer et d'appeler fireStep.
+XPBar.FIRE_RATE = FIRE_RATE
+function XPBar.fire(parent: Instance, colors: Cartoon.Pair): ImageLabel
+	local flames = Instance.new("ImageLabel")
+	flames.Name = "Fire"
+	flames.BackgroundTransparency = 1
+	flames.Image = FIRE
+	flames.Parent = parent
+	local tint = Instance.new("UIGradient")
+	tint.Rotation = 90
+	tint.Color = ColorSequence.new(colors[1], colors[2])
+	tint.Parent = flames
+	XPBar.fireStep(flames, 0)
+	return flames
+end
+
+function XPBar.fireStep(flames: ImageLabel, step: number, flip: boolean?)
+	local n = step % FIRE_COUNT
+	local size = FIRE_CELL - 2 * FIRE_EDGE
+	flames.ImageRectOffset = Vector2.new(n % 2 + (if flip then 1 else 0), n // 2) * FIRE_CELL + FIRE_EDGE
+	flames.ImageRectSize = if flip then Vector2.new(-size.X, size.Y) else size
+end
+
 -- 12500 → « 12 500 ».
 function XPBar.spaced(value: number): string
 	local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1 "):reverse()
@@ -438,20 +461,12 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?, still: boo
 		local white = Color3.new(1, 1, 1)
 		local layers: { ImageLabel } = {}
 		for i, colors in { { accent[2], accent[1] }, { accent[1], accent[1]:Lerp(white, 0.2) } } do
-			local flames = Instance.new("ImageLabel")
-			flames.Name = "Fire"
+			local flames = XPBar.fire(holder, { colors[1], colors[2] })
 			flames.AnchorPoint = Vector2.new(0.5, 1)
-			flames.BackgroundTransparency = 1
-			flames.Image = FIRE
 			flames.Position = UDim2.fromOffset(BAR.X, BAR.Y - BAR_SIZE.Y / 2 + 6)
 			flames.Size = UDim2.fromOffset(BAR_SIZE.X - 10, look.fire * (if i == 1 then 2.3 else 0.65) + 18)
 			flames.ZIndex = 2
-			flames.Parent = holder
-			local tint = Instance.new("UIGradient")
-			tint.Rotation = 90
-			tint.Color = ColorSequence.new(colors[1], colors[2])
-			tint.Parent = flames
-			slide(tint)
+			slide(flames:FindFirstChildOfClass("UIGradient") :: UIGradient)
 			layers[i] = flames
 		end
 		layers[2].ImageTransparency = 0.1
@@ -463,12 +478,9 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?, still: boo
 				return
 			end
 			last = now
-			local a, b = now % FIRE_COUNT, (now + 7) % FIRE_COUNT
-			layers[1].ImageRectOffset = Vector2.new(a % 2, a // 2) * FIRE_CELL + FIRE_EDGE
-			layers[2].ImageRectOffset = Vector2.new(b % 2 + 1, b // 2) * FIRE_CELL + FIRE_EDGE
+			XPBar.fireStep(layers[1], now)
+			XPBar.fireStep(layers[2], now + 7, true)
 		end
-		layers[1].ImageRectSize = FIRE_CELL - 2 * FIRE_EDGE
-		layers[2].ImageRectSize = Vector2.new(-FIRE_CELL.X, FIRE_CELL.Y - 2 * FIRE_EDGE.Y)
 		step(0)
 		if not still then
 			flicker = RunService.Heartbeat:Connect(step)
