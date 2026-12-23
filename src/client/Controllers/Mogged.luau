@@ -46,9 +46,9 @@ local GOLD, AMBER = Color3.fromHex("FFD23C"), Color3.fromHex("FF9A0A")
 local WARM = Color3.fromHex("FFF3C8")
 local EYES, EYES_HOT, EYES_OFF = Color3.fromHex("FF2020"), Color3.fromHex("FF8468"), Color3.fromHex("14060A")
 local RED_TINT, GOLD_TINT = Color3.fromHex("FFBDB0"), Color3.fromHex("FFECC4")
--- TODO : à publier au nom du groupe, avec l'aura R2-B (PR 201) ; en attendant, visibles seulement sur le PC du graphiste.
-local FLAME = "rbxasset://textures/vfx-preview/60266cb1-FlammeRare1.png" -- 4 × 4 images, une flamme jouée une fois
-local HAZE = "rbxasset://textures/vfx-preview/2ff364c2-FumeeCommune5.png"
+-- Images du groupe, communes avec l'aura R2-B (PR 201).
+local FLAME = "rbxassetid://93882541118871" -- 4 × 4 images, une flamme jouée une fois
+local HAZE = "rbxassetid://126175883842189"
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
 local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds"
 local WAVE = "rbxasset://textures/particles/explosion01_shockwave_main.dds"
@@ -402,9 +402,11 @@ local function hideEveryone(s: Scene)
 				) and item.Enabled
 			then
 				item.Enabled = false
-				table.insert(s.undo, function()
-					item.Enabled = true
-				end)
+				if item.Name ~= "DashTrail" then -- dash fini pendant la scène : CharacterFx la rallume au prochain
+					table.insert(s.undo, function()
+						item.Enabled = true
+					end)
+				end
 			end
 		end
 	end
@@ -903,6 +905,11 @@ function Mogged.start()
 			end
 		else
 			stop()
+		end
+	end)
+	Settings.changed.connect(function()
+		if scene and scene.cinematic and Settings.get().CameraFx == 0 then
+			stop() -- effets de caméra coupés pendant la scène
 		end
 	end)
 	-- End est la dernière phase : si le retour au hub rate (Systems/HubReturn), on rend la main au joueur.
