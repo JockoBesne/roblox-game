@@ -18,6 +18,7 @@ export type Name =
 	| "LeaveTraining"
 	| "StartExercise"
 	| "StopExercise"
+	| "ExerciseHit"
 	| "DrawBall"
 	| "ThrowBall"
 	| "Predict"
@@ -55,6 +56,7 @@ local directions: { [Name]: Direction } = {
 	LeaveTraining = "ToServer", -- partie : quitter l'entraînement (bouton HUB)
 	StartExercise = "ToServer", -- arène libre : commencer l'exercice, au centre de l'arène
 	StopExercise = "ToServer", -- arène libre : l'arrêter (bouton, ou le joueur bouge)
+	ExerciseHit = "ToServer", -- arène libre : une cible cliquée
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé
 	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie

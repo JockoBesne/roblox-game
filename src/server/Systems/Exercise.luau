@@ -1,11 +1,13 @@
 --!strict
 -- Arène libre (#224) : le joueur s'entraîne au centre de l'arène, son personnage répète le mouvement tout seul
--- (Controllers/ExerciseView). Le serveur mesure le temps ; toutes les Config.Training.StepSeconds secondes, il verse l'XP
--- AFK et les répétitions (TrainingRules.earn), jusqu'à la limite du jour.
+-- (Controllers/ExerciseView). Le serveur mesure le temps : chaque répétition va tout de suite dans la sauvegarde (la barre
+-- aussi, donc : son palier vient des répétitions), et l'XP AFK est versée toutes les Config.Training.StepSeconds
+-- secondes (TrainingRules.earn), jusqu'à la limite du jour.
 -- - StartExercise : pose le personnage au centre et le fige (attribut ExerciseSince). StopExercise, mort ou
 --   réapparition : il est libéré. Le temps pas encore payé est gardé pour l'exercice suivant sur ce serveur.
--- - ExerciseSince recule de ce temps-là : Util/Reps.live donne toujours le bon compte, sans message par répétition.
--- ponytail: moins de 15 répétitions perdues en quittant le serveur ; les sauvegarder à part si ça gêne.
+-- - ExerciseSince : début de la répétition en cours (Util/Reps.live).
+-- - ExerciseHit : un orbe cliqué (Controllers/ExerciseGame) = des répétitions en plus, jamais d'XP. Le serveur ne voit
+--   pas les orbes : il limite seulement leur fréquence ; tricher ne ferait gagner que du décor.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,6 +27,8 @@ local Exercise = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local busy: { [Player]: Model } = {} -- joueurs à l'exercice, et leur personnage figé
 local unpaid: { [Player]: number } = {} -- secondes d'exercice pas encore payées
+local moving: { [Player]: number } = {} -- secondes depuis la dernière répétition comptée
+local games: { [Player]: Reps.Game } = {} -- jauge de furie
 
 local function theme(): string
 	return Config.Arena.Order[Round.getState().arena]
@@ -47,7 +51,7 @@ local function publish(player: Player)
 		player:SetAttribute("ExerciseLimit", TrainingRules.limited(data.Training, "Afk", Daily.day(os.time())))
 		return false
 	end)
-	local since = workspace:GetServerTimeNow() - (unpaid[player] or 0)
+	local since = workspace:GetServerTimeNow() - (moving[player] or 0)
 	player:SetAttribute("ExerciseSince", if busy[player] then since else nil)
 end
 
@@ -75,16 +79,15 @@ local function stop(player: Player)
 		return
 	end
 	busy[player] = nil
+	games[player] = nil
+	player:SetAttribute("ExerciseEnergy", 0)
+	player:SetAttribute("ExerciseFury", 0)
 	local root = rootOf(character)
 	if root then
 		root.Anchored = false
 	end
+	moving[player] = nil
 	publish(player)
-	local seconds = unpaid[player] or 0
-	local saved = player:GetAttribute("ExerciseReps")
-	if typeof(saved) == "number" and player:GetAttribute("ExerciseLimit") ~= true then
-		player:SetAttribute("ExerciseReps", Reps.live(saved, 0, seconds)) -- le compte vu à l'écran ne recule pas
-	end
 end
 
 local function start(player: Player)
@@ -98,6 +101,7 @@ local function start(player: Player)
 		return -- sauvegarde pas encore chargée, ou exercice pas prêt
 	end
 	busy[player] = character
+	games[player] = { energy = 0, furyUntil = 0 }
 	pose(character, humanoid, root)
 	root.Anchored = true
 	publish(player)
@@ -112,12 +116,33 @@ local function pay(player: Player)
 	end)
 end
 
+local function addReps(player: Player, reps: number)
+	PlayerData.apply(player, function(data)
+		TrainingRules.addReps(data, theme(), reps, Daily.day(os.time()))
+		return false
+	end)
+end
+
+local function hit(player: Player)
+	local run = games[player]
+	if not run then
+		return
+	end
+	addReps(player, Reps.hit(run, workspace:GetServerTimeNow()))
+	player:SetAttribute("ExerciseEnergy", run.energy)
+	player:SetAttribute("ExerciseFury", run.furyUntil)
+	publish(player)
+end
+
 function Exercise.init()
 	Net.on("StartExercise", Check.none, start, { rate = 2, burst = 4 })
 	Net.on("StopExercise", Check.none, stop, { rate = 2, burst = 4 })
+	Net.on("ExerciseHit", Check.none, hit, { rate = 1 / Config.Training.Free.HitEvery[1], burst = 2 })
 	Players.PlayerRemoving:Connect(function(player)
 		busy[player] = nil
+		games[player] = nil
 		unpaid[player] = nil
+		moving[player] = nil
 	end)
 end
 
@@ -139,6 +164,12 @@ function Exercise.start()
 				if unpaid[player] >= Config.Training.StepSeconds then
 					unpaid[player] -= Config.Training.StepSeconds
 					pay(player)
+				end
+				local time = (moving[player] or 0) + dt
+				local done = time // Config.Training.Free.RepSeconds
+				moving[player] = time - done * Config.Training.Free.RepSeconds
+				if done > 0 then
+					addReps(player, done)
 					publish(player)
 				end
 			end

@@ -27,6 +27,9 @@ export type Name =
 	| "Flop"
 	| "Glug"
 	| "Rep"
+	| "Orb"
+	| "Bass"
+	| "NewGear"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -83,6 +86,9 @@ function Sounds.init()
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
 	make(output, "Rep", Config.Sounds.Rep)
+	make(output, "Orb", Config.Sounds.Orb)
+	make(output, "Bass", Config.Sounds.Bass)
+	make(output, "NewGear", Config.Sounds.NewGear)
 end
 
 -- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).

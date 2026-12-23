@@ -46,8 +46,16 @@ function TrainingRules.limited(training: Data, kind: Kind, today: number): boole
 	return training.Day == today and training[kind] + c.StepSeconds > c.DailySeconds
 end
 
+-- Répétitions de l'arène libre (mouvement ou orbes cliqués) ; plus rien une fois la limite du jour atteinte.
+function TrainingRules.addReps(data: { Training: Data }, theme: string, reps: number, today: number)
+	local training = data.Training
+	if not TrainingRules.limited(training, "Afk", today) then
+		training.Reps[theme] = (training.Reps[theme] or 0) + reps
+	end
+end
+
 -- Verse l'XP de Config.Training.StepSeconds secondes dans l'arène `theme`. Renvoie l'XP ajoutée, 0 une fois la limite
--- du jour atteinte. En AFK, compte aussi les répétitions de ce temps. `today` : Daily.day(os.time()).
+-- du jour atteinte. `today` : Daily.day(os.time()).
 function TrainingRules.earn(data: { XP: number, Training: Data }, theme: string, kind: Kind, today: number): number
 	local c = Config.Training
 	local rates = c.XPPerMinute[theme]
@@ -62,9 +70,6 @@ function TrainingRules.earn(data: { XP: number, Training: Data }, theme: string,
 		return 0
 	end
 	training[kind] += c.StepSeconds
-	if kind == "Afk" then
-		training.Reps[theme] = (training.Reps[theme] or 0) + c.StepSeconds / c.Free.RepSeconds
-	end
 	local xp = math.floor(rates[kind] * c.StepSeconds / 60)
 	data.XP += xp
 	return xp

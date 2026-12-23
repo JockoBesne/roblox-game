@@ -47,9 +47,27 @@ return {
 		-- Arène libre
 		Start = "S'ENTRAÎNER",
 		Stop = "ARRÊTER",
-		Reps = "répétitions",
-		NextGear = "Nouveau matériel à %s",
-		LastGear = "Matériel au maximum !",
+		NewGear = "NOUVEL HALTÈRE",
+		GearCount = "HALTÈRES\n%d / %d",
+		GearReps = "%s / %s", -- répétitions faites pour remplir cet haltère
+		TotalReps = "%s\nrépétitions",
+		-- Un par palier de Config.Training.Free.Tiers, plus le premier ; dessinés par Controllers/ExerciseGear.
+		-- stylua: ignore
+		Gear = {
+			"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
+			"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
+			"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
+			"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
+			"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
+			"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
+			"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
+			"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
+		},
+		GearMax = "AU MAXIMUM !",
+		Energy = "FURIE",
+		Fury = "MODE FURIE !",
+		Perfect = "PARFAIT !",
+		Nice = "BIEN !",
 		FreeLimit = "C'est tout pour aujourd'hui : reviens demain !",
 		Idle = "Toujours là ? Touche l'écran pour rester",
 	},

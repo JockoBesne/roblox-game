@@ -188,7 +188,12 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
-		Rep = { Id = "rbxassetid://9126013639", Volume = 0.25, Speed = 0.7 }, -- arène libre : le son des esquives, doux et plus grave
+		-- Arène libre (Controllers/ExerciseFx et ExerciseGame), bibliothèques officielles de Roblox (Pro Sound Effects et
+		-- APM) : souffle grave de la répétition, scintillement et basse d'un orbe, détonation d'une nouvelle barre.
+		Rep = { Id = "rbxassetid://9120715547", Volume = 0.12, Speed = 0.75 },
+		Orb = { Id = "rbxassetid://1841209502", Volume = 0.6, Speed = 1.15 },
+		Bass = { Id = "rbxassetid://1837830108", Volume = 0.7, Speed = 1 },
+		NewGear = { Id = "rbxassetid://9125484367", Volume = 0.9, Speed = 1 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -336,7 +341,23 @@ return {
 		Free = {
 			Arenas = { Sport = "Squat" } :: { [string]: string },
 			RepSeconds = 2,
-			Tiers = { 100, 500, 2000, 5000, 15000 },
+			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, des
+			-- jours à la fin. 1 800 répétitions par heure sans cliquer, 60 min par jour : plusieurs mois. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- stylua: ignore
+			Tiers = {
+				10, 25, 45, 70, 100, 140, 190, 250, 330, 430, 550, 700,
+				880, 1100, 1350, 1650, 2000, 2400, 2900, 3500, 4200, 5000, 6000, 7200,
+				8600, 10200, 12000, 14000, 16300, 19000, 22000, 25400, 29200, 33400, 38000, 43000,
+				48500, 54500, 61000, 68000, 75500, 83500, 92000, 101000, 110500, 120500, 131000, 142000,
+				153500, 165500, 178000, 191000, 204500, 218500, 233000, 248000, 263500, 279500, 296000,
+			},
+			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
+			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
+			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
+			HitReps = 3,
+			FuryHits = 5,
+			FurySeconds = 10,
+			FurySpeed = 2,
 			IdleWarning = 900, -- s sans toucher à rien : message (Roblox déconnecte à 1 200)
 		},
 		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },
