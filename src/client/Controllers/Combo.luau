@@ -746,8 +746,8 @@ end
 -- (rang 7+ : x100 et plus), tremblement au machiavélique, geste du palier dès x150 (ComboFx). Durée qui s'allonge un peu avec le rang.
 -- `who` : nom d'un autre joueur (nil = mon titre).
 local function showTitle(milestone: number, who: string?)
-	if who and os.clock() < mineUntil then
-		return
+	if not Settings.shown("Combo") or (who and os.clock() < mineUntil) then
+		return -- combos masqués dans les Réglages (rien à animer), ou mon titre est encore à l'écran
 	end
 	local rank = if milestone > 200
 		then 9 + (math.min(milestone, LAST) - 200) / 100
@@ -841,6 +841,7 @@ local function showTitle(milestone: number, who: string?)
 		task.wait(0.25)
 		if titleToken == token then
 			t.holder.Visible = false
+			ComboFx.set(t.holder, nil)
 		end
 	end)
 end
@@ -851,6 +852,7 @@ local function hideTitle()
 		titleToken += 1
 		mineUntil = 0
 		title.holder.Visible = false
+		ComboFx.set(title.holder, nil)
 	end
 end
 
