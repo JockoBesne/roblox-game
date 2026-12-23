@@ -4,7 +4,7 @@
 
 -- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … (Transition → Reveal toutes les
 -- 5 vagues) → End (récap, puis retour au hub)
-export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
+export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal" | "Free"
 export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
@@ -45,6 +45,10 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    TrainingRun (string, Player : JSON du récap, type Run de Systems/Training, écrit
 --                                    à la fin, absent pendant la partie) ; au hub, TrainingFailedAt (number, Player,
 --                                    temps serveur : le départ a raté ; Systems/TrainingGate).
+--   Arène libre (phase Free), Player : ExerciseReps (number : répétitions sauvegardées dans cette arène), ExerciseSince
+--                                    (number, temps serveur d'où compter les suivantes ; absent à l'arrêt),
+--                                    ExerciseXP (number : XP gagnée ici depuis l'arrivée), ExerciseLimit (boolean :
+--                                    limite du jour atteinte) ; Systems/Exercise.
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
@@ -107,8 +111,11 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- ThrowBall(point: Vector3) -- Check.vector3 ; ramené dans l'arène par le serveur
 -- Predict(userId: number)   -- entier ; joueur en jeu, au moins 2 en vie, une fois par Coupe
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
--- EnterTraining(arena: number) -- Check.integer, 1 à 5 ; arène débloquée, joueur ni en file ni déjà en partance ; hub
+-- EnterTraining(arena: number, free: boolean) -- Check.integer, 1 à 5 ; arène débloquée (et exercice prêt en libre),
+--                             joueur ni en file ni déjà en partance ; hub
 -- LeaveTraining()           -- sans argument (Check.none) ; seulement en entraînement
+-- StartExercise()           -- sans argument (Check.none) ; phase Free, vivant, sauvegarde chargée
+-- StopExercise()            -- sans argument (Check.none)
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories

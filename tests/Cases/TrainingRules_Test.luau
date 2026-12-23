@@ -27,6 +27,35 @@ return function(t)
 		expect.equal(data.Training.Afk, 0)
 	end)
 
+	t.test("arène libre : 15 répétitions par versement, arrêtées avec l'XP à la limite du jour", function()
+		local data = PlayerDataRules.template()
+		TrainingRules.earn(data, "Sport", "Afk", 10)
+		expect.equal(data.Training.Reps.Sport, 15)
+		TrainingRules.earn(data, "Sport", "Play", 10) -- les vagues n'en donnent pas
+		expect.equal(data.Training.Reps.Sport, 15)
+		expect.equal(TrainingRules.limited(data.Training, "Afk", 10), false)
+		data.Training.Afk = 3600
+		expect.equal(TrainingRules.limited(data.Training, "Afk", 10), true)
+		expect.equal(TrainingRules.limited(data.Training, "Afk", 11), false) -- le lendemain
+		expect.equal(TrainingRules.earn(data, "Sport", "Afk", 10), 0)
+		expect.equal(data.Training.Reps.Sport, 15)
+	end)
+
+	t.test("sauvegarde : répétitions gardées, abîmées remises à zéro sans toucher le record", function()
+		local data = PlayerDataRules.template() :: any
+		data.Training.Best = { Sport = 9 }
+		data.Training.Reps = { Sport = 1284, Neon = "x", Lune = 5 }
+		PlayerDataRules.sanitize(data)
+		expect.equal(data.Training.Best.Sport, 9)
+		expect.equal(data.Training.Reps.Sport, 1284)
+		expect.equal(data.Training.Reps.Neon, nil)
+		expect.equal(data.Training.Reps.Lune, nil)
+		data.Training.Reps = nil -- sauvegarde d'avant l'arène libre
+		PlayerDataRules.sanitize(data)
+		expect.equal(data.Training.Best.Sport, 9)
+		expect.equal(next(data.Training.Reps), nil)
+	end)
+
 	t.test("arène inconnue : rien", function()
 		local data = PlayerDataRules.template()
 		expect.equal(TrainingRules.earn(data, "Lune", "Play", 10), 0)

@@ -207,6 +207,7 @@ return {
 		SaltoAvant = { Id = "rbxassetid://87755517899125", Speed = 1 },
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
+		Squat = { Id = "", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep) : brouillon, pas encore publiée
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
@@ -329,6 +330,14 @@ return {
 		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
 		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
 		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
+		-- Arène libre : une répétition toutes les RepSeconds s ; le matériel change à chaque palier (Util/Reps).
+		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
+		Free = {
+			Arenas = { Sport = "Squat" } :: { [string]: string },
+			RepSeconds = 2,
+			Tiers = { 100, 500, 2000, 5000, 15000 },
+			IdleWarning = 900, -- s sans toucher à rien : message (Roblox déconnecte à 1 200)
+		},
 		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },
 	},
 

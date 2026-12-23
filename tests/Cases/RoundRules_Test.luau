@@ -264,6 +264,19 @@ return function(t)
 		expect.equal(RoundRules.step(empty, 42, counts(0, 0)), empty)
 	end)
 
+	t.test("arène libre : une seule étape, sans fin", function()
+		local free = RoundRules.initial(1, true)
+		expect.equal(free.phase, "Free")
+		expect.equal(free.arena, 1)
+		expect.equal(free.training, true) -- aucune récompense de Coupe
+		for _, players in { 0, 1, 12 } do
+			expect.equal(RoundRules.step(free, 1e9, counts(players, 0)), free)
+		end
+		expect.equal(RoundRules.restart(free, 5), free)
+		expect.equal(RoundRules.isRunning("Free"), false)
+		expect.equal(RoundRules.initial(2, false).phase, "Lobby")
+	end)
+
 	t.test("Coupe : pas de relance sur place", function()
 		local over = { phase = "End", wave = 7, endsAt = 50, won = false, arena = 2 }
 		expect.equal(RoundRules.restart(over, 40), over)

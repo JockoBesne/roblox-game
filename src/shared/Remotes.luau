@@ -16,6 +16,8 @@ export type Name =
 	| "Replay"
 	| "EnterTraining"
 	| "LeaveTraining"
+	| "StartExercise"
+	| "StopExercise"
 	| "DrawBall"
 	| "ThrowBall"
 	| "Predict"
@@ -49,8 +51,10 @@ local directions: { [Name]: Direction } = {
 	Predict = "ToServer", -- partie : en tribune, pronostic du gagnant
 	TribuneThrown = "ToClient", -- une balle de tribune part, à tous
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
-	EnterTraining = "ToServer", -- hub : partir dans les vagues infinies d'une arène débloquée (carte du portail)
+	EnterTraining = "ToServer", -- hub : partir s'entraîner dans une arène débloquée, vagues infinies ou arène libre (carte du portail)
 	LeaveTraining = "ToServer", -- partie : quitter l'entraînement (bouton HUB)
+	StartExercise = "ToServer", -- arène libre : commencer l'exercice, au centre de l'arène
+	StopExercise = "ToServer", -- arène libre : l'arrêter (bouton, ou le joueur bouge)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé
 	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie

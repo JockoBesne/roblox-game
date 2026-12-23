@@ -12,6 +12,7 @@
 -- Plus aucun joueur avant la fin : retour au Lobby.
 -- Entraînement (#224, `training`) : mêmes étapes, mais des vagues sans fin dans la même arène (ni vague finale, ni
 -- changement d'arène) ; après la fin, RoundRules.restart relance sur place.
+-- Arène libre : la seule étape Free, sans fin (Systems/Exercise) ; `training` est vrai aussi, donc aucune récompense de Coupe.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -68,12 +69,16 @@ local function shortened(state: State, endsAt: number): State
 end
 
 -- Salle d'attente vide, en attente du premier joueur : 1re arène, ou arène `trainingArena` de l'entraînement.
-function RoundRules.initial(trainingArena: number?): State
+-- `free` : arène libre, pas de salle d'attente.
+function RoundRules.initial(trainingArena: number?, free: boolean?): State
 	local state = phase(nil, "Lobby", 0, WAITING)
 	if trainingArena then
 		local copy = table.clone(state)
 		copy.arena = trainingArena
 		copy.training = true
+		if free then
+			copy.phase = "Free"
+		end
 		return table.freeze(copy)
 	end
 	return state
@@ -96,6 +101,9 @@ end
 function RoundRules.step(state: State, now: number, counts: Counts): State
 	local c = Config.Round
 
+	if state.phase == "Free" then
+		return state
+	end
 	if state.phase == "Lobby" then
 		if counts.players == 0 then
 			return if state.endsAt == WAITING then state else emptied(state)
