@@ -127,7 +127,7 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 		return phase(state, "Wave", state.wave, now + c.WaveDuration)
 	elseif state.phase == "Wave" then
 		if state.wave >= c.FinalWave then
-			return phase(state, "End", state.wave, now + c.EndDuration, true)
+			return phase(state, "End", state.wave, now + c.VictoryEndDuration, true)
 		end
 		return phase(state, "Pause", state.wave, now + c.PauseDuration)
 	end

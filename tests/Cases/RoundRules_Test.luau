@@ -75,6 +75,7 @@ return function(t)
 		expect.equal(s.phase, "End")
 		expect.equal(s.wave, c.FinalWave)
 		expect.truthy(s.won)
+		expect.equal(s.endsAt, 50 + c.VictoryEndDuration) -- plus long : la scène contre le vampire, puis le récap
 	end)
 
 	t.test("tous éliminés à la vague finale : fin de manche perdue", function()

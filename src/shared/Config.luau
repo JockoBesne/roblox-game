@@ -15,6 +15,7 @@ return {
 		PauseDuration = 10, -- choix du bonus (et de la carte joker à remplacer)
 		PauseAfterChoice = 1.5, -- tout le monde a choisi : la vague suivante arrive après ce délai
 		EndDuration = 8, -- récap de fin de manche
+		VictoryEndDuration = 11, -- vague 25 survécue : la scène contre le vampire, puis le temps de lire le récap
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord l'élimination
 		VictoryRecapDelay = 5.2, -- vague 25 survécue : la scène contre le vampire d'abord (Controllers/Mogged)
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune

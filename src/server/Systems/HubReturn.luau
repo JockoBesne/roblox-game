@@ -2,7 +2,7 @@
 -- Retour au hub depuis une partie (#130). Dans une copie locale de Studio, le départ échoue (Server/Travel) : le joueur reste.
 -- - « Rejouer » (remote Replay, sans argument) : un joueur éliminé ou en tribune retourne au hub, directement dans
 --   la file d'attente (données de téléportation { queue = true }, lues par Systems/Queue du hub).
--- - Fin de Coupe : après le récap (EndDuration), tout le monde retourne au hub. End est la dernière étape de Round.
+-- - Fin de Coupe : après le récap (EndDuration, VictoryEndDuration si la vague 25 est survécue), tout le monde retourne au hub. End est la dernière étape de Round.
 -- - Serveur de partie non réservé (quelqu'un a rejoint la place de partie directement) : renvoyé au hub.
 
 local Players = game:GetService("Players")
@@ -50,7 +50,8 @@ function HubReturn.init()
 
 	Round.onPhaseChanged(function(_previous, current)
 		if current.phase == "End" then
-			task.delay(Config.Round.EndDuration, function()
+			local wait = if current.won then Config.Round.VictoryEndDuration else Config.Round.EndDuration
+			task.delay(wait, function()
 				toHub(Players:GetPlayers(), false, "fin de Coupe")
 			end)
 		end
