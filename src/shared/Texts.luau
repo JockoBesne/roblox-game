@@ -136,10 +136,10 @@ return {
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
 	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
 	LeaderboardPeriods = { Week = "Cette semaine", All = "Tous les temps" },
-	LeaderboardRow = "%d. %s", -- rang, pseudo
+	LeaderboardFree = "Place à prendre !", -- ligne sans joueur
 	LeaderboardYou = "Toi : n°%d",
 	LeaderboardNotRanked = "Pas encore dans le top %d",
-	LeaderboardEmpty = "—", -- classement indisponible (Studio sans accès aux API) ou ligne vide
+	LeaderboardEmpty = "—", -- classement indisponible (Studio sans accès aux API)
 
 	-- Sauvegarde (message affiché quand le serveur renvoie le joueur)
 	DataLoadFailed = "Ta sauvegarde n'a pas pu être chargée. Reviens dans un instant !",
