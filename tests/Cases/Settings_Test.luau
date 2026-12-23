@@ -164,6 +164,13 @@ return function(t)
 		expect.equal(pad.Dash, "ButtonB")
 	end)
 
+	t.test("boutons tactiles déplacés : gardés s'ils sont raisonnables, sinon à leur place", function()
+		local data = with(function(d)
+			d.Touch = { Jump = { -2, 0.5 }, Dash = { 999, 0 }, Figure = { "a", 1 }, Autre = { 1, 1 } }
+		end)
+		expect.deepEqual(data.Touch, { Jump = { -2, 0.5 } })
+	end)
+
 	t.test("valeurs qui ne sont pas des réglages : défaut, sans erreur", function()
 		expect.deepEqual(Settings.decode(nil), Settings.default())
 		expect.deepEqual(Settings.decode("pas du json"), Settings.default())
