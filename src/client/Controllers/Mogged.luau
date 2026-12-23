@@ -20,6 +20,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local Cartoon = require(script.Parent.Cartoon)
 local ComboFx = require(script.Parent.ComboFx)
 local Freeze = require(script.Parent.Freeze)
+local Recap = require(script.Parent.Recap)
 local Settings = require(script.Parent.Settings)
 local SixSeven = require(script.Parent.SixSeven)
 local Sounds = require(script.Parent.Sounds)
@@ -96,7 +97,8 @@ type Scene = {
 	made: { Instance }, -- tout ce qu'on a créé, détruit à la fin
 	undo: { () -> () }, -- remet en place ce qu'on a caché ou éteint
 	cues: { { at: number, run: () -> () } }, -- moments pas encore joués, dans l'ordre
-	hideMe: { Instance }, -- mon vrai personnage : la caméra de Roblox le rend visible à chaque image
+	hidden: { Instance }, -- vrais personnages : la caméra de Roblox et le dash Fantôme les rendent visibles, on les recache
+	strength: number, -- réglage « Effets de caméra », 0 à 1
 }
 
 local player = Players.LocalPlayer
@@ -345,7 +347,8 @@ local function copyOf(s: Scene, character: Model): (BasePart?, number)
 	local copy = character:Clone()
 	character.Archivable = archivable
 	local root, humanoid = copy:FindFirstChild("HumanoidRootPart"), copy:FindFirstChildOfClass("Humanoid")
-	if not (root and root:IsA("BasePart") and humanoid) then
+	-- Mort au moment de la victoire : son corps est en morceaux, la scène se joue sans caméra.
+	if not (root and root:IsA("BasePart") and humanoid and humanoid.Health > 0) then
 		copy:Destroy()
 		return nil, 0
 	end
@@ -364,6 +367,7 @@ local function copyOf(s: Scene, character: Model): (BasePart?, number)
 			or item:IsA("BillboardGui")
 			or item:IsA("Sound")
 			or item:IsA("ForceField")
+			or (item:IsA("Highlight") and item.Name ~= "JokerOutline") -- éclat blanc d'une touche, resté allumé
 		then
 			item:Destroy()
 		elseif item:IsA("Motor6D") and item.Part1 then
@@ -386,13 +390,7 @@ local function hideEveryone(s: Scene)
 	for _, other in Players:GetPlayers() do
 		for _, item in if other.Character then other.Character:GetDescendants() else {} do
 			if item:IsA("BasePart") or item:IsA("Decal") then
-				item.LocalTransparencyModifier = 1
-				if other == player then
-					table.insert(s.hideMe, item)
-				end
-				table.insert(s.undo, function()
-					item.LocalTransparencyModifier = 0
-				end)
+				table.insert(s.hidden, item)
 			elseif
 				(
 					item:IsA("ParticleEmitter")
@@ -400,6 +398,7 @@ local function hideEveryone(s: Scene)
 					or item:IsA("Trail")
 					or item:IsA("Light")
 					or item:IsA("BillboardGui")
+					or item:IsA("Highlight")
 				) and item.Enabled
 			then
 				item.Enabled = false
@@ -409,6 +408,16 @@ local function hideEveryone(s: Scene)
 			end
 		end
 	end
+	for _, item in workspace:GetChildren() do
+		if item.Name == "ShieldBubble" then -- bulle de bouclier, rangée hors du personnage (Controllers/BonusFx)
+			table.insert(s.hidden, item)
+		end
+	end
+	table.insert(s.undo, function()
+		for _, item in s.hidden do
+			(item :: any).LocalTransparencyModifier = 0
+		end
+	end)
 end
 
 -- L'aura explose : la nôtre à flammes (R2-B), en doré et en géant, onde de choc et poussière au sol.
@@ -585,14 +594,13 @@ local function moveCamera(s: Scene, t: number)
 		return
 	end
 	local from, right, up, roll, fov = shot(t)
-	local strength = Settings.get().CameraFx
 	local hit = 0 -- secousse : l'aura, puis le titre
 	for at, power in { [AT.Aura] = 1, [AT.Title] = 0.6 } do
 		if t >= at then
 			hit = math.max(hit, power * math.exp(-(t - at) * 6))
 		end
 	end
-	hit *= strength
+	hit *= s.strength
 	camera.CFrame = s.base
 		* CFrame.new(from)
 		* CFrame.Angles(0, math.rad(-right + 1.6 * hit * math.noise(t * 22, 1.5)), 0)
@@ -718,7 +726,7 @@ local function step()
 		cue.run()
 		cue = s.cues[1]
 	end
-	if s.giant then
+	if s.giant and t < AT.Dark + 1 then -- ensuite il est sous le sol
 		moveGiant(s, s.giant, t)
 	end
 	local root = s.root
@@ -730,7 +738,7 @@ local function step()
 		floatPebbles(s, root, t)
 	end
 	if s.cinematic then
-		for _, item in s.hideMe do
+		for _, item in s.hidden do
 			(item :: any).LocalTransparencyModifier = 1
 		end
 		moveCamera(s, t)
@@ -783,9 +791,13 @@ local function play()
 		made = { tint },
 		undo = {},
 		cues = {},
-		hideMe = {},
+		hidden = {},
+		strength = Settings.get().CameraFx,
 	}
 	scene = s
+	if player:GetAttribute("Alive") ~= true then
+		Recap.hide() -- éliminé : son récap couvrirait la scène (celui du hub le remontre)
+	end
 	local gui = screenGui(s)
 	TweenService:Create(tint, TweenInfo.new(0.5), { TintColor = RED_TINT }):Play()
 
@@ -796,7 +808,7 @@ local function play()
 		-- Floor est un cylindre couché : son épaisseur est sa taille en X.
 		local middle = floor.Position + Vector3.new(0, floor.Size.X / 2, 0)
 		s.base = CFrame.lookAt(middle, Vector3.new(giant.pivot.X, middle.Y, giant.pivot.Z))
-		if source and Settings.get().CameraFx > 0 then
+		if source and s.strength > 0 then
 			s.root, s.height = copyOf(s, source)
 			s.cinematic = s.root ~= nil
 		end
@@ -882,11 +894,19 @@ function Mogged.start()
 	-- EndsAt est publié en dernier : Phase et Won sont à jour. Joueur arrivé pendant la fin : pas de scène.
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") == "End" and ReplicatedStorage:GetAttribute("Won") == true then
-			play()
+			local ok, err = pcall(function()
+				play()
+			end)
+			if not ok then
+				warn(`[Mogged] {err}`)
+				stop() -- jamais de joueur caché et figé à cause d'une erreur
+			end
 		else
 			stop()
 		end
 	end)
+	-- End est la dernière phase : si le retour au hub rate (Systems/HubReturn), on rend la main au joueur.
+	player:GetAttributeChangedSignal("ReplayFailedAt"):Connect(stop)
 end
 
 return Mogged
