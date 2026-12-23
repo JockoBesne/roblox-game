@@ -40,6 +40,8 @@ local PlayerData = {
 -- Seulement ce qu'on utilise de ProfileStore (ses propres types génériques gênent le vérificateur).
 type Profile = {
 	Data: PlayerDataRules.Data,
+	LastSavedData: PlayerDataRules.Data,
+	Save: (Profile) -> (),
 	OnSessionEnd: RBXScriptSignal,
 	AddUserId: (Profile, number) -> (),
 	Reconcile: (Profile) -> (),
@@ -50,6 +52,7 @@ local store = (ProfileStore :: any).New("PlayerData", PlayerDataRules.template()
 -- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces offertes et
 -- les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
 local saves = if Catalog.studioTest then store.Mock else store
+local SAVE_WAIT = 30 -- secondes
 local profiles: { [Player]: Profile } = {}
 local waveReached: { [Player]: number } = {} -- joueurs de la manche en cours → vague atteinte
 local newArena: { [Player]: true } = {} -- joueurs qui ont atteint une arène nouvelle pour eux pendant la Coupe
@@ -281,6 +284,26 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	if profile and transform(profile.Data) then
 		publish(player, profile)
 	end
+end
+
+-- Écrit la sauvegarde tout de suite et attend que `test` soit vrai dans ce qui est vraiment enregistré (reçus Roblox).
+-- Faux si le joueur part ou si l'écriture tarde trop.
+function PlayerData.waitSaved(player: Player, test: (PlayerDataRules.Data) -> boolean): boolean
+	local profile = profiles[player]
+	if not profile or not test(profile.Data) then
+		return false
+	end
+	if not test(profile.LastSavedData) then
+		profile:Save()
+	end
+	local limit = os.clock() + SAVE_WAIT
+	while not test(profile.LastSavedData) do
+		if profiles[player] ~= profile or os.clock() > limit then
+			return false
+		end
+		task.wait(0.5)
+	end
+	return true
 end
 
 -- Carte publique d'un joueur (titre et vitrine) pour les classements du hub, même s'il n'est pas là : lecture seule de

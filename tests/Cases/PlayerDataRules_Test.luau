@@ -13,6 +13,20 @@ return function(t)
 		t.expect.equal(b.RoundsPlayed + b.Wins + b.BestWave, 0)
 	end)
 
+	t.test("reçus : chacun une seule fois, les plus vieux oubliés, valeurs abîmées retirées", function()
+		local data = PlayerDataRules.template()
+		t.expect.equal(PlayerDataRules.receive(data, "a"), true)
+		t.expect.equal(PlayerDataRules.receive(data, "a"), false)
+		for i = 1, 100 do
+			PlayerDataRules.receive(data, "r" .. i)
+		end
+		t.expect.equal(#data.Receipts, 100)
+		t.expect.equal(PlayerDataRules.receive(data, "r1"), false);
+		(data :: any).Receipts = { "x", 3, "y" }
+		PlayerDataRules.sanitize(data)
+		t.expect.equal(#data.Receipts, 2)
+	end)
+
 	t.test("pièces : seuls les montants positifs et finis comptent", function()
 		local data = PlayerDataRules.template()
 		PlayerDataRules.addCoins(data, 12)

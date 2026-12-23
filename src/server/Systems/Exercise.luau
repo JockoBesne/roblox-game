@@ -101,7 +101,7 @@ local function start(player: Player)
 		return -- sauvegarde pas encore chargée, ou exercice pas prêt
 	end
 	busy[player] = character
-	games[player] = { energy = 0, furyUntil = 0 }
+	games[player] = { energy = 0, furyUntil = 0, streak = 0 }
 	pose(character, humanoid, root)
 	root.Anchored = true
 	publish(player)
@@ -123,12 +123,12 @@ local function addReps(player: Player, reps: number)
 	end)
 end
 
-local function hit(player: Player)
+local function hit(player: Player, perfect: boolean)
 	local run = games[player]
 	if not run then
 		return
 	end
-	addReps(player, Reps.hit(run, workspace:GetServerTimeNow()))
+	addReps(player, Reps.hit(run, workspace:GetServerTimeNow(), perfect))
 	player:SetAttribute("ExerciseEnergy", run.energy)
 	player:SetAttribute("ExerciseFury", run.furyUntil)
 	publish(player)
@@ -137,7 +137,7 @@ end
 function Exercise.init()
 	Net.on("StartExercise", Check.none, start, { rate = 2, burst = 4 })
 	Net.on("StopExercise", Check.none, stop, { rate = 2, burst = 4 })
-	Net.on("ExerciseHit", Check.none, hit, { rate = 1 / Config.Training.Free.HitEvery[1], burst = 2 })
+	Net.on("ExerciseHit", Check.boolean, hit, { rate = 1 / Config.Training.Free.HitEvery[1], burst = 2 })
 	Players.PlayerRemoving:Connect(function(player)
 		busy[player] = nil
 		games[player] = nil

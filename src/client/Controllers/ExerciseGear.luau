@@ -42,6 +42,7 @@ local VOID: Sheet = { image = "rbxassetid://90786448047712", cell = WIDE, column
 local STORM: Sheet = { image = "rbxassetid://110563949630684", cell = Vector2.new(512, 128), columns = 2 }
 local FRAMES, FPS = 14, 14 -- images d'une boucle (NOVA, INFINITY, VOID), et par seconde
 local STRIKES = 8 -- éclairs différents de STORM
+local BEHIND = 4 -- studs : ce qui déborde du poids passe derrière la tête du joueur
 local HOLE = 0.137 -- diamètre du trou noir dessiné, en part de la largeur de VOID
 
 local M = Enum.Material
@@ -307,11 +308,11 @@ function EFFECTS.flame(w)
 		e.LightEmission = 0.5
 		e.Brightness = if i == 1 then 1.5 else 2.5
 		e.Speed = NumberRange.new(0.4, 1)
-		e.Acceleration = Vector3.new(0, 4, 0)
+		e.Acceleration = Vector3.new(0, 9, 0) -- vers le haut, jamais vers le joueur
 		e.Rotation = NumberRange.new(-14, 14)
-		e.Size = keys({ { 0, w.d * 0.6 }, { 1, w.d * (if i == 1 then 1.1 else 0.75) } })
+		e.Size = keys({ { 0, w.d * 0.5 }, { 1, w.d * (if i == 1 then 0.85 else 0.55) } })
 		e.Transparency = keys({ { 0, 0.5 }, { 0.2, 0.15 }, { 0.7, 0.4 }, { 1, 1 } })
-		e.ZOffset = if i == 1 then -w.d * 0.4 else w.d * 0.3
+		e.ZOffset = if i == 1 then -BEHIND else 0
 	end
 end
 
@@ -321,7 +322,8 @@ local function mist(w: Weight, colors: ColorSequence, light: number, rise: numbe
 	e.Speed = NumberRange.new(0.1, 0.4)
 	e.Acceleration = Vector3.new(0, rise, 0)
 	e.RotSpeed = NumberRange.new(-35, 35)
-	e.Size = keys({ { 0, w.d * 0.7 }, { 1, w.d * 1.4 } })
+	e.Size = keys({ { 0, w.d * 0.5 }, { 1, w.d * 1 } })
+	e.ZOffset = -BEHIND
 	e.Transparency = keys({ { 0, 1 }, { 0.3, 0.6 }, { 1, 1 } })
 end
 
@@ -365,21 +367,20 @@ local function film(w: Weight, sheet: Sheet, width: number, front: number)
 end
 
 function EFFECTS.nova(w)
-	film(w, NOVA, w.d * 1.9, w.ball * 0.55)
+	film(w, NOVA, w.d * 1.25, w.ball * 0.55)
 end
 
 function EFFECTS.void(w)
-	film(w, VOID, w.ball / HOLE, 0) -- la boule cache pile le trou dessiné, ses bras de lumière dépassent
+	film(w, VOID, w.ball / HOLE, -BEHIND) -- la boule cache le trou dessiné, ses bras de lumière passent derrière le joueur
 end
 
 function EFFECTS.infinity(w)
-	film(w, INFINITY, w.d * 1.7, w.ball * 0.6)
+	film(w, INFINITY, w.d * 1.25, w.ball * 0.6)
 end
 
 -- Grands rayons doux derrière le poids.
 function EFFECTS.rays(w)
-	local image =
-		sprite(board(w, Vector2.one * w.d * 2.6, -w.d * 0.5), ExerciseGear.RAYS, FULL, w.look.pair[1], 0.25, 1)
+	local image = sprite(board(w, Vector2.one * w.d * 2.6, -BEHIND), ExerciseGear.RAYS, FULL, w.look.pair[1], 0.25, 1)
 	ExerciseGear.fade(image, 0.5 + 0.9 / w.d)
 	table.insert(w.steps, function(dt)
 		ExerciseGear.turn(image, w.way * 25 * dt)
@@ -387,7 +388,7 @@ function EFFECTS.rays(w)
 end
 
 function EFFECTS.bolts(w)
-	local gui = board(w, Vector2.one * w.d * 1.7, w.d * 0.5)
+	local gui = board(w, Vector2.one * w.d * 1.35, w.d * 0.5)
 	for i = 1, 2 do
 		local image = sprite(gui, STORM, UDim2.fromScale(1, 0.25), w.look.pair[1]:Lerp(WHITE, 0.6), 1, i)
 		cell(image, STORM, 0)
@@ -437,7 +438,7 @@ function EFFECTS.glass() end -- géré par les disques
 
 -- Halo doux et lampe, dès le premier haltère qui brille.
 local function halo(w: Weight, tier: number)
-	sprite(board(w, Vector2.one * w.d * 2.1, -w.d * 0.5), ExerciseGear.GLOW, FULL, w.look.pair[1], 0.35, 0)
+	sprite(board(w, Vector2.one * w.d * 2.1, -BEHIND), ExerciseGear.GLOW, FULL, w.look.pair[1], 0.35, 0)
 	local lamp = Instance.new("PointLight")
 	lamp.Color = w.look.pair[1]
 	lamp.Brightness = 0.35 -- deux lampes tout près : plus fort, le personnage devient blanc

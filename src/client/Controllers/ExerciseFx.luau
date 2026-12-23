@@ -407,7 +407,6 @@ end
 
 -- Fin de la remontée. Plus l'haltère est gros, plus ça tape.
 function ExerciseFx.rep(character: Model, reps: number, tier: number, fury: boolean)
-	Sounds.play("Rep", 0.95 + math.random() * 0.1)
 	Camera.kick(if fury then 4 else 1.2 + tier * 0.04)
 	flashGear(0.75)
 	if aura then

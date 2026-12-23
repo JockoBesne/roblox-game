@@ -8,7 +8,7 @@ local FREE = Config.Training.Free
 
 local Reps = {}
 
-export type Game = { energy: number, furyUntil: number } -- orbes touchés, fin de la furie (heure du serveur)
+export type Game = { energy: number, furyUntil: number, streak: number } -- orbes touchés, fin de la furie (heure du serveur), « Parfait » d'affilée
 
 -- Palier du matériel : 0 au départ, puis 1 à #Tiers.
 function Reps.tier(reps: number): number
@@ -31,19 +31,32 @@ function Reps.live(total: number, since: number, now: number): number
 	return total + math.max(0, math.floor((now - since) / FREE.RepSeconds))
 end
 
+-- Répétitions d'un orbe, le `streak`-ième « Parfait » d'affilée (0 : pas parfait) : une de plus à chaque fois.
+function Reps.orb(streak: number): number
+	return FREE.HitReps + math.clamp(streak - 1, 0, FREE.StreakMax)
+end
+
+-- Répétitions données par une pub : une part de l'haltère en cours, 0 s'il n'y a plus rien à remplir.
+function Reps.adBonus(reps: number): number
+	local nextAt = Reps.nextAt(reps)
+	return if nextAt then math.ceil((nextAt - (FREE.Tiers[Reps.tier(reps)] or 0)) * FREE.Ad.Share) else 0
+end
+
 -- Un orbe touché à `now` : répétitions gagnées. La jauge pleine lance la furie, dont les répétitions en plus sont
 -- comptées d'avance ; pendant la furie, la jauge attend.
-function Reps.hit(game: Game, now: number): number
+function Reps.hit(game: Game, now: number, perfect: boolean): number
+	game.streak = if perfect then game.streak + 1 else 0
+	local gained = Reps.orb(game.streak)
 	if now < game.furyUntil then
-		return FREE.HitReps
+		return gained
 	end
 	game.energy += 1
 	if game.energy < FREE.FuryHits then
-		return FREE.HitReps
+		return gained
 	end
 	game.energy = 0
 	game.furyUntil = now + FREE.FurySeconds
-	return FREE.HitReps + FREE.FurySeconds * (FREE.FurySpeed - 1) / FREE.RepSeconds
+	return gained + FREE.FurySeconds * (FREE.FurySpeed - 1) / FREE.RepSeconds
 end
 
 return Reps

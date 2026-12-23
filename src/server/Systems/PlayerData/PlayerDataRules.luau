@@ -16,6 +16,8 @@ local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
+local RECEIPTS = 100 -- reçus gardés
+
 local PlayerDataRules = {}
 
 -- Dernière Coupe jouée, montrée une fois au retour au hub (récap, #163). Seen : déjà montrée.
@@ -68,6 +70,7 @@ export type Data = {
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
+	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/ExerciseAd)
 }
 
 local function emptyRun(): Run
@@ -111,6 +114,7 @@ function PlayerDataRules.template(): Data
 		Challenges = DailyRules.emptyChallenges(),
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
+		Receipts = {},
 	}
 end
 
@@ -148,6 +152,13 @@ function PlayerDataRules.sanitize(data: Data)
 	DailyRules.sanitize(raw)
 	PassRules.sanitize(raw)
 	TrainingRules.sanitize(raw)
+	local receipts = {}
+	for _, id in raw.Receipts do
+		if typeof(id) == "string" then
+			table.insert(receipts, id)
+		end
+	end
+	raw.Receipts = receipts
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -184,6 +195,18 @@ function PlayerDataRules.setBorder(data: Data, field: string, border: number): b
 		return false
 	end
 	saved[field] = border
+	return true
+end
+
+-- Reçu Roblox `id` (achat ou pub) : vrai la première fois seulement, pour ne jamais donner deux fois la même chose.
+function PlayerDataRules.receive(data: Data, id: string): boolean
+	if table.find(data.Receipts, id) then
+		return false
+	end
+	table.insert(data.Receipts, id)
+	if #data.Receipts > RECEIPTS then
+		table.remove(data.Receipts, 1)
+	end
 	return true
 end
 

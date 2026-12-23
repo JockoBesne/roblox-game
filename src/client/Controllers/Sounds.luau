@@ -26,9 +26,10 @@ export type Name =
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
-	| "Rep"
 	| "Orb"
+	| "Perfect"
 	| "Bass"
+	| "Fury"
 	| "NewGear"
 type Setting = { Id: string, Volume: number, Speed: number }
 
@@ -85,8 +86,9 @@ function Sounds.init()
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
-	make(output, "Rep", Config.Sounds.Rep)
 	make(output, "Orb", Config.Sounds.Orb)
+	make(output, "Perfect", Config.Sounds.Perfect)
+	make(output, "Fury", Config.Sounds.Fury)
 	make(output, "Bass", Config.Sounds.Bass)
 	make(output, "NewGear", Config.Sounds.NewGear)
 end

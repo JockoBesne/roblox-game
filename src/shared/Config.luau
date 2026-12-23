@@ -188,12 +188,14 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
-		-- Arène libre (Controllers/ExerciseFx et ExerciseGame), bibliothèques officielles de Roblox (Pro Sound Effects et
-		-- APM) : souffle grave de la répétition, scintillement et basse d'un orbe, détonation d'une nouvelle barre.
-		Rep = { Id = "rbxassetid://9120715547", Volume = 0.12, Speed = 0.75 },
-		Orb = { Id = "rbxassetid://1841209502", Volume = 0.6, Speed = 1.15 },
-		Bass = { Id = "rbxassetid://1837830108", Volume = 0.7, Speed = 1 },
-		NewGear = { Id = "rbxassetid://9125484367", Volume = 0.9, Speed = 1 },
+		-- Arène libre (Controllers/ExerciseFx et ExerciseGame) : sons maison, à importer une fois choisis par Paul
+		-- (Id vide = muet). Clic « Bien », clic « Parfait » (monte d'une note par parfait d'affilée), énergie arrivée dans
+		-- l'haltère, mode furie, nouvel haltère.
+		Orb = { Id = "", Volume = 0.5, Speed = 1 },
+		Perfect = { Id = "", Volume = 0.55, Speed = 1 },
+		Bass = { Id = "", Volume = 0.6, Speed = 1 },
+		Fury = { Id = "", Volume = 0.6, Speed = 1 },
+		NewGear = { Id = "", Volume = 0.7, Speed = 1 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -355,9 +357,13 @@ return {
 			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
 			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
 			HitReps = 3,
+			StreakMax = 5, -- « Parfait » d'affilée : une répétition de plus à chaque fois, jusqu'à 5 de plus
 			FuryHits = 5,
 			FurySeconds = 10,
 			FurySpeed = 2,
+			-- Pub facultative contre une part (Share) de l'haltère en cours (Systems/ExerciseAd). Product : id du produit
+			-- à créer sur le Creator Hub ; 0 = pas de pub. Secondes : avant la 1re proposition, entre deux, à l'écran.
+			Ad = { Product = 0, Share = 0.15, First = 180, Every = 420, Stay = 30 },
 			IdleWarning = 900, -- s sans toucher à rien : message (Roblox déconnecte à 1 200)
 		},
 		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },

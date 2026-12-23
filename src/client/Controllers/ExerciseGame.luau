@@ -1,7 +1,8 @@
 --!strict
 -- Arène libre (#224) : le petit jeu par-dessus l'exercice.
 -- - De temps en temps (Config.Training.Free.HitEvery), un orbe d'énergie flotte près du personnage : un anneau se referme
---   dessus, on clique, et l'énergie part dans l'haltère. Anneau refermé : « PARFAIT ! ». Le rater ne punit pas.
+--   dessus, on clique, et l'énergie part dans l'haltère. Anneau refermé et doré : « PARFAIT ! », et chaque parfait d'affilée
+--   rapporte plus. Rater un orbe ne casse pas la série, cliquer trop tôt ou trop tard oui.
 -- - Mode furie : pas d'orbe, la lumière monte des bords et l'énergie est aspirée vers le personnage.
 -- - Nouvel haltère : grande révélation à ses couleurs.
 -- Que des images douces (planches de Controllers/ExerciseGear), jamais de bandes ni de formes pleines.
@@ -16,6 +17,7 @@ local UserInputService = game:GetService("UserInputService")
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ExerciseGear = require(script.Parent.ExerciseGear)
+local Reps = require(ReplicatedStorage.Shared.Util.Reps)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -27,7 +29,8 @@ local WHITE = Color3.new(1, 1, 1)
 local SIZE = 130 -- pixels d'un orbe
 local LIFE = 6 -- secondes à l'écran
 local FIRST = 4 -- secondes avant le premier
-local PERFECT = 0.5 -- part de la vie où l'anneau touche l'orbe : cliquer ensuite est parfait
+local PERFECT, LATE = 0.5, 0.75 -- parts de la vie où l'anneau touche l'orbe, puis repart : cliquer entre les deux est parfait
+local SCALE = { 0, 2, 4, 7, 9, 12 } -- demi-tons : la note monte à chaque « Parfait » d'affilée
 local FLY = 0.4 -- secondes de l'orbe à l'haltère
 local BAR = Vector2.new(0, -60) -- où est l'haltère à l'écran, depuis le centre
 local MOTES = 170 -- étincelles à l'écran, au plus
@@ -53,6 +56,7 @@ local gearTier = 0
 local nextAt = 0
 local owed = 0
 local boom, force = 0, 0 -- dernière secousse : heure et force
+local streak = 0 -- « Parfait » d'affilée
 local way = 1 -- côté du prochain orbe
 
 local function shake(amount: number)
@@ -167,21 +171,30 @@ local function removeOrb()
 	end
 end
 
-local function hit(parent: Frame, target: Orb, onHit: () -> ())
+local function hit(parent: Frame, target: Orb, onHit: (boolean, number) -> ())
 	if orb ~= target then
 		return
 	end
-	local perfect = (os.clock() - target.born) / LIFE >= PERFECT
+	local age = (os.clock() - target.born) / LIFE
+	local perfect = age >= PERFECT and age <= LATE
+	streak = if perfect then streak + 1 else 0
+	local reps = Reps.orb(streak)
 	local at, pair = target.at, target.pair
 	removeOrb()
 	local colors = { pair[1], pair[2], WHITE }
 	burst(parent, ExerciseGear.GLOW, at, pair[1], if perfect then 620 else 460, 0.6, 38)
 	burst(parent, ExerciseGear.RAYS, at, WHITE, if perfect then 560 else 380, 0.7, 39)
 	burst(parent, ExerciseGear.VORTEX, at, pair[1], if perfect then 640 else 440, 0.7, 40)
-	spray(parent, at, colors, if perfect then 60 else 36, if perfect then 1000 else 720)
-	word(parent, if perfect then T.Perfect else T.Nice, at, if perfect then 54 else 40, pair[1], 0.6)
+	spray(parent, at, colors, if perfect then 50 + math.min(streak, 6) * 8 else 36, if perfect then 1000 else 720)
+	local text = if not perfect then T.Nice elseif streak > 1 then string.format(T.Streak, streak) else T.Perfect
+	word(parent, text, at, if perfect then 50 + math.min(streak, 6) * 4 else 40, pair[1], 0.7)
+	word(parent, string.format(T.OrbReps, reps), at + Vector2.new(0, 56), 34, Cartoon.YELLOW[1], 0.7)
 	shake(if perfect then 12 else 6)
-	Sounds.play("Orb", if perfect then 1.1 else 0.95)
+	if perfect then
+		Sounds.play("Perfect", 2 ^ (SCALE[math.min(streak, #SCALE)] / 12))
+	else
+		Sounds.play("Orb")
+	end
 	-- L'énergie file vers l'haltère en semant des étincelles, puis il s'embrase (onHit).
 	local comet = ExerciseGear.sprite(parent, ExerciseGear.GLOW, px(150), pair[1]:Lerp(WHITE, 0.4), 0, 50)
 	comet.Position = middle(at)
@@ -197,12 +210,12 @@ local function hit(parent: Frame, target: Orb, onHit: () -> ())
 		comet:Destroy()
 		burst(parent, ExerciseGear.GLOW, BAR, pair[1], 900, 0.7, 37)
 		spray(parent, BAR, colors, 30, 900)
-		onHit()
+		onHit(perfect, reps)
 	end)
 end
 
 -- Un orbe à gauche ou à droite du personnage, jamais dessus ni sous l'interface.
-local function spawn(parent: Frame, onHit: () -> ())
+local function spawn(parent: Frame, onHit: (boolean, number) -> ())
 	way = -way
 	local touch = UserInputService.TouchEnabled -- loin du bouton HUB et des boutons Dash, Figure et saut
 	local at = Vector2.new(
@@ -232,6 +245,12 @@ local function spawn(parent: Frame, onHit: () -> ())
 	tween(closing, LIFE * PERFECT, { Size = UDim2.fromScale(1.25, 1.25) }, Enum.EasingStyle.Linear)
 	tween(closing, LIFE * PERFECT, { ImageTransparency = 0 }, Enum.EasingStyle.Linear)
 	tween(closing, 0.2, { ImageColor3 = Cartoon.YELLOW[1] }, nil, LIFE * PERFECT)
+	-- Pas un tween retardé : il annulerait tout de suite celui qui referme l'anneau (même propriété).
+	task.delay(LIFE * LATE, function()
+		if closing.Parent then
+			tween(closing, 0.3, { Size = UDim2.fromScale(1.9, 1.9), ImageColor3 = WHITE })
+		end
+	end)
 	local scale = Instance.new("UIScale")
 	scale.Scale = 0
 	scale.Parent = button
@@ -274,7 +293,7 @@ local function stepOrb(parent: Frame, target: Orb, dt: number, now: number)
 	end
 end
 
-local function step(dt: number, onHit: () -> ())
+local function step(dt: number, onHit: (boolean, number) -> ())
 	local parent, now = root, os.clock()
 	if not parent then
 		return
@@ -333,8 +352,7 @@ function ExerciseGame.reveal(tier: number)
 	word(parent, T.NewGear, Vector2.new(0, 120), 30, WHITE, 1.9)
 	word(parent, T.Gear[tier + 1], Vector2.new(0, 170), 74, pair[1], 1.9)
 	shake(14 * power)
-	Sounds.play("NewGear", 1.15 - tier * 0.005)
-	Sounds.play("Milestone", 1)
+	Sounds.play("NewGear")
 end
 
 function ExerciseGame.setFury(on: boolean)
@@ -365,7 +383,7 @@ function ExerciseGame.setFury(on: boolean)
 	spray(parent, BAR, { pair[1], pair[2], Cartoon.YELLOW[1], WHITE }, 80, 1300)
 	word(parent, T.Fury, Vector2.new(0, 150), 78, Cartoon.YELLOW[1], 1.2)
 	shake(20)
-	Sounds.play("AuraBoom", 1.1)
+	Sounds.play("Fury")
 end
 
 function ExerciseGame.stop()
@@ -380,12 +398,13 @@ function ExerciseGame.stop()
 	root = nil
 	orb = nil
 	fury = false
+	streak = 0
 	table.clear(motes)
 	table.clear(edges)
 end
 
--- `onHit` : l'énergie d'un orbe vient d'arriver sur l'haltère.
-function ExerciseGame.start(onHit: () -> ())
+-- `onHit(parfait, répétitions)` : l'énergie d'un orbe vient d'arriver sur l'haltère.
+function ExerciseGame.start(onHit: (boolean, number) -> ())
 	ExerciseGame.stop()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ExerciseGame"

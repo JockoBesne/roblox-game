@@ -48,8 +48,9 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --   Arène libre (phase Free), Player : ExerciseReps (number : répétitions sauvegardées dans cette arène), ExerciseSince
 --                                    (number, temps serveur d'où compter les suivantes ; absent à l'arrêt),
 --                                    ExerciseXP (number : XP gagnée ici depuis l'arrivée), ExerciseLimit (boolean :
---                                    limite du jour atteinte), ExerciseEnergy (number : cibles dans la jauge),
+--                                    limite du jour atteinte), ExerciseEnergy (number : orbes dans la jauge),
 --                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
+--                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
@@ -117,7 +118,8 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- LeaveTraining()           -- sans argument (Check.none) ; seulement en entraînement
 -- StartExercise()           -- sans argument (Check.none) ; phase Free, vivant, sauvegarde chargée
 -- StopExercise()            -- sans argument (Check.none)
--- ExerciseHit()             -- sans argument (Check.none) ; pendant l'exercice, 3 par seconde au plus
+-- ExerciseHit(perfect: boolean) -- pendant l'exercice, un toutes les 10 s au plus
+-- WatchAd()                 -- sans argument (Check.none) ; arène libre, pas à la limite du jour, haltère à remplir
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories

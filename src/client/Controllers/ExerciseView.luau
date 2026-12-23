@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Animations = require(script.Parent.Animations)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ExerciseAd = require(script.Parent.ExerciseAd)
 local ExerciseFx = require(script.Parent.ExerciseFx)
 local ExerciseGame = require(script.Parent.ExerciseGame)
 local ExerciseGear = require(script.Parent.ExerciseGear)
@@ -43,6 +44,7 @@ local startedAt = 0
 local shown = 0 -- répétitions affichées
 local tier = 0
 local fury = false
+local boosted = 0 -- répétitions des pubs déjà montrées
 local refresh: () -> () = function() end
 local pop: () -> () = function() end
 
@@ -91,12 +93,24 @@ local function onRep()
 	ExerciseFx.rep(character, shown, tier, fury)
 end
 
-local function onHit()
+local function onHit(perfect: boolean, reps: number)
 	local character = player.Character
 	if active and character then
-		Net.fireServer("ExerciseHit")
+		Net.fireServer("ExerciseHit", perfect)
 		ExerciseFx.charge(character, tier)
-		advance(character, FREE.HitReps)
+		advance(character, reps)
+	end
+end
+
+-- Une pub vue jusqu'au bout : le serveur vient d'ajouter ses répétitions.
+local function onBoost()
+	local character = player.Character
+	local total = number("ExerciseBoost")
+	local reps = total - boosted
+	boosted = total
+	if active and character then
+		ExerciseFx.charge(character, tier)
+		advance(character, reps)
 	end
 end
 
@@ -178,6 +192,7 @@ local function begin()
 			ExerciseFx.glow(character, tier, false)
 			ExerciseGame.setTier(tier)
 			ExerciseGame.start(onHit)
+			ExerciseAd.start()
 		end
 	end)
 end
@@ -190,6 +205,7 @@ local function finish()
 	end
 	fury = false
 	ExerciseGame.stop()
+	ExerciseAd.stop()
 	ExerciseFx.stop()
 	player.CameraMinZoomDistance = Config.Camera.MinZoom
 	shown = counted()
@@ -392,6 +408,8 @@ local function build(): ScreenGui
 		idle.Visible = false
 	end)
 
+	ExerciseAd.build(gui)
+
 	function pop()
 		bounce.Scale = 1.04
 		TweenService:Create(bounce, POP, { Scale = 1 }):Play()
@@ -451,6 +469,7 @@ function ExerciseView.start()
 	end
 	player:GetAttributeChangedSignal("ExerciseSince"):Connect(onSince)
 	player:GetAttributeChangedSignal("ExerciseFury"):Connect(onFury)
+	player:GetAttributeChangedSignal("ExerciseBoost"):Connect(onBoost)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		refresh()
 	end)

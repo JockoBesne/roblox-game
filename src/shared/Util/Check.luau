@@ -30,6 +30,10 @@ function Check.direction(value: unknown): boolean
 	return (value :: Vector3).Magnitude >= 0.5
 end
 
+function Check.boolean(...: unknown): boolean
+	return select("#", ...) == 1 and type((...)) == "boolean"
+end
+
 -- Entier entre `min` et `max` compris (NaN et infinis refusés).
 function Check.integer(value: unknown, min: number, max: number): boolean
 	return type(value) == "number" and value % 1 == 0 and value >= min and value <= max
