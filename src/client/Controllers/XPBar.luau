@@ -369,7 +369,7 @@ function XPBar.spaced(value: number): string
 	return (text:gsub("^ ", ""))
 end
 
--- lite (téléphone) : moitié moins de particules.
+-- lite (téléphone) : moitié moins de particules ; la ronde (5 dessins au plus) reste entière.
 function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
 	local amount = if lite then 0.5 else 1
 	local rank = Level.rank(level)
