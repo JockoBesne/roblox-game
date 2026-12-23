@@ -6,7 +6,7 @@
 --   aura DIVINE (or, rayons qui tournent) et à x300 aura MACHIAVÉLIQUE (flammes noires, braises rouges, texte qui
 --   tremble). Feu derrière le compteur dès x5, étincelles dès x20 ; entrée en scène dès x50 (avec onde de choc dès x100).
 -- - Une animation tous les 50 : un geste par palier (Controllers/ComboFx), sur le compteur et sur le grand titre :
---   x150 SUPERNOVA (explosion), x200 INFINITE AURA (ruban en « ∞ »), x250 HIGH VOLTAGE (foudre), x350 LIMITLESS
+--   x150 SUPERNOVA (explosion), x200 LIMITLESS (ruban en « ∞ »), x250 HIGH VOLTAGE (foudre), x350 AURA OVERLOAD
 --   (arc-en-ciel et étoiles en orbite), x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes, auréole, plumes),
 --   x500 TRANSCENDENT (trou noir). Au-delà de x500, l'entrée en scène de TRANSCENDENT revient tous les 50.
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;

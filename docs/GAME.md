@@ -556,10 +556,10 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
-- Une animation tous les 50, chacune avec son geste : x150 SUPERNOVA (explosion), x200 INFINITE AURA (ruban en « ∞ »),
-  x250 HIGH VOLTAGE (foudre), x300 MACHIAVELLIAN (flammes noires), x350 LIMITLESS (arc-en-ciel et étoiles en orbite),
+- Une animation tous les 50, chacune avec son geste : x150 SUPERNOVA (explosion), x200 LIMITLESS (ruban en « ∞ »),
+  x250 HIGH VOLTAGE (foudre), x300 MACHIAVELLIAN (flammes noires), x350 AURA OVERLOAD (arc-en-ciel et étoiles en orbite),
   x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes, auréole, plumes), x500 TRANSCENDENT (trou noir), rejouée
-  ensuite tous les 50. Ordre choisi par BBCypher ; HIGH VOLTAGE, SUPERNOVA et ASCENDED : noms à valider par Gwendal.
+  ensuite tous les 50. Ordre choisi par BBCypher, noms validés par Gwendal (#209).
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
 - Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
