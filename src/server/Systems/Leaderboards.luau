@@ -176,6 +176,7 @@ local function publishTops()
 					local card = known and known.card
 					table.insert(rows, {
 						n = userId and names[userId] or Texts.LeaderboardEmpty,
+						u = userId,
 						v = top[i].value,
 						t = card and card.title,
 						s = card and card.showcase,
