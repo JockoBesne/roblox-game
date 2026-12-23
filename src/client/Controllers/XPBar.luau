@@ -369,14 +369,18 @@ function XPBar.spaced(value: number): string
 end
 
 -- lite (téléphone) : moitié moins de particules ; la ronde (5 dessins au plus) reste entière.
-function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
-	local amount = if lite then 0.5 else 1
+-- still (choix de la bordure dans « Ma carte », 20 barres à la fois) : ni animation ni particules.
+function XPBar.build(parent: Instance, level: number, lite: boolean?, still: boolean?): Frame
+	local amount = if still then 0 elseif lite then 0.5 else 1
 	local rank = Level.rank(level)
 	local look = RANKS[rank + 1]
 	local rim, accent = look.rim, look.accent
 	local rainbow = rank == #RANKS - 1
 	local tweens: { Tween } = {}
 	local function loop(target: Instance, seconds: number, goal: { [string]: any }, reverses: boolean, delay: number?)
+		if still then
+			return
+		end
 		local style = if reverses then Enum.EasingStyle.Sine else Enum.EasingStyle.Linear
 		local info = TweenInfo.new(seconds, style, Enum.EasingDirection.InOut, -1, reverses, delay or 0)
 		local tween = TweenService:Create(target, info, goal)
@@ -465,7 +469,9 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
 		layers[1].ImageRectSize = FIRE_CELL - 2 * FIRE_EDGE
 		layers[2].ImageRectSize = Vector2.new(-FIRE_CELL.X, FIRE_CELL.Y - 2 * FIRE_EDGE.Y)
 		step(0)
-		flicker = RunService.Heartbeat:Connect(step)
+		if not still then
+			flicker = RunService.Heartbeat:Connect(step)
+		end
 	end
 
 	-- Ailes et bouts de barre, en miroir. Chaque ornement est accroché à un pivot sans taille : c'est lui qui tourne.
@@ -650,6 +656,11 @@ local function burst(bar: Frame, level: number)
 	end
 end
 
+-- Niveau dont la barre du joueur porte la bordure (son choix, sinon son niveau).
+local function borderOf(level: number): number
+	return Level.border(Players.LocalPlayer:GetAttribute("BarBorder"), level)
+end
+
 -- Écrit le niveau et l'XP sur la barre ; rend le remplissage, dont la taille reste à régler.
 local function write(bar: Frame, xp: number): Frame
 	local level = Level.of(xp)
@@ -672,14 +683,14 @@ function XPBar.gain(box: Frame, before: number, after: number, wait: number, zoo
 	fit.Scale = math.min(box.AbsoluteSize.Y / HEIGHT, box.AbsoluteSize.X / (WIDTH + 40)) / zoom.Scale
 	local rank = -1
 	local function show(xp: number)
-		local level = Level.of(xp)
-		if Level.rank(level) ~= rank then -- nouvelle bordure
-			rank = Level.rank(level)
+		local border = borderOf(Level.of(xp))
+		if Level.rank(border) ~= rank then -- nouvelle bordure
+			rank = Level.rank(border)
 			fit.Parent = nil
 			if bar then
 				bar:Destroy()
 			end
-			bar = XPBar.build(box, level, true)
+			bar = XPBar.build(box, border, true)
 			bar.Position = UDim2.fromScale(0.5, 1)
 			fit.Parent = bar
 		end
@@ -699,7 +710,7 @@ function XPBar.gain(box: Frame, before: number, after: number, wait: number, zoo
 	)
 	tween.Completed:Connect(function(state)
 		if state == Enum.PlaybackState.Completed and box.Parent and Level.of(after) > Level.of(before) then
-			burst(bar, Level.of(after))
+			burst(bar, borderOf(Level.of(after)))
 		end
 	end)
 	box.Destroying:Connect(function()
@@ -728,13 +739,14 @@ function XPBar.start()
 
 	local bar: Frame? = nil
 	local shown = 0 -- niveau affiché
+	local worn = 0 -- niveau de la bordure affichée
 	local pop: Tween? = nil -- rebond de montée de niveau
 	function XPBar.celebrate()
 		local scale = bar and bar:FindFirstChildOfClass("UIScale")
 		if not bar or not scale then
 			return
 		end
-		burst(bar, shown)
+		burst(bar, worn)
 		scale.Scale = fit() * 1.3
 		local bounce = TweenService:Create(
 			scale,
@@ -750,16 +762,17 @@ function XPBar.start()
 			return -- sauvegarde pas encore chargée
 		end
 		local level = Level.of(xp)
-		if not bar or level ~= shown then
+		local border = borderOf(level)
+		if not bar or level ~= shown or border ~= worn then
 			local climbed = shown > 0 and level > shown
 			if bar then
 				bar:Destroy()
 			end
-			local built = XPBar.build(gui, level, math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) < 500)
+			local built = XPBar.build(gui, border, math.min(gui.AbsoluteSize.X, gui.AbsoluteSize.Y) < 500)
 			local scale = Instance.new("UIScale")
 			scale.Scale = fit()
 			scale.Parent = built
-			bar, shown = built, level
+			bar, shown, worn = built, level, border
 			if climbed then
 				XPBar.celebrate()
 			end
@@ -771,6 +784,7 @@ function XPBar.start()
 		):Play()
 	end
 	player:GetAttributeChangedSignal("XP"):Connect(refresh)
+	player:GetAttributeChangedSignal("BarBorder"):Connect(refresh)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		local scale = bar and bar:FindFirstChildOfClass("UIScale")
 		if scale then
