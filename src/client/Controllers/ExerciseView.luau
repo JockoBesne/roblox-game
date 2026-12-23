@@ -28,7 +28,7 @@ local FREE = Config.Training.Free
 local ZOOM = 12 -- studs : pendant l'exercice, la caméra peut venir plus près que d'habitude
 local SIDE = math.rad(17) -- de trois quarts, pas tout à fait de face
 local GRACE = 0.4 -- s après le départ : la touche encore enfoncée n'arrête pas l'exercice
-local RESYNC = 8 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie est comptée d'avance)
+local RESYNC = 16 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie est comptée d'avance)
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local CARDS = 5 -- haltères montrés sous la jauge, celui en cours au milieu
@@ -66,6 +66,13 @@ local function counted(): number
 	return Reps.live(number("ExerciseReps"), since, workspace:GetServerTimeNow())
 end
 
+-- Vitesse de la boucle : celle de l'haltère, doublée en furie.
+local function pace()
+	if active then
+		active:AdjustSpeed(FREE.RepSeconds / Reps.seconds(shown) * (if fury then FREE.FurySpeed else 1))
+	end
+end
+
 -- Le compteur avance ; s'il franchit un palier, nouvel haltère.
 local function advance(character: Model, reps: number)
 	shown += reps
@@ -75,6 +82,8 @@ local function advance(character: Model, reps: number)
 	end
 	if Reps.tier(shown) > tier then
 		tier = Reps.tier(shown)
+		pace()
+		ExerciseFx.grow(character, tier)
 		ExerciseFx.hold(character, theme(), tier)
 		ExerciseFx.glow(character, tier, fury)
 		ExerciseFx.party(character, tier)
@@ -122,7 +131,7 @@ local function setFury(on: boolean)
 	end
 	fury = on
 	if active then
-		active:AdjustSpeed(if on then FREE.FurySpeed else 1)
+		pace()
 		ExerciseFx.glow(character, tier, on)
 	end
 	ExerciseGame.setFury(on)
@@ -151,8 +160,9 @@ local function frame(root: BasePart)
 	end
 	-- Le zoom appartient aux scripts de caméra de Roblox : on le force un instant par ses bornes.
 	local far = player.CameraMaxZoomDistance
-	player.CameraMinZoomDistance = ZOOM
-	player.CameraMaxZoomDistance = ZOOM
+	local zoom = ZOOM * ExerciseGear.size(tier)
+	player.CameraMinZoomDistance = zoom
+	player.CameraMaxZoomDistance = zoom
 	task.delay(0.1, function()
 		player.CameraMaxZoomDistance = far
 	end)
@@ -174,6 +184,7 @@ local function begin()
 		return -- animation absente : le compteur du serveur tourne quand même
 	end
 	active = track
+	pace()
 	track:GetMarkerReachedSignal("Rep"):Connect(function()
 		if active == track then
 			onRep()
@@ -187,6 +198,7 @@ local function begin()
 	end)
 	task.delay(0.35, function() -- les bras sont en place
 		if active == track and player.Character == character then
+			ExerciseFx.grow(character, tier)
 			ExerciseFx.plant(character)
 			ExerciseFx.hold(character, theme(), tier)
 			ExerciseFx.glow(character, tier, false)

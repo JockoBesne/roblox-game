@@ -47,7 +47,7 @@ local HOLE = 0.137 -- diamètre du trou noir dessiné, en part de la largeur de 
 
 local M = Enum.Material
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
-local START = 2.15 -- studs du centre au premier disque : au-delà des mains
+local START = 2.75 -- studs du centre au premier disque : au-delà des mains
 local SMALLEST, BIGGEST = 2.2, 6 -- diamètre du plus grand disque, du premier au dernier haltère (6,8 : touche le sol)
 local THICK = 0.36 -- épaisseur d'un disque
 local LOOKS: { Look } = {}
@@ -447,6 +447,11 @@ local function halo(w: Weight, tier: number)
 end
 
 -- Un côté de l'haltère ; renvoie la distance où il s'arrête.
+-- Taille du personnage avec cet haltère (1 = la sienne) : il grandit à mesure qu'il devient fort.
+function ExerciseGear.size(tier: number): number
+	return 1 + 0.3 * tier / 59
+end
+
 local function side(model: Model, tier: number, way: number, steps: { Step }): number
 	local l = look(tier)
 	local light, dark = l.pair[1], l.pair[2]
@@ -479,7 +484,8 @@ local function side(model: Model, tier: number, way: number, steps: { Step }): n
 
 	local count = if caged then 2 else 1 + tier // 9
 	local ball = if caged then d * 0.55 else d * 0.75
-	local x = START
+	local start = START * ExerciseGear.size(tier)
+	local x = start
 	for i = 1, count do
 		local share = 1
 		if caged or l.shape == "stack" then
@@ -495,7 +501,7 @@ local function side(model: Model, tier: number, way: number, steps: { Step }): n
 		end
 	end
 	local heart =
-		part(model, "Coeur", Enum.PartType.Ball, Vector3.one * ball, CFrame.new(way * (START + x) / 2, 0, 0), light)
+		part(model, "Coeur", Enum.PartType.Ball, Vector3.one * ball, CFrame.new(way * (start + x) / 2, 0, 0), light)
 	heart.Material = l.material
 	if caged then
 		heart.Color = light:Lerp(dark, 0.2)
@@ -510,7 +516,7 @@ local function side(model: Model, tier: number, way: number, steps: { Step }): n
 		ball = ball,
 		look = l,
 		way = way,
-		near = START,
+		near = start,
 		far = x,
 		model = model,
 		steps = steps,

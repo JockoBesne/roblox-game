@@ -26,11 +26,6 @@ export type Name =
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
-	| "Orb"
-	| "Perfect"
-	| "Bass"
-	| "Fury"
-	| "NewGear"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -70,6 +65,12 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player:Play()
 end
 
+-- Son de l'arène libre à la force de l'haltère n° `tier` (Config.Sounds.Exercise).
+function Sounds.exercise(name: "Orb" | "Perfect" | "Bass" | "Fury" | "NewGear", tier: number, speedFactor: number?)
+	local force = 1 + math.min(2, tier * 3 // (#Config.Training.Free.Tiers + 1))
+	Sounds.play((name .. force) :: any, speedFactor)
+end
+
 function Sounds.init()
 	local output = Instance.new("AudioDeviceOutput")
 	output.Name = "JeuSons"
@@ -86,11 +87,9 @@ function Sounds.init()
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
-	make(output, "Orb", Config.Sounds.Orb)
-	make(output, "Perfect", Config.Sounds.Perfect)
-	make(output, "Fury", Config.Sounds.Fury)
-	make(output, "Bass", Config.Sounds.Bass)
-	make(output, "NewGear", Config.Sounds.NewGear)
+	for name, setting in Config.Sounds.Exercise do
+		make(output, name :: any, setting)
+	end
 end
 
 -- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).

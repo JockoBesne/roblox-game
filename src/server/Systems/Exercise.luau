@@ -44,6 +44,11 @@ local function alive(character: Model): Humanoid?
 	return if humanoid and humanoid.Health > 0 then humanoid else nil
 end
 
+local function total(player: Player): number
+	local reps = player:GetAttribute("ExerciseReps")
+	return if typeof(reps) == "number" then reps else 0
+end
+
 -- Répétitions sauvegardées et limite du jour ; `since` : le joueur est à l'exercice.
 local function publish(player: Player)
 	PlayerData.apply(player, function(data)
@@ -110,8 +115,8 @@ end
 local function pay(player: Player)
 	PlayerData.apply(player, function(data)
 		local xp = TrainingRules.earn(data, theme(), "Afk", Daily.day(os.time()))
-		local total = player:GetAttribute("ExerciseXP")
-		player:SetAttribute("ExerciseXP", (if typeof(total) == "number" then total else 0) + xp)
+		local before = player:GetAttribute("ExerciseXP")
+		player:SetAttribute("ExerciseXP", (if typeof(before) == "number" then before else 0) + xp)
 		return xp > 0
 	end)
 end
@@ -128,7 +133,7 @@ local function hit(player: Player, perfect: boolean)
 	if not run then
 		return
 	end
-	addReps(player, Reps.hit(run, workspace:GetServerTimeNow(), perfect))
+	addReps(player, Reps.hit(run, workspace:GetServerTimeNow(), perfect, total(player)))
 	player:SetAttribute("ExerciseEnergy", run.energy)
 	player:SetAttribute("ExerciseFury", run.furyUntil)
 	publish(player)
@@ -166,8 +171,9 @@ function Exercise.start()
 					pay(player)
 				end
 				local time = (moving[player] or 0) + dt
-				local done = time // Config.Training.Free.RepSeconds
-				moving[player] = time - done * Config.Training.Free.RepSeconds
+				local seconds = Reps.seconds(total(player))
+				local done = time // seconds
+				moving[player] = time - done * seconds
 				if done > 0 then
 					addReps(player, done)
 					publish(player)

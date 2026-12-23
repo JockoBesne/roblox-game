@@ -14,7 +14,7 @@ local Camera = require(script.Parent.Camera)
 local ExerciseGear = require(script.Parent.ExerciseGear)
 local Sounds = require(script.Parent.Sounds)
 
-local RING_EVERY = 10 -- répétitions entre deux anneaux
+local RING_EVERY = 10 -- répétitions entre deux ondes au sol avec le premier haltère ; à chaque répétition avec les derniers
 local VEIL = 160 -- studs
 local LIFT = 0.06 -- studs : les effets au sol, juste au-dessus
 local GOLD = Color3.fromRGB(255, 214, 92)
@@ -33,6 +33,7 @@ local aura: Aura? = nil
 local veil: BillboardGui? = nil
 local flames: { ParticleEmitter } = {} -- mode furie
 local turning: RBXScriptConnection? = nil
+local grown: Model? = nil -- personnage agrandi
 local planted: { Instance } = {} -- appuis des pieds
 local freed: { BallSocketConstraint } = {} -- articulations des jambes sans leurs limites, à rendre à la fin
 
@@ -55,9 +56,32 @@ local function drop()
 	end
 end
 
--- Fin de l'exercice : plus de matériel, pieds libres.
+-- Change la taille du personnage, pieds au même endroit (affichage seulement : il est figé par le serveur).
+local function resize(character: Model, size: number)
+	local root, humanoid = character:FindFirstChild("HumanoidRootPart"), character:FindFirstChildOfClass("Humanoid")
+	if not (character.Parent and root and root:IsA("BasePart") and humanoid) then
+		return
+	end
+	local before = humanoid.HipHeight + root.Size.Y / 2
+	local at = root.CFrame
+	character:ScaleTo(size)
+	root.CFrame = at + Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2 - before, 0)
+end
+
+-- Il grandit avec ses haltères. Le matériel est à remettre ensuite (hold).
+function ExerciseFx.grow(character: Model, tier: number)
+	drop()
+	resize(character, ExerciseGear.size(tier))
+	grown = character
+end
+
+-- Fin de l'exercice : plus de matériel, pieds libres, taille normale.
 function ExerciseFx.stop()
 	drop()
+	if grown then
+		resize(grown, 1)
+		grown = nil
+	end
 	for _, fire in flames do
 		fire:Destroy()
 	end
@@ -407,7 +431,7 @@ end
 
 -- Fin de la remontée. Plus l'haltère est gros, plus ça tape.
 function ExerciseFx.rep(character: Model, reps: number, tier: number, fury: boolean)
-	Camera.kick(if fury then 4 else 1.2 + tier * 0.04)
+	Camera.kick(if fury then 4 else 1.2 + tier * 0.05)
 	flashGear(0.75)
 	if aura then
 		aura.scale.Scale = 1.2
@@ -419,7 +443,7 @@ function ExerciseFx.rep(character: Model, reps: number, tier: number, fury: bool
 	if at then
 		local color = ExerciseGear.colors(tier)[1]
 		puff(at, 6 + tier // 5, Color3.fromRGB(225, 225, 230), 1.6 + tier * 0.02, 7 + tier * 0.15, 0, 0.7)
-		if fury or reps % RING_EVERY == 0 then
+		if fury or reps % math.max(1, RING_EVERY - tier // 6) == 0 then
 			ring(at, color, 10 + tier * 0.1, 1.1)
 		end
 	end
@@ -433,7 +457,7 @@ function ExerciseFx.charge(character: Model, tier: number)
 		return
 	end
 	local color = ExerciseGear.colors(tier)[1]
-	Sounds.play("Bass")
+	Sounds.exercise("Bass", tier)
 	Camera.kick(7)
 	flashGear(0)
 	ring(at, color, 13 + tier * 0.1, 0.9)

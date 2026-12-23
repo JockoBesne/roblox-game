@@ -188,14 +188,25 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
-		-- Arène libre (Controllers/ExerciseFx et ExerciseGame) : sons maison, à importer une fois choisis par Paul
-		-- (Id vide = muet). Clic « Bien », clic « Parfait » (monte d'une note par parfait d'affilée), énergie arrivée dans
-		-- l'haltère, mode furie, nouvel haltère.
-		Orb = { Id = "", Volume = 0.5, Speed = 1 },
-		Perfect = { Id = "", Volume = 0.55, Speed = 1 },
-		Bass = { Id = "", Volume = 0.6, Speed = 1 },
-		Fury = { Id = "", Volume = 0.6, Speed = 1 },
-		NewGear = { Id = "", Volume = 0.7, Speed = 1 },
+		-- Arène libre (Sounds.exercise) : sons maison, à importer après l'accord de Paul (Id vide = muet). Nom suivi de la
+		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
+		Exercise = {
+			Orb1 = { Id = "", Volume = 0.4, Speed = 1 }, -- clic « Bien »
+			Orb2 = { Id = "", Volume = 0.45, Speed = 1 },
+			Orb3 = { Id = "", Volume = 0.5, Speed = 1 },
+			Perfect1 = { Id = "", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
+			Perfect2 = { Id = "", Volume = 0.5, Speed = 1 },
+			Perfect3 = { Id = "", Volume = 0.55, Speed = 1 },
+			Bass1 = { Id = "", Volume = 0.45, Speed = 1 }, -- l'énergie arrive dans l'haltère
+			Bass2 = { Id = "", Volume = 0.55, Speed = 1 },
+			Bass3 = { Id = "", Volume = 0.65, Speed = 1 },
+			Fury1 = { Id = "", Volume = 0.5, Speed = 1 },
+			Fury2 = { Id = "", Volume = 0.6, Speed = 1 },
+			Fury3 = { Id = "", Volume = 0.7, Speed = 1 },
+			NewGear1 = { Id = "", Volume = 0.55, Speed = 1 },
+			NewGear2 = { Id = "", Volume = 0.65, Speed = 1 },
+			NewGear3 = { Id = "", Volume = 0.75, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -338,13 +349,15 @@ return {
 		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
 		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
 		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
-		-- Arène libre : une répétition toutes les RepSeconds s ; le matériel change à chaque palier (Util/Reps).
+		-- Arène libre : une répétition toutes les RepSeconds s avec le premier haltère, de plus en plus
+		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
 		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
 		Free = {
 			Arenas = { Sport = "Squat" } :: { [string]: string },
 			RepSeconds = 2,
+			RepFastest = 1,
 			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, des
-			-- jours à la fin. 1 800 répétitions par heure sans cliquer, 60 min par jour : plusieurs mois. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- jours à la fin. Environ 96 h sans cliquer, donc 3 mois à 60 min par jour. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
 			-- stylua: ignore
 			Tiers = {
 				10, 25, 45, 70, 100, 140, 190, 250, 330, 430, 550, 700,

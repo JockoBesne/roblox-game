@@ -191,9 +191,9 @@ local function hit(parent: Frame, target: Orb, onHit: (boolean, number) -> ())
 	word(parent, string.format(T.OrbReps, reps), at + Vector2.new(0, 56), 34, Cartoon.YELLOW[1], 0.7)
 	shake(if perfect then 12 else 6)
 	if perfect then
-		Sounds.play("Perfect", 2 ^ (SCALE[math.min(streak, #SCALE)] / 12))
+		Sounds.exercise("Perfect", gearTier, 2 ^ (SCALE[math.min(streak, #SCALE)] / 12))
 	else
-		Sounds.play("Orb")
+		Sounds.exercise("Orb", gearTier)
 	end
 	-- L'énergie file vers l'haltère en semant des étincelles, puis il s'embrase (onHit).
 	local comet = ExerciseGear.sprite(parent, ExerciseGear.GLOW, px(150), pair[1]:Lerp(WHITE, 0.4), 0, 50)
@@ -352,7 +352,7 @@ function ExerciseGame.reveal(tier: number)
 	word(parent, T.NewGear, Vector2.new(0, 120), 30, WHITE, 1.9)
 	word(parent, T.Gear[tier + 1], Vector2.new(0, 170), 74, pair[1], 1.9)
 	shake(14 * power)
-	Sounds.play("NewGear")
+	Sounds.exercise("NewGear", tier)
 end
 
 function ExerciseGame.setFury(on: boolean)
@@ -383,7 +383,7 @@ function ExerciseGame.setFury(on: boolean)
 	spray(parent, BAR, { pair[1], pair[2], Cartoon.YELLOW[1], WHITE }, 80, 1300)
 	word(parent, T.Fury, Vector2.new(0, 150), 78, Cartoon.YELLOW[1], 1.2)
 	shake(20)
-	Sounds.play("Fury")
+	Sounds.exercise("Fury", gearTier)
 end
 
 function ExerciseGame.stop()

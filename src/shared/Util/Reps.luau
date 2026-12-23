@@ -26,9 +26,14 @@ function Reps.nextAt(reps: number): number?
 	return FREE.Tiers[Reps.tier(reps) + 1]
 end
 
+-- Durée d'une répétition avec l'haltère du total `reps` : de RepSeconds à RepFastest, plus vite à chaque haltère.
+function Reps.seconds(reps: number): number
+	return FREE.RepSeconds * (FREE.RepFastest / FREE.RepSeconds) ^ (Reps.tier(reps) / #FREE.Tiers)
+end
+
 -- Total en ce moment : `total` sauvegardé, plus l'exercice en cours depuis `since` (heure du serveur).
 function Reps.live(total: number, since: number, now: number): number
-	return total + math.max(0, math.floor((now - since) / FREE.RepSeconds))
+	return total + math.max(0, math.floor((now - since) / Reps.seconds(total)))
 end
 
 -- Répétitions d'un orbe, le `streak`-ième « Parfait » d'affilée (0 : pas parfait) : une de plus à chaque fois.
@@ -42,9 +47,9 @@ function Reps.adBonus(reps: number): number
 	return if nextAt then math.ceil((nextAt - (FREE.Tiers[Reps.tier(reps)] or 0)) * FREE.Ad.Share) else 0
 end
 
--- Un orbe touché à `now` : répétitions gagnées. La jauge pleine lance la furie, dont les répétitions en plus sont
+-- Un orbe touché à `now`, avec `total` répétitions : répétitions gagnées. La jauge pleine lance la furie, dont les répétitions en plus sont
 -- comptées d'avance ; pendant la furie, la jauge attend.
-function Reps.hit(game: Game, now: number, perfect: boolean): number
+function Reps.hit(game: Game, now: number, perfect: boolean, total: number): number
 	game.streak = if perfect then game.streak + 1 else 0
 	local gained = Reps.orb(game.streak)
 	if now < game.furyUntil then
@@ -56,7 +61,7 @@ function Reps.hit(game: Game, now: number, perfect: boolean): number
 	end
 	game.energy = 0
 	game.furyUntil = now + FREE.FurySeconds
-	return gained + FREE.FurySeconds * (FREE.FurySpeed - 1) / FREE.RepSeconds
+	return gained + math.floor(FREE.FurySeconds * (FREE.FurySpeed - 1) / Reps.seconds(total))
 end
 
 return Reps
