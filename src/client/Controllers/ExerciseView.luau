@@ -28,6 +28,7 @@ local FREE = Config.Training.Free
 local ZOOM = 12 -- studs : pendant l'exercice, la caméra peut venir plus près que d'habitude
 local SIDE = math.rad(17) -- de trois quarts, pas tout à fait de face
 local GRACE = 0.4 -- s après le départ : la touche encore enfoncée n'arrête pas l'exercice
+local LOAD = 10 -- s : au-delà, l'exercice continue sans attendre l'animation
 local RESYNC = 16 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie est comptée d'avance)
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
@@ -196,7 +197,13 @@ local function begin()
 			Net.fireServer("StopExercise")
 		end
 	end)
-	task.delay(0.35, function() -- les bras sont en place
+	task.spawn(function()
+		-- La première fois, l'animation se télécharge : sans elle, les bras sont baissés et la barre serait à la taille.
+		local limit = os.clock() + LOAD
+		while track.Length == 0 and os.clock() < limit do
+			task.wait()
+		end
+		task.wait(0.35) -- les bras sont en place
 		if active == track and player.Character == character then
 			ExerciseFx.grow(character, tier)
 			ExerciseFx.plant(character)

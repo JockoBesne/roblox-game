@@ -167,6 +167,7 @@ return {
 	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
 	LeaderboardPeriods = { Week = "Cette semaine", All = "Tous les temps" },
 	LeaderboardFree = "Place à prendre !", -- ligne sans joueur
+	PodiumFree = "This could be you!", -- podium du hub : carte d'une place libre (Controllers/Podium)
 	LeaderboardYou = "Toi : n°%d",
 	LeaderboardNotRanked = "Pas encore dans le top %d",
 	LeaderboardEmpty = "—", -- classement indisponible (Studio sans accès aux API)
@@ -304,7 +305,7 @@ return {
 			BarBorder = "Choisis l'ornement de ta barre d'XP parmi ceux que tu as débloqués",
 		},
 		BorderAuto = "MON NIVEAU", -- la bordure change toute seule avec le niveau
-		BadgesHint = "Choisis 3 succès : tout le monde les voit sur le classement du hub !",
+		BadgesHint = "Choisis 3 succès : tout le monde les voit si tu montes sur le podium du hub !",
 		TitlesHint = "Porte un titre sous ton pseudo",
 		NoBadges = "Joue une Coupe pour gagner tes premiers succès !",
 		NoTitle = "SANS TITRE",

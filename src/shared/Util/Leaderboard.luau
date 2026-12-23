@@ -8,8 +8,13 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 export type Board = "BestScore" | "Wins"
 export type Period = "Week" | "All"
--- Pseudo, valeur ; u : UserId (portrait) ; t : id du succès dont il porte le titre, s : ids des succès en vitrine sur sa carte (absents : rien).
-export type Row = { n: string, v: number, u: number?, t: string?, s: { string }? }
+-- Pseudo, valeur, UserId (portrait).
+export type Row = { n: string, v: number, u: number? }
+-- Carte publique d'un joueur : niveau, bordure choisie (0 = celle du niveau), id du succès dont il porte le titre
+-- ("" = aucun), ids des 3 succès en vitrine ("" = vide), et ses chiffres : victoires, meilleur combo, meilleure vague.
+export type Card = { l: number, b: number, t: string, s: { string }, k: { number } }
+-- Attribut Podium (ReplicatedStorage, JSON) : les 3 meilleurs scores de la semaine, dans l'ordre, avec leur carte.
+export type PodiumRow = Card & { u: number, n: string }
 -- Attribut Leaderboards (ReplicatedStorage, JSON) : top affiché ; une période absente = classement indisponible.
 export type Tops = { [Board]: { [Period]: { Row } } }
 -- Attribut Ranks (chaque Player, JSON) : rang du joueur, 0 = pas dans le top Config.Leaderboards.Ranked.
