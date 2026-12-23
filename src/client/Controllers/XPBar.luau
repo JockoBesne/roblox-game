@@ -4,6 +4,8 @@
 -- jusqu'à 100, puis tous les 50 jusqu'à 500 (Level.rank) : couleurs, ailes, flammes et particules de RANKS.
 -- Les ornements sont des dessins gris d'une seule image (SHEET), teintés par un dégradé ; le feu est une animation de
 -- 16 images grises (FIRE), jouée en boucle.
+-- Particules de plus en plus travaillées avec le niveau, pour donner envie de monter : une forme simple au début, puis
+-- deux sortes mêlées, de plus en plus grandes, puis des dessins qui tournent autour du médaillon (350 et plus).
 -- picture, colors, spaced et les dessins servent aussi à la carte du joueur (ProfileCard, Sparkles, Profile).
 -- XPBar.build(parent, level) fabrique la barre d'un niveau ; ses animations s'arrêtent quand elle est détruite.
 
@@ -20,6 +22,8 @@ local XPBar = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local SHEET = "rbxassetid://135422422446130"
 local FIRE = "rbxassetid://133322354873725" -- 2 colonnes de 8 images
+-- TODO : numéro de art/barre-xp/Particules.png une fois publiée dans le groupe (aperçu sur un seul PC d'ici là).
+local PARTICLES = "rbxasset://textures/vfx-preview/xp-Particules.png"
 local FIRE_CELL = Vector2.new(512, 128)
 local FIRE_EDGE = Vector2.new(0, 2) -- marge : pas de liseré de l'image voisine
 local FIRE_COUNT, FIRE_RATE = 16, 18 -- images, images par seconde
@@ -44,9 +48,29 @@ local SNOW: Sprite = { 768, 768, 128 }
 local LEAF: Sprite = { 896, 768, 128 }
 local HEART: Sprite = { 768, 896, 128 }
 local BUBBLE: Sprite = { 896, 896, 128 }
+local EMBER: Sprite = { 0, 512, 256 } -- petite flamme
+-- Planche PARTICLES (art/barre-xp/particules.py).
+local FEATHER: Sprite = { 0, 0, 256 }
+local DIAMOND: Sprite = { 256, 0, 256 }
+local SKULL: Sprite = { 512, 0, 256 }
+local FLAME: Sprite = { 768, 0, 256 }
+local NOTE: Sprite = { 0, 256, 256 }
+local COIN: Sprite = { 256, 256, 256 }
+local PLANET: Sprite = { 512, 256, 256 }
+local COMET: Sprite = { 768, 256, 256 }
+local DRAWN = {
+	[FEATHER] = true,
+	[DIAMOND] = true,
+	[SKULL] = true,
+	[FLAME] = true,
+	[NOTE] = true,
+	[COIN] = true,
+	[PLANET] = true,
+	[COMET] = true,
+}
 XPBar.STAR, XPBar.RAYS, XPBar.GLOW, XPBar.CROWN = STAR, RAYS, GLOW, CROWN
 local ROOT = Vector2.new(0.1, 0.72)
-local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true } -- les autres particules montent
+local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true, [FEATHER] = true } -- les autres particules montent
 
 local function pair(light: string, dark: string): Cartoon.Pair
 	return { Color3.fromHex(light), Color3.fromHex(dark) }
@@ -59,6 +83,8 @@ type Rank = {
 	wings: { Wing }, -- du fond vers l'avant ; turn = degrés vers le haut
 	tip: Sprite?, -- bouts de la barre
 	spark: Sprite?, -- particules
+	dust: Sprite?, -- deuxième sorte, plus petite
+	orbit: Sprite?, -- dessins qui tournent autour du médaillon
 	fire: number?, -- hauteur des flammes, px
 }
 
@@ -103,7 +129,7 @@ local RANKS: { Rank } = {
 		accent = pair("7df2ff", "2a8dff"),
 		wings = { { sprite = CRYSTAL, size = 96, turn = 0 } },
 		tip = CRYSTAL,
-		spark = GEM,
+		spark = BUBBLE,
 		fire = 20,
 	},
 	-- 60 : améthyste
@@ -112,7 +138,7 @@ local RANKS: { Rank } = {
 		accent = pair("ff9df5", "a53dff"),
 		wings = { { sprite = CRYSTAL, size = 88, turn = 26, accent = true }, { sprite = SWIRL, size = 92, turn = -4 } },
 		tip = CRYSTAL,
-		spark = SWIRL,
+		spark = GEM,
 		fire = 22,
 	},
 	-- 70 : rubis
@@ -121,7 +147,8 @@ local RANKS: { Rank } = {
 		accent = pair("ffb52e", "ff3324"),
 		wings = { { sprite = BLADES, size = 98, turn = -6, accent = true }, { sprite = HORN, size = 92, turn = 10 } },
 		tip = HORN,
-		spark = GLOW,
+		spark = GEM,
+		dust = EMBER,
 		fire = 28,
 	},
 	-- 80 : diamant
@@ -133,7 +160,7 @@ local RANKS: { Rank } = {
 			{ sprite = FEATHERS, size = 98, turn = 0 },
 		},
 		tip = CRYSTAL,
-		spark = GEM,
+		spark = DIAMOND,
 		fire = 26,
 	},
 	-- 90 : quartz rose
@@ -143,6 +170,7 @@ local RANKS: { Rank } = {
 		wings = { { sprite = SWIRL, size = 96, turn = 30, accent = true }, { sprite = FEATHERS, size = 104, turn = 0 } },
 		tip = SWIRL,
 		spark = HEART,
+		dust = DIAMOND,
 		fire = 28,
 	},
 	-- 100 : or royal
@@ -154,7 +182,8 @@ local RANKS: { Rank } = {
 			{ sprite = FEATHERS, size = 116, turn = 2 },
 		},
 		tip = LAUREL,
-		spark = CROWN,
+		spark = FEATHER,
+		dust = GEM,
 		fire = 34,
 	},
 	-- 150 : glace
@@ -167,6 +196,7 @@ local RANKS: { Rank } = {
 		},
 		tip = CRYSTAL,
 		spark = SNOW,
+		dust = DIAMOND,
 		fire = 32,
 	},
 	-- 200 : toxique
@@ -178,7 +208,8 @@ local RANKS: { Rank } = {
 			{ sprite = DRAGON, size = 114, turn = -4 },
 		},
 		tip = SWIRL,
-		spark = BUBBLE,
+		spark = SKULL,
+		dust = BUBBLE,
 		fire = 36,
 	},
 	-- 250 : flamme
@@ -190,7 +221,8 @@ local RANKS: { Rank } = {
 			{ sprite = FEATHERS, size = 122, turn = 4 },
 		},
 		tip = HORN,
-		spark = GLOW,
+		spark = FLAME,
+		dust = FEATHER,
 		fire = 46,
 	},
 	-- 300 : foudre
@@ -203,6 +235,7 @@ local RANKS: { Rank } = {
 		},
 		tip = BOLT,
 		spark = BOLT,
+		dust = DIAMOND,
 		fire = 40,
 	},
 	-- 350 : néon
@@ -214,7 +247,9 @@ local RANKS: { Rank } = {
 			{ sprite = BLADES, size = 118, turn = -6 },
 		},
 		tip = BLADES,
-		spark = BUBBLE,
+		spark = NOTE,
+		dust = BUBBLE,
+		orbit = NOTE,
 		fire = 42,
 	},
 	-- 400 : or noir
@@ -226,7 +261,9 @@ local RANKS: { Rank } = {
 			{ sprite = HORN, size = 104, turn = 0, accent = true },
 		},
 		tip = HORN,
-		spark = GLOW,
+		spark = CROWN,
+		dust = COIN,
+		orbit = COIN,
 		fire = 46,
 	},
 	-- 450 : cosmos
@@ -238,7 +275,9 @@ local RANKS: { Rank } = {
 			{ sprite = DRAGON, size = 132, turn = 4 },
 		},
 		tip = DRAGON,
-		spark = STAR,
+		spark = PLANET,
+		dust = STAR,
+		orbit = PLANET,
 		fire = 48,
 	},
 	-- 500 : arc-en-ciel (RAINBOW)
@@ -250,7 +289,9 @@ local RANKS: { Rank } = {
 			{ sprite = FEATHERS, size = 138, turn = 0 },
 		},
 		tip = FEATHERS,
-		spark = STAR,
+		spark = COMET,
+		dust = DIAMOND,
+		orbit = CROWN,
 		fire = 52,
 	},
 }
@@ -277,7 +318,9 @@ local BAR_SIZE = Vector2.new(420, 34)
 local MEDAL = Vector2.new(230, 80) -- centre du médaillon
 local MEDAL_SIZE = 66
 local SPARKS = 16 -- particules au premier rang, puis une de plus par rang
+local DUST = 12 -- particules de la deuxième sorte
 local EMBERS = 14 -- braises des rangs qui brûlent
+local ORBIT = 60 -- rayon de la ronde autour du médaillon
 
 local function frame(parent: Instance, name: string, position: UDim2, size: UDim2, zindex: number): Frame
 	local f = Instance.new("Frame")
@@ -306,7 +349,7 @@ function XPBar.picture(
 	local image = Instance.new("ImageLabel")
 	image.AnchorPoint = Vector2.new(0.5, 0.5)
 	image.BackgroundTransparency = 1
-	image.Image = SHEET
+	image.Image = if DRAWN[sprite] then PARTICLES else SHEET
 	image.ImageRectOffset = Vector2.new(if flip then sprite[1] + side else sprite[1], sprite[2])
 	image.ImageRectSize = Vector2.new(if flip then -side else side, side)
 	image.Position = UDim2.fromOffset(at.X, at.Y)
@@ -520,28 +563,57 @@ function XPBar.build(parent: Instance, level: number, lite: boolean?): Frame
 		loop(crest, 0.9, { Position = UDim2.fromOffset(top.X, top.Y - 3) }, true)
 	end
 
-	-- Particules : chacune refait son trajet en boucle, avec sa durée et son départ ; elle rapetisse jusqu'à disparaître.
+	-- Particules : chacune refait son trajet en boucle, avec sa durée et son départ. Les formes simples rapetissent
+	-- jusqu'à disparaître ; les dessins travaillés, moins nombreux et plus lents, restent grands et s'effacent.
 	local function scatter(sprite: Sprite, count: number, smallest: number, seed: number)
-		local falls = FALLING[sprite]
+		local falls, drawn = FALLING[sprite], DRAWN[sprite] or sprite == CROWN
 		for i = 1, count do
 			local x = BAR.X + ((i * 0.618 + seed) % 1 - 0.5) * BAR_SIZE.X
 			local from = Vector2.new(x, if falls then 4 + i * 11 % 40 else BAR.Y - 18)
 			local reach = 55 + i * 13 % 50
 			local to = from + Vector2.new((i * 7 % 5 - 2) * 10, if falls then reach else -reach)
 			local size = smallest + i * 5 % 11
-			local grain = XPBar.picture(holder, sprite, from, size, if i % 3 == 0 then 9 else 3, hot(i * 0.618))
-			loop(grain, 1 + 0.17 * (i * 3 % 8), {
+			local grain, tint = XPBar.picture(holder, sprite, from, size, if i % 3 == 0 then 9 else 3, hot(i * 0.618))
+			if sprite == COMET then
+				tint.Color = RAINBOW -- toute la traînée
+			end
+			local goal: { [string]: any } = {
 				Position = UDim2.fromOffset(to.X, to.Y),
 				Size = UDim2.new(),
 				Rotation = if falls or sprite == STAR then 160 else 0,
-			}, false)
+			}
+			if drawn then
+				goal.Size = UDim2.fromOffset(size * 0.7, size * 0.7)
+				goal.ImageTransparency = 1
+				goal.Rotation = if falls then 110 elseif sprite == COMET then 0 else (i % 3 - 1) * 18
+			end
+			loop(grain, (1 + 0.17 * (i * 3 % 8)) * (if drawn then 1.5 else 1), goal, false)
 		end
 	end
 	if look.spark then
-		scatter(look.spark, (SPARKS + rank) * amount, 17, 0)
+		local drawn = DRAWN[look.spark] or look.spark == CROWN
+		scatter(look.spark, (if drawn then 8 + rank / 2 else SPARKS + rank) * amount, 14 + rank, 0)
+	end
+	if look.dust then
+		scatter(look.dust, DUST * amount, 14, 0.5)
 	end
 	if look.fire then
 		scatter(GLOW, EMBERS * amount, 14, 0.3)
+	end
+
+	-- Ronde autour du médaillon, derrière la barre : de 2 dessins (350) à 5 (500), qui restent droits en tournant.
+	if look.orbit then
+		local count = rank - 13
+		for i = 1, count do
+			local turn = i / count * 360
+			local pivot = frame(holder, "Orbit", UDim2.fromOffset(MEDAL.X, MEDAL.Y), UDim2.new(), 5)
+			pivot.BackgroundTransparency = 1
+			pivot.Rotation = turn
+			local moon = XPBar.picture(pivot, look.orbit, Vector2.new(0, -ORBIT), 30, 5, hot(i / count))
+			moon.Rotation = -turn
+			loop(pivot, 8, { Rotation = turn + 360 }, false)
+			loop(moon, 8, { Rotation = -turn - 360 }, false)
+		end
 	end
 
 	holder.Destroying:Connect(function()
@@ -571,7 +643,7 @@ local function burst(bar: Frame, level: number)
 	for i = 1, 28 do
 		local angle = i / 28 * 2 * math.pi
 		local far = 110 + i * 37 % 90
-		fling(look.spark or STAR, 24 + i * 5 % 14, 0.8 + i * 3 % 5 * 0.12, {
+		fling((if i % 2 == 0 then look.dust else nil) or look.spark or STAR, 24 + i * 5 % 14, 0.8 + i * 3 % 5 * 0.12, {
 			Position = UDim2.fromOffset(MEDAL.X + math.cos(angle) * far, MEDAL.Y + math.sin(angle) * far * 0.8),
 			Size = UDim2.new(),
 			Rotation = 200,
