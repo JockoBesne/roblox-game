@@ -5,6 +5,8 @@
 -- Ici : les îles montent du vide quand on les regarde pour la première fois, puis flottent ; carte telle que le joueur
 -- l'a personnalisée (Controllers/ProfileCard), pourtour à la couleur de sa place ; statue de son avatar en or, argent ou
 -- bronze ; rayons, lumière et étincelles, feu d'artifice pour le n°1. Nouveau joueur : la carte tourne et éclate.
+-- Ailes, cadre, couronne et soleil : ReplicatedStorage.Assets.Podium (dessinés par art/podium/sculpt.py), posés ici à la
+-- place du cadre de la carte ; position d'un modèle = sa place par rapport au centre de la carte (ailes : à l'épaule).
 -- Données : attribut Podium (ReplicatedStorage), écrit par Systems/Leaderboards. Podium absent de la carte : ignoré.
 -- Tout le mouvement est calculé depuis l'heure, et sauté quand le podium est loin ou hors de l'écran.
 
@@ -31,7 +33,8 @@ local RISE = 2.2 -- secondes
 local FLIP = 1.1 -- secondes : la carte fait deux tours, le nouveau joueur apparaît au milieu
 local FIREWORK = 4.5 -- secondes entre deux feux d'artifice du n°1
 local CARD = Vector2.new(280, 400) -- la carte est dessinée petite (textes gros : on la lit de loin), puis agrandie
-local POSE = "rbxassetid://507770677" -- le joueur fête sa place (animation Roblox « cheer »), figé
+local UNFOLD = 1.3 -- secondes : les ailes se déploient
+local SHOULDER = Vector3.new(7.4, 2.5, 0.9) -- épaule des ailes, sur une carte de 14 x 20 studs
 -- Ce qu'une statue de métal ne garde pas de l'avatar.
 local STRIPPED = {
 	"Shirt",
@@ -49,15 +52,46 @@ local STRIPPED = {
 	"Trail",
 }
 local WHITE = Color3.new(1, 1, 1)
+local VIOLET = Color3.fromHex("8b3dff")
 local PARTY = { Cartoon.YELLOW[1], Cartoon.RED[1], Cartoon.BLUE[1], Cartoon.VIOLET[1], Cartoon.GREEN[1] }
 
-type Look = { rim: Cartoon.Pair, metal: Color3, light: Color3, statue: number, sparks: number, wait: number }
+-- Pose d'une statue : angles (degrés) ajoutés à l'articulation de chaque membre. X : vers l'avant, Z : sur le côté.
+type Pose = { [string]: Vector3 }
+type Look = {
+	rim: Cartoon.Pair,
+	metal: Color3,
+	light: Color3,
+	feathers: { Color3 }, -- trois rangées, de l'arrière vers l'avant
+	wings: number, -- taille des ailes de la carte
+	statue: number, -- studs : plus haute, elle toucherait le cadre de la carte
+	pose: Pose,
+	sparks: number,
+	wait: number,
+}
 local LOOKS: { Look } = {
 	{
 		rim = { Color3.fromHex("fff38a"), Color3.fromHex("ff9d1f") },
 		metal = Color3.fromHex("ffc02e"),
 		light = Color3.fromHex("ffcf4d"),
-		statue = 8.5, -- studs : plus haute, elle toucherait le cadre de la carte
+		feathers = { Color3.fromHex("ffae1a"), Color3.fromHex("ffdc6b"), Color3.fromHex("fff6d6") },
+		wings = 1,
+		statue = 8.4,
+		pose = { -- ascension : bras ouverts vers le ciel, un genou levé
+			UpperTorso = Vector3.new(10, 0, 0),
+			Head = Vector3.new(14, 0, 0),
+			RightUpperArm = Vector3.new(0, 0, 122),
+			LeftUpperArm = Vector3.new(0, 0, -122),
+			RightLowerArm = Vector3.new(18, 0, 12),
+			LeftLowerArm = Vector3.new(18, 0, -12),
+			RightHand = Vector3.new(0, 0, 18),
+			LeftHand = Vector3.new(0, 0, -18),
+			RightUpperLeg = Vector3.new(48, 0, 4),
+			RightLowerLeg = Vector3.new(-82, 0, 0),
+			RightFoot = Vector3.new(-30, 0, 0),
+			LeftUpperLeg = Vector3.new(-6, 0, -3),
+			LeftLowerLeg = Vector3.new(-10, 0, 0),
+			LeftFoot = Vector3.new(-42, 0, 0),
+		},
 		sparks = 16,
 		wait = 0.9,
 	},
@@ -65,7 +99,22 @@ local LOOKS: { Look } = {
 		rim = { Color3.fromHex("ffffff"), Color3.fromHex("93a4c9") },
 		metal = Color3.fromHex("cfd9ea"),
 		light = Color3.fromHex("a9d4ff"),
-		statue = 7,
+		feathers = { Color3.fromHex("8ea6d8"), Color3.fromHex("c9d8f5"), Color3.fromHex("ffffff") },
+		wings = 0.44,
+		statue = 6.6,
+		pose = { -- héros : le poing droit levé, l'autre bras ouvert
+			UpperTorso = Vector3.new(8, -10, 0),
+			Head = Vector3.new(16, 8, 0),
+			RightUpperArm = Vector3.new(0, 0, 168),
+			LeftUpperArm = Vector3.new(-12, 0, -52),
+			LeftLowerArm = Vector3.new(28, 0, 0),
+			LeftUpperLeg = Vector3.new(52, 0, -3),
+			LeftLowerLeg = Vector3.new(-88, 0, 0),
+			LeftFoot = Vector3.new(-30, 0, 0),
+			RightUpperLeg = Vector3.new(-6, 0, 3),
+			RightLowerLeg = Vector3.new(-10, 0, 0),
+			RightFoot = Vector3.new(-42, 0, 0),
+		},
 		sparks = 7,
 		wait = 0.45,
 	},
@@ -73,20 +122,41 @@ local LOOKS: { Look } = {
 		rim = { Color3.fromHex("ffc894"), Color3.fromHex("b8622e") },
 		metal = Color3.fromHex("b8703a"),
 		light = Color3.fromHex("ffb980"),
-		statue = 7,
+		feathers = { Color3.fromHex("b0602c"), Color3.fromHex("e39a5c"), Color3.fromHex("ffdcb8") },
+		wings = 0.44,
+		statue = 6.6,
+		pose = { -- offrande : bras largement ouverts, tête vers le ciel
+			UpperTorso = Vector3.new(12, 0, 0),
+			Head = Vector3.new(16, 0, 0),
+			RightUpperArm = Vector3.new(16, 0, 82),
+			LeftUpperArm = Vector3.new(16, 0, -82),
+			RightLowerArm = Vector3.new(24, 0, 20),
+			LeftLowerArm = Vector3.new(24, 0, -20),
+			RightUpperLeg = Vector3.new(30, 0, 5),
+			RightLowerLeg = Vector3.new(-62, 0, 0),
+			RightFoot = Vector3.new(-34, 0, 0),
+			LeftUpperLeg = Vector3.new(4, 0, -5),
+			LeftLowerLeg = Vector3.new(-22, 0, 0),
+			LeftFoot = Vector3.new(-40, 0, 0),
+		},
 		sparks = 7,
 		wait = 0,
 	},
 }
 
 type Moving = { part: BasePart, rel: CFrame }
+type Wing = { part: BasePart, joint: CFrame, side: number, layer: number, mid: CFrame }
 type Island = {
 	rank: number,
 	look: Look,
 	home: CFrame, -- StatueSpot au repos
 	cardHome: CFrame, -- Screen au repos
-	base: { Moving }, -- île, socle et statue
-	card: { Moving }, -- écran, cadre, couronne, rayons
+	base: { Moving }, -- île et socle
+	figure: { Moving }, -- statue : flotte au-dessus du socle
+	figureWings: { Wing },
+	nimbus: Moving?, -- soleil derrière la statue
+	wings: { Wing }, -- ailes de la carte
+	card: { Moving }, -- écran, cadre, couronne, halo
 	holder: Frame, -- carte dessinée
 	rays: { ImageLabel },
 	burst: ParticleEmitter,
@@ -109,6 +179,59 @@ local function ghost(name: string, size: Vector3, at: CFrame, parent: Instance):
 	p.CFrame = at
 	p.Parent = parent
 	return p
+end
+
+-- Copie d'un modèle de ReplicatedStorage.Assets.Podium ; nil si le dossier n'y est pas.
+local function art(name: string, scale: number, color: Color3, parent: Instance): BasePart?
+	local folder = ReplicatedStorage.Assets:FindFirstChild("Podium")
+	local template = folder and folder:FindFirstChild(name)
+	if not (template and template:IsA("BasePart")) then
+		return nil
+	end
+	local p = template:Clone()
+	p.Size = template.Size * scale
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
+	p.Parent = parent
+	return p
+end
+
+local function addWings(list: { Wing }, joint: Vector3, at: CFrame, scale: number, look: Look, parent: Instance)
+	for side = -1, 1, 2 do
+		for layer = 1, 3 do
+			local name = `Wing{if side == 1 then "R" else "L"}{layer}`
+			local p = art(name, scale, look.feathers[layer], parent)
+			if p then
+				table.insert(list, {
+					part = p,
+					joint = at * CFrame.new(joint * Vector3.new(side, 1, 1)),
+					side = side,
+					layer = layer,
+					mid = CFrame.new(p.Position * scale),
+				})
+			end
+		end
+	end
+end
+
+-- Ailes : déployées de `open` (0 à 1), elles battent doucement, chaque rangée un peu après l'autre.
+local function moveWings(
+	wings: { Wing },
+	origin: CFrame,
+	now: number,
+	open: number,
+	parts: { BasePart },
+	frames: { CFrame }
+)
+	for _, wing in wings do
+		local wave = math.sin(now * 1.5 - wing.layer * 0.45)
+		local lift = 0.05 * wave - 1.1 * (1 - open)
+		local back = 0.2 + 0.1 * wave + 0.9 * (1 - open)
+		table.insert(parts, wing.part)
+		table.insert(frames, origin * wing.joint * CFrame.Angles(0, -wing.side * back, wing.side * lift) * wing.mid)
+	end
 end
 
 local function sparkles(parent: Instance, colors: ColorSequence, size: number): ParticleEmitter
@@ -232,10 +355,50 @@ local function drawCard(island: Island, row: Leaderboard.PodiumRow?)
 	end, island.look.rim)
 end
 
+-- Fait prendre la pose : chaque pièce est replacée depuis la précédente, de proche en proche à partir du bassin. Sans
+-- animation : rien à charger, et pareil pour tous les avatars R15 (Motor6D ou AnimationConstraint).
+local function strike(model: Model, root: BasePart, pose: Pose)
+	type Link = { from: BasePart, to: BasePart, a: CFrame, b: CFrame }
+	local links: { Link } = {}
+	local function link(from: Instance?, to: Instance?, a: CFrame, b: CFrame)
+		if from and to and from:IsA("BasePart") and to:IsA("BasePart") then
+			table.insert(links, { from = from, to = to, a = a, b = b })
+			table.insert(links, { from = to, to = from, a = b, b = a }) -- chapeau : la soudure part de l'accessoire
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("JointInstance") then
+			link(d.Part0, d.Part1, d.C0, d.C1)
+		elseif d:IsA("AnimationConstraint") then
+			local a, b = d.Attachment0, d.Attachment1
+			if a and b then
+				link(a.Parent, b.Parent, a.CFrame, b.CFrame)
+			end
+		end
+	end
+	local placed: { [BasePart]: boolean } = { [root] = true }
+	local queue = { root }
+	local at = 1
+	while queue[at] do
+		local from = queue[at]
+		at += 1
+		for _, l in links do
+			if l.from == from and not placed[l.to] then
+				placed[l.to] = true
+				local turn = pose[l.to.Name] or Vector3.zero
+				local bend = CFrame.Angles(math.rad(turn.X), math.rad(turn.Y), math.rad(turn.Z))
+				l.to.CFrame = from.CFrame * l.a * bend * l.b:Inverse()
+				table.insert(queue, l.to)
+			end
+		end
+	end
+end
+
 -- L'avatar du joueur, avec ses accessoires, coulé dans un seul métal et figé. Attend le réseau ; nil si ça échoue.
 local function sculpt(userId: number, look: Look): Model?
 	local ok, model = pcall(function(): Model
-		return Players:CreateHumanoidModelFromUserIdAsync(userId)
+		local description = Players:GetHumanoidDescriptionFromUserIdAsync(userId)
+		return Players:CreateHumanoidModelFromDescriptionAsync(description, Enum.HumanoidRigType.R15)
 	end)
 	if not ok then
 		return nil
@@ -260,67 +423,53 @@ local function sculpt(userId: number, look: Look): Model?
 				d.TextureID = ""
 			end
 			d.Color = look.metal
-			d.Material = Enum.Material.Metal
+			d.Material = Enum.Material.SmoothPlastic -- « Metal » assombrit l'or
+			d.Reflectance = 0.1
 			d.CanCollide, d.CanTouch, d.CanQuery = false, false, false
-			d.Anchored = d == root
-		end
-	end
-	-- Posée très loin sous la carte le temps de prendre la pose.
-	model:PivotTo(CFrame.new(0, -400, 0))
-	model.Parent = Workspace
-	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-	animator.Parent = humanoid
-	local pose = Instance.new("Animation")
-	pose.AnimationId = POSE
-	local loaded, track = pcall(animator.LoadAnimation, animator, pose)
-	if loaded then
-		track:Play(0)
-		local limit = os.clock() + 5
-		while track.Length == 0 and os.clock() < limit do
-			task.wait()
-		end
-		track.TimePosition = track.Length * 0.5
-		track:AdjustSpeed(0)
-		task.wait(0.3)
-	end
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
 			d.Anchored = true
 		end
 	end
+	strike(model, root, look.pose)
 	return model
 end
 
--- Pose la statue sur le socle, à la bonne taille, chapeau et bras levés compris.
+-- Pose la statue au-dessus du socle, à la bonne taille, bras levés et chapeau compris, avec ses ailes et son soleil.
 local function install(island: Island, model: Model)
+	local look = island.look
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+	model.PrimaryPart = root
 	local _, size = model:GetBoundingBox()
-	model:ScaleTo(model:GetScale() * island.look.statue / size.Y)
+	model:ScaleTo(model:GetScale() * look.statue / size.Y)
 	local box, grown = model:GetBoundingBox()
-	local pivot = model:GetPivot()
-	local turned = island.home * pivot.Rotation:Inverse() * pivot.Rotation
-	-- Le milieu du personnage (pas de ses accessoires) au-dessus du socle ; le bas de la boîte sur le socle.
-	local drop = pivot.Position.Y - (box.Position.Y - grown.Y / 2)
-	model:PivotTo(turned * CFrame.new(0, drop, 0))
+	model:PivotTo(island.home * CFrame.new(0, root.Position.Y - (box.Position.Y - grown.Y / 2), 0))
 	model.Parent = island.model
 	island.statue = model
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			table.insert(island.base, { part = d, rel = island.home:ToObjectSpace(d.CFrame) })
+			table.insert(island.figure, { part = d, rel = island.home:ToObjectSpace(d.CFrame) })
+		end
+	end
+	local chest, head = model:FindFirstChild("UpperTorso"), model:FindFirstChild("Head")
+	if chest and chest:IsA("BasePart") and head and head:IsA("BasePart") then
+		local scale = look.statue * 0.042
+		local depth = chest.Size.Z / 2
+		local back = island.home:ToObjectSpace(chest.CFrame) * CFrame.new(0, chest.Size.Y * 0.1, depth)
+		addWings(island.figureWings, Vector3.new(chest.Size.X * 0.2, 0, 0.1), back, scale, look, model)
+		local sun = art("Nimbus", look.statue * 0.1, look.light, model)
+		if sun then
+			sun.Material = Enum.Material.Neon
+			local at = island.home:PointToObjectSpace(head.Position) + Vector3.new(0, 0, head.Size.Z * 0.8)
+			island.nimbus = { part = sun, rel = CFrame.new(at) }
 		end
 	end
 end
 
 local function removeStatue(island: Island)
-	local statue = island.statue
-	if statue then
-		for i = #island.base, 1, -1 do
-			if island.base[i].part:IsDescendantOf(statue) then
-				table.remove(island.base, i)
-			end
-		end
-		statue:Destroy()
+	if island.statue then
+		island.statue:Destroy() -- avec ses ailes et son soleil
 		island.statue = nil
 	end
+	island.figure, island.figureWings, island.nimbus = {}, {}, nil
 end
 
 local since: number? = nil -- début de la montée des îles, nil = encore dans le vide
@@ -329,10 +478,12 @@ local since: number? = nil -- début de la montée des îles, nil = encore dans 
 local function move(islands: { Island }, now: number)
 	local parts: { BasePart }, frames: { CFrame } = {}, {}
 	for _, island in islands do
-		local rise = -DEPTH
+		local rise, open = -DEPTH, 0
 		if since then
 			local p = math.clamp((now - since - island.look.wait) / RISE, 0, 1) - 1
 			rise = -DEPTH * (1 - (1 + 2.2 * p ^ 3 + 1.2 * p ^ 2)) -- dépasse un peu sa place, puis y revient
+			local spread = math.clamp((now - since - island.look.wait - RISE * 0.6) / UNFOLD, 0, 1) - 1
+			open = 1 + 2.7 * spread ^ 3 + 1.7 * spread ^ 2 -- s'ouvrent d'un coup d'aile
 		end
 		local phase = island.rank * 2.1
 		local float = CFrame.new(0, rise + 0.55 * math.sin(now * 0.8 + phase), 0)
@@ -341,12 +492,24 @@ local function move(islands: { Island }, now: number)
 			table.insert(parts, moving.part)
 			table.insert(frames, base * moving.rel)
 		end
+		local figure = base * CFrame.new(0, 0.7 + 0.22 * math.sin(now * 1.1 + phase), 0)
+		for _, moving in island.figure do
+			table.insert(parts, moving.part)
+			table.insert(frames, figure * moving.rel)
+		end
+		moveWings(island.figureWings, figure, now + phase, open, parts, frames)
+		local sun = island.nimbus
+		if sun then
+			table.insert(parts, sun.part)
+			table.insert(frames, figure * sun.rel * CFrame.Angles(0, 0, now * 0.25))
+		end
 		-- La carte flotte à son propre rythme au-dessus de la statue, et se tourne doucement.
 		local turn = 0.07 * math.sin(now * 0.6 + phase)
 		local flip = island.flip
 		if flip then
 			local p = math.min((now - flip) / FLIP, 1)
 			turn += 4 * math.pi * p * p * (3 - 2 * p)
+			open *= 1 - 0.75 * math.sin(math.pi * p) -- ailes repliées pendant le tour
 			local pending = island.pending
 			if p >= 0.5 and pending then
 				island.pending = nil
@@ -362,6 +525,7 @@ local function move(islands: { Island }, now: number)
 			table.insert(parts, moving.part)
 			table.insert(frames, card * moving.rel)
 		end
+		moveWings(island.wings, card, now + phase, open, parts, frames)
 		island.rays[1].Rotation = now * 10 % 360
 		island.rays[2].Rotation = -now * 16 % 360
 	end
@@ -419,14 +583,42 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 		return nil
 	end
 	local look = LOOKS[rank]
-	local home, cardHome = spot.CFrame, screen.CFrame
+	local size = screen.Size.X / 14 -- les ornements sont dessinés pour une carte de 14 x 20 studs
+	local sculpted = ReplicatedStorage.Assets:FindFirstChild("Podium") ~= nil
+	-- Un peu plus haut que sur la carte : le bas du cadre sculpté laisse la place à la statue qui flotte.
+	local home, cardHome = spot.CFrame, screen.CFrame * CFrame.new(0, if sculpted then 2.2 * size else 0, 0)
+	screen.CFrame = cardHome
 	local base: { Moving }, card: { Moving } = {}, {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			local above = d == screen or d.Name:find("^Podium_Frame") ~= nil or d.Name:find("^Podium_Crown") ~= nil
-			local list = if above then card else base
-			table.insert(list, { part = d, rel = (if above then cardHome else home):ToObjectSpace(d.CFrame) })
+			local above = d.Name:find("^Podium_Frame") ~= nil or d.Name:find("^Podium_Crown") ~= nil
+			if above and sculpted then
+				d:Destroy() -- remplacé par le cadre sculpté
+			else
+				above = above or d == screen
+				local list = if above then card else base
+				table.insert(list, { part = d, rel = (if above then cardHome else home):ToObjectSpace(d.CFrame) })
+			end
 		end
+	end
+	local function ornament(name: string, color: Color3, at: Vector3)
+		local p = art(name, size, color, model)
+		if p then
+			p.Reflectance = 0.08
+			table.insert(card, { part = p, rel = CFrame.new((p.Position + at) * size) })
+		end
+	end
+	ornament("Rim", look.metal, Vector3.zero)
+	ornament("Inlay", VIOLET, Vector3.zero)
+	ornament("Gems", VIOLET, Vector3.zero)
+	if rank == 1 then
+		ornament("Crown", look.metal, Vector3.new(0, 14.2, 0))
+	end
+	local wings: { Wing } = {}
+	-- Petites ailes (2e et 3e) : même épaule au bord du cadre.
+	addWings(wings, SHOULDER * size, CFrame.identity, size * look.wings, look, model)
+	for _, wing in wings do
+		wing.joint *= CFrame.Angles(0, 0, wing.side * 0.3) -- relevées : elles dépassent des cartes voisines
 	end
 	local haloPart, rays = halo(model, screen, look, playerGui)
 	table.insert(card, { part = haloPart, rel = cardHome:ToObjectSpace(haloPart.CFrame) })
@@ -456,7 +648,7 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 	local light = Instance.new("PointLight")
 	light.Color = look.light
 	light.Range = look.statue * 2.6
-	light.Brightness = 0.8
+	light.Brightness = 0.35
 	light.Parent = spot
 	beam(spot, 70, screen.Size.X * (if rank == 1 then 1.5 else 0.9), look.light)
 
@@ -466,6 +658,9 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 		home = home,
 		cardHome = cardHome,
 		base = base,
+		figure = {},
+		figureWings = {},
+		wings = wings,
 		card = card,
 		holder = holder,
 		rays = rays,
@@ -518,7 +713,7 @@ function Podium.start()
 		end
 
 		local function entered(): boolean
-			return since ~= nil and os.clock() - since > RISE + 1
+			return since ~= nil and os.clock() - since > RISE + UNFOLD + 1
 		end
 		local function refresh()
 			local rows = decode()
