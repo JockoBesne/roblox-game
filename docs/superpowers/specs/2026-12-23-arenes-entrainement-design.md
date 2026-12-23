@@ -20,14 +20,14 @@ Dans le hub, le portail d'une arène débloquée ouvre sa carte, avec deux bouto
 
 ### Arène libre (lot 2)
 - Partagée entre joueurs, sans canons ni vagues.
-- **Un exercice par arène**, sur des postes. Sport et Forest : choix de Paul ; les trois autres sont proposés.
+- **Un exercice par arène**, sur des places. Détail : [conception de l'arène libre](2026-12-23-arene-libre-design.md).
 
 | Arène | Exercice | Matériel qui évolue |
 |---|---|---|
 | Sport | Squats | Barre et disques |
-| Forest | Tractions | Branche, puis barre de plus en plus ornée |
+| Forest | Pompes | Tronc ou pierre moussue sur le dos |
 | Neon | Haltères | Haltères lumineux |
-| Gladiator | Pompes | Poids de pierre sur le dos |
+| Gladiator | Tractions | Barre entre deux colonnes, de plus en plus ornée |
 | Inferno | Soulevé de terre | Barre enchaînée, puis en lave |
 
 - Le joueur s'installe, son personnage répète le mouvement tout seul ; bouger l'arrête.

@@ -1,7 +1,7 @@
 # Arène libre : s'entraîner en AFK (#224, lot 2)
 
 Complète [la conception des arènes d'entraînement](2026-12-23-arenes-entrainement-design.md). Le lot 1 (vagues infinies)
-est fusionné (#271). **En attente de l'accord de Paul.**
+est fusionné (#271). Validé par Paul le 23/12/2026.
 
 ## But
 Un endroit calme où le personnage s'entraîne tout seul pendant qu'on regarde. Ce qui fait réussir le lot, c'est la
@@ -33,15 +33,15 @@ boucle d'animation : belle au point qu'on reste devant. L'XP est faible exprès 
 - Peu de particules : 12 joueurs doivent rester fluides sur téléphone.
 
 ## Exercices et matériel
-| Arène | Exercice prévu | Avis de Chêne | Matériel qui évolue |
-|---|---|---|---|
-| Sport | Squats (Paul) | pareil | Barre et disques |
-| Forest | Tractions (Paul) | **Pompes** | Branche ornée, ou tronc moussu sur le dos |
-| Neon | Haltères | pareil | Haltères lumineux |
-| Gladiator | Pompes | **Tractions** | Pierre sur le dos, ou barre entre deux colonnes |
-| Inferno | Soulevé de terre | pareil | Barre enchaînée, puis en lave |
+| Arène | Exercice | Matériel qui évolue |
+|---|---|---|
+| Sport | Squats | Barre et disques |
+| Forest | Pompes | Tronc ou pierre moussue sur le dos |
+| Neon | Haltères | Haltères lumineux |
+| Gladiator | Tractions | Barre entre deux colonnes, de plus en plus ornée |
+| Inferno | Soulevé de terre | Barre enchaînée, puis en lave |
 
-**À trancher par Paul** : l'échange de Chêne, pour que l'effort monte avec les arènes. Conseillé. Ne bloque pas Sport.
+Pompes en Forest et tractions en Gladiator : proposé par Chêne pour que l'effort monte avec les arènes, accepté par Paul.
 
 Six aspects par exercice : départ, puis 100, 500, 2 000, 5 000 et 15 000 répétitions (Gwendal n'a pas encore répondu sur
 ces paliers). Atteints après 3 min, 17 min, 1 h 07, 2 h 47 et 8 h 20 d'exercice : le dernier demande 9 jours à une heure
@@ -55,7 +55,7 @@ par jour. Gardés d'une visite à l'autre, par exercice.
 - Ni pièces, ni succès (sauf ceux de niveau), ni défis, ni arène débloquée.
 
 ## Façons de faire l'animation
-1. **Animations publiées, comme nos figures (conseillé)** : Roblox les montre tout seul aux autres joueurs, Gwendal peut
+1. **Animations publiées, comme nos figures (choisi)** : Roblox les montre tout seul aux autres joueurs, Gwendal peut
    les retoucher dans l'éditeur, et nos outils existent (`Controllers/Animations`). Contrepartie : les publier au nom du
    groupe est définitif, donc avec l'accord de Paul à chaque fois. On les règle avant, en brouillon dans Studio.
 2. Personnage bougé par le code à chaque image : rien à publier, mais personne ne peut retoucher à la main, et c'est
@@ -80,7 +80,7 @@ prouver l'effet, et Gwendal choisit de le retoucher ou de prendre les quatre sui
 - **Places** : calculées en cercle autour de `Arena.Floor`. Rien à ajouter aux cartes.
 - Le code ne cherche pas de `Motor6D` : Roblox les remplace dans tous les jeux R15 le 18/02/2027.
 
-## Contrat du matériel (pour Chêne, après accord)
+## Contrat du matériel (pour Chêne)
 - `assets/Training/<Theme>.rbxm` : un Folder avec six Models, `T0` à `T5`.
 - Chaque Model a un `PrimaryPart` nommé `Grip`, au point où le matériel tient au corps : milieu de la barre (squats,
   soulevé de terre), poignée (haltères, copiés dans chaque main), dessous de la charge (pompes), milieu de la barre fixe
@@ -93,7 +93,7 @@ prouver l'effet, et Gwendal choisit de le retoucher ou de prendre les quatre sui
 ## Découpage
 1. **2a, Sport complet** (Paul) : salle partagée, places, compteur, squats, matériel provisoire. On regarde si la boucle
    donne envie de rester **avant** de continuer.
-2. **2b, le matériel des cinq arènes** (Chêne) : dès que le contrat est validé.
+2. **2b, le matériel des cinq arènes** (Chêne) : peut commencer.
 3. **2c, les quatre autres exercices** (Gwendal ou Paul).
 
 ## Vérifier
