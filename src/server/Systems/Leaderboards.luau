@@ -8,8 +8,8 @@
 -- - Lecture (hub) : toutes les Config.Leaderboards.RefreshSeconds, une lecture du top 100 par tableau et par
 --   période, partagée par tout le serveur (aucune lecture par joueur). Publié en attributs (voir Types.luau) :
 --   Leaderboards (ReplicatedStorage) = top 10 avec pseudos, Ranks (chaque Player) = son rang dans le top 100.
--- - Carte des joueurs du top 10 (titre porté, succès en vitrine) : lue dans leur sauvegarde par Systems/PlayerData
---   (setCardReader), après la publication du top, et gardée CARD_LIFE secondes.
+-- - Podium (ReplicatedStorage) = les 3 meilleurs scores de la semaine avec leur carte (niveau, titre, vitrine…), lue dans
+--   leur sauvegarde par Systems/PlayerData (setCardReader) après la publication du top, et gardée CARD_LIFE secondes.
 -- - Studio sans accès aux API : les appels échouent, un seul avertissement, les panneaux restent vides.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -27,9 +27,11 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 type Board = Leaderboard.Board
 type Period = Leaderboard.Period
 type Entry = { key: string, value: number }
-export type Card = { title: string, showcase: { string } } -- ids de succès (Shared/Achievements)
+type Card = Leaderboard.Card
 
 local ATTEMPTS = 3
+local PODIUM = 3 -- places du podium
+local CARD_WAIT = 10 -- secondes : passé ce délai, le podium s'affiche sans les cartes manquantes
 local CARD_LIFE = 300 -- secondes : une carte change rarement (et la sauvegarde s'écrit toutes les 5 min)
 local FIRST_DELAY = 2 -- secondes, doublé à chaque nouvel essai
 
@@ -43,7 +45,8 @@ local source: { [string]: string } = {} -- "Board.Period" → classement Roblox 
 local names: { [number]: string } = {} -- UserId → pseudo affiché
 local cards: { [number]: { at: number, card: Card? } } = {} -- UserId → carte lue, et quand (os.clock)
 local readCard: ((number) -> Card?)? = nil
-local readingCards = false
+local reading: { [number]: boolean } = {} -- cartes en cours de lecture, par UserId
+local podium: { number } = {} -- UserId du top 3 de la semaine
 
 -- Appel DataStore avec nouvel essai et attente doublée ; budget épuisé = on attend comme pour un échec.
 local function call<T>(requestType: Enum.DataStoreRequestType, fn: () -> T): (boolean, T?)
@@ -172,14 +175,10 @@ local function publishTops()
 				local rows: { Leaderboard.Row } = {}
 				for i = 1, math.min(Config.Leaderboards.Shown, #top) do
 					local userId = tonumber(top[i].key)
-					local known = userId and cards[userId]
-					local card = known and known.card
 					table.insert(rows, {
 						n = userId and names[userId] or Texts.LeaderboardEmpty,
 						u = userId,
 						v = top[i].value,
-						t = card and card.title,
-						s = card and card.showcase,
 					})
 				end
 				tops[board][period] = rows
@@ -189,27 +188,54 @@ local function publishTops()
 	ReplicatedStorage:SetAttribute("Leaderboards", HttpService:JSONEncode(tops))
 end
 
--- Cartes des joueurs affichés, pas encore lues ou trop vieilles : une à la fois, puis on republie. À part : une lecture
--- lente ne retarde pas les classements.
-local function refreshCards(userIds: { number })
+-- Joueurs du podium, dans l'ordre. `anyway` : publie même si une carte n'est pas encore lue (niveau 1, sans titre ni
+-- succès, plutôt qu'une place vide).
+local function publishPodium(anyway: boolean)
+	local rows: { Leaderboard.PodiumRow } = {}
+	for _, userId in podium do
+		local known = cards[userId]
+		if not known and not anyway then
+			return
+		end
+		local card: Card = known and known.card or { l = 1, b = 0, t = "", s = {}, k = {} }
+		table.insert(rows, {
+			u = userId,
+			n = names[userId] or Texts.LeaderboardEmpty,
+			l = card.l,
+			b = card.b,
+			t = card.t,
+			s = card.s,
+			k = card.k,
+		})
+	end
+	ReplicatedStorage:SetAttribute("Podium", HttpService:JSONEncode(rows))
+end
+
+-- Relit à part les cartes pas encore lues ou trop vieilles, puis publie. ProfileStore réessaie sans fin quand Roblox est
+-- en panne : une lecture bloquée ne retient ni les autres cartes, ni les classements. Un joueur présent est relu à
+-- chaque fois (en mémoire, sans appel réseau).
+local function refreshPodium()
 	local reader = readCard
-	if readingCards or not reader then
+	if not reader then
 		return
 	end
-	readingCards = true
-	local changed = false
-	for _, userId in userIds do
+	for _, userId in podium do
 		local known = cards[userId]
-		if not known or os.clock() - known.at > CARD_LIFE then
-			local ok, card = pcall(reader, userId)
-			cards[userId] = { at = os.clock(), card = if ok then card else known and known.card }
-			changed = true
+		local old = not known or os.clock() - known.at > CARD_LIFE or Players:GetPlayerByUserId(userId) ~= nil
+		if old and not reading[userId] then
+			reading[userId] = true
+			task.spawn(function()
+				local ok, card = pcall(reader, userId)
+				if ok then -- sinon : nouvel essai au prochain passage
+					cards[userId] = { at = os.clock(), card = card }
+				end
+				reading[userId] = nil
+				publishPodium(false)
+			end)
 		end
 	end
-	readingCards = false
-	if changed then
-		publishTops()
-	end
+	publishPodium(false)
+	task.delay(CARD_WAIT, publishPodium, true)
 end
 
 local function refresh()
@@ -238,7 +264,15 @@ local function refresh()
 	resolveNames(shown)
 
 	publishTops()
-	task.spawn(refreshCards, shown)
+	podium = {}
+	local week = entries["BestScore.Week"]
+	for i = 1, if week then math.min(PODIUM, #week) else 0 do
+		local userId = week and tonumber(week[i].key)
+		if userId then
+			table.insert(podium, userId)
+		end
+	end
+	refreshPodium()
 	for _, player in Players:GetPlayers() do
 		publishRanks(player)
 	end
