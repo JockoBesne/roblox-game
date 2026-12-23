@@ -22,8 +22,7 @@ local XPBar = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local SHEET = "rbxassetid://135422422446130"
 local FIRE = "rbxassetid://133322354873725" -- 2 colonnes de 8 images
--- TODO : numéro de art/barre-xp/Particules.png une fois publiée dans le groupe (aperçu sur un seul PC d'ici là).
-local PARTICLES = "rbxasset://textures/vfx-preview/xp-Particules.png"
+local PARTICLES = "rbxassetid://111986964942566"
 local FIRE_CELL = Vector2.new(512, 128)
 local FIRE_EDGE = Vector2.new(0, 2) -- marge : pas de liseré de l'image voisine
 local FIRE_COUNT, FIRE_RATE = 16, 18 -- images, images par seconde
