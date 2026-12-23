@@ -97,8 +97,8 @@ type Row = {
 	free: TextLabel?,
 	avatar: ImageLabel?,
 	crown: ImageLabel?,
-	fires: { ImageLabel }, -- sur le nom
-	blaze: ImageLabel?, -- sous le score
+	fire: ImageLabel?, -- sur le nom
+	shine: UIGradient?,
 	score: Score?,
 	entry: Entry?,
 }
@@ -146,30 +146,31 @@ local function text(parent: Instance, name: string, max: number, stroke: number,
 	return l
 end
 
--- Flammes posées sur la ligne `bottom`, effacées vers le bas : pas de bande carrée sous le nom ou le score.
-local function fireAt(
-	parent: Instance,
-	colors: Cartoon.Pair,
-	x: number,
-	bottom: number,
-	w: number,
-	h: number,
-	z: number
-)
-	local fire = XPBar.fire(parent, colors)
-	fire.AnchorPoint = Vector2.new(0, 1)
-	fire.Position = UDim2.fromOffset(x, bottom)
-	fire.Size = UDim2.fromOffset(w, h)
-	fire.ZIndex = z
-	local tint = fire:FindFirstChildOfClass("UIGradient")
-	if tint then
-		tint.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(0.62, 0),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-	end
-	return fire
+-- Reflet blanc qui traverse `parent` : voir `sweep`.
+local function glossOver(parent: GuiObject, corner: number): UIGradient
+	local gloss = Instance.new("Frame")
+	gloss.Name = "Shine"
+	gloss.BorderSizePixel = 0
+	gloss.Size = UDim2.fromScale(1, 1)
+	gloss.ZIndex = 6
+	gloss.Parent = parent
+	Cartoon.corner(gloss, UDim.new(0, corner))
+	local shine = Instance.new("UIGradient")
+	shine.Rotation = 20
+	shine.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.42, 1),
+		NumberSequenceKeypoint.new(0.5, 0.4),
+		NumberSequenceKeypoint.new(0.58, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	shine.Offset = Vector2.new(-1, 0)
+	shine.Parent = gloss
+	return shine
+end
+
+local function sweep(shine: UIGradient, now: number)
+	shine.Offset = Vector2.new(-1 + 2 * math.min(1, now % 5 / 1.1), 0)
 end
 
 local function buildScore(parent: Frame, look: Look, x: number, y: number, w: number, lite: boolean): Score
@@ -232,24 +233,28 @@ local function buildPodium(parent: Frame, rank: number, lite: boolean): Row
 	local left = 54 + a + 12
 	local inner, tall = WIDE - left - 9, h - 22
 	local dark = box(content, "Dark", left, 7, inner, tall)
-	Cartoon.paint(dark, Cartoon.WINDOW)
+	Cartoon.paint(dark, { look.fire[1]:Lerp(Cartoon.INK, 0.6), Cartoon.INK }) -- teinté par le rang
 	Cartoon.corner(dark, UDim.new(0, 12))
 	Cartoon.outline(dark, 3)
-	local names = inner * 0.44
-	local top = (tall - look.name) / 2 + 4
+	local names = inner * 0.42
+	local top = (tall - look.name) / 2 + 3
 	local name = text(dark, "Name", look.name, 3.5, 12, top, names - 12)
 	name.ZIndex = 3
-	-- Flammes : grandes derrière le nom, petites devant le bas des lettres ; et un brasier derrière le score.
-	local fires = {}
-	for i = 1, 2 do
-		local colors = if i == 1 then look.fire else { look.fire[2], look.fire[2]:Lerp(WHITE, 0.35) }
-		local high = look.name * (if i == 1 then 2.4 else 0.8)
-		local fire = fireAt(dark, colors, 2, top + look.name * 1.2, 0, high, if i == 1 then 2 else 4)
-		fire.ImageTransparency = if i == 1 then 0 else 0.35
-		fires[i] = fire
+	-- Flammèches qui dépassent à peine des lettres, effacées vers le bas : pas de bande carrée sous le nom.
+	local fire = XPBar.fire(dark, look.fire)
+	fire.AnchorPoint = Vector2.new(0, 1)
+	fire.Position = UDim2.fromOffset(4, top + look.name * 0.95)
+	fire.Size = UDim2.fromOffset(0, look.name * 1.35)
+	fire.ZIndex = 2
+	local tint = fire:FindFirstChildOfClass("UIGradient")
+	if tint then
+		tint.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(0.5, 0.1),
+			NumberSequenceKeypoint.new(0.85, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
 	end
-	local blaze = fireAt(dark, look.fire, names, tall + 6, inner - names - 3, h * 1.25, 1)
-	blaze.ImageTransparency = 0.2
 	local score = buildScore(dark, look, names + 4, (tall - look.digits) / 2, inner - names - 12, lite)
 	return {
 		root = root,
@@ -260,23 +265,27 @@ local function buildPodium(parent: Frame, rank: number, lite: boolean): Row
 		free = free,
 		avatar = photo,
 		crown = crown,
-		fires = fires,
-		blaze = blaze,
+		fire = fire,
+		shine = glossOver(root, 18),
 		score = score,
 	}
 end
 
+-- Dans une image fixe (CanvasGroup) : contours et arrondis n'y coûtent rien de plus.
 local function buildSmall(parent: Instance, rank: number): Row
-	local root = box(parent, `Rank{rank}`, 0, (rank - 4) * 37, WIDE, 33)
-	root.BackgroundColor3 = Cartoon.ROW[1]
-	root.BackgroundTransparency = 0.25
-	local number = text(root, "Rank", 24, 2, 12, 4, 34)
-	number.Text = tostring(rank)
-	number.TextColor3 = Cartoon.MUTED
-	local value = text(root, "Value", 27, 2.5, 370, 3, 170)
+	local root = box(parent, `Rank{rank}`, 4, (rank - 4) * 37 + 3, WIDE - 8, 31)
+	Cartoon.paint(root, if rank % 2 == 0 then pair("5a48b8", "44358f") else pair("4b3ba0", "38297a"))
+	Cartoon.corner(root, UDim.new(0, 10))
+	Cartoon.outline(root, 3)
+	local badge = box(root, "Badge", 5, 4, 40, 23)
+	badge.BackgroundColor3 = Cartoon.INK
+	Cartoon.corner(badge, UDim.new(0.5, 0))
+	local number = Cartoon.label(badge, "Rank", tostring(rank), 20, WHITE, 0)
+	number.TextColor3 = Cartoon.YELLOW[1]
+	local value = text(root, "Value", 26, 3, 350, 2, 182)
 	value.TextXAlignment = Enum.TextXAlignment.Right
 	value.TextColor3 = Cartoon.YELLOW[1]
-	return { root = root, name = text(root, "Name", 24, 2.5, 56, 4, 300), value = value, fires = {} }
+	return { root = root, name = text(root, "Name", 23, 3, 56, 4, 290), value = value }
 end
 
 function LeaderboardScreen.new(board: Leaderboard.Board, parent: Instance): Screen
@@ -352,20 +361,7 @@ function LeaderboardScreen.new(board: Leaderboard.Board, parent: Instance): Scre
 	local titled = Cartoon.label(header, "Title", Cartoon.upper(Texts.LeaderboardTitles[board]), 48, WHITE, 5)
 	place(titled, 20, 5, 488, 48)
 	titled.ZIndex = 2
-	local gloss = box(header, "Shine", 0, 0, 528, 64)
-	gloss.ZIndex = 3
-	Cartoon.corner(gloss, UDim.new(0, 18))
-	local shine = Instance.new("UIGradient")
-	shine.Rotation = 20
-	shine.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.44, 1),
-		NumberSequenceKeypoint.new(0.5, 0.35),
-		NumberSequenceKeypoint.new(0.56, 1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	shine.Offset = Vector2.new(-1, 0)
-	shine.Parent = gloss
+	local shine = glossOver(header, 18)
 
 	local pill = box(canvas, "Period", 210, 88, 220, 30)
 	pill.Rotation = -2
@@ -380,7 +376,7 @@ function LeaderboardScreen.new(board: Leaderboard.Board, parent: Instance): Scre
 	local list = Instance.new("CanvasGroup")
 	list.Name = "Others"
 	list.BackgroundTransparency = 1
-	place(list, LEFT, 384, WIDE, 37 * 7)
+	place(list, LEFT, 381, WIDE, 37 * 7 + 2)
 	list.Parent = canvas
 	list.ZIndex = 3
 	for rank = 1, Config.Leaderboards.Shown do
@@ -509,7 +505,7 @@ end
 function LeaderboardScreen.update(screen: Screen)
 	local now = os.clock()
 	local t = now - screen.since
-	screen.shine.Offset = Vector2.new(-1 + 2 * math.min(1, now % 3.6 / 1.1), 0)
+	sweep(screen.shine, now)
 	local step = math.floor(now * XPBar.FIRE_RATE)
 	local tick = step ~= screen.step
 	if tick then
@@ -537,27 +533,25 @@ function LeaderboardScreen.update(screen: Screen)
 		local own = t - (rank - 1) * 0.09
 		if not row.look then -- places 4 à 10 : elles glissent depuis la gauche
 			local p = (1 - math.clamp(own / 0.45, 0, 1)) ^ 3
-			row.root.Position = UDim2.fromOffset(-p * W, row.root.Position.Y.Offset)
+			row.root.Position = UDim2.fromOffset(4 - p * W, row.root.Position.Y.Offset)
 			continue
 		end
 		if row.scale then -- plaques : elles surgissent en dépassant un peu leur taille
 			local p = math.clamp(own / 0.5, 0, 1) - 1
 			row.scale.Scale = math.max(0.01, 1 + 2.7 * p ^ 3 + 1.7 * p ^ 2)
 		end
+		if row.shine then
+			sweep(row.shine, now - rank * 0.25) -- le reflet descend de ligne en ligne
+		end
 		if row.entry and row.score then
 			animateScore(row.score, row.look, row.entry.value, math.max(0, own - 0.3))
 			if row.crown then
 				row.crown.Rotation = -8 + 6 * math.sin(now * 2.2)
 			end
-			if tick then
-				local wide = math.min(row.name.Size.X.Offset, row.name.TextBounds.X / zoom) + 16
-				for i, fire in row.fires do
-					XPBar.fireStep(fire, step + rank * 5 + i * 7, i == 2)
-					fire.Size = UDim2.fromOffset(wide, fire.Size.Y.Offset)
-				end
-				if row.blaze then
-					XPBar.fireStep(row.blaze, step + rank * 3, rank == 3)
-				end
+			if tick and row.fire then
+				local wide = math.min(row.name.Size.X.Offset, row.name.TextBounds.X / zoom) + 12
+				XPBar.fireStep(row.fire, step + rank * 5)
+				row.fire.Size = UDim2.fromOffset(wide, row.fire.Size.Y.Offset)
 			end
 		end
 	end
