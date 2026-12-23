@@ -58,7 +58,8 @@ local function visible(window: PortalWindow.Window): boolean
 	local camera = Workspace.CurrentCamera
 	local at = window.part.Position
 	local _, onScreen = camera:WorldToViewportPoint(at)
-	return onScreen and (at - camera.CFrame.Position).Magnitude < SEEN
+	local ahead = window.part.CFrame:PointToObjectSpace(camera.CFrame.Position).Z < 0 -- pas derrière l'arche
+	return onScreen and ahead and (at - camera.CFrame.Position).Magnitude < SEEN
 end
 
 -- Dessins chargés d'avance : l'ouverture ne montre jamais un trou.
@@ -131,12 +132,20 @@ function ArenaPortals.start()
 		end
 	end)
 
-	preload()
-	local gui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local ready = false
+	task.delay(5, function()
+		ready = true -- réseau lent : on ouvre quand même
+	end)
+	task.spawn(function()
+		preload()
+		ready = true
+	end)
+	local player = Players.LocalPlayer
+	local gui = player:WaitForChild("PlayerGui")
 	while true do
 		task.wait(GAP)
-		if gui:FindFirstChild("HubRecap") then
-			continue -- le récap cache le décor
+		if not ready or player:GetAttribute("BestArena") == nil or gui:FindFirstChild("HubRecap") then
+			continue -- sauvegarde pas encore là (le récap arrive avec elle), ou récap devant le décor
 		end
 		for n, entry in waiting do
 			if Arenas.reached(entry.i) and visible(entry.window) then

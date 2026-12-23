@@ -7,6 +7,7 @@
 -- Une boîte à outils : ni init ni start.
 
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local XPBar = require(script.Parent.XPBar)
@@ -190,13 +191,13 @@ function PortalWindow.new(
 		color = color,
 		width = width,
 		height = height,
-		pixels = if width > 9 then 40 else 60,
+		pixels = (if width > 9 then 40 else 60) * (if UserInputService.TouchEnabled then 0.7 else 1), -- téléphone : plus léger
 		faces = {},
 		light = light,
 		sparks = sparks,
 		angle = 0,
 		last = os.clock(),
-		tick = 0,
+		tick = math.random(0, 2), -- les fenêtres lointaines ne travaillent pas toutes sur la même image
 	}
 	table.insert(w.faces, buildFace(w, Enum.NormalId.Front))
 	if both then
@@ -298,7 +299,7 @@ local function charge(w: Window)
 	for _, face in w.faces do
 		local glow = cell(face.mask, "Charge", FLASH, 0, w.color:Lerp(WHITE, 0.5), 3)
 		glow.Position = UDim2.fromOffset(c.X, c.Y)
-		tween(glow, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+		tween(glow, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 			Size = UDim2.fromOffset(c.X * 2.4, c.X * 2.4),
 			Rotation = 90,
 		})
