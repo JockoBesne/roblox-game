@@ -12,12 +12,13 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
+local Camera = require(script.Parent.Camera)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Settings = require(script.Parent.Settings)
 local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Figure"
@@ -149,6 +150,7 @@ local function figure()
 		-- Freefall et pas Jumping : le saut de Roblox imposerait sa propre vitesse (celle de Jump.Height).
 		humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
 		leap(character, direction, up, air + 0.1)
+		Camera.figure(direction)
 		-- La partie en l'air de l'animation (Saut → Impact) dure exactement le bond ; on démarre juste avant le saut.
 		local timing = Config.Figures.Airborne[name]
 		if timing then
@@ -161,20 +163,28 @@ local function figure()
 end
 
 function Figures.start()
-	local inputs: { Enum.KeyCode | Enum.UserInputType } = { Enum.KeyCode.E, Enum.KeyCode.ButtonY }
-	-- Clic gauche seulement avec une souris : sur mobile, le bouton rond suffit (un toucher ne lance pas de figure).
-	if UserInputService.MouseEnabled and not UserInputService.TouchEnabled then
-		table.insert(inputs, Enum.UserInputType.MouseButton1)
-	end
-	ContextActionService:BindAction(ACTION, function(_, state)
-		if state == Enum.UserInputState.Begin then
-			figure()
+	local bound = ""
+	-- Touche choisie dans le menu Réglages (Controllers/Settings) ; relié de nouveau quand elle change.
+	local function bind()
+		local settings = Settings.get()
+		local key = settings.Keys.Figure .. settings.Pad.Figure
+		if key == bound then
+			return
 		end
-		return Enum.ContextActionResult.Sink
-	end, true, table.unpack(inputs))
-	ContextActionService:SetTitle(ACTION, "Figure")
-	-- Mobile : au-dessus, entre le dash et le saut.
-	TouchButtons.place(ACTION, -0.55, -0.92, 0.75)
+		bound = key
+		local inputs = Settings.inputs("Figure") -- E par défaut ; le clic se choisit dans le menu Réglages
+		ContextActionService:BindAction(ACTION, function(_, state)
+			if state == Enum.UserInputState.Begin then
+				figure()
+			end
+			return Enum.ContextActionResult.Sink
+		end, true, table.unpack(inputs))
+		ContextActionService:SetTitle(ACTION, "Figure")
+		-- Mobile : au-dessus, entre le dash et le saut.
+		TouchButtons.place(ACTION, -0.55, -0.92, 0.75)
+	end
+	bind()
+	Settings.changed.connect(bind)
 end
 
 return Figures

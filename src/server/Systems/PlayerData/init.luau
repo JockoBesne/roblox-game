@@ -4,7 +4,14 @@
 -- s'en charge. Les autres systèmes ne touchent jamais au DataStore : ils passent par PlayerData.addCoins, etc.
 -- - Sauvegarde impossible à charger : le joueur est renvoyé (jouer avec une sauvegarde vide écraserait la vraie).
 -- - Attributs sur le Player, pour l'affichage (hub et partie) : Wallet (porte-monnaie), BestArena (arènes atteintes),
---   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé).
+--   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), XP, Level, BestScore, Settings
+--   (JSON : touches et volume, Systems/Settings) ; et le
+--   niveau dans le classement Roblox (leaderstats), à côté du pseudo.
+-- - Fin de Coupe (partie) : records, XP et récap (LastRun), envoyés aussi aux classements mondiaux (Leaderboards).
+--   Au hub, le récap pas encore vu est publié une fois dans l'attribut LastRun (JSON, Controllers/HubRecap) puis
+--   marqué vu.
+-- - Signal PlayerData.changed(player) : la sauvegarde chargée vient de changer (et à l'arrivée), après la
+--   publication des attributs. PlayerData.update la modifie sans republier (compteurs des succès, Systems/Achievements).
 -- - Studio sans accès aux API : ProfileStore travaille en mémoire, rien n'est écrit.
 
 local HttpService = game:GetService("HttpService")
@@ -13,12 +20,22 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ProfileStore = require(ServerStorage.Packages.ProfileStore)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Analytics = require(script.Parent.Parent.Analytics)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Config = require(ReplicatedStorage.Shared.Config)
+local Place = require(ReplicatedStorage.Shared.Place)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local Leaderboards = require(script.Parent.Leaderboards)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local PlayerDataRules = require(script.PlayerDataRules)
+local RunStatsRules = require(script.Parent.RunStats.RunStatsRules)
 
-local PlayerData = {}
+local PlayerData = {
+	changed = Signal.new() :: Signal.Signal<Player>,
+}
 
 -- Seulement ce qu'on utilise de ProfileStore (ses propres types génériques gênent le vérificateur).
 type Profile = {
@@ -30,8 +47,12 @@ type Profile = {
 }
 
 local store = (ProfileStore :: any).New("PlayerData", PlayerDataRules.template())
+-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces offertes et
+-- les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
+local saves = if Catalog.studioTest then store.Mock else store
 local profiles: { [Player]: Profile } = {}
 local waveReached: { [Player]: number } = {} -- joueurs de la manche en cours → vague atteinte
+local newArena: { [Player]: true } = {} -- joueurs qui ont atteint une arène nouvelle pour eux pendant la Coupe
 -- Changements arrivés avant la fin du chargement (ex. : sauvegarde encore verrouillée par l'ancien serveur).
 local pending: { [Player]: { (PlayerDataRules.Data) -> () } } = {}
 
@@ -45,10 +66,45 @@ local function publish(player: Player, profile: Profile)
 	table.sort(owned)
 	player:SetAttribute("Owned", HttpService:JSONEncode(owned))
 	player:SetAttribute("Equipped", HttpService:JSONEncode(profile.Data.Equipped))
+	player:SetAttribute("XP", profile.Data.XP)
+	player:SetAttribute("Level", Level.of(profile.Data.XP))
+	player:SetAttribute("BestScore", profile.Data.BestScore)
+	if Place == "Hub" then
+		player:SetAttribute("Crown", profile.Data.Crown) -- en partie : Systems/Crown
+		player:SetAttribute("Totals", HttpService:JSONEncode(profile.Data.Totals))
+	end
+	player:SetAttribute("Settings", HttpService:JSONEncode(profile.Data.Settings))
+
+	local stats = player:FindFirstChild("leaderstats")
+	if not stats then
+		local folder = Instance.new("Folder")
+		folder.Name = "leaderstats"
+		folder.Parent = player
+		stats = folder
+	end
+	local level = (stats :: Instance):FindFirstChild(Texts.LeaderstatLevel)
+	if not (level and level:IsA("IntValue")) then
+		local value = Instance.new("IntValue")
+		value.Name = Texts.LeaderstatLevel
+		value.Parent = stats
+		level = value
+	end
+	if level and level:IsA("IntValue") then
+		level.Value = Level.of(profile.Data.XP)
+	end
+	PlayerData.changed.fire(player)
+end
+
+local function number(player: Player, name: string): number
+	local value = player:GetAttribute(name)
+	return if typeof(value) == "number" then value else 0
 end
 
 local function onPlayerAdded(player: Player)
-	local profile: Profile? = store:StartSessionAsync(`Player_{player.UserId}`, {
+	if Place == "Hub" then
+		Analytics.onboarding(player, "ArriveeHub")
+	end
+	local profile: Profile? = saves:StartSessionAsync(`Player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -82,7 +138,16 @@ local function onPlayerAdded(player: Player)
 			apply(profile.Data)
 		end
 	end
+	local test = Catalog.studioTest
+	if test then
+		profile.Data.Coins = math.max(profile.Data.Coins, test.coins) -- essais de la boutique (Shared/Catalog)
+	end
 	publish(player, profile)
+	-- Hub : récap de la dernière Coupe, montré une seule fois.
+	if Place == "Hub" and not profile.Data.LastRun.Seen then
+		player:SetAttribute("LastRun", HttpService:JSONEncode(profile.Data.LastRun))
+		profile.Data.LastRun.Seen = true
+	end
 end
 
 -- Applique un changement à la sauvegarde, ou le garde pour la fin du chargement.
@@ -97,37 +162,110 @@ local function change(player: Player, apply: (PlayerDataRules.Data) -> ())
 	end
 end
 
+-- Statistiques de la Coupe (attribut RunStats, Systems/RunStats : écrit à l'élimination, ou à la fin de Coupe avant
+-- l'appel différé de finishCup).
+local function runStats(player: Player): RunStatsRules.Counts
+	local raw = player:GetAttribute("RunStats")
+	if typeof(raw) ~= "string" then
+		return RunStatsRules.empty()
+	end
+	local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+	return RunStatsRules.clean(if ok and typeof(decoded) == "table" then decoded.Stats else nil)
+end
+
+-- Fin de Coupe pour un joueur : score, pièces et statistiques de la Coupe lus sur ses attributs (Systems/Score,
+-- Systems/Lives, Systems/RunStats).
+local function finishCup(player: Player, wave: number, won: boolean)
+	local score, coins, stats = number(player, "Score"), number(player, "Coins"), runStats(player)
+	change(player, function(data)
+		local cup = {
+			wave = wave,
+			won = won,
+			score = score,
+			coins = coins,
+			newArena = newArena[player] == true,
+			stats = stats,
+			crown = player:GetAttribute("Crown") == true,
+		}
+		newArena[player] = nil
+		PlayerDataRules.finishCup(data, cup)
+		Analytics.cupFinished(player, wave, won)
+		Analytics.onboarding(player, "FinDeCoupe")
+		Leaderboards.submit(player.UserId, score, won, data.BestScore, data.Wins)
+	end)
+end
+
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
 	if state.phase == "Starting" then
 		table.clear(waveReached)
+		table.clear(newArena)
 	end
 	local arenaChanged = state.arena ~= previous.arena or state.phase == "Starting"
 	for _, player in Players:GetPlayers() do
 		if Round.isPlaying(player) then
 			waveReached[player] = state.wave
+			if state.phase == "Wave" and previous.phase ~= "Wave" then
+				if state.wave == 1 then
+					Analytics.onboarding(player, "PremiereVague")
+				elseif state.wave == 5 then
+					Analytics.onboarding(player, "Vague5")
+				end
+			end
 			if arenaChanged then
 				change(player, function(data)
-					PlayerDataRules.recordArena(data, state.arena)
+					-- La 1re arène est ouverte d'office : l'atteindre n'est pas une nouveauté.
+					if PlayerDataRules.recordArena(data, state.arena) and state.arena > 1 then
+						newArena[player] = true
+						Analytics.arenaReached(player, state.arena, Config.Arena.Order[state.arena] or "?")
+					end
 				end)
 			end
 		end
 	end
 	if state.phase == "End" then
-		for player, wave in waveReached do
-			local won = state.won and Round.isPlaying(player)
-			change(player, function(data)
-				PlayerDataRules.recordRound(data, wave, won)
-			end)
+		local finished: { [Player]: number } = table.clone(waveReached)
+		local winners: { [Player]: boolean } = {}
+		for player in finished do
+			winners[player] = state.won and Round.isPlaying(player)
 		end
 		table.clear(waveReached)
+		-- Différé : les autres systèmes prévenus de la fin (Score, Lives) ont d'abord compté la dernière vague.
+		task.defer(function()
+			for player, wave in finished do
+				finishCup(player, wave, winners[player])
+			end
+		end)
 	end
 end
 
--- Pièces versées pendant la manche (en plus de l'attribut Coins de la manche, géré par Lives).
-function PlayerData.addCoins(player: Player, amount: number)
+-- Vrai si le joueur a atteint pendant cette Coupe une arène nouvelle pour lui (récap, Systems/RunStats).
+function PlayerData.reachedNewArena(player: Player): boolean
+	return newArena[player] == true
+end
+
+-- Pièces versées pendant la manche (en plus de l'attribut Coins de la manche, géré par Lives). `source` : d'où elles
+-- viennent, pour les statistiques ("Vague", "Combo").
+function PlayerData.addCoins(player: Player, amount: number, source: string)
 	change(player, function(data)
+		local before = data.Coins
 		PlayerDataRules.addCoins(data, amount)
+		local gained = data.Coins - before -- ce que la sauvegarde a vraiment accepté (arrondi, valeurs refusées)
+		if gained > 0 then
+			Analytics.coinsEarned(player, gained, data.Coins, source)
+		end
 	end)
+end
+
+-- Modification par un autre système, sans republier les attributs (pour les changements fréquents : chacun publie
+-- ce qu'il montre). Sauvegarde pas encore chargée : appliquée à la fin du chargement.
+function PlayerData.update(player: Player, apply: (PlayerDataRules.Data) -> ())
+	local profile = profiles[player]
+	if profile then
+		apply(profile.Data)
+	elseif player.Parent == Players then
+		pending[player] = pending[player] or {}
+		table.insert(pending[player], apply)
+	end
 end
 
 -- Modification demandée par le joueur (boutique) : seulement sur une sauvegarde chargée, jamais mise en attente
@@ -140,16 +278,35 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	end
 end
 
+-- Carte publique d'un joueur (titre et vitrine) pour les classements du hub, même s'il n'est pas là : lecture seule de
+-- sa sauvegarde, sans prendre le verrou. nil : jamais sauvegardé. Peut attendre (appel réseau).
+local function publicCard(userId: number): Leaderboards.Card?
+	local player = Players:GetPlayerByUserId(userId)
+	local profile: Profile? = if player then profiles[player] else nil
+	profile = profile or saves:GetAsync(`Player_{userId}`)
+	if not profile then
+		return nil
+	end
+	local data = profile.Data :: any
+	local showcase = {}
+	for _, id in if typeof(data.Showcase) == "table" then data.Showcase else {} do
+		if typeof(id) == "string" and id ~= "" then
+			table.insert(showcase, id)
+		end
+	end
+	return { title = if typeof(data.Title) == "string" then data.Title else "", showcase = showcase }
+end
+
 function PlayerData.init()
+	Leaderboards.setCardReader(publicCard)
 	Players.PlayerRemoving:Connect(function(player)
 		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
 		local wave = waveReached[player]
 		if wave and player:GetAttribute("Alive") == false then
-			change(player, function(data)
-				PlayerDataRules.recordRound(data, wave, false)
-			end)
+			finishCup(player, wave, false)
 		end
 		waveReached[player] = nil
+		newArena[player] = nil
 		pending[player] = nil
 		local profile = profiles[player]
 		profiles[player] = nil

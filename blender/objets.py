@@ -2,7 +2,7 @@
 #   Sport      : coupe géante sur socle, dirigeable publicitaire, caméra TV sur trépied.
 #   Forest     : pierre à runes lumineuses, lanterne sur poteau, cerf-esprit (translucide dans Studio) ;
 #                sur le terrain (#135) : bûche moussue, cailloux.
-#   Neon       : robot DJ derrière ses platines, drone caméra.
+#   Neon       : androïde DJ, scène à turbine, enceintes du mur (pans de 15,5 studs), drone caméra.
 #   Gladiator  : statue de gladiateur en marbre, enseigne romaine à l'aigle d'or ;
 #                sur le terrain et les murs (#135) : glaive dans le sable, impact de balle.
 #   Inferno    : chaîne géante, cage pendue avec son squelette, gargouille aux yeux de braise.
@@ -46,7 +46,8 @@ COLORS = {
     "Bark": "4B3626", "Heartwood": "C9A46C", "Fungus": "DCCB9E", "Slate": "5E6259", "Grass": "6A8C40",
     "Pearl": "F3F0F8", "Lilac": "DCD2F5", "Violet": "7B4DFF", "Aura": "B48CFF", "Rock": "6E6390", "Leaf": "5E9E4A",
     "Cloth": "7B4DFF", "Lamp": "FFF1D6", "Crystal": "9B6BFF", "Water": "9B8CFF", "Pane": "E6F0FF", "Turf": "2E9E4F",
-    "Mist": "E9E4FF",
+    "Mist": "E9E4FF", "Carbon": "14161D", "Gun": "3A4150", "Chrome": "8791A3", "Cabinet": "1B1D26", "Cone": "2E3240",
+    "Flash": "39FF8A", "Amber": "FF8A1F",
 }
 # Biseau des arêtes vives par objet (ou objet + couleur) : largeur, ou (largeur, segments) pour un arrondi plus fin.
 # 0,06 sinon ; 0 pour les brins d'herbe (trop fins pour un biseau).
@@ -58,6 +59,9 @@ BEVEL = {"Blimp": 0.12, "Statue": 0.08, "Gargoyle": 0.08, "Sword": (0.012, 2), "
          "BenchPearl": 0.04, "BenchViolet": 0.1, "CrystalCluster": 0, "Islet": 0, "Brazier": 0,
          "ShopHouse": 0, "ShopHousePearl": 0.03, "SportArch": 0, "ForestArch": 0,
          "NeonArch": 0, "GladiatorArch": 0, "InfernoArch": 0, "InfernoChains": 0,
+         "DJRobot": 0, "DJRobotGun": 0.05, "DJDiva": 0, "DJStage": 0,
+         "SpeakersLowA": 0, "SpeakersLowB": 0, "SpeakersLowC": 0, "SpeakersHighA": 0, "SpeakersHighB": 0,
+         "SpeakersHighC": 0, "SpeakerSide": 0,
          "Garland": 0, "FlowerBox": 0, "InfoPanel": 0, "MistLayer": 0}
 # Détails posés à plat sur le terrain ou sur un mur (z = 0 = la surface) : tout ce qui passe dessous est coupé,
 # l'objet a l'air enfoncé dans le sable, l'herbe ou le marbre au lieu d'être posé dessus.
@@ -597,42 +601,586 @@ def pebbles(p):
 
 
 # --- Néon --------------------------------------------------------------------------------------------------------------
+# Formes communes du décor cyberpunk.
+def octo(z: float, hx: float, y0: float, y1: float, c: float = 0.3, cx: float = 0.0):
+    """Section à 8 pans (rectangle aux coins coupés) à la hauteur z : demi-largeur hx, de y0 (avant) à y1 (arrière)."""
+    k = c * min(hx, (y1 - y0) / 2)
+    return [(cx + x, y, z) for x, y in ((-hx + k, y0), (hx - k, y0), (hx, y0 + k), (hx, y1 - k), (hx - k, y1),
+                                        (-hx + k, y1), (-hx, y1 - k), (-hx, y0 + k))]
+
+
+def sleeve(bm, p0, p1, secs, c: float = 0.35):
+    """Blindage à 8 pans enfilé de p0 à p1 : secs = [(part du trajet, demi-largeur, demi-épaisseur)]."""
+    n = (V(p1) - V(p0)).length
+    loft(bm, [octo((t - 0.5) * n, hx, -hy, hy, c) for t, hx, hy in secs], along(p0, p1))
+
+
+def mirrored(outline, s: int):
+    return [(s * u, v) for u, v in (outline if s > 0 else reversed(outline))]
+
+
+def bezier(q, t: float):
+    while len(q) > 1:
+        q = [a.lerp(b, t) for a, b in zip(q, q[1:])]
+    return q[0]
+
+
+def cable(bm, *pts, r: float = 0.1, steps: int = 6, segs: int = 5):
+    """Câble souple : courbe lisse qui part de pts[0], arrive à pts[-1], attirée par les points du milieu."""
+    pts = [V(p) for p in pts]
+    tine(bm, *[bezier(pts, i / steps) for i in range(steps + 1)], r0=r, r1=r, segs=segs)
+
+
+# Enceintes : l'avant regarde -Y, le dos est au plan y = 0. (x, z) = coin bas gauche, (w, h) = taille, d = profondeur.
+def on_front(x: float, z: float, y: float) -> Matrix:
+    return T((x, y, z)) @ rot("X", 90)  # +Z local sort de la façade
+
+
+def tint(lit: bool | str) -> str:
+    return lit if isinstance(lit, str) else "Glow"
+
+
+def driver(p, x: float, z: float, y: float, r: float, sink: float, segs: int = 16, glow: bool | str = False):
+    """Haut-parleur creux : membrane en cône, cache-poussière bombé, saladier en acier, anneau lumineux.
+    glow (et lit plus bas) : True = maillage Glow, "Flash" = l'autre groupe, pour deux couleurs par pan."""
+    m = on_front(x, z, y)
+    lathe(p("Cone"), [(-sink - 0.03, 0), (-0.06, r), (0.04, 0.92 * r), (-0.06, 0.8 * r), (-sink, 0.34 * r),
+                      (-sink + 0.14 * r, 0.22 * r), (-sink + 0.19 * r, 0)], m, segs)
+    lathe(p("Chrome"), [(-0.02, 0.98 * r), (0.09, r), (0.09, 1.08 * r), (-0.02, 1.12 * r)], m, segs)
+    if glow:
+        lathe(p(tint(glow)), [(-0.02, 1.13 * r), (0.07, 1.13 * r), (0.07, 1.2 * r), (-0.02, 1.2 * r)], m, segs)
+
+
+def cabinet(p, x, z, w, h, d, r: float, sink: float = 0.0, segs: int = 16, glow: bool | str = False, color: str = "Cabinet"):
+    """Caisson percé d'un haut-parleur de rayon r au milieu, façade chanfreinée."""
+    bm, cx, cz, c = p(color), x + w / 2, z + h / 2, 0.09
+    sink = sink or min(0.7 * d, 0.45 * r)
+    ring = []
+    for k in range(segs):  # contour rectangulaire vu depuis le centre
+        a = 2 * math.pi * k / segs
+        u, v = math.cos(a), math.sin(a)
+        t = min(w / 2 / max(abs(u), 1e-6), h / 2 / max(abs(v), 1e-6))
+        ring.append([u * t, v * t])
+    for sx in (-1, 1):  # les 4 coins exacts
+        for sz in (-1, 1):
+            near = min(range(segs), key=lambda k: (ring[k][0] - sx * w / 2) ** 2 + (ring[k][1] - sz * h / 2) ** 2)
+            ring[near] = [sx * w / 2, sz * h / 2]
+    hole = [(r * math.cos(2 * math.pi * k / segs), r * math.sin(2 * math.pi * k / segs)) for k in range(segs)]
+    fx, fz = 1 - 2 * c / w, 1 - 2 * c / h
+    loops = [[(u, 0, v) for u, v in ring], [(u, -d + c, v) for u, v in ring], [(u * fx, -d, v * fz) for u, v in ring],
+             [(u, -d, v) for u, v in hole], [(u, -d + sink, v) for u, v in hole]]
+    vs = [[bm.verts.new((cx + a, b, cz + e)) for a, b, e in loop] for loop in loops]
+    for a, b in zip(vs, vs[1:] + vs[:1]):
+        for k in range(segs):
+            k2 = (k + 1) % segs
+            bm.faces.new((a[k], b[k], b[k2], a[k2]))
+    driver(p, cx, cz, -d, r, sink, segs, glow)
+
+
+def horn(p, x, z, w, h, d, fins: int = 2, lit: bool | str = False, color: str = "Cabinet"):
+    """Pavillon : bouche rectangulaire évasée vers une gorge étroite, ailettes en acier, gorge éclairée ou non."""
+    bm, cx, cz, c = p(color), x + w / 2, z + h / 2, 0.09
+    rings = [(w / 2, h / 2, 0), (w / 2, h / 2, -d + c), (w / 2 - c, h / 2 - c, -d), (w / 2 - 0.22, h / 2 - 0.22, -d),
+             (w * 0.24, h * 0.16, -0.15)]
+    loft(bm, [[(cx + sx * a, y, cz + sz * b) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for a, b, y in rings])
+    if lit:
+        box(p(tint(lit)), (cx, -0.18, cz), (w * 0.44, 0.08, h * 0.26))
+    for i in range(fins):
+        u = (i + 1) / (fins + 1) - 0.5
+        box(p("Chrome"), (cx + u * w * 0.8, -d * 0.62, cz), (0.07, d * 0.6, h - 0.45))
+
+
+def grille(p, x, z, w, h, d, bars: int = 6, lit: bool | str = False):
+    """Caisson de basses fermé par une grille à lames ; lumière derrière les lames ou non."""
+    bm, cx, cz, c = p("Cabinet"), x + w / 2, z + h / 2, 0.09
+    rings = [(w / 2, h / 2, 0), (w / 2, h / 2, -d + c), (w / 2 - c, h / 2 - c, -d), (w / 2 - 0.25, h / 2 - 0.25, -d),
+             (w / 2 - 0.25, h / 2 - 0.25, -d + 0.35)]
+    loft(bm, [[(cx + sx * a, y, cz + sz * b) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for a, b, y in rings])
+    if lit:
+        box(p(tint(lit)), (cx, -d + 0.33, cz), (w - 0.9, 0.05, 0.16))
+    for i in range(bars):
+        box(p("Chrome"), (cx, -d + 0.12, z + 0.25 + (h - 0.5) * (i + 0.5) / bars), (w - 0.5, 0.05, (h - 0.5) / bars * 0.55),
+            turn=rot("X", 35))
+
+
+def rack(p, x, z, w, h, d, units: int = 3):
+    """Baie d'amplis : tiroirs en acier, boutons, poignées et petites diodes."""
+    box(p("Cabinet"), (x + w / 2, -d / 2 + 0.1, z + h / 2), (w, d - 0.2, h))
+    uh = h / units
+    for i in range(units):
+        zc = z + uh * (i + 0.5)
+        box(p("Cone"), (x + w / 2, -d + 0.15, zc), (w - 0.3, 0.2, uh - 0.12))
+        for k in range(3):
+            disc(p("Chrome"), (x + 0.6 + 0.55 * k, -d, zc), (0, -1, 0), 0.17, 0.22, 8)
+        box(p("Glow"), (x + w * 0.62, -d + 0.03, zc), (w * 0.28, 0.06, 0.1))
+        for u in (0.14, w - 0.14):
+            box(p("Chrome"), (x + u, -d - 0.02, zc), (0.1, 0.25, uh * 0.6))
+
+
+def line_array(p, x, z, w, h, d, lit: bool | str = False):
+    """Élément de line array : deux petits haut-parleurs et un pavillon au milieu."""
+    cabinet(p, x, z, h, h, d, h * 0.38, segs=8)
+    horn(p, x + h, z, w - 2 * h, h, d * 0.9, fins=3, lit=lit)
+    cabinet(p, x + w - h, z, h, h, d, h * 0.38, segs=8)
+
+
+def brackets(p, x, z, w, h, d):
+    """Coins de flight-case en acier."""
+    for sx in (0, 1):
+        for sz in (0, 1):
+            box(p("Chrome"), (x + 0.2 + sx * (w - 0.4), -d, z + 0.2 + sz * (h - 0.4)), (0.42, 0.1, 0.42))
+
+
+# Les pans du mur font 15,5 de large (les pans se touchent en biais) : bas de 5,2 de haut, haut de 6,4.
+def speakers_low_a(p):  # deux caissons de 21 pouces, pavillons empilés
+    for x, g in ((0, "Flash"), (5.15, True)):
+        cabinet(p, x, 0, 5.1, 5.15, 0.95, 2.12, segs=24, glow=g)
+        brackets(p, x, 0, 5.1, 5.15, 0.95)
+    horn(p, 10.3, 0, 5.2, 2.7, 0.85, fins=3, lit=True)
+    cabinet(p, 10.3, 2.75, 2.57, 2.4, 0.75, 0.95, segs=14)
+    cabinet(p, 12.92, 2.75, 2.57, 2.4, 0.75, 0.95, segs=14)
+
+
+def speakers_low_b(p):  # baffle de quatre, grand caisson à lames, colonne fine
+    for i in range(2):
+        for j in range(2):
+            cabinet(p, 2.6 * i, 2.58 * j, 2.57, 2.55, 0.85, 1.04, segs=14, glow="Flash" if i != j else False)
+    grille(p, 5.25, 0, 6.6, 5.15, 0.95, bars=7, lit=True)
+    brackets(p, 5.25, 0, 6.6, 5.15, 0.95)
+    cabinet(p, 11.9, 0, 3.6, 3.5, 0.8, 1.45, segs=18, glow=True)
+    horn(p, 11.9, 3.55, 3.6, 1.6, 0.7, fins=2)
+
+
+def speakers_low_c(p):  # caisson géant, amplis, paire de graves
+    cabinet(p, 0, 0, 6.0, 5.15, 0.95, 2.12, segs=24, glow=True)
+    brackets(p, 0, 0, 6.0, 5.15, 0.95)
+    for i in range(2):
+        cabinet(p, 6.05 + 3.2 * i, 0, 3.15, 3.15, 0.8, 1.3, segs=16, glow="Flash")
+    rack(p, 6.05, 3.2, 6.35, 1.95, 0.75, units=3)
+    for i in range(3):
+        cabinet(p, 12.45, 1.73 * i, 3.05, 1.68, 0.9, 0.68, segs=12)
+
+
+def speakers_high_a(p):  # médiums, pavillon, rangée de line arrays
+    cabinet(p, 0, 0, 3.9, 3.9, 0.8, 1.6, segs=18, glow=True)
+    horn(p, 3.95, 0, 3.6, 1.93, 0.9, fins=2)
+    horn(p, 3.95, 1.97, 3.6, 1.93, 0.9, fins=2, lit=True)
+    for i in range(2):
+        for j in range(2):
+            cabinet(p, 7.6 + 1.97 * i, 1.97 * j, 1.93, 1.93, 0.7, 0.78, segs=8)
+    cabinet(p, 11.58, 0, 3.92, 3.9, 0.85, 1.6, segs=18, glow="Flash")
+    for i in range(3):
+        line_array(p, 5.18 * i, 3.95 + 0.0, 5.13, 1.2, 0.95 - 0.12 * (i % 2), lit="Flash" if i == 1 else False)
+    for i in range(2):
+        grille(p, 7.78 * i, 5.2, 7.7, 1.15, 0.75, bars=2, lit=i == 0)
+
+
+def speakers_high_b(p):  # deux colonnes verticales autour d'un gros médium
+    for x in (0, 13.4):
+        for j in range(4):
+            cabinet(p, x, 1.6 * j, 2.1, 1.55, 0.95, 0.64, segs=8, glow=j == 3)
+    cabinet(p, 2.15, 0, 4.4, 4.4, 0.8, 1.85, segs=18)
+    rack(p, 2.15, 4.45, 4.4, 1.9, 0.7, units=3)
+    horn(p, 6.6, 3.2, 3.3, 3.15, 0.9, fins=2, lit=True)
+    cabinet(p, 6.6, 0, 3.3, 3.15, 0.9, 1.32, segs=16)
+    grille(p, 9.95, 0, 3.4, 2.4, 0.8, bars=4)
+    cabinet(p, 9.95, 2.45, 3.4, 3.9, 0.75, 1.42, segs=16, glow="Flash")
+
+
+def speakers_high_c(p):  # empilement de tailles mélangées
+    grille(p, 0, 0, 5.0, 3.0, 0.9, bars=5, lit=True)
+    for i in range(2):
+        cabinet(p, 2.52 * i, 3.05, 2.48, 3.3, 0.75, 1.0, segs=14)
+    cabinet(p, 5.05, 0, 5.4, 5.15, 0.95, 2.15, segs=22, glow=True)
+    line_array(p, 5.05, 5.2, 5.4, 1.15, 0.8)
+    for i in range(3):
+        horn(p, 10.5, 2.13 * i, 2.5, 2.08, 0.85 - 0.1 * i, fins=1, lit="Flash" if i == 1 else False)
+    cabinet(p, 13.05, 0, 2.45, 2.45, 0.75, 1.0, segs=14, glow="Flash")
+    cabinet(p, 13.05, 2.5, 2.45, 1.4, 0.9, 0.56, segs=12)
+    cabinet(p, 13.05, 3.95, 2.45, 2.4, 0.7, 0.98, segs=14)
+
+
+def speaker_side(p):  # petite pile à côté d'un canon (3,8 de large)
+    cabinet(p, 0, 0, 3.8, 3.4, 0.8, 1.42, segs=16, glow=True)
+    horn(p, 0, 3.45, 3.8, 1.7, 0.75, fins=2)
+
+
+def dj_console(p, wing, core):
+    """Console des deux DJ : wing et core sont les lumières des ailes et du centre."""
+    carbon, gun, chrome = p("Carbon"), p("Gun"), p("Chrome")
+    # --- Console : bloc central et deux ailes tournées vers le robot, façade inclinée, fentes lumineuses.
+    front = [(-3.3, 0), (-2.9, 4.5), (-3.05, 4.9), (-0.7, 4.9), (-0.7, 0)]  # profil (y, z)
+    for s, m, w in ((0, I, 6.4), (-1, T((-3.2, -0.7, 0)) @ rot("Z", -28) @ T((-1.9, 0.7, 0)), 3.8),
+                    (1, T((3.2, -0.7, 0)) @ rot("Z", 28) @ T((1.9, 0.7, 0)), 3.8)):
+        loft(carbon, [[(x, y, z) for y, z in front] for x in (-w / 2, w / 2)], m)
+        box(gun, (0, -3.12, 0.45), (w - 0.3, 0.35, 0.7), m)  # plinthe
+        box(gun, (0, -2.95, 4.35), (w - 0.3, 0.3, 0.55), m)  # bandeau
+        box(wing if s else core, (0, -3.03, 3.92), (w - 0.5, 0.14, 0.1), m)
+        for k in (-1, 1):  # montants boulonnés
+            box(chrome, (k * (w / 2 - 0.28), -3.1, 2.3), (0.22, 0.3, 3.1), m, rot("X", -5))
+        n = 2 if s == 0 else 1
+        for k in range(n):  # graves dans la façade
+            x = (k - (n - 1) / 2) * 2.8
+            tilt = m @ T((x, -3.45, 2.3)) @ rot("X", -5) @ rot("X", 90)
+            lathe(gun, [(-0.3, 0), (0.02, 1.2), (0.06, 1.1), (0, 0.95), (-0.24, 0.42), (-0.1, 0.24), (-0.06, 0)], tilt, 18)
+            lathe(chrome, [(-0.05, 1.18), (0.12, 1.2), (0.12, 1.3), (-0.4, 1.36)], tilt, 18)
+            if s:
+                lathe(wing, [(-0.4, 1.36), (-0.24, 1.38), (-0.24, 1.46), (-0.4, 1.48)], tilt, 18)
+        # Dessus : platine (plateau, anneau, disque) sur les ailes, table de mixage au centre.
+        if s:
+            box(gun, (0, -1.75, 5.0), (3.2, 2.0, 0.22), m)
+            disc(chrome, m @ V((0, -1.8, 5.17)), (0, 0, 1), 0.86, 0.14, 20)
+            disc(carbon, m @ V((0, -1.8, 5.27)), (0, 0, 1), 0.74, 0.08, 20)
+            band(wing, 0.8, 0.8, 0.07, m @ T((0, -1.8, 5.26)), segs=20, sides=4)
+            disc(core, m @ V((0, -1.8, 5.33)), (0, 0, 1), 0.2, 0.05, 10)
+        else:
+            box(gun, (0, -1.75, 5.05), (3.6, 1.9, 0.3))
+            for i in range(6):
+                box(wing if i % 2 else core, (-1.35 + 0.54 * i, -1.35, 5.23), (0.12, 0.7, 0.05))
+                rod(chrome, (-1.35 + 0.54 * i, -2.25, 5.2), (-1.35 + 0.54 * i, -2.25, 5.38), 0.13, 0.1, 6)
+
+
+def robot_hand(palm_bm, bone, wrist, tips, s: int, bend: float, scale: float = 1.0):
+    """Main : paume, quatre doigts de deux phalanges, pouce. tips = direction des doigts, bend = pliure."""
+    palm = T(wrist) @ tips.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Scale(scale, 4)
+    box(palm_bm, (0, 0, 0.42), (0.74, 0.32, 0.7), palm)
+    for i in range(4):
+        u = -0.29 + 0.19 * i
+        a, b, c = V((u, 0, 0.74)), V((u * 1.25, -bend * 0.4, 1.16)), V((u * 1.35, -bend * 1.5, 1.5 - 0.08 * abs(i - 1.5)))
+        rod(bone, palm @ a, palm @ b, 0.09 * scale, 0.08 * scale, 6)
+        rod(palm_bm, palm @ b, palm @ c, 0.085 * scale, 0.05 * scale, 6)
+    rod(bone, palm @ V((-s * 0.36, 0, 0.3)), palm @ V((-s * 0.72, -0.12, 0.68)), 0.1 * scale, 0.07 * scale, 6)
+
+
 def dj_robot(p):
-    dark, metal, cyan, mag, arms = p("Dark"), p("Metal"), p("Cyan"), p("Magenta"), p("Metal", (0.04, 450))
-    box(dark, (0, -0.6, 1.5), (5.6, 2.2, 3.0))  # cabine
-    for z in (0.35, 2.75):
-        box(cyan, (0, -1.72, z), (5.6, 0.08, 0.15))
-    for i, h in enumerate((0.6, 1.1, 0.8, 1.4, 0.9, 1.2, 0.5)):  # égaliseur
-        box(mag, (-1.8 + 0.6 * i, -1.72, 0.7 + h / 2), (0.35, 0.08, h))
-    for s in (-1, 1):  # enceintes de façade : membrane, cache central, cerclage lumineux
-        sp = V((s * 2.4, -1.7, 1.55))
-        lathe(metal, [(0, 0), (0, 0.36), (0.12, 0.22), (0.16, 0.1), (0.2, 0)], T(sp) @ rot("X", 90), segs=16)
-        band(cyan, 0.4, 0.4, 0.06, T(sp + V((0, -0.03, 0))) @ rot("X", 90), segs=12)
-    for s in (-1, 1):  # platines : plateau, disque, bras de lecture
-        disc(metal, (s * 1.6, -0.6, 3.06), (0, 0, 1), 0.8, 0.12, 20)
-        disc(dark, (s * 1.6, -0.6, 3.14), (0, 0, 1), 0.7, 0.04, 20)
-        disc(cyan, (s * 1.6, -0.6, 3.17), (0, 0, 1), 0.22, 0.04, 12)
-        rod(metal, (s * 2.35, -0.05, 3.2), (s * 1.95, -0.75, 3.2), 0.04, 0.04)
-    box(metal, (0, -0.6, 3.08), (1.0, 1.2, 0.16))  # table de mixage, boutons
-    for x in (-0.3, 0, 0.3):
-        rod(dark, (x, -0.8, 3.16), (x, -0.8, 3.26), 0.08, 0.07)
-        box(dark, (x, -0.22, 3.18), (0.06, 0.3, 0.04))
-    # Robot derrière la cabine.
-    box(metal, (0, 1.2, 4.0), (2.0, 1.2, 2.2))
-    disc(cyan, (0, 0.58, 4.3), (0, -1, 0), 0.32, 0.05, 12)
-    box(dark, (0, 0.6, 3.5), (1.4, 0.06, 0.12))  # grille de ventilation
-    box(dark, (0, 0.6, 3.25), (1.4, 0.06, 0.12))
-    rod(dark, (0, 1.2, 5.1), (0, 1.2, 5.4), 0.25, 0.25)
-    box(metal, (0, 1.1, 5.95), (1.5, 1.2, 1.1))  # tête
-    box(mag, (0, 0.48, 6.0), (1.2, 0.1, 0.35))  # visière
-    rod(dark, (0, 1.1, 6.5), (0, 1.1, 7.1), 0.05, 0.05)
-    ball(mag, (0, 1.1, 7.15), 0.13)
-    band(dark, 0.88, 0.85, 0.18, T((0, 1.1, 5.95)) @ rot("X", 90), segs=12, arc=0.5)  # arceau du casque
+    """Androïde DJ de combat : tête blindée à visière fendue, réacteur, quatre bras, câbles, derrière une console."""
+    carbon, gun, chrome, cyan, mag = p("Carbon"), p("Gun"), p("Chrome"), p("Cyan"), p("Magenta")
+    dj_console(p, cyan, mag)
+    # --- Colonne : vertèbres, vérins.
+    for i in range(5):
+        lathe(chrome if i % 2 else carbon, [(0, 0), (0, 0.62), (0.12, 0.74), (0.34, 0.74), (0.46, 0.62), (0.46, 0)],
+              T((0, 1.5, 4.4 + 0.46 * i)), 10)
     for s in (-1, 1):
-        ball(dark, (s * 0.85, 1.1, 5.95), (0.22, 0.38, 0.42), segs=10)
-        ball(arms, (s * 1.12, 1.2, 4.75), 0.3)  # épaule
-        limb(arms, (s * 1.15, 1.2, 4.7), (s * 1.65, 0.4, 3.9), (s * 1.55, -0.45, 3.35), r0=0.2, r1=0.16)
-        ball(dark, (s * 1.55, -0.55, 3.3), 0.24)
+        rod(chrome, (s * 1.0, 1.1, 4.2), (s * 1.35, 1.0, 6.4), 0.13, 0.13, 8)
+        rod(gun, (s * 1.0, 1.1, 4.2), (s * 1.18, 1.05, 5.4), 0.22, 0.22, 8)
+        cable(carbon, (s * 0.7, 0.9, 4.3), (s * 1.9, 0.2, 5.2), (s * 1.2, 0.5, 6.9), r=0.12)
+    # --- Torse : coque, pectoraux, côtes, réacteur, col montant.
+    loft(carbon, [octo(6.3, 1.15, 0.3, 2.3), octo(7.2, 1.7, -0.1, 2.6), octo(8.8, 2.45, -0.35, 2.8), octo(9.9, 2.3, -0.1, 2.7),
+                  octo(10.5, 1.2, 0.4, 2.2)])
+    for s in (-1, 1):
+        m = T((0, -0.6, 0)) @ rot("Z", s * 9)
+        slab(gun, mirrored([(0.34, 8.35), (0.9, 7.95), (2.2, 8.5), (2.42, 9.5), (1.7, 10.05), (0.5, 9.75)], s), 0.42, m)
+        slab(gun, mirrored([(0.45, 7.75), (1.0, 7.35), (1.85, 7.85), (2.05, 8.25), (0.95, 7.75)], s), 0.36, m)
+        slab(gun, mirrored([(0.4, 7.15), (0.85, 6.75), (1.45, 7.1), (1.6, 7.5), (0.92, 7.15)], s), 0.36,
+             T((0, 0.12, 0)) @ m)
+        rod(mag, m @ V((s * 0.95, -0.2, 7.86)), m @ V((s * 2.15, -0.2, 8.37)), 0.05, 0.05, 6)  # filet sous le pectoral
+        # Col : deux lames hautes qui encadrent la tête, liseré lumineux.
+        col = T((s * 0.95, 1.55, 10.2)) @ rot("Z", s * 62) @ rot("X", 12)
+        slab(gun, mirrored([(-1.05, 0), (1.05, 0), (1.25, 1.7), (0.3, 2.1), (-1.0, 0.95)], s), 0.2, col)
+        rod(cyan, col @ V((s * 0.3, 0, 2.16)), col @ V((-s * 1.0, 0, 1.01)), 0.05, 0.05, 6)
+        for i in range(3):  # ouïes d'aération sur le flanc
+            box(chrome, (s * (1.95 - 0.16 * i), 0.15 + 0.1 * i, 8.0 - 0.32 * i), (0.5, 0.5, 0.08), turn=rot("Z", s * 35))
+        cable(chrome, (s * 1.0, -0.15, 7.0), (s * 1.9, -0.9, 6.3), (s * 2.3, 0.2, 7.2), (s * 2.45, 1.0, 8.6), r=0.09)
+    heart = T((0, -0.72, 8.85)) @ rot("X", 90)
+    lathe(chrome, [(-0.2, 0.62), (0.16, 0.58), (0.16, 0.44), (-0.1, 0.4)], heart, 12)
+    lathe(cyan, [(-0.1, 0), (-0.1, 0.4), (0.08, 0.3), (0.12, 0)], heart, 12)
+    for k in range(3):
+        box(carbon, (0, -0.9, 8.85), (0.06, 0.06, 0.9), turn=rot("Y", 60 * k))
+    # --- Dos : réacteur dorsal, deux ailerons, échappements.
+    loft(gun, [octo(7.4, 1.1, 2.4, 3.4), octo(9.6, 1.5, 2.4, 3.7), octo(10.6, 1.0, 2.4, 3.2)])
+    for s in (-1, 1):
+        slab(carbon, mirrored([(0.5, 9.8), (1.1, 9.8), (2.0, 13.2), (1.6, 13.4)], s), 0.16, T((0, 3.2, 0)))
+        rod(mag, (s * 1.12, 3.2, 9.95), (s * 2.0, 3.2, 13.15), 0.05, 0.05, 6)
+    # --- Cou et tête (légèrement baissée vers les platines).
+    rod(chrome, (0, 1.3, 10.3), (0, 0.9, 11.6), 0.5, 0.42, 10)
+    for s in (-1, 1):
+        rod(carbon, (s * 0.55, 0.7, 10.3), (s * 0.5, 0.5, 11.5), 0.12, 0.12, 6)
+    h = T((0, 0.75, 11.15)) @ rot("X", 9) @ Matrix.Scale(0.84, 4)  # petite tête sur de larges épaules : adulte
+    loft(carbon, [octo(0.0, 0.42, -0.95, 0.4), octo(0.5, 0.72, -1.05, 0.75), octo(1.25, 0.95, -1.0, 1.05),
+                  octo(2.0, 0.92, -0.82, 1.15), octo(2.55, 0.66, -0.4, 0.95), octo(2.75, 0.3, 0.0, 0.6)], h)
+    for s in (-1, 1):  # masque en deux moitiés pliées sur l'arête du nez
+        f = h @ T((0, -1.16, 0)) @ rot("Z", s * 20)
+        slab(gun, mirrored([(0.0, -0.1), (0.3, -0.12), (0.72, 0.42), (0.86, 1.02), (0.0, 0.78)], s), 0.16, f)
+        slab(gun, mirrored([(0.0, 1.12), (0.92, 1.5), (0.9, 1.98), (0.45, 2.3), (0.0, 2.05)], s), 0.2, f)
+        slab(mag, mirrored([(0.06, 0.86), (0.9, 1.14), (0.94, 1.4), (0.06, 1.05)], s), 0.1, f)  # visière fendue
+        for i in range(3):  # ouïes du menton
+            box(carbon, (s * 0.34, -0.1, 0.12 + 0.17 * i), (0.36, 0.06, 0.07), f, rot("Y", -s * 22))
+        # Casque : coque, anneau, coussin.
+        lathe(gun, [(0, 0), (0, 0.72), (0.3, 0.66), (0.42, 0.5), (0.42, 0)], h @ T((s * 0.88, 0.1, 1.25)) @ rot("Y", s * 90), 12)
+        lathe(cyan, [(0.36, 0.52), (0.46, 0.5), (0.46, 0.38), (0.36, 0.36)], h @ T((s * 0.88, 0.1, 1.25)) @ rot("Y", s * 90), 12)
+    band(chrome, 1.14, 1.66, 0.2, h @ T((0, 0.1, 1.25)) @ rot("X", 90), segs=12, sides=4, arc=0.5)  # arceau
+    for k, (x, z, r) in enumerate(((-0.52, 1.78, 0.17), (-0.86, 1.72, 0.1), (-0.52, 2.12, 0.09))):  # capteurs, d'un seul côté
+        disc(chrome, h @ V((x, -1.12 + 0.12 * k, z)), (-0.3, -1, 0.1), r + 0.05, 0.24, 8)
+        disc(cyan, h @ V((x - 0.03, -1.24 + 0.12 * k, z + 0.01)), (-0.3, -1, 0.1), r, 0.06, 8)
+    for dx, top in ((0.0, 3.9), (0.28, 3.2)):  # antennes, de l'autre côté
+        rod(chrome, h @ V((1.22, 0.1 + dx, 1.6)), h @ V((1.42, 0.75 + dx, top)), 0.07, 0.03, 5)
+    for i in range(9):  # câbles de la nuque, comme des tresses
+        a = math.radians(-64 + 16 * i)
+        root = h @ V((0.72 * math.sin(a), 0.35 + 0.65 * math.cos(a), 2.25 - 0.3 * abs(math.sin(a))))
+        end = V((2.0 * math.sin(a), 2.35 + 0.8 * math.cos(a), 9.7 - 0.5 * (i % 3)))
+        cable(chrome if i % 4 == 2 else carbon, root, root + V((0.7 * math.sin(a), 1.3 * math.cos(a) + 0.2, 0.3)),
+              end + V((0.2 * math.sin(a), 0.8, 1.2)), end, r=0.13)
+    # --- Bras blindés : l'un levé vers la foule, l'autre sur la platine.
+    for s, elbow, wrist, tips in ((-1, V((-4.5, 0.5, 11.3)), V((-4.2, -0.5, 14.3)), V((0.12, -0.25, 1))),
+                                  (1, V((4.4, 0.7, 7.7)), V((4.35, -1.35, 5.95)), V((-0.1, -1, -0.35)))):
+        sh = V((s * 2.75, 1.2, 9.5))
+        ball(chrome, sh, 0.62, segs=12)
+        pad = T(sh + V((s * 0.35, 0, 0.35))) @ rot("Y", s * 24)  # épaulière : deux plaques superposées
+        loft(gun, [octo(-0.75, 0.85, -1.15, 1.15), octo(0.1, 1.15, -1.3, 1.3), octo(0.7, 0.85, -0.95, 0.95),
+                   octo(0.9, 0.35, -0.5, 0.5)], pad)
+        loft(carbon, [octo(0.35, 1.25, -1.0, 1.0, cx=s * 0.25), octo(0.75, 1.15, -0.9, 0.9, cx=s * 0.3), octo(1.1, 0.5, -0.45, 0.45, cx=s * 0.3)], pad)
+        box(mag, (0, -1.29, 0.02), (1.5, 0.12, 0.1), pad)
+        rod(chrome, sh, elbow, 0.26, 0.24, 8)
+        sleeve(gun, sh.lerp(elbow, 0.3), sh.lerp(elbow, 0.86), [(0, 0.44, 0.42), (0.35, 0.58, 0.55), (1, 0.42, 0.4)])
+        rod(carbon, elbow + V((-0.48, 0, 0)), elbow + V((0.48, 0, 0)), 0.46, 0.46, 12)  # coude
+        disc(cyan, elbow + V((s * 0.5, 0, 0)), (s, 0, 0), 0.26, 0.06, 10)
+        rod(chrome, elbow, wrist, 0.22, 0.2, 8)
+        sleeve(gun, elbow.lerp(wrist, 0.14), elbow.lerp(wrist, 0.9), [(0, 0.44, 0.42), (0.25, 0.66, 0.6), (0.7, 0.5, 0.46), (1, 0.36, 0.34)])
+        side = V((s, 0, 0))
+        for t in (0.3, 0.45, 0.6):  # plaques boulonnées de l'avant-bras
+            box(carbon, elbow.lerp(wrist, t) + V((0, -0.56 + 0.12 * t, 0)), (0.62, 0.16, 0.3),
+                turn=(wrist - elbow).to_track_quat("Z", "Y").to_matrix().to_4x4())
+        rod(mag, elbow.lerp(wrist, 0.35) + side * 0.62, elbow.lerp(wrist, 0.78) + side * 0.5, 0.05, 0.05, 6)
+        cable(carbon, sh + V((s * 0.3, 0.6, 0)), elbow + V((s * 0.6, 1.1, 0.2)), wrist.lerp(elbow, 0.4) + V((0, 0.4, 0)), r=0.1)
+        # Main : paume, quatre doigts de deux phalanges, pouce.
+        robot_hand(carbon, chrome, wrist, tips, s, 0.16 if s < 0 else 0.3)
+    # --- Deux bras mécaniques fins sortis du dos, sur les platines comme des pattes d'araignée.
+    for s in (-1, 1):
+        a, b, c = V((s * 1.2, 3.1, 9.4)), V((s * 3.7, 3.9, 12.7)), V((s * 6.4, 0.6, 9.6))
+        tip = V((s * 5.75, -2.1, 5.75))
+        for q0, q1, r0, r1 in ((a, b, 0.24, 0.18), (b, c, 0.18, 0.15), (c, tip, 0.15, 0.09)):
+            rod(chrome, q0, q1, r0, r1, 8)
+            sleeve(carbon, q0.lerp(q1, 0.18), q0.lerp(q1, 0.7), [(0, 0.2, 0.2), (0.3, 0.34, 0.3), (1, 0.2, 0.2)])
+        for q in (b, c):
+            ball(gun, q, 0.36, segs=8)
+            disc(mag, q + V((0, -0.36, 0)), (0, -1, 0), 0.16, 0.08, 8)
+        for k in range(3):  # pince
+            t = math.radians(120 * k + 30)
+            o = V((math.cos(t), math.sin(t) * 0.7, 0))
+            tine(chrome, tip, tip + o * 0.32 + V((0, -0.05, -0.12)), tip + o * 0.2 + V((0, -0.1, -0.5)), r0=0.07, r1=0.03, segs=5)
+
+
+def oval(z: float, hx: float, y0: float, y1: float, n: int = 16, cx: float = 0.0):
+    """Section ovale à la hauteur z : demi-largeur hx, de y0 (avant) à y1 (arrière)."""
+    return [(cx + hx * math.cos(a), (y0 + y1) / 2 + (y1 - y0) / 2 * math.sin(a), z)
+            for a in (2 * math.pi * k / n for k in range(n))]
+
+
+def dj_diva(p):
+    """Androïde DJ féminine : visage de porcelaine, queue de cheval en câbles, cuirasse claire, éventail de lames."""
+    carbon, pearl, chrome, violet, amber = p("Carbon"), p("Pearl"), p("Chrome"), p("Violet"), p("Amber")
+    dj_console(p, amber, violet)
+    # --- Buste : corps noir ajusté, taille cerclée d'acier, cuirasse claire d'un seul tenant.
+    loft(carbon, [oval(4.4, 1.35, 0.0, 2.1), oval(5.6, 1.5, -0.1, 2.2), oval(6.4, 1.2, 0.15, 2.0), oval(7.1, 0.84, 0.4, 1.75),
+                  oval(7.9, 1.05, 0.2, 1.85), oval(8.8, 1.42, 0.0, 2.0), oval(9.6, 1.5, 0.2, 1.95), oval(10.1, 0.95, 0.5, 1.75),
+                  oval(10.4, 0.5, 0.65, 1.55)])
+    for z, w in ((6.75, 1.02), (7.1, 0.9), (7.45, 0.94)):
+        loft(chrome, [oval(z - 0.07, w, 1.07 - w * 0.83, 1.07 + w * 0.83), oval(z + 0.07, w, 1.07 - w * 0.83, 1.07 + w * 0.83)])
+    # Plastron d'armure : une seule plaque bombée à la poitrine, sans relief anatomique, fermée par un empiècement noir. skin(x, z) = point de sa face avant.
+    shell = ((7.75, 1.08, 0.1, 1.9), (8.2, 1.32, -0.16, 2.02), (8.8, 1.58, -0.3, 2.12), (9.35, 1.62, -0.12, 2.1),
+             (9.75, 1.42, 0.12, 2.0), (9.95, 1.15, 0.34, 1.85))
+
+    def section(z):
+        for lo, hi in zip(shell, shell[1:]):
+            if z <= hi[0]:
+                break
+        return [u + (v - u) * (z - lo[0]) / (hi[0] - lo[0]) for u, v in zip(lo[1:], hi[1:])]
+
+    def bust(x, z):
+        d = math.hypot(max(0, abs(x) - 0.5) / 0.85, (z - 8.85) / (1.05 if z > 8.85 else 0.7))
+        return 0.48 * max(0, 1 - d * d) ** 1.5 * (1 - 0.14 * math.exp(-(x / 0.3) ** 2))
+
+    def skin(x, z, out=0.0):
+        hx, y0, y1 = section(z)
+        return V((x, (y0 + y1) / 2 - (y1 - y0) / 2 * math.sqrt(max(0, 1 - (x / hx) ** 2)) - bust(x, z) - out, z))
+    rings = []
+    for i in range(15):
+        z = 7.75 + 2.2 * i / 14
+        hx, y0, y1 = section(z)
+        turns = [math.pi * k / 8 for k in range(8)] + [math.pi * (1 + k / 28) for k in range(28)]  # dos, puis face plus fine
+        rings.append([(hx * math.cos(a), (y0 + y1) / 2 + (y1 - y0) / 2 * math.sin(a) - (bust(hx * math.cos(a), z) if a > math.pi else 0), z)
+                      for a in turns])
+    loft(pearl, rings)
+    panel = []
+    for i in range(3, 15):  # empiècement en V, du col au réacteur, aux mêmes hauteurs que la coque
+        z, w = 7.75 + 2.2 * i / 14, 0.13 + 0.36 * ((i - 3) / 11) ** 1.3
+        xs = [-w, -w / 2, 0, w / 2, w]
+        panel.append([(x, skin(x, z).y - 0.06, z) for x in xs] + [(x, skin(x, z).y + 0.12, z) for x in reversed(xs)])
+    loft(carbon, panel)
+    heart = T(skin(0, 8.12)) @ rot("X", 100)
+    lathe(chrome, [(-0.2, 0.36), (0.14, 0.34), (0.14, 0.25), (-0.05, 0.23)], heart, 6)
+    lathe(amber, [(-0.05, 0), (-0.05, 0.23), (0.1, 0.17), (0.13, 0)], heart, 6)
+    for s in (-1, 1):
+        # Filets lumineux : du col, autour du buste, jusqu'au réacteur ; puis vers la taille.
+        for pts in (((0.8, 9.92), (1.08, 9.6), (1.24, 9.25), (1.27, 8.9), (1.14, 8.6), (0.88, 8.4), (0.56, 8.3), (0.26, 8.2)),
+                    ((0.24, 8.0), (0.48, 7.92), (0.72, 7.77))):
+            tine(amber, *[skin(s * x, z, 0.02) for x, z in pts], r0=0.05, r1=0.05, segs=5)
+        # Basques : deux lames qui s'ouvrent sur la hanche.
+        for k, (turn, h) in enumerate(((62, 2.4), (24, 1.9))):
+            m = T((s * (1.05 - 0.35 * k), 0.95 - 0.95 * k, 6.75)) @ rot("Z", s * turn) @ rot("X", -20)
+            slab(pearl, mirrored([(-0.5, 0), (0.5, 0), (0.85, -h * 0.75), (0.2, -h), (-0.75, -h * 0.7)], s), 0.12, m)
+            rod(violet, m @ V((s * 0.85, -0.02, -h * 0.75)), m @ V((s * 0.2, -0.02, -h)), 0.045, 0.045, 5)
+        # Col ouvert : une lame fine de chaque côté du cou.
+        col = T((s * 0.62, 1.35, 10.0)) @ rot("Z", s * 58) @ rot("X", 14)
+        slab(carbon, mirrored([(-0.8, 0), (0.8, 0), (1.0, 1.25), (0.2, 1.5), (-0.75, 0.6)], s), 0.12, col)
+        rod(amber, col @ V((s * 0.2, 0, 1.52)), col @ V((-s * 0.75, 0, 0.62)), 0.04, 0.04, 5)
+    # --- Éventail de lames dans le dos : la silhouette se lit depuis le terrain.
+    for s in (-1, 1):
+        for k, (a, L) in enumerate(((22, 4.6), (44, 4.2), (66, 3.6), (88, 2.9))):
+            m = T((s * 0.55, 2.35 + 0.1 * k, 9.2)) @ rot("Y", s * a)
+            slab(carbon, mirrored([(-0.12, 0.5), (0.2, 0.5), (0.42, L * 0.7), (0.0, L), (-0.2, L * 0.62)], s), 0.1, m)
+            rod(violet if k % 2 else amber, m @ V((-s * 0.2, -0.06, L * 0.62)), m @ V((0, -0.06, L)), 0.05, 0.03, 5)
+            rod(chrome, m @ V((0, 0, 0)), m @ V((0, 0, 1.0)), 0.12, 0.08, 6)
+    loft(chrome, [oval(8.6, 0.6, 1.9, 2.6, 8), oval(9.2, 0.8, 1.9, 2.75, 8), oval(9.8, 0.5, 1.8, 2.5, 8)])
+    # --- Cou fin et tête, un peu penchée vers la main qui tient le casque.
+    rod(chrome, (0, 1.05, 10.2), (0, 0.85, 11.3), 0.3, 0.27, 10)
+    for s in (-1, 1):
+        rod(carbon, (s * 0.42, 0.95, 10.2), (s * 0.24, 0.6, 11.25), 0.08, 0.08, 6)
+    h = T((0, 0.75, 10.95)) @ rot("Y", -9) @ rot("X", 5)
+    loft(pearl, [oval(0.0, 0.2, -0.74, -0.3), oval(0.12, 0.33, -0.8, -0.05), oval(0.42, 0.52, -0.82, 0.35), oval(0.85, 0.67, -0.82, 0.6),
+                 oval(1.3, 0.73, -0.8, 0.75), oval(1.75, 0.7, -0.68, 0.75), oval(2.1, 0.5, -0.4, 0.6), oval(2.25, 0.2, -0.05, 0.3)], h)
+    loft(pearl, [[(-0.05, -0.76, 1.3), (0.05, -0.76, 1.3), (0.0, -0.83, 1.3)],  # arête du nez
+                 [(-0.12, -0.78, 0.86), (0.12, -0.78, 0.86), (0.0, -1.0, 0.88)], [(-0.05, -0.8, 0.78), (0.05, -0.8, 0.78), (0.0, -0.86, 0.78)]], h)
+    for s in (-1, 1):
+        f = h @ T((0, -0.8, 0)) @ rot("Z", s * 24)
+        slab(carbon, mirrored([(0.1, 1.14), (0.42, 1.04), (0.86, 1.3), (0.8, 1.46), (0.4, 1.38)], s), 0.1, f)  # fard en pointe
+        slab(violet, mirrored([(0.18, 1.17), (0.42, 1.12), (0.68, 1.28), (0.4, 1.29)], s), 0.16, f)  # oeil
+        slab(carbon, mirrored([(0.0, 0.52), (0.09, 0.58), (0.24, 0.5), (0.0, 0.42)], s), 0.12, h @ T((0, -0.82, 0)) @ rot("Z", s * 14))  # lèvres
+        rod(chrome, h @ V((s * 0.5, -0.62, 0.98)), h @ V((s * 0.36, -0.72, 0.28)), 0.02, 0.02, 4)  # joint de la joue
+        ear = h @ T((s * 0.72, 0.05, 1.15)) @ rot("Y", s * 90)
+        lathe(pearl, [(0, 0), (0, 0.56), (0.24, 0.5), (0.32, 0.36), (0.32, 0)], ear, 14)
+        lathe(amber, [(0.27, 0.4), (0.36, 0.38), (0.36, 0.28), (0.27, 0.26)], ear, 14)
+    # --- Coiffure : calotte noire, mèches sur le côté du visage, haute queue de cheval en câbles.
+    loft(carbon, [oval(0.75, 0.6, 0.1, 0.95), oval(1.2, 0.8, 0.0, 1.05), oval(1.62, 0.84, -0.1, 1.08), oval(1.8, 0.82, -0.82, 1.06),
+                  oval(2.15, 0.66, -0.66, 0.95), oval(2.42, 0.32, -0.25, 0.65)], h)
+    band(chrome, 0.98, 1.36, 0.1, h @ T((0, 0.05, 1.15)) @ rot("X", 90), segs=14, sides=4, arc=0.5)  # arceau du casque
+    for k in range(5):  # frange balayée d'un côté
+        a, b, c = V((-0.35 + 0.05 * k, -0.6, 2.25)), V((0.4 + 0.1 * k, -1.15 + 0.08 * k, 2.1)), V((0.78 + 0.04 * k, -0.72 + 0.12 * k, 1.1 - 0.28 * k))
+        cable(violet if k == 3 else carbon, h @ a, h @ b, h @ c, r=0.09)
+    knot = h @ V((0, 0.95, 2.2))
+    up = (h.to_3x3() @ V((0, 0.6, 1))).normalized()
+    rod(chrome, knot - up * 0.2, knot + up * 0.35, 0.4, 0.34, 12)
+    rod(amber, knot + up * 0.02, knot + up * 0.14, 0.42, 0.41, 12)
+    rng = random.Random(7)
+    for i in range(22):
+        a, q = 2.4 * i, 0.27 * math.sqrt((i + 0.5) / 22)
+        o = V((q * math.cos(a), q * math.sin(a), 0))
+        spread = V((rng.uniform(-0.55, 0.55), rng.uniform(-0.4, 0.4), rng.uniform(-1.3, 0.8)))
+        root, end = knot + up * 0.3 + o, V((3.5, 2.6, 8.0)) + spread
+        pts = [root, root + up * 1.9 + o * 3, V((2.9, 2.6, 14.6)) + o * 5, V((4.3, 2.4, 11.0)) + o * 5 + spread * 0.5, end]
+        path = [bezier(pts, t / 9) for t in range(10)]
+        tine({0: violet, 3: amber}.get(i % 6, carbon), *path, r0=0.15, r1=0.05, segs=5)
+    # --- Bras : une main sur le casque, l'autre sur la platine.
+    for s, elbow, wrist, tips in ((-1, V((-3.65, -0.1, 10.15)), V((-1.95, 0.35, 11.75)), V((0.75, 0.25, 0.55))),
+                                  (1, V((3.2, 0.7, 7.6)), V((4.2, -1.2, 6.0)), V((-0.05, -1, -0.3)))):
+        sh = V((s * 1.78, 1.05, 9.55))
+        ball(chrome, sh, 0.4, segs=12)
+        pad = T(sh + V((s * 0.18, 0, 0.18))) @ rot("Y", s * 32)  # épaulière : coque lisse et pointe
+        loft(pearl, [oval(-0.45, 0.56, -0.62, 0.62, 12), oval(0.05, 0.66, -0.72, 0.72, 12), oval(0.4, 0.5, -0.55, 0.55, 12), oval(0.58, 0.18, -0.2, 0.2, 12)], pad)
+        slab(carbon, mirrored([(-0.2, 0.55), (0.5, 0.35), (1.5, 1.15), (0.55, 0.85)], s), 0.36, pad)
+        rod(violet, pad @ V((s * 0.5, -0.2, 0.36)), pad @ V((s * 1.45, -0.2, 1.1)), 0.04, 0.03, 5)
+        rod(chrome, sh, elbow, 0.17, 0.15, 8)
+        fr, n = along(sh, elbow), (elbow - sh).length
+        loft(carbon, [oval((t - 0.5) * n, w, -w, w, 10) for t, w in ((0.2, 0.3), (0.45, 0.34), (0.9, 0.24))], fr)
+        ball(chrome, elbow, 0.27, segs=10)
+        fr, n = along(elbow, wrist), (wrist - elbow).length
+        loft(pearl, [oval((t - 0.5) * n, w, -w, w, 12) for t, w in ((0.1, 0.27), (0.35, 0.4), (0.7, 0.31), (0.9, 0.24))], fr)
+        for t, w in ((0.24, 0.39), (0.8, 0.3)):
+            loft(amber, [oval((t - 0.5) * n + e, w, -w, w, 12) for e in (-0.035, 0.035)], fr)
+        rod(chrome, elbow.lerp(wrist, 0.85), wrist, 0.17, 0.14, 8)
+        robot_hand(carbon, chrome, wrist, tips, s, 0.5 if s < 0 else 0.25, 0.82)
+
+
+def dj_stage(p):
+    """Scène industrielle : plateau, turbine à anneau lumineux derrière le DJ, tours de treillis, line arrays, câbles."""
+    carbon, gun, chrome, cyan, mag = p("Carbon"), p("Gun"), p("Chrome"), p("Cyan"), p("Magenta")
+    q = lambda c: {"Cabinet": carbon, "Cone": gun, "Glow": mag}.get(c) or p(c)  # enceintes : mêmes couleurs que la scène
+    F = 1.5  # dessus du plateau
+    # Plateau aux coins coupés, rive en acier, filet lumineux, poutres et vérins dessous.
+    deck = [(-12, 5.5), (-12, -3.8), (-10, -5.5), (10, -5.5), (12, -3.8), (12, 5.5)]
+    loft(carbon, [[(x, y, z) for x, y in deck] for z in (F - 0.9, F)])
+    loft(gun, [[(x * 0.97, y * 0.97, z) for x, y in deck] for z in (0, F - 0.9)])
+    for a, b in ((deck[1], deck[2]), (deck[2], deck[3]), (deck[3], deck[4])):
+        a, b = V((*a, F - 0.12)), V((*b, F - 0.12))
+        rod(cyan, a, b, 0.09, 0.09, 6)
+        rod(chrome, a - V((0, 0, 0.5)), b - V((0, 0, 0.5)), 0.12, 0.12, 6)
+    for x in (-10, -5, 0, 5, 10):  # échafaudage sous le plateau, derrière le haut de la tribune
+        for y in (-4.6, 4.6):
+            rod(chrome, (x, y, -5.5), (x, y, 0), 0.2, 0.2, 6)
+        if x < 10:
+            rod(chrome, (x, -4.6, -5.5), (x + 5, -4.6, 0), 0.1, 0.1, 5)
+            rod(chrome, (x + 5, -4.6, -5.5), (x, -4.6, 0), 0.1, 0.1, 5)
+    for i in range(9):  # grille de façade
+        box(chrome, (-8.8 + 2.2 * i, -5.42, 0.32), (1.5, 0.12, 0.1))
+    # Turbine : couronne en acier, anneau lumineux, moyeu, pales vrillées, grille en croix.
+    hub, R = V((0, 4.6, 11.6)), 7.0
+    face = T(hub) @ rot("X", 90)
+    lathe(gun, [(-0.8, R), (0.5, R), (0.7, R + 0.25), (0.7, R + 0.9), (0.4, R + 1.2), (-0.8, R + 1.2), (-0.8, R)], face, 40)
+    lathe(mag, [(0.66, R + 0.36), (0.82, R + 0.4), (0.82, R + 0.62), (0.66, R + 0.66)], face, 40)
+    lathe(chrome, [(-0.6, 0), (-0.6, 1.4), (0.4, 1.3), (0.8, 0.8), (0.8, 0)], face, 16)
+    lathe(cyan, [(0.78, 0.62), (0.9, 0.6), (0.9, 0.42), (0.78, 0.4)], face, 16)
+    for k in range(7):
+        m = face @ rot("Z", 360 / 7 * k)
+        rings = [[(r * math.cos(t0), r * math.sin(t0), z0 - 0.06), (r * math.cos(t1), r * math.sin(t1), z1 - 0.06),
+                  (r * math.cos(t1), r * math.sin(t1), z1 + 0.06), (r * math.cos(t0), r * math.sin(t0), z0 + 0.06)]
+                 for r, t0, t1, z0, z1 in ((1.2, 0.0, 0.6, -0.4, 0.2), (4.0, 0.12, 0.62, -0.35, 0.05), (6.8, 0.3, 0.68, -0.3, -0.1))]
+        loft(carbon, rings, m)
+    for k in range(8):  # boulons de la couronne
+        a = math.radians(45 * k + 22.5)
+        box(chrome, (0, 0, 0.72), (0.5, 0.5, 0.2), face @ rot("Z", math.degrees(a)) @ T((R + 0.55, 0, 0)))
+    for x in (-3.4, 3.4):  # pieds de la turbine
+        rod(gun, (x * 1.5, 4.6, F), (x, 4.6, hub.z - 6.6), 0.4, 0.35, 8)
+    # Tours de treillis et poutre du haut.
+    H = 19.0
+
+    def truss(a, b, w: float, n: int):
+        a, b = V(a), V(b)
+        fr = along(a, b)
+        L = (b - a).length
+        for u in (-w / 2, w / 2):
+            for v in (-w / 2, w / 2):
+                rod(chrome, fr @ V((u, v, -L / 2)), fr @ V((u, v, L / 2)), 0.11, 0.11, 5)
+        for i in range(n):
+            z0, z1, f = -L / 2 + L * i / n, -L / 2 + L * (i + 1) / n, 1 if i % 2 else -1
+            for g in (-w / 2, w / 2):
+                rod(chrome, fr @ V((-f * w / 2, g, z0)), fr @ V((f * w / 2, g, z1)), 0.06, 0.06, 4)
+                rod(chrome, fr @ V((g, f * w / 2, z0)), fr @ V((g, -f * w / 2, z1)), 0.06, 0.06, 4)
+    for s in (-1, 1):
+        truss((s * 9.6, 3.6, F), (s * 9.6, 3.6, H), 1.1, 9)
+        rod(cyan if s < 0 else mag, (s * 9.6, 3.6, F + 1), (s * 9.6, 3.6, H - 1), 0.16, 0.16, 6)  # tube dans la tour
+        # Line array courbé, pendu devant la tour.
+        z, tilt = 17.6, -4.0
+        pos = V((s * 9.6, 1.6, z))
+        for i in range(7):
+            tilt += 1.2 + 1.4 * i * 0.6
+            m = T(pos) @ rot("X", tilt)
+            loft(carbon, [octo(-1.2, 1.8, -0.9, 0.7, 0.25), octo(-0.12, 1.8, -1.0, 0.8, 0.25)], m)
+            box(gun, (0, -1.0, -0.66), (3.0, 0.14, 0.72), m)
+            box(chrome, (0, -1.09, -0.66), (0.5, 0.08, 0.6), m)
+            for u in (-1, 1):
+                box(cyan, (u * 1.62, -0.98, -0.66), (0.1, 0.1, 0.7), m)
+            pos = m @ V((0, 0, -1.2))
+        rod(chrome, (s * 9.6, 1.6, 17.5), (s * 9.6, 1.6, H + 0.4), 0.09, 0.09, 5)
+        # Caissons de basses posés de chaque côté de la console.
+        for j in range(2):
+            sub = {c: bmesh.new() for c in ("Cabinet", "Cone", "Chrome", "Glow")}
+            cabinet(sub.get, 0, 0, 3.4, 2.9, 2.6, 1.2, sink=0.5, segs=16, glow=j == 0)
+            for c, bm in sub.items():
+                bmesh.ops.transform(bm, matrix=T((s * 8.6 - 1.7, -1.1, F + 2.95 * j)) @ rot("Z", s * 8), verts=bm.verts)
+                relief.join(q(c), bm)
+        # Câbles qui pendent du treillis et filent au sol.
+        cable(carbon, (s * 9.2, 3.2, H - 0.4), (s * 6, 3.4, 12), (s * 7.4, 2.4, 20), (s * 4.2, 4.0, H - 0.2), r=0.13, steps=9)
+        cable(carbon, (s * 9.0, 3.0, 15), (s * 5.5, 2.6, 8), (s * 7.8, 2.0, F + 0.1), r=0.16, steps=8)
+        cable(gun, (s * 7.4, 0.8, F + 0.1), (s * 5.4, -1.0, F), (s * 7.4, -3.6, F + 0.1), (s * 4.6, -4.6, F + 0.1), r=0.14, steps=9)
+        # Lampes d'arrière : trois tubes verticaux de hauteurs différentes entre la turbine et la tour.
+        rod(gun, (s * 11.4, 4.6, F), (s * 11.4, 4.6, 13.5), 0.2, 0.2, 6)
+        rod(mag if s < 0 else cyan, (s * 11.4, 4.35, F + 1.5), (s * 11.4, 4.35, 13), 0.12, 0.12, 6)
+    truss((-9.6, 3.6, H + 0.4), (9.6, 3.6, H + 0.4), 1.1, 11)
+    for i in range(5):  # projecteurs sous la poutre
+        c = V((-6.4 + 3.2 * i, 3.0, H - 0.8))
+        m = T(c) @ rot("X", -38)
+        lathe(carbon, [(0.6, 0), (0.6, 0.35), (0.2, 0.5), (-0.7, 0.55), (-0.7, 0.45)], m, 10)
+        disc(cyan if i % 2 else mag, m @ V((0, 0, -0.62)), m.to_3x3() @ V((0, 0, 1)), 0.45, 0.08, 10)
 
 
 def drone(p):
@@ -2024,7 +2572,9 @@ THEMES = {
     "Sport": [("Trophy", trophy), ("Blimp", blimp), ("TVCamera", tv_camera)],
     "Forest": [("RuneStone", rune_stone), ("Lantern", lantern), ("SpiritStag", spirit_stag), ("Log", log),
                ("Pebbles", pebbles)],
-    "Neon": [("DJRobot", dj_robot), ("Drone", drone)],
+    "Neon": [("DJRobot", dj_robot), ("DJDiva", dj_diva), ("DJStage", dj_stage), ("Drone", drone), ("SpeakersLowA", speakers_low_a),
+             ("SpeakersLowB", speakers_low_b), ("SpeakersLowC", speakers_low_c), ("SpeakersHighA", speakers_high_a),
+             ("SpeakersHighB", speakers_high_b), ("SpeakersHighC", speakers_high_c), ("SpeakerSide", speaker_side)],
     "Gladiator": [("Statue", statue), ("EagleStandard", eagle_standard), ("Sword", sword), ("Impact", impact)],
     "Inferno": [("Chain", chain), ("Cage", cage), ("Gargoyle", gargoyle)],
     "Hub": [("Lamp", lamp), ("Fountain", fountain), ("PlayArch", play_arch),
@@ -2072,13 +2622,15 @@ def build(theme: str):
             mat = bpy.data.materials.new(obj.name)
             mat.diffuse_color = srgb(COLORS[color])
             obj.data.materials.append(mat)
+            if theme == "Neon" and not bevel:  # sans biseau : arêtes nettes
+                obj.data.set_sharp_from_angle(angle=math.radians(40))
             objs.append(obj)
             count[color] = relief.tris(obj)
         size = [round(b - a, 1) for a, b in zip(lo, hi)]
         tris = sum(count.values())
         print(f"{theme}_{name} taille {size} triangles {tris} {count}")
         if tris > {"ShopHouse": 40000, "InfernoChains": 6000, "SportArch": 5500, "ForestArch": 5500, "NeonArch": 5500,
-                    "GladiatorArch": 5500}.get(name, 4000):  # maison-boutique d'un seul tenant, arches et leurs accessoires
+                    "GladiatorArch": 5500, "DJRobot": 12000, "DJDiva": 12000, "DJStage": 9000}.get(name, 4000):  # maison-boutique d'un seul tenant, arches et leurs accessoires
             heavy.append(f"{theme}_{name} ({tris})")
     assert not heavy, f"trop de triangles : {', '.join(heavy)}"
     return objs

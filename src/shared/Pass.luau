@@ -1,0 +1,71 @@
+--!strict
+-- Passe de saison (GAME.md, section 7) : 30 paliers, une voie gratuite et une voie Or. Données lues par le serveur
+-- (Systems/Pass) et par l'interface (Controllers/PassMenu). Tout se règle ici.
+-- - On avance avec des étoiles, pas avec l'XP (l'XP d'une Coupe grimpe trop avec l'arène) : les défis du jour en
+--   donnent le plus (100 par jour, un palier), une Coupe donne une étoile par vague survécue.
+-- - Voie gratuite : un palier sur deux, plus tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers.
+--   Jamais d'avantage en jeu dans la voie Or : des pièces, et plus tard des cosmétiques.
+-- - Provisoire, en attendant Gwendal : chaque case vaut 10 pièces et le passe Or coûte 10 pièces.
+
+export type Reward = { coins: number }
+
+local Pass = {}
+
+-- Nouvelle saison : augmenter season et repousser endDay. Les étoiles et récompenses de l'ancienne repartent de zéro
+-- (ce qui n'a pas été récupéré est perdu : laisser quelques jours entre endDay et la nouvelle saison).
+Pass.season = 1
+-- Jour (Daily.day, UTC) où la saison se termine : plus d'étoiles ni d'achat, mais on peut encore récupérer ses gains.
+Pass.endDay = DateTime.fromUniversalTime(2027, 2, 2).UnixTimestamp // 86400
+
+Pass.tiers = 30
+Pass.starsPerTier = 100
+Pass.bigEvery = 5 -- un grand palier tous les 5
+Pass.price = 10 -- pièces, provisoire
+
+Pass.challengeStars = { Easy = 20, Medium = 30, Hard = 50 } :: { [string]: number }
+Pass.starsPerWave = 1
+
+local COINS = 10
+
+function Pass.isBig(tier: number): boolean
+	return tier % Pass.bigEvery == 0
+end
+
+-- Récompense d'une case, nil si le palier n'a rien sur cette voie (ou n'existe pas).
+function Pass.reward(tier: number, gold: boolean): Reward?
+	if tier < 1 or tier > Pass.tiers or tier ~= math.floor(tier) then
+		return nil
+	end
+	if gold or tier % 2 == 1 or Pass.isBig(tier) then
+		return { coins = COINS }
+	end
+	return nil
+end
+
+-- Palier atteint avec ces étoiles (0 à Pass.tiers).
+function Pass.tierOf(stars: number): number
+	return math.clamp(stars // Pass.starsPerTier, 0, Pass.tiers)
+end
+
+-- Clé d'une case récupérée dans la sauvegarde : « F3 » (gratuite) ou « G3 » (Or). Ne pas changer.
+function Pass.key(tier: number, gold: boolean): string
+	return (if gold then "G" else "F") .. tier
+end
+
+-- État du passe d'un joueur : sauvegarde (PassRules) et attribut Pass (JSON).
+export type State = {
+	Season: number,
+	Stars: number,
+	Gold: boolean, -- passe Or acheté
+	Claimed: { [string]: boolean }, -- cases récupérées (Pass.key)
+}
+
+-- La case peut être récupérée maintenant. Même règle pour l'affichage et pour le serveur, qui décide.
+function Pass.claimable(state: State, tier: number, gold: boolean): boolean
+	return Pass.reward(tier, gold) ~= nil
+		and tier <= Pass.tierOf(state.Stars)
+		and (state.Gold or not gold)
+		and not state.Claimed[Pass.key(tier, gold)]
+end
+
+return Pass

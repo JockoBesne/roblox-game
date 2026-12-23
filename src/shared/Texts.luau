@@ -34,12 +34,102 @@ return {
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Rejouer",
+	Stay = "Rester", -- récap d'un éliminé : rester en tribune
+
+	-- Tribune (issue #248)
+	TribuneDraw = "Tirer ma balle",
+	TribuneDrawTitle = "Tirage au sort",
+	TribuneEffects = {
+		Slow = "Une flaque collante qui ralentit",
+		Ice = "Une plaque de glace qui fait glisser",
+		Frag = "Éclate en 8 balles",
+		Fire = "Un brasier qui enlève une vie",
+	},
+	TribuneThrow = "Lancer",
+	TribuneHelp = "Maintiens, vise, lâche",
+	TribuneWait = "Attends…",
+	TribuneEmpty = "Plus de lancers : reviens à la prochaine arène",
+	TribunePredict = "Qui va gagner ?",
+	TribunePredicted = "Ton pronostic : %s",
+	TribuneBalls = { Slow = "Ralentissement", Ice = "Glace", Frag = "Fragmentation", Fire = "Feu" },
+	TribuneRarities = {
+		Common = "COMMUNE",
+		Rare = "RARE",
+		Epic = "ÉPIQUE",
+		Legendary = "LÉGENDAIRE",
+		Mythic = "MYTHIQUE",
+	},
 
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
+	Mogged = "MOGGED", -- fin de l'Inferno (Controllers/Mogged), en anglais comme les combos
+	MoggedAura = "AURA", -- au-dessus des compteurs du joueur et du vampire
+	LastSurvivor = "Dernier survivant !",
 	RecapTitle = "Fin de la Coupe",
 	RecapWave = "Vague atteinte : %d",
 	RecapCoins = "Pièces gagnées : %d",
+	-- Récap complet (partie : Controllers/Recap à l'élimination ou à la fin ; hub : HubRecap), Controllers/RunSummary
+	RecapOver = "Ta Coupe est finie", -- titre à l'élimination (RecapTitle quand l'arène finale est vaincue)
+	RecapTime = "Temps : %s", -- minutes:secondes
+	RecapBestCombo = "Meilleur combo : x%d",
+	RecapGrazes = "Esquives : %d",
+	RecapFigures = "Figures : %d",
+	RecapDashes = "Dashs : %d",
+	RecapJumps = "Sauts : %d",
+	RecapHits = "Touches reçues : %d",
+	RecapCards = "Cartes bonus : %d",
+
+	-- Hub : récap de la dernière Coupe au retour (#163, Controllers/HubRecap) et niveau (GAME.md, section 7)
+	HubRecapTitle = "Ta dernière Coupe",
+	HubRecapArena = "Arène atteinte : %s", -- nom de l'arène (ArenaNames)
+	HubRecapScore = "Score : %d",
+	HubRecapXP = "+%d XP",
+	-- Barre d'XP du hub (Controllers/XPBar) : XP dans le niveau, puis XP pour le suivant.
+	LevelXP = "%s / %s XP",
+	LevelMax = "NIVEAU MAX",
+	HubRecapLevelUp = "Niveau supérieur !",
+	HubRecapNewRecord = "Nouveau record !",
+	HubRecapNewArena = "Nouvelle arène débloquée !",
+	PlayAgain = "PLAY AGAIN",
+	Close = "Fermer",
+	LeaderstatLevel = "Niveau", -- colonne du classement Roblox, à côté du pseudo
+
+	-- Hub : boutique en pièces (#159, Controllers/Shop), en anglais. Noms des onglets et des raretés : ceux du catalogue.
+	-- Style repris de la maquette Figma « Cosmic Store ».
+	ShopTitle = "SHOP", -- bouton du hub, vendeur et titre de la fenêtre (« SHOP ! »)
+	ShopAll = "ALL",
+	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
+	ShopBuy = "BUY",
+	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
+	ShopNotEnough = "NOT ENOUGH COINS",
+	ShopEquip = "EQUIP",
+	ShopUnequip = "UNEQUIP",
+	ShopStateBuy = "Buy",
+	ShopStateOwned = "Owned",
+	ShopStateEquipped = "Equipped",
+	ShopCategories = {
+		Trails = "TRAILS",
+		Auras = "AURAS",
+		Figures = "FIGURES",
+		Counters = "COUNTERS",
+		Emotes = "EMOTES",
+	},
+	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
+	ShopDescriptions = {
+		Trails = "A trail that follows every dash you make.",
+		Auras = "An aura that surrounds your character, in the hub and in the arena.",
+		Figures = "A new style for your figures.",
+		Counters = "A new look for your combo counter.",
+		Emotes = "An emote to show off in the hub and between rounds.",
+	},
+
+	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
+	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
+	LeaderboardPeriods = { Week = "Cette semaine", All = "Tous les temps" },
+	LeaderboardRow = "%d. %s", -- rang, pseudo
+	LeaderboardYou = "Toi : n°%d",
+	LeaderboardNotRanked = "Pas encore dans le top %d",
+	LeaderboardEmpty = "—", -- classement indisponible (Studio sans accès aux API) ou ligne vide
 
 	-- Sauvegarde (message affiché quand le serveur renvoie le joueur)
 	DataLoadFailed = "Ta sauvegarde n'a pas pu être chargée. Reviens dans un instant !",
@@ -48,11 +138,13 @@ return {
 	BonusTitle = "Choisis un bonus (%d s)",
 	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
-	BonusReplaces = "Remplace : %s", -- carte joker (épique, légendaire) qui prendrait la place de celle qu'on a
+	BonusFull = "Jokers pleins", -- carte joker (épique, légendaire) quand les deux cases sont prises
+	BonusReplaceTitle = "%s : à la place de laquelle ? (%d s)", -- nom de la nouvelle carte, secondes
+	BonusDiscard = "JETER LA NOUVELLE",
 
 	-- Combos (GAME.md, section 4 « Les annonces »)
 	ComboMultiplier = "x%d",
-	ComboFigure = "FIGURE ×2 !", -- remplace « COMBO » un instant après une esquive en figure
+	ComboFigure = "FIGURE ×%d !", -- remplace « COMBO » un instant après une esquive en figure
 	-- Grand titre à l'écran quand on atteint ce combo (Controllers/Combo), dans la couleur du combo. En anglais, dans
 	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Locked In », « Aura Farmer »…).
 	ComboStreaks = {
@@ -63,8 +155,14 @@ return {
 		[50] = "AURA FARMER!",
 		[75] = "LEGENDARY!",
 		[100] = "DIVINE!",
-		[150] = "INFINITE AURA!",
-		[200] = "MACHIAVELLIAN!",
+		[150] = "SUPERNOVA!",
+		[200] = "INFINITE AURA!",
+		[250] = "HIGH VOLTAGE!",
+		[300] = "MACHIAVELLIAN!",
+		[350] = "LIMITLESS!",
+		[400] = "GOD MODE!",
+		[450] = "ASCENDED!",
+		[500] = "TRANSCENDENT!",
 	},
 	-- Titre au-dessus du compteur, par palier de couleur (Controllers/Combo) : à partir de ce combo.
 	ComboTitles = {
@@ -73,8 +171,192 @@ return {
 		[50] = "MEGA COMBO",
 		[80] = "ULTRA COMBO",
 		[100] = "DIVINE",
-		[200] = "MACHIAVELLIAN",
+		[150] = "SUPERNOVA",
+		[200] = "INFINITE AURA",
+		[250] = "HIGH VOLTAGE",
+		[300] = "MACHIAVELLIAN",
+		[350] = "LIMITLESS",
+		[400] = "GOD MODE",
+		[450] = "ASCENDED",
+		[500] = "TRANSCENDENT",
 	},
 	ComboBroken = "Combo brisé !",
+	TopCombos = "TOP COMBOS", -- classement en direct, à droite de l'écran (Controllers/TopCombos)
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
+
+	-- Rappel des touches, à droite de l'écran (Controllers/ControlsHint), clavier et souris seulement.
+	Controls = {
+		Move = "Se déplacer",
+		Jump = "Sauter",
+		DoubleJump = "Double saut",
+		Dash = "Dash",
+		Figure = "Figure",
+		Shop = "Boutique",
+		Menu = "Réglages",
+		Stick = "Stick G",
+		Cursor = "Curseur",
+		Space = "ESPACE",
+		Shift = "SHIFT",
+		Click = "CLIC",
+		MiddleClick = "CLIC MOLETTE",
+		Ctrl = "CTRL",
+		PadUp = "CROIX HAUT",
+		PadDown = "CROIX BAS",
+		PadLeft = "CROIX GAUCHE",
+		PadRight = "CROIX DROITE",
+	},
+	-- Menu Réglages (Controllers/SettingsMenu)
+	Settings = {
+		Title = "RÉGLAGES",
+		Tabs = { Controls = "CONTRÔLES", Display = "AFFICHAGE", Sound = "SON" },
+		Mouse = "Sensibilité de la souris",
+		Keyboard = "Clavier",
+		Gamepad = "Manette",
+		Actions = {
+			Forward = "Avancer",
+			Back = "Reculer",
+			Left = "Aller à gauche",
+			Right = "Aller à droite",
+			Jump = "Sauter",
+			Dash = "Dash",
+			Figure = "Figure",
+			Interact = "Parler (boutique)",
+			Menu = "Ouvrir les réglages",
+		},
+		Shows = {
+			Controls = "Rappel des touches",
+			Combo = "Compteur de combo",
+			Coins = "Pièces (hub)",
+		},
+		CameraFx = "Effets de caméra",
+		Volume = "Volume des effets",
+		On = "OUI",
+		Off = "NON",
+		Press = "Appuie sur une touche ou un clic (Retour arrière : annuler)",
+		PressPad = "Appuie sur un bouton (le même : annuler)",
+		Forbidden = "Touche interdite",
+		NoMove = "Déplacement et saut : touches de Roblox dans cette place",
+		MoveButtons = "DÉPLACER MES BOUTONS",
+		DragButtons = "Fais glisser tes boutons où tu veux",
+		Done = "TERMINÉ",
+		Reset = "PAR DÉFAUT",
+	},
+	Achievements = {
+		Open = "SUCCÈS", -- bouton du hub
+		Title = "MES SUCCÈS",
+		Secret = "???",
+		SecretDescription = "Trophée caché : réussis-le pour le découvrir",
+		Locked = "PAS ENCORE OBTENU",
+		Wear = "PORTER LE TITRE",
+		Remove = "RETIRER LE TITRE",
+	},
+
+	-- Hub : carte du joueur (Controllers/Profile)
+	Profile = {
+		Open = "MA CARTE", -- bouton du hub
+		Tabs = { Card = "CARTE", Stats = "STATS", Wardrobe = "VESTIAIRE" },
+		Titles = { Card = "MA CARTE", Stats = "MES STATS", Wardrobe = "MON VESTIAIRE" },
+		Badges = "SUCCÈS",
+		Ranks = "TITRES",
+		BadgesHint = "Choisis 3 succès : tout le monde les voit sur le classement du hub !",
+		TitlesHint = "Porte un titre sous ton pseudo",
+		NoBadges = "Joue une Coupe pour gagner tes premiers succès !",
+		NoTitle = "SANS TITRE",
+		Level = "NIV. %d",
+		-- Hexagone : 4 pointes montent avec le niveau, 2 avec les records
+		Axes = {
+			Speed = "VITESSE",
+			Jump = "SAUT",
+			Dash = "DASH",
+			Luck = "CHANCE",
+			Combo = "COMBO",
+			Survival = "SURVIE",
+		},
+		Boost = "+%s %%",
+		WaveShort = "Vague %d",
+		HexHint = "Monte de niveau pour l'agrandir : +%d %% au niveau %d",
+		Stats = {
+			Cups = "Coupes jouées",
+			Wins = "Victoires",
+			WinRate = "Taux de victoire",
+			BestScore = "Meilleur score",
+			WorldRank = "Rang mondial",
+			BestWave = "Meilleure vague",
+			BestCombo = "Meilleur combo",
+			BestStreak = "Victoires d'affilée",
+			NoHitWave = "Vague max sans être touché",
+			Grazes = "Balles esquivées",
+			Figures = "Figures réussies",
+			Dashes = "Dashs",
+			Jumps = "Sauts",
+			RollingJumps = "Balles roulantes sautées",
+			Cards = "Cartes bonus prises",
+			LegendaryCards = "Cartes légendaires",
+			Phoenix = "Renaissances du Phénix",
+			Hits = "Touches reçues",
+			TribuneHits = "Joueurs gênés en tribune",
+			Predictions = "Pronostics justes",
+			Time = "Temps de jeu",
+			Achievements = "Succès obtenus",
+			Owned = "Cosmétiques",
+			XP = "XP totale",
+		},
+		-- Vestiaire
+		Equipped = "ÉQUIPÉ",
+		Nothing = "RIEN D'ÉQUIPÉ",
+		Empty = "Tu n'as encore rien ici.",
+		GoShop = "VOIR LE SHOP",
+	},
+
+	-- Hub : passe de saison et défis du jour (Controllers/PassMenu et DailyTab)
+	Pass = {
+		Open = "PASS",
+		Title = "PASS DE SAISON",
+		Season = "SAISON %d",
+		Tabs = { Track = "PASS", Daily = "DÉFIS" },
+		DaysLeft = "Fin dans %d j",
+		HoursLeft = "Fin dans %d h",
+		Ended = "Saison terminée",
+		Tier = "PALIER %d",
+		Stars = "%d / %d", -- étoiles dans le palier, puis étoiles du palier entier
+		Max = "PASS TERMINÉ !",
+		Free = "GRATUIT",
+		Gold = "OR",
+		GoldPass = "PASS OR",
+		GoldOwned = "PASS OR ACTIF",
+		Confirm = "CONFIRMER ?", -- 2e appui : l'achat part
+		NotEnough = "PAS ASSEZ DE PIÈCES",
+		Claim = "PRENDRE",
+		ClaimAll = "TOUT PRENDRE (%d)",
+	},
+	Daily = {
+		Title = "DÉFIS DU JOUR",
+		Reset = "Nouveaux défis dans %d h %02d",
+		Difficulties = { Easy = "FACILE", Medium = "MOYEN", Hard = "DIFFICILE" },
+		XP = "+%d XP",
+		Claim = "RÉCUPÉRER",
+		Running = "EN COURS",
+		Done = "RÉCUPÉRÉ",
+		Hint = "Chaque vague survécue donne aussi %d étoile pour ton pass !",
+	},
+
+	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
+	Arenas = {
+		Tab = "ARÈNES",
+		Title = "MES ARÈNES",
+		Unknown = "???", -- arène jamais atteinte
+		Where = "VAGUE %d EN COUPE", -- arène fermée, dans le menu
+		Reach = "Atteins la vague %d en Coupe", -- arène fermée, devant son portail
+		Rate = "+%d XP/min",
+		RateUnknown = "+00 XP/min", -- tant que Config.Training vaut 0
+		Play = "EN JEU",
+		Afk = "AFK",
+		Rule = "Plus l'arène est loin, plus elle rapporte !",
+		Level = "NIV. %d",
+		XP = "%d / %d XP", -- XP gagnée dans ce niveau, puis XP du niveau entier
+		Max = "NIVEAU MAX",
+		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
+		Soon = "BIENTÔT", -- à la place d'ENTRER tant que l'entraînement n'existe pas
+		Closed = "FERMÉE",
+	},
 }

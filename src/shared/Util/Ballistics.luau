@@ -7,6 +7,22 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local Ballistics = {}
 
+-- Rayon d'une balle selon son type (Config.Balls.Kinds, sinon la balle normale).
+function Ballistics.radius(kind: string): number
+	local special = Config.Balls.Kinds[kind]
+	return if special then special.Radius else Config.Balls.Radius
+end
+
+-- Direction après un rebond sur le muret en `point` : la partie qui sort de l'arène est renvoyée vers l'intérieur.
+function Ballistics.reflect(direction: Vector3, point: Vector3, center: Vector3): Vector3
+	local normal = Vector3.new(point.X - center.X, 0, point.Z - center.Z)
+	if normal.Magnitude < 1e-3 then
+		return -direction
+	end
+	local n = normal.Unit
+	return direction - n * (2 * direction:Dot(n))
+end
+
 -- Position d'une balle à l'heure `now` (temps serveur). `floorY` (roulante) : la balle ne descend pas plus bas, elle
 -- roule alors à plat.
 function Ballistics.position(
@@ -73,8 +89,8 @@ end
 
 -- Comme hits, mais pendant une figure : le corps est celui de l'animation à cet instant (Shared/FigurePoses), membre
 -- par membre, dans le repère de la HumanoidRootPart `root`. `pose` : 7 nombres par membre (A, B, rayon).
-function Ballistics.hitsPose(from: Vector3, to: Vector3, root: CFrame, pose: { number }): boolean
-	local reach = Config.Balls.Radius - Config.Balls.HitTolerance
+function Ballistics.hitsPose(from: Vector3, to: Vector3, root: CFrame, pose: { number }, margin: number?): boolean
+	local reach = Config.Balls.Radius - Config.Balls.HitTolerance + (margin or 0)
 	for i = 1, #pose - 6, 7 do
 		local a = root:PointToWorldSpace(Vector3.new(pose[i], pose[i + 1], pose[i + 2]))
 		local b = root:PointToWorldSpace(Vector3.new(pose[i + 3], pose[i + 4], pose[i + 5]))

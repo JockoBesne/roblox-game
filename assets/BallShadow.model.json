@@ -1,0 +1,24 @@
+{
+	"className": "Part",
+	"properties": {
+		"Size": [6.5, 0.05, 6.5],
+		"Transparency": 1,
+		"Anchored": true,
+		"CanCollide": false,
+		"CanTouch": false,
+		"CanQuery": false,
+		"CastShadow": false
+	},
+	"children": [
+		{
+			"name": "Shadow",
+			"className": "Decal",
+			"properties": {
+				"Face": "Top",
+				"Texture": "rbxasset://textures/particles/explosion01_implosion_main.dds",
+				"Color3": [0, 0, 0],
+				"Transparency": 0.25
+			}
+		}
+	]
+}

@@ -7,11 +7,15 @@
 -- Hors vague (cartes, annonce, changement d'arène, manche suivante), le combo est en pause : il reste, et le délai
 -- repart à plein quand la vague suivante commence (#116). Il ne se perd que sur une touche, le délai écoulé en
 -- pleine vague, ou le retour à la salle d'attente.
--- - Combo.graze(player, points) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande
+-- - Combo.graze(player, trick) : une balle vient de frôler le joueur sans le toucher (appelé par Cannons, qui demande
 --   à Combo.performing si le joueur saute ou dashe, pour élargir la zone, et à Combo.trick s'il fait une figure :
 --   corps plus petit et esquive qui compte double).
--- - Combo.reset(player) : le joueur est touché.
--- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements.
+-- - Combo.hit(player) : le joueur est touché, le combo est perdu (à moitié avec Filet de sécurité).
+-- - Signaux (Systems/RunStats) : Combo.grazed(player, combo, points) après chaque esquive comptée, Combo.tookOff(player)
+--   quand le serveur voit le joueur quitter le sol pendant une vague (relevé toutes les 0,25 s).
+-- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements,
+--   Aimant à frissons (StyleMagnet = cartes) élargit la zone d'esquive (Combo.margin), Artiste (Artist) augmente les
+--   points d'une esquive en figure.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,10 +24,16 @@ local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
+local Score = require(script.Parent.Score)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local ComboRules = require(script.ComboRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
-local Combo = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Combo = {
+	Place = "Match", -- partie seulement (Shared/Bootstrap)
+	grazed = Signal.new() :: Signal.Signal<Player, number, number>,
+	tookOff = Signal.new() :: Signal.Signal<Player>,
+}
 
 type Paid = { milestones: number, grazes: number }
 local paid: { [Player]: Paid } = {}
@@ -46,6 +56,21 @@ end
 function Combo.reset(player: Player)
 	player:SetAttribute("Combo", 0)
 	player:SetAttribute("ComboUntil", 0)
+end
+
+-- Le joueur vient d'être touché.
+function Combo.hit(player: Player)
+	local left = ComboRules.afterHit(number(player, "Combo"), player:GetAttribute("SafetyNet") == true)
+	if left > 0 and Round.isPlaying(player) then
+		player:SetAttribute("Combo", left)
+	else
+		Combo.reset(player)
+	end
+end
+
+-- Studs en plus autour du joueur pour compter une esquive (Aimant à frissons).
+function Combo.margin(player: Player): number
+	return Config.Bonuses.MagnetMargin * number(player, "StyleMagnet")
 end
 
 -- En l'air : plus haut que debout, d'après la taille de son avatar.
@@ -83,11 +108,15 @@ function Combo.trick(player: Player, rootY: number, floorY: number): boolean
 		and (since == nil or now - since < Config.Combo.MaxAirTime) -- pas de petit corps pour qui flotte
 end
 
--- Une balle vient de frôler le joueur sans le toucher : +points au combo (1, ou Config.Combo.TrickPoints en figure).
-function Combo.graze(player: Player, points: number)
+-- Une balle vient de frôler le joueur sans le toucher : +1 au combo, ou TrickPoints en figure (ArtistPoints avec Artiste).
+function Combo.graze(player: Player, trick: boolean)
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return
 	end
+	local points = if not trick
+		then 1
+		elseif player:GetAttribute("Artist") == true then Config.Combo.ArtistPoints
+		else Config.Combo.TrickPoints
 	local mine = paidFor(player)
 	local grazer = number(player, "Grazer")
 	if grazer > 0 then
@@ -99,10 +128,14 @@ function Combo.graze(player: Player, points: number)
 	local previous = number(player, "Combo")
 	local combo = previous + points
 	player:SetAttribute("ComboUntil", now + ComboRules.duration(number(player, "LongBreath")))
-	if points >= Config.Combo.TrickPoints then
-		player:SetAttribute("LastTrickAt", now) -- avant Combo : le client affiche « FIGURE ×2 ! »
+	if trick then
+		player:SetAttribute("LastTrickAt", now) -- avant Combo : le client affiche « FIGURE ! »
 	end
 	player:SetAttribute("Combo", combo) -- après ComboUntil : le client lit les deux quand Combo change
+	Combo.grazed.fire(player, combo, points)
+	if trick then
+		Score.figure(player, combo) -- esquive en figure : la figure est validée
+	end
 	local coins = ComboRules.milestoneCoins(previous, combo, mine.milestones)
 	mine.milestones += coins
 	Lives.addCoins(player, coins)
@@ -150,6 +183,9 @@ function Combo.start()
 			local character = player.Character
 			local root = character and character:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") and airborne(player, root.Position.Y, floorY) then
+				if airSince[player] == nil and wave and Round.isPlaying(player) then
+					Combo.tookOff.fire(player)
+				end
 				airSince[player] = airSince[player] or now
 			else
 				airSince[player] = nil

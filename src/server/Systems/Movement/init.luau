@@ -4,6 +4,8 @@
 -- joueur en jeu :
 -- - vitesse : budget de distance (MovementRules.step), qui tolère le lag et le dash ;
 -- - position : dans l'arène, ni sous le sol ni trop haut (seulement si la carte a Workspace.Arena.Floor).
+-- Éliminés et spectateurs pendant la manche : s'ils reviennent sur le terrain (saut par-dessus le mur de la
+-- tribune), retour à la tribune.
 -- Faute : retour à la dernière position valide et une ligne dans la console. Après StrikesBeforeLock fautes
 -- d'affilée, le serveur prend la main sur le personnage pendant LockTime (il ne bouge plus), puis la rend.
 -- Pas de bannissement : le lag fait de faux positifs, et le retour en arrière suffit à rendre la triche inutile.
@@ -17,6 +19,7 @@ local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MovementRules = require(script.MovementRules)
 local Round = require(script.Parent.Round)
+local RoundRules = require(script.Parent.Round.RoundRules)
 
 type State = { position: Vector3, time: number, budget: number, strikes: number }
 
@@ -73,9 +76,11 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	end
 	local position = root.Position
 	local state = states[player]
-	-- Bonus Ressort : chacun des deux bonds (saut et double saut) monte de JumpBonus en plus.
-	local jumpBonus = player:GetAttribute("JumpBonus")
-	local extraHeight = if typeof(jumpBonus) == "number" then 2 * jumpBonus else 0
+	local jumpBonus, boost = player:GetAttribute("JumpBonus"), player:GetAttribute("LevelBoost")
+	local extraHeight = MovementRules.extraHeight(
+		if typeof(jumpBonus) == "number" then jumpBonus else 0,
+		if typeof(boost) == "number" then boost else 0
+	)
 	if not state then
 		-- Point de départ : doit être dans l'arène, sinon il servirait de refuge pour toute la manche.
 		if map and not MovementRules.inside(position, center, radius, extraHeight) then
@@ -108,6 +113,15 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	if state.strikes >= Config.Movement.StrikesBeforeLock then
 		state.strikes = 0
 		lock(player, root)
+	end
+end
+
+-- Un éliminé ou un spectateur sur le terrain pendant la manche repart en tribune.
+local function keepOffField(player: Player, center: Vector3, radius: number)
+	local root = parts(player)
+	local tribune = Round.tribuneSpawn()
+	if root and tribune and MovementRules.onField(root.Position, center, radius) then
+		moveTo(player, root, tribune.Position + Vector3.new(0, 3, 0), "sur le terrain sans jouer")
 	end
 end
 
@@ -151,6 +165,9 @@ function Movement.start()
 					check(player, t, center, radius, map)
 				else
 					states[player] = nil
+					if map and RoundRules.isRunning(phase) then
+						keepOffField(player, center, radius)
+					end
 				end
 			end
 		end)

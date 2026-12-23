@@ -8,6 +8,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Analytics = require(script.Parent.Parent.Analytics)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -29,7 +30,11 @@ end
 function Shop.init()
 	Net.on("Buy", validId, function(player, id: string)
 		PlayerData.apply(player, function(data)
-			return ShopRules.buy(data, id)
+			if not ShopRules.buy(data, id) then
+				return false
+			end
+			Analytics.coinsSpent(player, Catalog.byId[id].price, data.Coins, id)
+			return true
 		end)
 	end, { rate = 2, burst = 4 })
 	Net.on("Equip", validId, function(player, id: string)

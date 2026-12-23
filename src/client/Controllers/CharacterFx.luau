@@ -21,7 +21,10 @@ local TweenService = game:GetService("TweenService")
 local Announcer = require(script.Parent.Announcer)
 local FigureFx = require(script.Parent.FigureFx)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
+local Camera = require(script.Parent.Camera)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Cosmetics = require(script.Parent.Cosmetics)
+local Settings = require(script.Parent.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
@@ -30,8 +33,6 @@ local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local GHOST_COLOR = Color3.fromRGB(120, 200, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
 local GHOST_TRANSPARENCY = 0.5 -- corps translucide pendant le dash Fantôme
 local GOLD = Color3.fromRGB(255, 200, 60)
-local FOV_KICK = 9 -- degrés ajoutés au champ de vision pendant son propre dash
-local FOV_UP, FOV_HOLD, FOV_BACK = 0.05, 0.03, 0.2 -- secondes : montée, maintien, retour
 local SKY = Color3.fromRGB(117, 213, 255) -- bleu ciel des rubans et de l'arrivée
 local RIBBON_WIDTH = 0.3 -- studs : largeur des rubans au départ (ils s'affinent jusqu'à 0)
 local RIBBON_LIFE = 0.15 -- secondes de persistance d'un point du ruban
@@ -151,6 +152,54 @@ local function shockwave(position: Vector3, color: Color3, size: number, duratio
 	):Play()
 end
 
+-- Anneau de lumière à plat au sol, qui s'ouvre jusqu'à `size` studs de diamètre (`closing` : qui se referme). Ne cache
+-- pas les balles, contrairement à l'onde de choc : à préférer pour les grandes tailles.
+local function ring(position: Vector3, colors: ColorSequence, size: number, duration: number, closing: boolean?)
+	local width = size / 0.9 -- marge pour l'épaisseur du trait
+	local plate = holder(position, duration + 0.1)
+	plate.Size = Vector3.new(width, 0.05, width)
+	plate.Position = position
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = math.min(20, 800 / width) -- grand anneau : image plus grossière, même mémoire
+	gui.LightInfluence = 0
+	local shape = Instance.new("Frame")
+	shape.BackgroundTransparency = 1
+	shape.AnchorPoint = Vector2.new(0.5, 0.5)
+	shape.Position = UDim2.fromScale(0.5, 0.5)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = shape
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(1, 1, 1)
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = colors
+	gradient.Parent = stroke
+	stroke.Parent = shape
+	shape.Parent = gui
+	gui.Parent = plate
+
+	local thick = 0.04 * width * gui.PixelsPerStud
+	local grow = TweenInfo.new(
+		duration,
+		Enum.EasingStyle.Quart,
+		if closing then Enum.EasingDirection.In else Enum.EasingDirection.Out
+	)
+	local fade = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In) -- encore visible à sa taille finale
+	shape.Size = if closing then UDim2.fromScale(0.9, 0.9) else UDim2.fromScale(0.05, 0.05)
+	stroke.Thickness = if closing then thick / 4 else thick
+	stroke.Transparency = if closing then 0.6 else 0
+	TweenService
+		:Create(shape, grow, { Size = if closing then UDim2.fromScale(0.05, 0.05) else UDim2.fromScale(0.9, 0.9) })
+		:Play()
+	TweenService:Create(
+		stroke,
+		fade,
+		if closing then { Thickness = thick, Transparency = 0 } else { Thickness = thick / 8, Transparency = 1 }
+	):Play()
+end
+
 -- Traînées créées une fois par personnage, allumées pendant le dash.
 local function trails(character: Model): { Trail }
 	local found: { Trail } = {}
@@ -196,51 +245,6 @@ local function trails(character: Model): { Trail }
 	make("UpperTorso", -1)
 	make("UpperTorso", 1)
 	return found
-end
-
-local fovTween: Tween? = nil
-local baseFov: number? = nil -- valeur de repos, gardée tant qu'un zoom est en cours (deux dashs ne s'additionnent pas)
-local fovToken = 0
-
--- Zoom bref : monte en FOV_UP, tient FOV_HOLD, revient en FOV_BACK (0,28 s en tout).
-local function fovKick()
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	if fovTween then
-		fovTween:Cancel()
-	end
-	-- Valeur de repos relue hors zoom : suit un réglage de la caméra changé entre deux dashs.
-	local base = baseFov or camera.FieldOfView
-	baseFov = base
-	fovToken += 1
-	local token = fovToken
-	local up = TweenService:Create(
-		camera,
-		TweenInfo.new(FOV_UP, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ FieldOfView = base + FOV_KICK }
-	)
-	fovTween = up
-	up:Play()
-	task.delay(FOV_UP + FOV_HOLD, function()
-		if token ~= fovToken then
-			return -- un autre dash a repris la main
-		end
-		local back = TweenService:Create(
-			camera,
-			TweenInfo.new(FOV_BACK, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ FieldOfView = base }
-		)
-		fovTween = back
-		back.Completed:Connect(function()
-			if token == fovToken then
-				camera.FieldOfView = base
-				baseFov = nil
-			end
-		end)
-		back:Play()
-	end)
 end
 
 -- Impact frame au départ de son propre dash (chiffres de ChatGPT, 2026-12-15) : une image noir et blanc éclaircie,
@@ -498,9 +502,11 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	end
 	if own then
 		lastLocalDash = os.clock()
-		fovKick()
-		impactFrame()
-		screenSpeedLines()
+		Camera.kick(Config.Camera.DashKick)
+		if Settings.get().CameraFx > 0 then -- effets de caméra coupés dans les Réglages : pas de flash ni de lignes
+			impactFrame()
+			screenSpeedLines()
+		end
 	end
 	-- Poussière seulement au sol : en l'air, le pas d'air a ses propres effets (FigureFx).
 	local onGround = grounded
@@ -553,10 +559,12 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	end)
 	local owner = Players:GetPlayerFromCharacter(character)
 	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true
+	-- Traînée blanche cachée sous une traînée achetée (#160), sauf en Fantôme : sa couleur bleue montre le bonus.
+	local covered = owner ~= nil and not ghostly and Cosmetics.hasTrail(owner)
 	local lit = trails(character)
 	for _, trail in lit do
 		trail.Color = if ghostly then ColorSequence.new(GHOST_COLOR) else RIBBON_COLOR
-		trail.Enabled = true
+		trail.Enabled = not covered
 	end
 	-- Fantôme : corps translucide et bleuté le temps du dash (affichage local, chaque client le fait pour tous).
 	local glow: Highlight? = nil
@@ -687,7 +695,8 @@ local function watch(target: Player): { RBXScriptConnection }
 			if target:GetAttribute("Phoenix") == true then
 				announceLegendary(target, "Phoenix", "Phoenix")
 			elseif
-				target:GetAttribute("Joker") == "Phoenix" -- sinon : Phénix remplacé par une autre carte joker
+				-- sinon : Phénix remplacé par une autre carte joker
+				(target:GetAttribute("Joker") == "Phoenix" or target:GetAttribute("Joker2") == "Phoenix")
 				and target:GetAttribute("Lives") == 1
 				and target:GetAttribute("Alive") == true
 			then
@@ -701,6 +710,9 @@ local function watch(target: Player): { RBXScriptConnection }
 		end),
 		target:GetAttributeChangedSignal("EternalShield"):Connect(function()
 			announceLegendary(target, "EternalShield", "EternalShield")
+		end),
+		target:GetAttributeChangedSignal("AuraStorm"):Connect(function()
+			announceLegendary(target, "AuraStorm", "AuraStorm")
 		end),
 		target.CharacterAdded:Connect(function(character)
 			character:WaitForChild("UpperTorso", 10)
@@ -759,5 +771,6 @@ end
 
 CharacterFx.sparks = sparks -- réutilisés par Controllers/BonusFx
 CharacterFx.shockwave = shockwave
+CharacterFx.ring = ring -- aussi par Controllers/ComboFx
 
 return CharacterFx

@@ -45,6 +45,11 @@ function Figures.pose(player: Player): { number }?
 	return poses.Frames[index]
 end
 
+-- Nom de la dernière figure lancée par le joueur (une de Shared/FigurePoses), nil s'il n'en a jamais fait.
+function Figures.current(player: Player): string?
+	return lastFigure[player]
+end
+
 local function onFigure(player: Player, name: string)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

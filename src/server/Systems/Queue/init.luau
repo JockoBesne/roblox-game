@@ -9,6 +9,7 @@
 --   dans la file. Ces données viennent du client et peuvent être truquées : elles ne donnent rien de plus que
 --   d'entrer dans le portail.
 -- - Attributs (voir Types.luau) : QueueCount et QueueEndsAt sur ReplicatedStorage, InQueue sur chaque Player.
+-- - PlayAgain (bouton du récap au retour d'une Coupe) : entre dans la file, comme le portail.
 -- - LeaveQueue (bouton « Quitter ») : sort de la file et ramène le joueur au point d'arrivée, hors du portail.
 -- Tant que la carte du hub n'a pas de portail, une zone provisoire est posée au centre (à retirer avec #129).
 
@@ -21,6 +22,7 @@ local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Ticket = require(script.Ticket)
+local Analytics = require(script.Parent.Parent.Analytics)
 local Travel = require(script.Parent.Parent.Travel)
 
 type Ticket = Ticket.Ticket
@@ -115,6 +117,7 @@ local function join(player: Player)
 	joining[player] = nil
 	tickets[player] = ticket
 	player:SetAttribute("InQueue", true)
+	Analytics.onboarding(player, "FileAttente")
 	if player.Parent ~= Players then -- parti pendant l'inscription
 		leave(player)
 	end
@@ -188,6 +191,15 @@ function Queue.init()
 			join(player)
 		end
 	end)
+
+	-- Bouton « PLAY AGAIN » du récap (Controllers/HubRecap) : comme entrer dans le portail.
+	Net.on("PlayAgain", Check.none, function(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			join(player) -- déjà dans la file ou en partance : join ne fait rien
+		end
+	end, { rate = 1, burst = 2 })
 
 	Net.on("LeaveQueue", Check.none, function(player)
 		if player:GetAttribute("InQueue") == true then

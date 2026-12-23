@@ -5,6 +5,7 @@
 --   DashCooldown (recharge d'une charge en s, le bonus Dash rapide la baisse), DashCharges (1, ou 2 avec Double dash,
 --   écrit par Systems/Bonuses), DashStored et DashSince (état des charges, voir DashCharge), DashingUntil (« en
 --   dash » : Fantôme, figures).
+-- Signal Dash.dashed(player) : dash accepté (Systems/RunStats).
 -- ponytail: pas de contrôle de distance par dash. Le client simule son personnage : un tricheur peut se déplacer
 -- sans passer par le dash. La parade est la vérification générale de vitesse et de sortie d'arène (Systems/Movement).
 
@@ -15,8 +16,9 @@ local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 
-local Dash = {}
+local Dash = { dashed = Signal.new() :: Signal.Signal<Player> }
 
 local function number(player: Player, name: string, default: number): number
 	local value = player:GetAttribute(name)
@@ -59,6 +61,7 @@ local function onDash(player: Player, _direction: Vector3)
 	end
 	publish(player, DashCharge.use(state, now, cooldown, charges))
 	player:SetAttribute("DashingUntil", now + Config.Dash.Duration)
+	Dash.dashed.fire(player)
 end
 
 function Dash.init()

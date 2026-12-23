@@ -1,0 +1,42 @@
+-- Tests de Shared.Util.Level : niveau d'après l'XP, rang de la bordure, amélioration (GAME.md, section 7).
+return function(t)
+	local Level = require(game:GetService("ReplicatedStorage").Shared.Util.Level)
+	local expect = t.expect
+
+	t.test("niveau 1 au départ, niveau 2 à 5 000 XP, puis 500 de plus à chaque niveau", function()
+		expect.equal(Level.of(0), 1)
+		expect.equal(Level.of(4999), 1)
+		expect.equal(Level.of(5000), 2)
+		expect.equal(Level.xpAt(3) - Level.xpAt(2), 5500)
+		expect.equal(Level.xpAt(500) - Level.xpAt(499), 254000)
+		expect.equal(Level.of(0 / 0), 1)
+		expect.equal(Level.of(-5), 1)
+	end)
+
+	t.test("chaque seuil donne pile son niveau, 500 au plus", function()
+		for level = 2, 500 do
+			expect.equal(Level.of(Level.xpAt(level)), level)
+			expect.equal(Level.of(Level.xpAt(level) - 1), level - 1)
+		end
+		expect.equal(Level.of(1e15), 500)
+	end)
+
+	t.test("avancée dans le niveau, de 0 à 1", function()
+		expect.equal(Level.progress(5000), 0)
+		expect.equal(Level.progress(2500), 0.5)
+		expect.equal(Level.progress(1e15), 1)
+	end)
+
+	t.test("bordure : un rang tous les 10 niveaux jusqu'à 100, puis tous les 50 jusqu'à 500", function()
+		for level, rank in { [1] = 0, [9] = 0, [10] = 1, [99] = 9, [100] = 10, [149] = 10, [150] = 11, [500] = 18 } do
+			expect.equal(Level.rank(level), rank)
+		end
+	end)
+
+	t.test("amélioration : rien au niveau 1, +15 % au niveau 500", function()
+		expect.equal(Level.boost(1), 0)
+		expect.truthy(math.abs(Level.boost(500) - 0.15) < 1e-9)
+		expect.truthy(Level.boost(2) < 0.001)
+		expect.truthy(math.abs(Level.boost(9999) - 0.15) < 1e-9)
+	end)
+end

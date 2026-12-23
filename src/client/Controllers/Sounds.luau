@@ -1,10 +1,12 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
 -- appui sur l'air du double saut (Controllers/Jump), pas d'air et dash au sol (Controllers/Dash), saut avec la carte Ressort
--- (Controllers/SpringFx), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
+-- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 --   Sounds.fade(name, duration) : éteint un son en cours. Un son avec Hold et Fade s'éteint tout seul : Hold secondes
 --   à plein volume, puis fondu de Fade secondes (pour ne garder que le début d'un long enregistrement).
+-- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
+-- Roblox ajoute à chaque personnage (saut, atterrissage, course, chute) : groupe « Effets ».
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +14,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Settings = require(script.Parent.Settings)
 
 export type Name =
 	"Graze"
@@ -25,6 +28,10 @@ export type Name =
 	| "DashRush"
 	| "DashSkid"
 	| "Spring"
+	| "Growl"
+	| "AuraBoom"
+	| "Flop"
+	| "Glug"
 -- Start : départ dans le fichier (s), si le son commence par un blanc.
 type Setting = { Id: string, Volume: number, Speed: number, Start: number?, Hold: number?, Fade: number? }
 
@@ -33,6 +40,8 @@ local Sounds = {}
 local players: { [Name]: AudioPlayer } = {}
 local settings: { [Name]: Setting } = {}
 local fades: { [Name]: Tween } = {}
+local effects = Instance.new("SoundGroup")
+effects.Name = "Effets"
 
 -- `setting` : une ligne de Config.Sounds (any : Start, Hold et Fade y manquent souvent, le vérificateur refuserait).
 local function make(output: AudioDeviceOutput, name: Name, setting: any)
@@ -78,7 +87,7 @@ function Sounds.play(name: Name, speedFactor: number?)
 		fades[name]:Cancel()
 	end
 	player:Stop()
-	player.Volume = setting.Volume
+	player.Volume = setting.Volume * Settings.get().Volume -- un fondu a pu le baisser
 	player.TimePosition = setting.Start or 0
 	player.PlaybackSpeed = setting.Speed * (speedFactor or 1)
 	player:Play()
@@ -109,9 +118,36 @@ function Sounds.init()
 	make(output, "DashRush", Config.Sounds.DashRush)
 	make(output, "DashSkid", Config.Sounds.DashSkid)
 	make(output, "Spring", Config.Sounds.Spring)
+	make(output, "Growl", Config.Sounds.Growl)
+	make(output, "AuraBoom", Config.Sounds.AuraBoom)
+	make(output, "Flop", Config.Sounds.Flop)
+	make(output, "Glug", Config.Sounds.Glug)
+end
+
+-- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
+local function applyVolume()
+	local volume = Settings.get().Volume
+	for name, player in players do
+		player.Volume = settings[name :: Name].Volume * volume
+	end
+	effects.Volume = volume
+end
+
+-- Sons classiques (Sound) du jeu : dans le groupe Effets, sauf s'ils ont déjà le leur.
+local function adopt(instance: Instance)
+	if instance:IsA("Sound") and instance.SoundGroup == nil then
+		instance.SoundGroup = effects
+	end
 end
 
 function Sounds.start()
+	effects.Parent = SoundService
+	applyVolume()
+	Settings.changed.connect(applyVolume)
+	for _, instance in workspace:GetDescendants() do
+		adopt(instance)
+	end
+	workspace.DescendantAdded:Connect(adopt)
 	local me = Players.LocalPlayer
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (même règle que Controllers/Animations).
 	me:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
