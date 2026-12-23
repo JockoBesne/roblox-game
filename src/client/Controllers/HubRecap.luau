@@ -2,7 +2,7 @@
 -- Hub : récap de la dernière Coupe au retour (GAME.md, section 4, « Le hub », #163). Le serveur publie l'attribut
 -- LastRun (JSON, Systems/PlayerData) une seule fois, depuis la sauvegarde ; on l'affiche quand il arrive.
 -- Statistiques de la Coupe (grille de Controllers/RunSummary : temps, vague, arène, score, XP, pièces, combo,
--- esquives…), nouveautés (record, arène) et barre de niveau (attribut XP).
+-- esquives…), nouveautés (record, arène) et barre d'XP de Controllers/XPBar.
 -- « PLAY AGAIN » entre dans la file (remote PlayAgain), « Fermer » cache le panneau.
 
 local HttpService = game:GetService("HttpService")
@@ -36,35 +36,27 @@ local function show(run: any)
 
 	-- Fenêtre au centre : les coins bas restent libres (joystick et boutons sur téléphone).
 	local _, content, scale = RunSummary.window(gui, Texts.HubRecapTitle, Cartoon.YELLOW)
-	RunSummary.grid(content, run, 1, 0.64)
+	local compact = gui.AbsoluteSize.Y < 500 -- téléphone : barre plus haute, pour rester lisible
+	RunSummary.grid(content, run, 1, if compact then 0.52 else 0.56)
 	RunSummary.news(content, run, 2)
 
-	-- Niveau : XP actuelle (sauvegarde) ; « Niveau supérieur ! » si cette Coupe a fait monter d'un niveau.
+	-- Barre de niveau du joueur (la même qu'au hub), qui se remplit de l'XP de cette Coupe.
 	local xp = count(player:GetAttribute("XP"))
-	local gained = count(run.XP)
-	local levelUp = Level.of(xp - gained) < Level.of(xp)
-	local levelText = Cartoon.upper(string.format(Texts.HubRecapLevel, Level.of(xp)))
+	local before = math.max(0, xp - count(run.XP))
+	local levelUp = Level.of(before) < Level.of(xp)
 	if levelUp then
-		levelText ..= "  ·  " .. Cartoon.upper(Texts.HubRecapLevelUp)
+		local text = Cartoon.upper(Texts.HubRecapLevelUp)
+		local level = Cartoon.label(content, "Level", text, 26, Cartoon.YELLOW[1], 2)
+		level.LayoutOrder = 5
+		level.Size = UDim2.fromScale(0.9, 0.04)
 	end
-	local level = Cartoon.label(content, "Level", levelText, 26, if levelUp then Cartoon.YELLOW[1] else nil, 2)
-	level.LayoutOrder = 5
-	level.Size = UDim2.fromScale(0.9, 0.05)
-	local bar = Instance.new("Frame")
-	bar.Name = "LevelBar"
-	bar.LayoutOrder = 6
-	bar.BorderSizePixel = 0
-	bar.Size = UDim2.fromScale(0.8, 0.035)
-	bar.BackgroundColor3 = Cartoon.WINDOW[2]
-	bar.Parent = content
-	Cartoon.corner(bar, UDim.new(0.5, 0))
-	Cartoon.outline(bar, 2)
-	local fill = Instance.new("Frame")
-	fill.BorderSizePixel = 0
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.Parent = bar
-	Cartoon.paint(fill, Cartoon.YELLOW)
-	Cartoon.corner(fill, UDim.new(0.5, 0))
+	local box = Instance.new("Frame")
+	box.Name = "XPBar"
+	box.LayoutOrder = 6
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(0.5, if compact then 0.24 else 0.19)
+	box.Parent = content
+	XPBar.gain(box, before, xp, 0.6, scale)
 
 	local row = Instance.new("Frame")
 	row.Name = "Buttons"
@@ -110,11 +102,6 @@ local function show(run: any)
 
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
-	TweenService:Create(
-		fill,
-		TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.4),
-		{ Size = UDim2.fromScale(Level.progress(xp), 1) }
-	):Play()
 end
 
 function HubRecap.start()
