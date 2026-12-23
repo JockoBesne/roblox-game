@@ -49,11 +49,7 @@ local function announce(current: string)
 		Announcer.show(Texts.Go, Config.Round.StartingDuration * 0.2)
 	elseif current == "Intro" then
 		Announcer.show(string.format(Texts.Wave, wave), Config.Round.IntroDuration * 0.6)
-	elseif current == "End" then
-		if ReplicatedStorage:GetAttribute("Won") == true then
-			Announcer.show(Texts.ArenaDefeated)
-		end
-	end
+	end -- End gagnée : « Arène vaincue ! » est dans la scène de Controllers/Mogged
 	if current == "Starting" or current == "Lobby" then
 		Recap.hide() -- nouvelle Coupe : le récap de la précédente part
 	end
