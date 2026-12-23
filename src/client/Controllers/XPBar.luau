@@ -68,6 +68,7 @@ local DRAWN = {
 	[COMET] = true,
 }
 XPBar.STAR, XPBar.RAYS, XPBar.GLOW, XPBar.CROWN = STAR, RAYS, GLOW, CROWN
+XPBar.LEAF, XPBar.BOLT, XPBar.EMBER, XPBar.DIAMOND = LEAF, BOLT, EMBER, DIAMOND
 local ROOT = Vector2.new(0.1, 0.72)
 local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true, [FEATHER] = true } -- les autres particules montent
 
