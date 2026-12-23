@@ -5,11 +5,12 @@
 -- Ici : les îles montent du vide quand on les regarde pour la première fois, puis flottent ; carte telle que le joueur
 -- l'a personnalisée (Controllers/ProfileCard), pourtour à la couleur de sa place ; statue de son avatar en or, argent ou
 -- bronze ; rayons, lumière et étincelles, feu d'artifice pour le n°1. Nouveau joueur : la carte tourne et éclate.
--- Ailes, cadre, couronne et soleil : ReplicatedStorage.Assets.Podium (dessinés par art/podium/sculpt.py), posés ici à la
--- place du cadre de la carte ; position d'un modèle = sa place par rapport au centre de la carte (ailes : à l'épaule).
+-- Ailes, cadre, couronne et soleil : SCULPTURES, dessinés par art/podium/sculpt.py, chargés au démarrage. Le cadre et la
+-- couronne remplacent ceux de la carte ; s'ils ne chargent pas, ceux de la carte restent.
 -- Données : attribut Podium (ReplicatedStorage), écrit par Systems/Leaderboards. Podium absent de la carte : ignoré.
 -- Tout le mouvement est calculé depuis l'heure, et sauté quand le podium est loin ou hors de l'écran.
 
+local AssetService = game:GetService("AssetService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +51,20 @@ local STRIPPED = {
 	"Sparkles",
 	"Smoke",
 	"Trail",
+}
+-- Modèles publiés (groupe, modèle 122589142283572) ; at : leur place par rapport au centre de la carte (ailes : à l'épaule).
+local SCULPTURES: { [string]: { id: number, at: Vector3 } } = {
+	Crown = { id = 122932525314235, at = Vector3.new(0, 2.115, -0.159) },
+	Gems = { id = 136537429548429, at = Vector3.new(0, 0.128, -1.22) },
+	Inlay = { id = 98053520902953, at = Vector3.new(0, 0, -0.34) },
+	Nimbus = { id = 138476441654846, at = Vector3.new(0, 0, -0.125) },
+	Rim = { id = 123111329377527, at = Vector3.new(0, 0.65, -0.301) },
+	WingL1 = { id = 139399919893465, at = Vector3.new(-7.99, 4.49, 0.52) },
+	WingL2 = { id = 77076148214867, at = Vector3.new(-6.346, 3.535, -0.055) },
+	WingL3 = { id = 113568482985069, at = Vector3.new(-5.491, 2.896, -0.618) },
+	WingR1 = { id = 130442318742520, at = Vector3.new(7.99, 4.49, 0.52) },
+	WingR2 = { id = 117846621353610, at = Vector3.new(6.346, 3.535, -0.055) },
+	WingR3 = { id = 124349523579008, at = Vector3.new(5.491, 2.896, -0.618) },
 }
 local WHITE = Color3.new(1, 1, 1)
 local VIOLET = Color3.fromHex("8b3dff")
@@ -181,11 +196,34 @@ local function ghost(name: string, size: Vector3, at: CFrame, parent: Instance):
 	return p
 end
 
--- Copie d'un modèle de ReplicatedStorage.Assets.Podium ; nil si le dossier n'y est pas.
+local templates: { [string]: MeshPart? } = {}
+
+-- Charge les sculptures, toutes à la fois. Attend le réseau, 15 s au plus.
+local function loadSculptures()
+	local waiting = 0
+	for name, sculpture in SCULPTURES do
+		waiting += 1
+		task.spawn(function()
+			local ok, mesh = pcall(function(): MeshPart
+				return AssetService:CreateMeshPartAsync(Content.fromAssetId(sculpture.id))
+			end)
+			if ok then
+				mesh.CFrame = CFrame.new(sculpture.at) * CFrame.Angles(0, math.pi, 0) -- l'import les a retournés
+				templates[name] = mesh
+			end
+			waiting -= 1
+		end)
+	end
+	local limit = os.clock() + 15
+	while waiting > 0 and os.clock() < limit do
+		task.wait()
+	end
+end
+
+-- Copie d'une sculpture ; nil si elle n'a pas chargé.
 local function art(name: string, scale: number, color: Color3, parent: Instance): BasePart?
-	local folder = ReplicatedStorage.Assets:FindFirstChild("Podium")
-	local template = folder and folder:FindFirstChild(name)
-	if not (template and template:IsA("BasePart")) then
+	local template = templates[name]
+	if not template then
 		return nil
 	end
 	local p = template:Clone()
@@ -209,7 +247,7 @@ local function addWings(list: { Wing }, joint: Vector3, at: CFrame, scale: numbe
 					joint = at * CFrame.new(joint * Vector3.new(side, 1, 1)),
 					side = side,
 					layer = layer,
-					mid = CFrame.new(p.Position * scale),
+					mid = CFrame.new(p.Position * scale) * p.CFrame.Rotation,
 				})
 			end
 		end
@@ -589,9 +627,7 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 	end
 	local look = LOOKS[rank]
 	local size = screen.Size.X / 14 -- les ornements sont dessinés pour une carte de 14 x 20 studs
-	local sculptures = ReplicatedStorage.Assets:FindFirstChild("Podium")
-	local newFrame = sculptures ~= nil and sculptures:FindFirstChild("Rim") ~= nil
-	local newCrown = sculptures ~= nil and sculptures:FindFirstChild("Crown") ~= nil
+	local newFrame, newCrown = templates.Rim ~= nil, templates.Crown ~= nil
 	-- Un peu plus haut que sur la carte : le bas du cadre sculpté laisse la place à la statue qui flotte.
 	local home, cardHome = spot.CFrame, screen.CFrame * CFrame.new(0, if newFrame then 2.2 * size else 0, 0)
 	screen.CFrame = cardHome
@@ -612,7 +648,7 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 		local p = art(name, size, color, model)
 		if p then
 			p.Reflectance = 0.08
-			table.insert(card, { part = p, rel = CFrame.new((p.Position + at) * size) })
+			table.insert(card, { part = p, rel = CFrame.new((p.Position + at) * size) * p.CFrame.Rotation })
 		end
 	end
 	ornament("Rim", look.metal, Vector3.zero)
@@ -707,6 +743,7 @@ function Podium.start()
 		end
 		local lite = UserInputService.TouchEnabled -- téléphone : moitié moins de particules, une image sur deux
 		local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+		loadSculptures()
 		local islands: { Island } = {}
 		for rank in LOOKS do
 			local model = podium:WaitForChild(`Rank{rank}`, 10)
