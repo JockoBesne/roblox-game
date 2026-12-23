@@ -82,7 +82,6 @@ return {
 	HubRecapArena = "Arène atteinte : %s", -- nom de l'arène (ArenaNames)
 	HubRecapScore = "Score : %d",
 	HubRecapXP = "+%d XP",
-	HubRecapLevel = "Niveau %d",
 	-- Barre d'XP du hub (Controllers/XPBar) : XP dans le niveau, puis XP pour le suivant.
 	LevelXP = "%s / %s XP",
 	LevelMax = "NIVEAU MAX",
