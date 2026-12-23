@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Settings = require(script.Parent.Settings)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Cartoon = require(script.Parent.Cartoon)
 local CardArt = require(ReplicatedStorage.Shared.CardArt)
@@ -21,7 +22,6 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local MAX_HEARTS = Config.Lives.Max
 local LOW_TIME = 5 -- secondes : le minuteur passe en rouge et bat
-local DASH_KEY = "SHIFT" -- rappel affiché sous la jauge sur PC (touche du Controller Dash)
 -- « Vague %d » → « VAGUE » : l'étiquette du badge, le numéro est écrit en dessous.
 local WAVE_TAG = string.upper((string.gsub(Texts.Wave, "%s*%%d%s*", "")))
 local JOKER_TAG = "JOKER"
@@ -624,8 +624,8 @@ local function build(screen: ScreenGui): Gui
 	local jokers = { makeJoker(jokerRow, 1), makeJoker(jokerRow, 2) }
 
 	-- Jauge ronde du dash, centre bas (au-dessus de la barre d'accueil des téléphones).
-	-- Sur PC sans écran tactile, la touche est rappelée en dessous.
-	local showKey = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
+	-- Au clavier ou à la manette, la touche est rappelée en dessous.
+	local showKey = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 	local dash = makeCircle(screen, "Dash", DASH_TRACK) -- fond de l'anneau : la partie encore vide
 	dash.BackgroundTransparency = 0.15
 	dash.AnchorPoint = Vector2.new(0.5, 1)
@@ -666,7 +666,18 @@ local function build(screen: ScreenGui): Gui
 		key.Parent = screen
 		addCorner(key, 0.3)
 		local keyLabel = makeLabel(key, "Label", 16, TAG_FONT, false)
-		keyLabel.Text = DASH_KEY
+		-- Touche du clavier ou bouton de la manette choisis dans les réglages.
+		local function refreshKey()
+			local input = UserInputService.PreferredInput
+			local settings = Settings.get()
+			local map = if input == Enum.PreferredInput.Gamepad then settings.Pad else settings.Keys
+			keyLabel.Text = Settings.label(map.Dash)
+			keyLabel.Visible = input ~= Enum.PreferredInput.Touch
+			key.BackgroundTransparency = if keyLabel.Visible then 0.08 else 1
+		end
+		refreshKey()
+		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshKey)
+		Settings.changed.connect(refreshKey)
 		keyLabel.TextColor3 = PANEL
 		centered(keyLabel, 0.8)
 		keyLabel.Size = UDim2.fromScale(0.85, 0.8)

@@ -22,6 +22,7 @@ local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
+local TouchButtons = require(script.Parent.TouchButtons)
 local SettingsRules = require(ReplicatedStorage.Shared.Util.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -305,6 +306,7 @@ function SettingsMenu.start()
 	local capturedAt = 0 -- os.clock() de la fin de la dernière capture
 	local message = ""
 	local refresh: () -> () = function() end -- définie plus bas
+	local editButtons: () -> () = function() end -- idem
 
 	local function startCapture(kind: "Keys" | "Pad", action: string)
 		if os.clock() - capturedAt < RESTART_DELAY then
@@ -366,6 +368,15 @@ function SettingsMenu.start()
 	end
 
 	local function controlsRows(order: number): number
+		if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+			local move = Cartoon.button(body, "MoveButtons", T.MoveButtons, Cartoon.GREEN, 22)
+			move.Size = UDim2.new(1, 0, 0, ROW - 4)
+			move.LayoutOrder = order + 1
+			move.Activated:Connect(function()
+				editButtons()
+			end)
+			return order + 1
+		end
 		local gamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 		local kind: "Keys" | "Pad" = if gamepad then "Pad" else "Keys"
 		local actions: { string } = if gamepad then SettingsRules.padActions else SettingsRules.keyActions
@@ -454,14 +465,6 @@ function SettingsMenu.start()
 	end
 
 	refresh = function()
-		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-		tabButtons.Controls.Visible = not touch
-		for _, b in tabButtons do
-			b.Size = UDim2.new(if touch then 0.5 else 1 / 3, -6, 1, 0)
-		end
-		if touch and tab == "Controls" then
-			tab = "Display"
-		end
 		for name, b in tabButtons do -- onglet actif : plein et un peu penché ; les autres plus pâles
 			local active = name == tab
 			local paint = b:FindFirstChild("Paint")
@@ -491,12 +494,6 @@ function SettingsMenu.start()
 			stepper(1, "Volume", T.Volume, draft.Volume, STEP, function(v)
 				draft.Volume = v
 			end)
-			if touch then
-				local note = label(T.Touch, 14, Cartoon.MUTED)
-				note.Size = UDim2.new(1, 0, 0, 36)
-				note.LayoutOrder = 2
-				note.Parent = body
-			end
 		end
 		if selectedPath then
 			for _, d in body:GetDescendants() do
@@ -525,8 +522,9 @@ function SettingsMenu.start()
 	end)
 
 	local release: (() -> ())? = nil
+	local editing = false -- boutons en cours de déplacement : la touche Réglages ne fait rien
 	local function setOpen(visible: boolean)
-		if window.Visible == visible then
+		if editing or window.Visible == visible then
 			return
 		end
 		window.Visible = visible
@@ -562,6 +560,18 @@ function SettingsMenu.start()
 	open.Activated:Connect(function()
 		setOpen(true)
 	end)
+	-- Téléphone : la fenêtre s'efface le temps de placer les boutons, puis le menu se ferme et sauvegarde.
+	editButtons = function()
+		editing = true
+		window.Visible = false
+		backdrop.Visible = false
+		TouchButtons.edit(draft.Touch, function(touch)
+			editing = false
+			draft.Touch = touch
+			window.Visible = true
+			setOpen(false)
+		end)
+	end
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)

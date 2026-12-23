@@ -14,6 +14,8 @@ export type Data = {
 	Show: { [string]: boolean }, -- élément (Settings.shows) → affiché
 	CameraFx: number, -- force des effets de caméra (dash, figures), 0 à 1
 	Mouse: number, -- sensibilité de la souris, Settings.MOUSE_MIN à MOUSE_MAX (1 : celle de Roblox)
+	-- Boutons tactiles déplacés (Controllers/TouchButtons) : action → { x, y } en tailles du bouton de saut.
+	Touch: { [string]: { number } },
 }
 
 local Settings = {}
@@ -22,6 +24,8 @@ local Settings = {}
 Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Figure", "Interact", "Menu" }
 Settings.padActions = { "Jump", "Dash", "Figure", "Interact", "Menu" }
 Settings.shows = { "Controls", "Combo", "Coins" }
+Settings.touchButtons = { "Jump", "Dash", "Figure" }
+local TOUCH_MAX = 30 -- tailles du bouton de saut : plus large que le plus large des écrans
 Settings.MOUSE_MIN = 0.1 -- jamais 0 : la caméra ne tournerait plus
 Settings.MOUSE_MAX = 3
 
@@ -138,6 +142,7 @@ function Settings.default(): Data
 		Show = { Controls = true, Combo = true, Coins = true },
 		CameraFx = 1,
 		Mouse = 1,
+		Touch = {},
 	}
 end
 
@@ -188,6 +193,18 @@ function Settings.clean(raw: unknown): Data
 	end
 	if between(t.Mouse, Settings.MOUSE_MIN, Settings.MOUSE_MAX) then
 		result.Mouse = t.Mouse
+	end
+	if typeof(t.Touch) == "table" then
+		for _, name in Settings.touchButtons do
+			local v = t.Touch[name]
+			if
+				typeof(v) == "table"
+				and between(v[1], -TOUCH_MAX, TOUCH_MAX)
+				and between(v[2], -TOUCH_MAX, TOUCH_MAX)
+			then
+				result.Touch[name] = { v[1], v[2] }
+			end
+		end
 	end
 	if typeof(t.Show) == "table" then
 		for _, name in Settings.shows do
