@@ -1,7 +1,8 @@
 --!strict
 -- Récap de la Coupe dans la partie (GAME.md, section 4, « La fin de manche ») : tout ce que le joueur a fait.
 -- Affichage seulement : le serveur compte et publie l'attribut RunStats (Systems/RunStats), relié par RoundView.
---   Recap.show(run) : affiche le panneau après RecapDelay (on voit d'abord l'élimination ou la victoire).
+--   Recap.show(run) : affiche le panneau après RecapDelay (on voit d'abord l'élimination), ou après la scène de victoire
+--     contre le vampire (VictoryRecapDelay, Controllers/Mogged).
 --     Il reste jusqu'à « Fermer », Recap.hide() ou le retour au hub ; le bouton « Rejouer » (Controllers/Replay,
 --     en haut à droite) reste libre et utilisable.
 --   Recap.hide() : le cache tout de suite.
@@ -97,7 +98,8 @@ function Recap.show(run: any)
 	Recap.hide()
 	open = true
 	local myNumber = shownCount
-	task.delay(Config.Round.RecapDelay, function()
+	local wait = if run.Won == true then Config.Round.VictoryRecapDelay else Config.Round.RecapDelay
+	task.delay(wait, function()
 		if shownCount == myNumber then
 			current = build(run)
 		end

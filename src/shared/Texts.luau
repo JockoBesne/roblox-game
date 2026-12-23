@@ -62,6 +62,8 @@ return {
 
 	-- Fin de manche
 	ArenaDefeated = "Arène vaincue !",
+	Mogged = "MOGGED", -- fin de l'Inferno (Controllers/Mogged), en anglais comme les combos
+	MoggedAura = "AURA", -- au-dessus des compteurs du joueur et du vampire
 	LastSurvivor = "Dernier survivant !",
 	RecapTitle = "Fin de la Coupe",
 	RecapWave = "Vague atteinte : %d",

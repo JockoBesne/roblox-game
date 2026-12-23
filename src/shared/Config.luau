@@ -15,7 +15,8 @@ return {
 		PauseDuration = 10, -- choix du bonus (et de la carte joker à remplacer)
 		PauseAfterChoice = 1.5, -- tout le monde a choisi : la vague suivante arrive après ce délai
 		EndDuration = 8, -- récap de fin de manche
-		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
+		RecapDelay = 2.5, -- le récap attend : on voit d'abord l'élimination
+		VictoryRecapDelay = 5.2, -- vague 25 survécue : la scène contre le vampire d'abord (Controllers/Mogged)
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
 		WavesPerArena = 5, -- vagues dans une arène avant le trou noir vers la suivante (5 arènes × 5 = FinalWave)
@@ -180,6 +181,12 @@ return {
 		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
 		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
 		Spring = { Id = "rbxassetid://12222124", Volume = 0.6, Speed = 1, Start = 0.1 },
+		-- Fin de l'Inferno (Controllers/Mogged) : grognement du vampire, explosion de l'aura, « pouêt » de ses boules de feu
+		-- qui s'éteignent, glouglou quand il coule.
+		Growl = { Id = "rbxassetid://9114628321", Volume = 0.8, Speed = 0.8 },
+		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
+		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
+		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
