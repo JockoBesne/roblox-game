@@ -138,8 +138,8 @@ local function refresh(gui: ScreenGui, panel: Frame, scale: UIScale)
 	local phone = workspace.CurrentCamera.ViewportSize.Y < 500
 	local top = if phone then PHONE_TOP else TOP
 	scale.Scale = if phone then PHONE_SCALE else 1
-	local corner = me:GetAttribute("Alive") == true and ReplicatedStorage:GetAttribute("Training") ~= true
-	local y0 = if corner then MARGIN else UNDER_REPLAY
+	local inCorner = me:GetAttribute("Alive") == true and ReplicatedStorage:GetAttribute("Training") ~= true
+	local y0 = if inCorner then MARGIN else UNDER_REPLAY
 	panel.Position = UDim2.new(1, -MARGIN, 0, y0)
 
 	local combos: { [number]: number } = {}

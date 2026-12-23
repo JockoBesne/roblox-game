@@ -303,7 +303,8 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   (issue #224) :
   - **Vagues infinies**, seul : les balles de l'arène dès la vague 1, de plus en plus dur sans fin après la vague 25.
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
-    Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée.
+    Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
+    exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
   - **Arène libre** *(à venir)* : un exercice AFK par arène. Puis un classement des vagues par arène.
 - **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
   arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.

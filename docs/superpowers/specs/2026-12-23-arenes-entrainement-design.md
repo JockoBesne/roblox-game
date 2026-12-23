@@ -53,7 +53,7 @@ simplement : « pas encore dans le top 100 » et le record du joueur.
 
 ## Ce qu'on ne fait pas
 - Rien d'autre que de l'XP : ni pièces, ni score, ni victoires, ni succès, ni défis, ni étoiles du passe, ni
-  statistiques de Coupe. S'entraîner ne débloque pas d'arène.
+  statistiques de Coupe. S'entraîner ne débloque pas d'arène. Exception : les succès de niveau, l'XP étant commune.
 - Pas de vagues infinies à plusieurs. Pas d'exercice « appuyer au bon moment » (idée de Chêne) : peut s'ajouter plus tard.
 
 ## Façons de faire

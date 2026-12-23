@@ -85,7 +85,8 @@ function Training.start()
 			for player, run in runs do
 				if Round.isPlaying(player) then
 					local seconds = (unpaid[player] or 0) + dt
-					if seconds >= Config.Training.StepSeconds then
+					-- Sauvegarde pas encore chargée (XP absente) : les secondes s'accumulent, rien n'est perdu.
+					if seconds >= Config.Training.StepSeconds and player:GetAttribute("XP") ~= nil then
 						seconds -= Config.Training.StepSeconds
 						pay(player, run)
 					end

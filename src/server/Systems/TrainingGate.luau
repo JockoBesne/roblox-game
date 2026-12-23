@@ -38,6 +38,9 @@ end
 
 function TrainingGate.init()
 	Net.on("EnterTraining", valid, function(player, arena: number)
+		if leaving[player] then
+			return -- départ déjà en cours
+		end
 		if not unlocked(player, arena) or not Queue.hold(player) then
 			player:SetAttribute("TrainingFailedAt", workspace:GetServerTimeNow())
 			return

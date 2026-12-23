@@ -232,7 +232,7 @@ return function(t)
 		local rng = Random.new(7)
 		for _ = 1, 300 do
 			for _, id in BonusRules.draw({}, 3, 3, rng, 20, 0, true) do
-				t.expect.truthy(id ~= "PiggyBank" and id ~= "ArenaKing")
+				t.expect.truthy(not table.find({ "PiggyBank", "ArenaKing", "Grazer", "Flawless" }, id))
 			end
 		end
 	end)
