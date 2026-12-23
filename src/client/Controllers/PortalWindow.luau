@@ -13,7 +13,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local XPBar = require(script.Parent.XPBar)
 
 -- art/portails/portails.py : tourbillon de bord, spirale pleine, anneau, éclat (cases de 512, blanc à teinter).
-local SHEET = "rbxasset://textures/vfx-preview/c0b7b4b8-portails.png"
+local SHEET = "rbxassetid://75490574423385"
 local CELL = 512
 local EDGE, FULL, RING, FLASH = Vector2.new(0, 0), Vector2.new(1, 0), Vector2.new(0, 1), Vector2.new(1, 1)
 
