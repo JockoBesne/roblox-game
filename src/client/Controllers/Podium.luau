@@ -392,6 +392,11 @@ local function strike(model: Model, root: BasePart, pose: Pose)
 			end
 		end
 	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not placed[d] then
+			d:Destroy() -- rattachée à rien : elle flotterait à côté de la statue
+		end
+	end
 end
 
 -- L'avatar du joueur, avec ses accessoires, coulé dans un seul métal et figé. Attend le réseau ; nil si ça échoue.
@@ -584,18 +589,20 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 	end
 	local look = LOOKS[rank]
 	local size = screen.Size.X / 14 -- les ornements sont dessinés pour une carte de 14 x 20 studs
-	local sculpted = ReplicatedStorage.Assets:FindFirstChild("Podium") ~= nil
+	local sculptures = ReplicatedStorage.Assets:FindFirstChild("Podium")
+	local newFrame = sculptures ~= nil and sculptures:FindFirstChild("Rim") ~= nil
+	local newCrown = sculptures ~= nil and sculptures:FindFirstChild("Crown") ~= nil
 	-- Un peu plus haut que sur la carte : le bas du cadre sculpté laisse la place à la statue qui flotte.
-	local home, cardHome = spot.CFrame, screen.CFrame * CFrame.new(0, if sculpted then 2.2 * size else 0, 0)
+	local home, cardHome = spot.CFrame, screen.CFrame * CFrame.new(0, if newFrame then 2.2 * size else 0, 0)
 	screen.CFrame = cardHome
 	local base: { Moving }, card: { Moving } = {}, {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
-			local above = d.Name:find("^Podium_Frame") ~= nil or d.Name:find("^Podium_Crown") ~= nil
-			if above and sculpted then
-				d:Destroy() -- remplacé par le cadre sculpté
+			local frame, crown = d.Name:find("^Podium_Frame") ~= nil, d.Name:find("^Podium_Crown") ~= nil
+			if (frame and newFrame) or (crown and newCrown) then
+				d:Destroy() -- remplacé par sa version sculptée
 			else
-				above = above or d == screen
+				local above = frame or crown or d == screen
 				local list = if above then card else base
 				table.insert(list, { part = d, rel = (if above then cardHome else home):ToObjectSpace(d.CFrame) })
 			end

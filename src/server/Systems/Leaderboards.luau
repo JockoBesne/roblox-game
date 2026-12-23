@@ -226,7 +226,9 @@ local function refreshPodium()
 			reading[userId] = true
 			task.spawn(function()
 				local ok, card = pcall(reader, userId)
-				cards[userId] = { at = os.clock(), card = if ok then card else known and known.card }
+				if ok then -- sinon : nouvel essai au prochain passage
+					cards[userId] = { at = os.clock(), card = card }
+				end
 				reading[userId] = nil
 				publishPodium(false)
 			end)
