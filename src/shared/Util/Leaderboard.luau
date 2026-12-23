@@ -1,6 +1,6 @@
 --!strict
--- Règles pures des classements mondiaux (GAME.md, sections 4 et 7) : serveur (Systems/Leaderboards) et client
--- (Controllers/Leaderboards). Testé dans tests/Cases/Leaderboard_Test.
+-- Règles pures des classements : mondiaux (GAME.md, sections 4 et 7), serveur (Systems/Leaderboards) et client
+-- (Controllers/Leaderboards), et combos en direct (Controllers/TopCombos). Testé dans tests/Cases/Leaderboard_Test.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -8,7 +8,8 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 export type Board = "BestScore" | "Wins"
 export type Period = "Week" | "All"
-export type Row = { n: string, v: number } -- pseudo, valeur
+-- Pseudo, valeur ; t : id du succès dont il porte le titre, s : ids des succès en vitrine sur sa carte (absents : rien).
+export type Row = { n: string, v: number, t: string?, s: { string }? }
 -- Attribut Leaderboards (ReplicatedStorage, JSON) : top affiché ; une période absente = classement indisponible.
 export type Tops = { [Board]: { [Period]: { Row } } }
 -- Attribut Ranks (chaque Player, JSON) : rang du joueur, 0 = pas dans le top Config.Leaderboards.Ranked.
@@ -54,6 +55,28 @@ function Leaderboard.rankText(rank: number?): string
 		return string.format(Texts.LeaderboardYou, rank)
 	end
 	return string.format(Texts.LeaderboardNotRanked, Config.Leaderboards.Ranked)
+end
+
+-- Classement en direct des combos d'une partie (Controllers/TopCombos) : les `top` premiers, puis `me` s'il est plus
+-- loin. `combos` : UserId → combo. À égalité, l'ordre des UserId : les lignes ne s'échangent pas sans raison.
+function Leaderboard.live(combos: { [number]: number }, me: number, top: number): { { userId: number, rank: number } }
+	local order: { number } = {}
+	for userId in combos do
+		table.insert(order, userId)
+	end
+	table.sort(order, function(a, b)
+		if combos[a] ~= combos[b] then
+			return combos[a] > combos[b]
+		end
+		return a < b
+	end)
+	local rows = {}
+	for rank, userId in order do
+		if rank <= top or userId == me then
+			table.insert(rows, { userId = userId, rank = rank })
+		end
+	end
+	return rows
 end
 
 return Leaderboard

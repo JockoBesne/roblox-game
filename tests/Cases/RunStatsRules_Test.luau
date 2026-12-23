@@ -49,6 +49,18 @@ return function(t)
 		expect.equal((counts :: any).Pirate, nil)
 	end)
 
+	t.test("carrière : les Coupes s'additionnent, le meilleur combo reste un record", function()
+		local totals = RunStatsRules.empty()
+		local cup = RunStatsRules.empty()
+		cup.Dashes, cup.Time, cup.BestCombo = 12, 90, 40
+		RunStatsRules.addTo(totals, cup)
+		cup.BestCombo = 15
+		RunStatsRules.addTo(totals, cup)
+		expect.equal(totals.Dashes, 24)
+		expect.equal(totals.Time, 180)
+		expect.equal(totals.BestCombo, 40)
+	end)
+
 	t.test("lecture : rien ou pas une table = tout à zéro", function()
 		expect.deepEqual(RunStatsRules.clean(nil), RunStatsRules.empty())
 		expect.deepEqual(RunStatsRules.clean("x"), RunStatsRules.empty())

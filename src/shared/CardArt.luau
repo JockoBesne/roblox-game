@@ -23,13 +23,20 @@ local CardArt: { [string]: string } = {
 	DoubleDash = "rbxassetid://120664048098423",
 	Recovery = "rbxassetid://97189220588471",
 	EternalShield = "rbxassetid://92183844455860",
-	-- Idées à valider
+	-- Cartes de #227
+	Clover = "rbxassetid://132473984182227",
+	Flawless = "rbxassetid://76276431961800",
+	SafetyNet = "rbxassetid://99325840769332",
+	Artist = "rbxassetid://132472480638626",
+	AuraBubble = "rbxassetid://131156427000453",
+	AuraStorm = "rbxassetid://99028067485078",
 	Adrenaline = "rbxassetid://71104711116315",
 	StyleMagnet = "rbxassetid://89595930518782",
-	Gravity = "rbxassetid://116707705334050",
 	Momentum = "rbxassetid://115890842857560",
 	Pact = "rbxassetid://106525416946939",
 	Shockwave = "rbxassetid://88124942777802",
+	-- Idées à valider
+	Gravity = "rbxassetid://116707705334050",
 	Decoy = "rbxassetid://76337584264797",
 	BlackHole = "rbxassetid://93854323175402",
 }

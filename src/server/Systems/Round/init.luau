@@ -2,8 +2,8 @@
 -- Déroulé d'une Coupe (GAME.md, section 4) : applique RoundRules au jeu, sur un serveur réservé au groupe venu du hub.
 -- - Publie l'état dans les attributs de ReplicatedStorage (Phase, Wave, EndsAt) : voir Types.luau.
 -- - Pas de salle d'attente (le hub en tient lieu) : chacun arrive directement sur un point de départ de l'arène
---   (Arena.SpawnPoints). Phase Lobby = quelques secondes pour attendre le groupe venu du hub, puis les joueurs
---   présents jouent la Coupe (attribut Alive = true).
+--   (Arena.SpawnPoints). Phase Lobby = survol de l'arène (Controllers/Cinematic) le temps que le groupe venu du hub
+--   ait chargé, puis les joueurs présents jouent la Coupe (attribut Alive = true).
 -- - Un joueur éliminé (Round.eliminate, appelé par le système des vies) ou arrivé en cours de Coupe va
 --   en tribune (Arena.Tribune.TribuneSpawn). Fin de Coupe : retour au hub (Systems/HubReturn).
 -- - Arènes (#72) : Models de ServerStorage.Arenas nommés par leur Theme (Config.Arena.Order). Celle en cours est
@@ -11,6 +11,9 @@
 --   serveur aspire les joueurs vers le trou noir (le client affiche le trou noir et l'écran noir), puis en Reveal
 --   il change d'arène et pose tout le monde sur les points de départ. Une arène absente de ServerStorage.Arenas :
 --   on garde celle qui est sortie.
+-- - Entraînement (#224) : un serveur réservé à un joueur, dont l'arène est lue avant de commencer (TrainingTicket ; en
+--   Studio, attribut TrainingArena de Workspace, 1 à 5). Vagues sans fin dans cette arène, Round.restart relance.
+--   Round.isTraining() : les systèmes qui donnent une récompense de Coupe ne donnent rien.
 -- Attention : le joueur contrôle la physique de son personnage. Les touches, bonus et récompenses vérifient
 -- Round.isPlaying(player) côté serveur, jamais « il est dans l'arène ».
 -- Sans arène dans la place (issue #16), la manche se déroule sans téléportation.
@@ -18,11 +21,14 @@
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
+local Check = require(ReplicatedStorage.Shared.Util.Check)
+local TrainingTicket = require(script.Parent.Parent.TrainingTicket)
 
 local TICK = 0.1 -- secondes entre deux vérifications
 local LIFT = Vector3.new(0, 3, 0) -- pose le personnage au-dessus du point, pas dedans
@@ -166,6 +172,17 @@ local function aliveCount(): number
 	return count
 end
 
+-- Joueurs dont l'appareil a fini de charger : PlayerAdded arrive bien avant, écran de chargement encore affiché.
+local function loadedCount(): number
+	local count = 0
+	for _, player in Players:GetPlayers() do
+		if player.Presence == Enum.PlayerPresence.Connected then
+			count += 1
+		end
+	end
+	return count
+end
+
 local function onPhaseChanged(previous: RoundRules.State)
 	if state.phase == "Starting" then
 		spawnIndex = {}
@@ -190,17 +207,20 @@ local function onPhaseChanged(previous: RoundRules.State)
 			end)
 		end
 	elseif state.phase == "Lobby" and previous.phase ~= "Lobby" then
-		-- Tout le monde est parti avant la fin : on repart de zéro dans la 1re arène si quelqu'un revient.
+		-- Tout le monde est parti avant la fin : on repart de zéro (1re arène, ou celle de l'entraînement) si quelqu'un
+		-- revient.
 		spawnIndex = {}
-		showArena(Config.Arena.Order[1])
+		showArena(Config.Arena.Order[state.arena])
 	end
 end
 
 local function publish()
+	ReplicatedStorage:SetAttribute("Training", state.training == true)
 	ReplicatedStorage:SetAttribute("Phase", state.phase)
 	ReplicatedStorage:SetAttribute("Wave", state.wave)
 	ReplicatedStorage:SetAttribute("Won", state.won)
 	ReplicatedStorage:SetAttribute("Arena", state.arena)
+	ReplicatedStorage:SetAttribute("FlyoverEndsAt", state.flyoverEndsAt)
 	ReplicatedStorage:SetAttribute("EndsAt", state.endsAt) -- en dernier : change à chaque transition
 end
 
@@ -265,8 +285,7 @@ local function onPlayerRemoving(player: Player)
 end
 
 function Round.init()
-	showArena(Config.Arena.Order[1]) -- on commence toujours par la 1re arène, quelle que soit celle posée dans Workspace
-	publish()
+	showArena(Config.Arena.Order[1]) -- la 1re arène, quelle que soit celle posée dans Workspace (entraînement : voir start)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
@@ -274,12 +293,32 @@ function Round.init()
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 end
 
+-- Arène d'entraînement de ce serveur, nil pour une Coupe. Peut attendre (réseau).
+local function trainingArena(): number?
+	if RunService:IsStudio() then
+		local arena: any = workspace:GetAttribute("TrainingArena")
+		return if Check.integer(arena, 1, #Config.Arena.Order) then arena else nil
+	end
+	return if game.PrivateServerId ~= "" then TrainingTicket.read(game.PrivateServerId) else nil
+end
+
 function Round.start()
+	-- Rien n'est publié avant de connaître le mode : le survol du client partirait dans la mauvaise arène.
+	local arena = trainingArena()
+	if arena then
+		state = RoundRules.initial(arena)
+		showArena(Config.Arena.Order[arena])
+		for _, player in Players:GetPlayers() do
+			moveTo(player, placeFor(player))
+		end
+	end
+	publish()
 	while true do
 		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
 		local ok, err = pcall(function()
 			local counts = {
 				players = #Players:GetPlayers(),
+				loaded = loadedCount(),
 				alive = aliveCount(),
 				expected = if expected > 0 then expected else nil,
 			}
@@ -295,6 +334,16 @@ end
 -- État en cours (gelé : lecture seule), pour les autres systèmes (canons, bonus…).
 function Round.getState(): RoundRules.State
 	return state
+end
+
+-- Vrai si ce serveur sert à l'entraînement : que de l'XP (Systems/Training), aucune récompense de Coupe.
+function Round.isTraining(): boolean
+	return state.training == true
+end
+
+-- Entraînement fini : nouvelle partie sur place. Sans effet en Coupe ou pendant une partie.
+function Round.restart()
+	apply(RoundRules.restart(state, workspace:GetServerTimeNow()))
 end
 
 -- Appelle `listener(précédent, actuel)` à chaque changement de phase, tout de suite (avant la publication des

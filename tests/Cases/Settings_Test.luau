@@ -113,6 +113,27 @@ return function(t)
 		)
 	end)
 
+	t.test("sensibilité de la souris : gardée entre les bornes, sinon 1 (dont les sauvegardes d'avant)", function()
+		for _, value in { Settings.MOUSE_MIN, 0.5, Settings.MOUSE_MAX } do
+			expect.equal(
+				with(function(d)
+					d.Mouse = value
+				end).Mouse,
+				value
+			)
+		end
+		for _, value in { 0, -1, 1000, "2" } :: { any } do
+			expect.equal(
+				with(function(d)
+					d.Mouse = value
+				end).Mouse,
+				1
+			)
+		end
+		expect.equal(Settings.clean({ Mouse = 0 / 0 }).Mouse, 1)
+		expect.equal(Settings.clean({ Volume = 0.4 }).Mouse, 1)
+	end)
+
 	t.test("ancienne sauvegarde { Dash, Figure, Volume } : touches du dash et des figures gardées", function()
 		local data = Settings.clean({ Dash = "Q", Figure = "R", Volume = 0.4 })
 		expect.equal(data.Keys.Dash, "Q")
@@ -141,6 +162,13 @@ return function(t)
 		expect.equal(Settings.assign("Pad", pad, "Dash", "DPadUp"), false) -- croix interdite pour le dash
 		expect.equal(Settings.assign("Pad", pad, "Menu", "ButtonB"), false) -- l'échange donnerait la croix au dash
 		expect.equal(pad.Dash, "ButtonB")
+	end)
+
+	t.test("boutons tactiles déplacés : gardés s'ils sont raisonnables, sinon à leur place", function()
+		local data = with(function(d)
+			d.Touch = { Jump = { -2, 0.5 }, Dash = { 999, 0 }, Figure = { "a", 1 }, Autre = { 1, 1 } }
+		end)
+		expect.deepEqual(data.Touch, { Jump = { -2, 0.5 } })
 	end)
 
 	t.test("valeurs qui ne sont pas des réglages : défaut, sans erreur", function()

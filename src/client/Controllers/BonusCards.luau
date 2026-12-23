@@ -1,6 +1,7 @@
 --!strict
 -- Écran du choix de bonus (GAME.md, section 5) : 3 cartes pendant la pause, un clic, un doigt ou la manette envoie
--- ChooseBonus. Le serveur décide : sans choix à temps, il prend une carte au hasard. L'écran se ferme au choix ou à
+-- ChooseBonus. Carte joker avec les deux cases pleines : on montre les deux cartes tenues (toucher = la remplacer)
+-- et un bouton pour jeter la nouvelle. Le serveur décide : sans choix à temps, il prend une carte au hasard. L'écran se ferme au choix ou à
 -- la fin de la pause. Affichage seulement : couleur de rareté, compte à rebours, cumul déjà pris, petite animation.
 -- Chaque carte montre son dessin au-dessus du nom (Shared/CardArt ; sans dessin, la place reste vide).
 -- Style « retransmission sportive » du HUD : Montserrat, panneaux « verre sombre », barre du temps orange.
@@ -218,16 +219,11 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	description.TextColor3 = SOFT_TEXT
 	description.Text = bonus.description
 
-	local joker = Players.LocalPlayer:GetAttribute("Joker")
-	local held = if typeof(joker) == "string" then BonusData.byId[joker] else nil
-	if held and held.id == "Phoenix" and Players.LocalPlayer:GetAttribute("Phoenix") ~= true then
-		held = nil -- Phénix déjà consommé : l'emplacement est libre en pratique, rien à « remplacer »
-	end
 	local max = bonus.max
-	if BonusData.isJoker(bonus) and held and held.id ~= bonus.id then
-		local replaces = makeLabel(content, "Owned", 5, 0.08, 20, TAG_FONT)
-		replaces.TextColor3 = color
-		replaces.Text = string.format(Texts.BonusReplaces, held.name)
+	if BonusData.isJoker(bonus) and owned == 0 and not table.find(BonusData.heldJokers(Players.LocalPlayer), "") then
+		local full = makeLabel(content, "Owned", 5, 0.08, 20, TAG_FONT)
+		full.TextColor3 = color
+		full.Text = Texts.BonusFull
 	elseif max and owned > 0 then
 		local stacks = makeLabel(content, "Owned", 5, 0.08, 20, TAG_FONT)
 		stacks.TextColor3 = color
@@ -236,6 +232,126 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 
 	card.Parent = pivot
 	return slot, card, focus, art
+end
+
+-- Trèfle : il tourne dans le coin des cartes épiques et légendaires, celles qu'il fait sortir plus souvent.
+local function addClover(card: TextButton)
+	local clover = Instance.new("TextLabel")
+	clover.Name = "Clover"
+	clover.AnchorPoint = Vector2.new(0.5, 0.5)
+	clover.Position = UDim2.fromScale(0.88, 0.24) -- sous le bandeau : il cacherait la fin de la rareté sur téléphone
+	clover.Size = UDim2.fromScale(0.16, 0.16)
+	clover.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	clover.BackgroundTransparency = 1
+	clover.Text = "🍀"
+	clover.TextScaled = true
+	clover.ZIndex = 3
+	clover.Parent = card
+	local spin = TweenService:Create(
+		clover,
+		TweenInfo.new(1.2, Enum.EasingStyle.Back, Enum.EasingDirection.InOut, -1, false, 0.6),
+		{ Rotation = 360 }
+	)
+	clover.Destroying:Once(function()
+		spin:Cancel()
+	end)
+	spin:Play()
+end
+
+-- Manette : le stick passe d'un bouton à l'autre et reste dessus (pas de saut vers le reste de l'écran).
+local function chain(buttons: { GuiButton })
+	for index, button in buttons do
+		button.NextSelectionLeft = buttons[index - 1] or button
+		button.NextSelectionRight = buttons[index + 1] or button
+		button.NextSelectionUp = button
+		button.NextSelectionDown = button
+	end
+end
+
+-- Zoom au survol ou à la sélection.
+local function zoomOnFocus(card: TextButton, scale: UIScale)
+	local live: Tween? = nil
+	local function focus(target: number)
+		if live then
+			live:Cancel()
+		end
+		local zoom = TweenService:Create(scale, FOCUS, { Scale = target })
+		zoom:Play()
+		live = zoom
+	end
+	card.MouseEnter:Connect(function()
+		focus(FOCUS_SCALE)
+	end)
+	card.MouseLeave:Connect(function()
+		focus(1)
+	end)
+	card.SelectionGained:Connect(function()
+		focus(FOCUS_SCALE)
+	end)
+	card.SelectionLost:Connect(function()
+		focus(1)
+	end)
+end
+
+-- Les deux cases sont pleines : les cartes tenues remplacent les trois proposées. `pick(case)` : 1 ou 2 pour
+-- remplacer, 0 pour jeter.
+local function showReplace(root: Frame, row: Frame, held: { string }, pick: (number) -> ())
+	for _, child in row:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	row.Size = UDim2.fromScale(1, 0.66) -- place pour le bouton « jeter » en dessous
+	row.Position = UDim2.fromScale(0.5, 0.84)
+
+	local buttons: { GuiButton } = {}
+	for index, id in held do
+		local bonus = BonusData.byId[id]
+		if bonus then
+			local slot, card, scale = makeCard(bonus, index, 0)
+			local full = card:FindFirstChild("Owned", true)
+			if full then
+				full:Destroy()
+			end
+			slot.Parent = row
+			zoomOnFocus(card, scale)
+			card.Activated:Connect(function()
+				pick(index)
+			end)
+			table.insert(buttons, card)
+		end
+	end
+
+	local discard = Instance.new("TextButton")
+	discard.Name = "Discard"
+	discard.AnchorPoint = Vector2.new(0.5, 1)
+	discard.Position = UDim2.fromScale(0.5, 1)
+	discard.Size = UDim2.fromScale(0.34, 0.13)
+	discard.BackgroundColor3 = DANGER
+	discard.FontFace = TITLE_FONT
+	discard.TextColor3 = WHITE
+	discard.TextScaled = true
+	discard.Text = Texts.BonusDiscard
+	discard.Modal = true
+	Instance.new("UICorner").Parent = discard
+	local margin = Instance.new("UIPadding")
+	margin.PaddingTop = UDim.new(0.15, 0)
+	margin.PaddingBottom = UDim.new(0.15, 0)
+	margin.Parent = discard
+	discard.Parent = root
+	discard.Activated:Connect(function()
+		pick(0)
+	end)
+
+	chain(buttons)
+	for _, button in buttons do
+		button.NextSelectionDown = discard
+	end
+	discard.NextSelectionUp = buttons[1]
+	discard.NextSelectionLeft, discard.NextSelectionRight, discard.NextSelectionDown = discard, discard, discard
+	if UserInputService.GamepadEnabled then
+		GuiService.SelectedObject = discard -- jamais présélectionner une carte à remplacer
+	end
 end
 
 local function open(offer: Types.BonusOffer)
@@ -339,45 +455,49 @@ local function open(offer: Types.BonusOffer)
 	local owned = ownedCounts()
 	local chosen = false
 	local cards: { TextButton } = {}
+	local newName: string? = nil -- nom de la carte joker en attente d'une case
+
+	local function titleAt(remaining: number): string
+		local seconds = math.max(0, math.ceil(remaining))
+		return if newName
+			then string.format(Texts.BonusReplaceTitle, newName, seconds)
+			else string.format(Texts.BonusTitle, seconds)
+	end
+
+	local function send(id: string, slot: number)
+		Net.fireServer("ChooseBonus", id, slot)
+		close()
+	end
 
 	for index, bonus in bonuses do
 		local slot, card, scale, art = makeCard(bonus, index, owned[bonus.id] or 0)
 		slot.Parent = row
 		table.insert(cards, card)
+		if (owned.Clover or 0) > 0 and BonusData.isJoker(bonus) then
+			addClover(card)
+		end
 
 		CardReveal.play(
 			bonus.rarity,
 			{ screen = screen, root = root, veil = veil, slot = slot, card = card, art = art, home = root.Position },
 			(index - 1) * APPEAR_GAP
 		)
-		local live: Tween? = nil
-		local function focus(target: number)
-			if live then
-				live:Cancel()
-			end
-			local zoom = TweenService:Create(scale, FOCUS, { Scale = target })
-			zoom:Play()
-			live = zoom
-		end
-		card.MouseEnter:Connect(function()
-			focus(FOCUS_SCALE)
-		end)
-		card.MouseLeave:Connect(function()
-			focus(1)
-		end)
-		card.SelectionGained:Connect(function()
-			focus(FOCUS_SCALE)
-		end)
-		card.SelectionLost:Connect(function()
-			focus(1)
-		end)
+		zoomOnFocus(card, scale)
 		card.Activated:Connect(function()
 			if chosen then
 				return
 			end
 			chosen = true
-			Net.fireServer("ChooseBonus", bonus.id)
-			close()
+			local held = BonusData.heldJokers(Players.LocalPlayer)
+			if not BonusData.isJoker(bonus) or table.find(held, "") then
+				send(bonus.id, 0)
+				return
+			end
+			newName = bonus.name
+			title.Text = titleAt(offer.endsAt - workspace:GetServerTimeNow())
+			showReplace(root, row, held, function(place: number)
+				send(if place == 0 then "" else bonus.id, place)
+			end)
 		end)
 	end
 
@@ -385,15 +505,10 @@ local function open(offer: Types.BonusOffer)
 
 	-- Manette : la carte du milieu est présélectionnée, le stick passe d'une carte à l'autre, A valide.
 	-- Le stick reste sur les cartes (pas de saut vers les boutons du reste de l'écran).
-	for index, card in cards do
-		card.NextSelectionLeft = cards[index - 1] or card
-		card.NextSelectionRight = cards[index + 1] or card
-		card.NextSelectionUp = card
-		card.NextSelectionDown = card
-	end
+	chain(cards :: { any })
 	-- Sélection une fois les cartes posées : une légendaire est cachée au début de son apparition.
 	task.delay(1.2, function()
-		if gui == screen and UserInputService.GamepadEnabled and GuiService.SelectedObject == nil then
+		if gui == screen and not chosen and UserInputService.GamepadEnabled and GuiService.SelectedObject == nil then
 			GuiService.SelectedObject = cards[math.ceil(#cards / 2)]
 		end
 	end)
@@ -405,7 +520,7 @@ local function open(offer: Types.BonusOffer)
 				close() -- offre arrivée en retard ou pause déjà finie : on ne laisse pas « 0 s » affiché
 				break
 			end
-			title.Text = string.format(Texts.BonusTitle, math.max(0, math.ceil(remaining)))
+			title.Text = titleAt(remaining)
 			local urgent = remaining <= LOW_TIME
 			title.TextColor3 = if urgent then DANGER else WHITE
 			fillColor.Enabled = not urgent

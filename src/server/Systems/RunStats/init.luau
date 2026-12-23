@@ -41,8 +41,8 @@ end
 -- le fait après (finishCup différé, ou au départ du joueur).
 local function publish(player: Player, won: boolean)
 	local mine = counts[player]
-	if not mine then
-		return
+	if not mine or Round.isTraining() then
+		return -- entraînement : son propre récap (Systems/Training)
 	end
 	local state = Round.getState()
 	mine.Time = if startedAt then math.max(0, math.floor(workspace:GetServerTimeNow() - startedAt)) else 0
@@ -57,7 +57,8 @@ local function publish(player: Player, won: boolean)
 			Won = won,
 			Score = score,
 			Coins = number(player, "Coins"),
-			XP = PlayerDataRules.cupXP(state.wave, won),
+			XP = PlayerDataRules.cupXP(state.wave, won, score),
+			XPBefore = if loaded then number(player, "XP") else nil, -- XP d'avant cette Coupe (barre du récap)
 			NewRecord = loaded and score > number(player, "BestScore"),
 			NewArena = loaded and PlayerData.reachedNewArena(player),
 			Stats = mine,

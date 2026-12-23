@@ -2,6 +2,7 @@
 -- Bloque le joueur tant qu'un menu est ouvert (Controllers/Shop, SettingsMenu) : plus de déplacement ni de saut
 -- (contexte de Roblox coupé avec l'Input Action System, sinon PlayerModule), et les touches du dash et des figures
 -- sont avalées (priorité au-dessus de Controllers/Dash).
+-- Les boutons tactiles (saut, dash, figure) sont cachés : sinon on les voit dans le trou de la boutique et du vestiaire.
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
@@ -36,9 +37,21 @@ local function move(enabled: boolean)
 	end
 end
 
+-- Écrans créés par Roblox : TouchGui (manette tactile, saut) et ContextActionGui (dash, figure). Absents sur ordinateur.
+local function touchButtons(visible: boolean)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, name in { "TouchGui", "ContextActionGui" } do
+		local gui = playerGui and playerGui:FindFirstChild(name)
+		if gui and gui:IsA("ScreenGui") then
+			gui.Enabled = visible
+		end
+	end
+end
+
 function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	holds += 1
 	move(false)
+	touchButtons(false)
 	ProximityPromptService.Enabled = false
 	-- Pas les boutons de la souris : les clics vont au menu (son voile couvre tout l'écran).
 	local keys = {}
@@ -67,6 +80,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		holds -= 1
 		if holds == 0 then
 			move(true)
+			touchButtons(true)
 			ProximityPromptService.Enabled = true
 		end
 	end

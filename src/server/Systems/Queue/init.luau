@@ -124,6 +124,20 @@ local function join(player: Player)
 	publish()
 end
 
+-- Réserve le joueur pour un autre départ (Systems/TrainingGate) : la file ne le prend plus. Faux s'il est déjà dans la
+-- file ou en partance. Libéré par Queue.release, ou si le départ rate (Travel.onFailed).
+function Queue.hold(player: Player): boolean
+	if departing[player] or tickets[player] or joining[player] then
+		return false
+	end
+	departing[player] = true
+	return true
+end
+
+function Queue.release(player: Player)
+	departing[player] = nil
+end
+
 -- Relit le ticket commun : les autres serveurs du hub ont pu ajouter des joueurs ou le remplir (départ immédiat).
 local function poll()
 	local ok, value = pcall(function()

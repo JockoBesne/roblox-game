@@ -60,7 +60,11 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 				resetForRound(player)
 			end
 		end
-	elseif previous.phase == "Wave" and (state.phase == "Pause" or (state.phase == "End" and state.won)) then
+	elseif
+		previous.phase == "Wave"
+		and (state.phase == "Pause" or (state.phase == "End" and state.won))
+		and not state.training -- entraînement : pas de pièces
+	then
 		-- Vague survécue : seuls les joueurs encore en jeu sont payés.
 		for _, player in Players:GetPlayers() do
 			if Round.isPlaying(player) then
@@ -134,12 +138,24 @@ function Lives.addLife(player: Player)
 	player:SetAttribute("MaxLives", math.max(number(player, "MaxLives"), lives))
 end
 
--- Pièces gagnées pendant une vague (combos, frôlements) : multipliées comme celles des vagues, versées tout de suite.
-function Lives.addCoins(player: Player, coins: number)
+-- Pacte du vampire : un cœur en moins, jamais le dernier. Ce n'est pas une touche (ni invincibilité, ni combo perdu).
+function Lives.loseHeart(player: Player)
+	local lives = number(player, "Lives")
+	if lives > 1 then
+		player:SetAttribute("Lives", lives - 1)
+	end
+end
+
+-- Pièces gagnées en plus de la paie des vagues (combos, frôlements, cartes) : multipliées pareil, versées tout de
+-- suite. `source` : pour les statistiques (PlayerData.addCoins), "Combo" par défaut.
+function Lives.addCoins(player: Player, coins: number, source: string?)
+	if Round.isTraining() then
+		return -- entraînement : pas de pièces
+	end
 	local total = math.floor(coins * math.max(1, number(player, "CoinMultiplier")) + 0.5)
 	if total > 0 then
 		player:SetAttribute("Coins", number(player, "Coins") + total)
-		PlayerData.addCoins(player, total, "Combo")
+		PlayerData.addCoins(player, total, source or "Combo")
 	end
 end
 

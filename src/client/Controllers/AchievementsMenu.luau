@@ -2,6 +2,7 @@
 -- Hub : fenêtre « Mes succès » en style cartoon (maquette Figma « Mes succès », badges animés de Controllers/Badge).
 -- Familles à gauche avec leur avancement, médaillons de la famille au milieu, succès choisi en grand à droite :
 -- condition, avancée (barre), titre qu'il donne et bouton pour le porter. Données : Controllers/Achievements.
+-- Second onglet, ARÈNES : les 5 arènes, ce que leur entraînement rapporte et le niveau du joueur (Controllers/Arenas).
 -- Ouverture : bouton SUCCÈS à gauche, sous le bouton SHOP. Menu ouvert : le joueur ne bouge plus (Freeze).
 
 local GuiService = game:GetService("GuiService")
@@ -11,8 +12,10 @@ local TweenService = game:GetService("TweenService")
 
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
+local Arenas = require(script.Parent.Arenas)
 local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Freeze = require(script.Parent.Freeze)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -115,29 +118,17 @@ function AchievementsMenu.start()
 
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.BorderSizePixel = 0
-	place(header, 0, 0, 1, headerH)
-	header.Parent = window
-	local yellow = Cartoon.YELLOW
-	Cartoon.paint(header, yellow)
-	Cartoon.corner(header, UDim.new(0, radius))
-	local square = Instance.new("Frame")
-	square.BorderSizePixel = 0
-	place(square, 0, 0.5, 1, 0.5)
-	square.Parent = header
-	Cartoon.paint(square, { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
-	local line = Instance.new("Frame")
-	line.BorderSizePixel = 0
-	line.BackgroundColor3 = Cartoon.INK
-	line.AnchorPoint = Vector2.new(0, 1)
-	line.Position = UDim2.fromScale(0, 1)
-	line.Size = UDim2.new(1, 0, 0, 3)
-	line.Parent = header
+	local header = Cartoon.header(window, headerH, radius)
 	local title = Cartoon.label(header, "Title", T.Title .. " !", 44, nil, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
-	place(title, 0.03, 0.16, 0.45, 0.66)
+	place(title, 0.03, 0.16, if compact then 0.28 else 0.35, 0.66)
+	local tabs: { [string]: TextButton } = {}
+	for i, tab in { { id = "Badges", text = T.Open }, { id = "Arenas", text = Texts.Arenas.Tab } } do
+		local b = Cartoon.button(header, tab.id, tab.text, Cartoon.ROW, 24)
+		b.AnchorPoint = Vector2.new(0, 0.5)
+		place(b, (if compact then 0.327 else 0.398) + (i - 1) * 0.156, 0.5, 0.14, 0.56)
+		tabs[tab.id] = b
+	end
 	local total = Instance.new("Frame")
 	total.Name = "Total"
 	total.AnchorPoint = Vector2.new(1, 0.5)
@@ -156,11 +147,18 @@ function AchievementsMenu.start()
 	close.Size = UDim2.fromScale(headerH * 0.62, headerH * 0.62)
 	close.Modal = true -- libère la souris tant que la fenêtre est ouverte
 
+	-- Une page par onglet, de la taille de la fenêtre.
+	local badgesPage = box(window, "BadgesPage")
+	place(badgesPage, 0, 0, 1, 1)
+	local arenasPage = box(window, "ArenasPage")
+	place(arenasPage, 0, 0, 1, 1)
+	arenasPage.Visible = false
+
 	-- Corps : familles à gauche, médaillons au milieu, succès choisi à droite.
 	local bodyY = headerH + 0.03
 	local bodyH = 0.965 - bodyY
 	local famW = if compact then 0.24 else 0.2
-	local families = scroller(window, "Families")
+	local families = scroller(badgesPage, "Families")
 	place(families, 0.015, bodyY, famW, bodyH)
 	local famLayout = Instance.new("UIListLayout")
 	famLayout.Padding = UDim.new(0, 8)
@@ -169,7 +167,7 @@ function AchievementsMenu.start()
 
 	local gridX = 0.015 + famW + 0.015
 	local gridW = if compact then 0.4 else 0.45
-	local grid = scroller(window, "Badges")
+	local grid = scroller(badgesPage, "Badges")
 	place(grid, gridX, bodyY, gridW, bodyH)
 	local gridLayout = Instance.new("UIGridLayout")
 	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -189,7 +187,7 @@ function AchievementsMenu.start()
 	detail.Name = "Detail"
 	detail.BorderSizePixel = 0
 	place(detail, detailX, bodyY, 0.985 - detailX, bodyH)
-	detail.Parent = window
+	detail.Parent = badgesPage
 	Cartoon.paint(detail, Cartoon.ROW)
 	Cartoon.corner(detail, UDim.new(0, if compact then 10 else 18))
 	Cartoon.outline(detail, 3)
@@ -288,6 +286,10 @@ function AchievementsMenu.start()
 
 	local redraw: () -> ()
 	redraw = function()
+		if arenasPage.Visible then
+			totalText.Text = `{Arenas.draw(arenasPage, compact)} / {#Config.Arena.Order}`
+			return
+		end
 		local entries = Achievements.entries()
 		local got = 0
 		local perFamily: { [string]: { number } } = {}
@@ -407,6 +409,36 @@ function AchievementsMenu.start()
 		showDetail(entries)
 	end
 
+	-- Médaillons détruits : leurs animations s'arrêtent tant qu'on ne les voit pas.
+	local function clearBadges()
+		for _, holder in { grid :: Instance, bigHolder } do
+			for _, child in holder:GetChildren() do
+				if child:IsA("GuiButton") or child:IsA("Frame") then
+					child:Destroy()
+				end
+			end
+		end
+	end
+
+	local function showTab(id: string)
+		arenasPage.Visible = id == "Arenas"
+		badgesPage.Visible = not arenasPage.Visible
+		title.Text = (if arenasPage.Visible then Texts.Arenas.Title else T.Title) .. " !"
+		for tab, b in tabs do
+			local on = tab == id
+			local label = b:FindFirstChild("Label") :: TextLabel
+			label.TextColor3 = if on then Color3.new(1, 1, 1) else Cartoon.MUTED
+			Cartoon.paint(b, if on then Cartoon.VIOLET else Cartoon.ROW, true)
+		end
+		clearBadges()
+		redraw()
+	end
+	for id, b in tabs do
+		b.Activated:Connect(function()
+			showTab(id)
+		end)
+	end
+
 	action.Activated:Connect(function()
 		local entry = if selected then entryOf(selected, Achievements.entries()) else nil
 		if not entry or not entry.unlocked or not entry.achievement.title then
@@ -425,23 +457,21 @@ function AchievementsMenu.start()
 		end
 		window.Visible = visible
 		backdrop.Visible = visible
+		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
 			release = Freeze.hold("AchievementsOpen", function()
 				setOpen(false)
 			end)
-			redraw()
+			showTab("Badges")
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
-			-- Médaillons détruits : leurs animations s'arrêtent tant que la fenêtre est fermée.
-			for _, holder in { grid :: Instance, bigHolder } do
-				for _, child in holder:GetChildren() do
-					if child:IsA("GuiButton") or child:IsA("Frame") then
-						child:Destroy()
-					end
-				end
+			local chosen = GuiService.SelectedObject
+			if chosen and chosen:IsDescendantOf(window) then
+				GuiService.SelectedObject = nil -- manette : ne pas rester sur un bouton invisible
 			end
+			clearBadges()
 			if release then
 				release()
 				release = nil
@@ -471,8 +501,10 @@ function AchievementsMenu.start()
 		end
 	end
 	Achievements.changed.connect(later)
+	player:GetAttributeChangedSignal("BestArena"):Connect(later)
+	player:GetAttributeChangedSignal("XP"):Connect(later)
 	player:GetAttributeChangedSignal("Title"):Connect(function()
-		if window.Visible then
+		if window.Visible and badgesPage.Visible then
 			showDetail(Achievements.entries()) -- seul le bouton du titre change
 		end
 	end)

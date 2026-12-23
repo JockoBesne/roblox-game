@@ -6,6 +6,7 @@
 -- - Fin de vague : toutes les balles éclatent.
 -- Modèles : ceux de l'arène en cours (Shared.Util.BallAssets, contrat de #26), sinon sphères colorées.
 -- La roulante tourne sur elle-même dans le sens de la course (on voit ses rainures).
+-- Ombre (Assets.BallShadow) : au sol, à la verticale de chaque balle, pour juger où elle passe (#146).
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,9 +18,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-type Shown = { part: BasePart, data: Types.BallFired, spin: CFrame? }
+type Shown = { part: BasePart, data: Types.BallFired, spin: CFrame?, shadow: BasePart?, floorY: number }
 
 local Balls = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+
+local TRAIL_TIME = 1 -- secondes laissées aux particules et traînées pour finir après la balle
+local SHADOW_HEIGHT = 0.1 -- au-dessus du sol et de ses taches de décor
 
 local shown: { [number]: Shown } = {}
 local folder: Folder? = nil
@@ -32,16 +36,36 @@ local function makePart(kind: Types.BallKind): BasePart
 	else
 		local sphere = Instance.new("Part")
 		sphere.Shape = Enum.PartType.Ball
-		sphere.Size = Vector3.one * Config.Balls.Radius * 2
+		sphere.Size = Vector3.one * Ballistics.radius(kind) * 2
 		sphere.Color = Config.Balls.Colors[kind]
-		sphere.Material = Enum.Material.SmoothPlastic
+		sphere.Material = if kind == "Bounce" then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		-- Reconnaissable autrement que par la couleur : la rapide est petite et laisse une traînée, la grosse est
+		-- grosse, la rebond brille.
+		if kind == "Fast" then
+			local top, bottom = Instance.new("Attachment"), Instance.new("Attachment")
+			top.Position = Vector3.new(0, Ballistics.radius(kind), 0)
+			bottom.Position = -top.Position
+			top.Parent, bottom.Parent = sphere, sphere
+			local trail = Instance.new("Trail")
+			trail.Attachment0, trail.Attachment1 = top, bottom
+			trail.Color = ColorSequence.new(sphere.Color)
+			trail.Transparency = NumberSequence.new(0.3, 1)
+			trail.Lifetime = 0.2
+			trail.Parent = sphere
+		end
 		part = sphere
 	end
 	part.Anchored = true
 	part.CanCollide = false
 	part.CanTouch = false
 	part.CanQuery = false
-	part.CastShadow = false
+	-- Ombres de Roblox aussi : ce sont elles qui creusent le relief (piquants, bandes) sur la balle.
+	part.CastShadow = true
+	for _, d in part:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CastShadow = true
+		end
+	end
 	return part
 end
 
@@ -79,7 +103,24 @@ local function remove(id: number, burstAt: Vector3?)
 	if burstAt then
 		burst(burstAt)
 	end
-	ball.part:Destroy()
+	if ball.shadow then
+		ball.shadow:Destroy()
+	end
+	-- La balle s'efface tout de suite ; ce qu'elle a semé derrière elle finit de tomber.
+	ball.part.Transparency = 1
+	for _, d in ball.part:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Transparency = 1
+		elseif d:IsA("ParticleEmitter") then
+			d.Enabled = false
+			if d.LockedToPart then
+				d:Clear()
+			end
+		elseif d:IsA("Trail") then
+			d.Enabled = false
+		end
+	end
+	Debris:AddItem(ball.part, TRAIL_TIME)
 end
 
 local function onFired(data: Types.BallFired)
@@ -88,8 +129,23 @@ local function onFired(data: Types.BallFired)
 	-- CFrame et non Position : une pièce soudée à la balle (sa 2e couleur) ne suit qu'un changement de CFrame.
 	part.Parent = folder
 	part.CFrame = part.CFrame.Rotation + data.origin
-	-- Roulante : orientation de départ du modèle, gardée pour y ajouter la rotation.
-	shown[data.id] = { part = part, data = data, spin = if data.kind == "Rolling" then part.CFrame.Rotation else nil }
+	local floorY = Ballistics.arena().Y + SHADOW_HEIGHT
+	local template = BallAssets.find("BallShadow")
+	local shadow = if template and template:IsA("BasePart") then template:Clone() else nil
+	if shadow then
+		local scale = Ballistics.radius(data.kind) / Config.Balls.Radius
+		shadow.Size = Vector3.new(shadow.Size.X * scale, shadow.Size.Y, shadow.Size.Z * scale)
+		shadow.Position = Vector3.new(data.origin.X, floorY, data.origin.Z)
+		shadow.Parent = folder
+	end
+	shown[data.id] = {
+		part = part,
+		data = data,
+		-- Roulante : orientation de départ du modèle, gardée pour y ajouter la rotation.
+		spin = if data.kind == "Rolling" then part.CFrame.Rotation else nil,
+		shadow = shadow,
+		floorY = floorY,
+	}
 end
 
 local function update()
@@ -100,6 +156,9 @@ local function update()
 			remove(id, nil)
 		else
 			local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now, d.floorY)
+			if ball.shadow then
+				ball.shadow.Position = Vector3.new(position.X, ball.floorY, position.Z)
+			end
 			if ball.spin then
 				-- Roule sans glisser : angle = distance parcourue au sol / rayon, autour de l'axe (haut × direction).
 				local axis = Vector3.new(d.direction.Z, 0, -d.direction.X) -- haut × direction

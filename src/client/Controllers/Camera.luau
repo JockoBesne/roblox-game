@@ -4,6 +4,7 @@
 --   rapproche jusqu'à la première personne (Config.Camera.MinZoom).
 -- - Clic droit (PC) : un appui, la caméra suit la souris sans tenir de bouton ; un autre, elle se fige. Mode
 --   « CameraToggle » de Roblox, réglé par le serveur (init.server.luau : le client n'a pas le droit).
+-- - Sensibilité de la souris : celle du menu Réglages (Shared/Util/Settings.Mouse).
 -- - Effets ponctuels, qui retombent seuls : le champ de vision s'ouvre au dash (Camera.kick, appelé par CharacterFx),
 --   et la caméra suit la direction d'une figure (Camera.figure, appelé par Figures) : elle penche du côté d'une roue,
 --   s'ouvre vers l'avant pour un saut. Rien en continu (un penché permanent donnait le mal de mer). Seul ce module
@@ -12,6 +13,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Settings = require(script.Parent.Settings)
@@ -71,7 +73,9 @@ end
 
 function Camera.start()
 	local function refresh()
-		strength = Settings.get().CameraFx
+		local chosen = Settings.get()
+		strength = chosen.CameraFx
+		UserInputService.MouseDeltaSensitivity = chosen.Mouse -- s'ajoute au réglage du menu de Roblox
 	end
 	refresh()
 	Settings.changed.connect(refresh)

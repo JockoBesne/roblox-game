@@ -1,4 +1,7 @@
 local ServerScriptService = game:GetService("ServerScriptService")
+local Daily = require(game:GetService("ReplicatedStorage").Shared.Daily)
+local Level = require(game:GetService("ReplicatedStorage").Shared.Util.Level)
+local DailyRules = require(ServerScriptService.Server.Systems.Daily.DailyRules)
 local PlayerDataRules = require(ServerScriptService.Server.Systems.PlayerData.PlayerDataRules)
 local RunStatsRules = require(ServerScriptService.Server.Systems.RunStats.RunStatsRules)
 
@@ -30,6 +33,33 @@ return function(t)
 		t.expect.equal(data.Wins, 1)
 	end)
 
+	t.test("reconnexion : une vraie sauvegarde revient identique, succès, titre et vitrine compris", function()
+		local HttpService = game:GetService("HttpService")
+		local now = os.time() -- vraies dates : plus d'un milliard de secondes
+		local data = PlayerDataRules.template()
+		data.XPVersion = 1
+		data.XP = 5e6
+		data.Coins = 12345
+		data.Achievements = { NPC = now - 86400, LockedIn = now, Wave5 = now }
+		data.Progress = { Wave = 12, Grazes = 340, Streak = 2 }
+		data.Title = "LockedIn"
+		data.Showcase = { "Wave5", "", "NPC" }
+		data.CardBorder = 90
+		data.BarBorder = 10
+		data.Owned = { InkStroke = true }
+		data.Equipped = { Trails = "InkStroke" }
+		data.Settings.Volume = 0.3
+		PlayerDataRules.finishCup(data, { wave = 12, won = false, score = 900, coins = 40, newArena = true }, now)
+		DailyRules.claimGift(data, Daily.day(now))
+		local saved = HttpService:JSONEncode(data)
+		for _ = 1, 3 do
+			data = HttpService:JSONDecode(HttpService:JSONEncode(data))
+			PlayerDataRules.sanitize(data)
+		end
+		t.expect.deepEqual(data, HttpService:JSONDecode(saved))
+		t.expect.equal(data.Title, "LockedIn")
+	end)
+
 	t.test("sauvegarde abîmée : les champs du mauvais type repartent de zéro, les autres sont gardés", function()
 		local data = PlayerDataRules.template() :: any
 		data.Coins = "beaucoup"
@@ -40,6 +70,27 @@ return function(t)
 		t.expect.equal(data.Wins, 0)
 		t.expect.equal(data.BestWave, 7)
 	end)
+
+	t.test(
+		"bordures : débloquées seulement, carte et barre séparées ; abîmées, elles suivent le niveau",
+		function()
+			local data = PlayerDataRules.template()
+			data.XPVersion = 1
+			data.XP = Level.xpAt(110)
+			t.expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 90))
+			t.expect.falsy(PlayerDataRules.setBorder(data, "CardBorder", 90)) -- rien ne change
+			t.expect.falsy(PlayerDataRules.setBorder(data, "BarBorder", 150)) -- pas atteinte
+			t.expect.falsy(PlayerDataRules.setBorder(data, "BarBorder", 0 / 0))
+			t.expect.falsy(PlayerDataRules.setBorder(data, "Coins", 100)) -- un autre champ de la sauvegarde
+			t.expect.equal(data.Coins, 0)
+			PlayerDataRules.sanitize(data)
+			t.expect.equal(data.CardBorder, 90)
+			t.expect.equal(data.BarBorder, 0)
+			data.BarBorder = 500
+			PlayerDataRules.sanitize(data)
+			t.expect.equal(data.BarBorder, 0)
+		end
+	)
 
 	t.test("arène atteinte : on garde la plus loin, valeurs absurdes ignorées", function()
 		local data = PlayerDataRules.template()
@@ -69,10 +120,10 @@ return function(t)
 		t.expect.falsy(PlayerDataRules.recordArena(data, 1))
 	end)
 
-	t.test("fin de Coupe, éliminé : XP des vagues survécues + Coupe, record et récap à montrer", function()
+	t.test("fin de Coupe, éliminé : XP = score × arène atteinte, record et récap à montrer", function()
 		local data = PlayerDataRules.template()
 		PlayerDataRules.finishCup(data, { wave = 8, won = false, score = 7300, coins = 95, newArena = true })
-		t.expect.equal(data.XP, 7 * 10 + 20)
+		t.expect.equal(data.XP, 7300 * 2)
 		t.expect.equal(data.BestScore, 7300)
 		t.expect.equal(data.RoundsPlayed, 1)
 		t.expect.deepEqual(data.LastRun, {
@@ -81,7 +132,7 @@ return function(t)
 			Won = false,
 			Score = 7300,
 			Coins = 95,
-			XP = 90,
+			XP = 14600,
 			NewRecord = true,
 			NewArena = true,
 			Stats = RunStatsRules.empty(), -- pas de statistiques reçues : tout à zéro
@@ -104,7 +155,7 @@ return function(t)
 		t.expect.equal(data.LastRun.Stats.BestCombo, 14)
 		t.expect.equal(data.LastRun.Stats.Grazes, 58)
 		t.expect.equal(data.LastRun.Stats.Dashes, 0)
-		t.expect.equal(PlayerDataRules.cupXP(8, false), data.LastRun.XP)
+		t.expect.equal(PlayerDataRules.cupXP(8, false, 10), data.LastRun.XP)
 	end)
 
 	t.test("vieille sauvegarde sans statistiques : récap gardé, statistiques à zéro", function()
@@ -137,21 +188,32 @@ return function(t)
 		t.expect.equal(data.LastRun.Stats.Cards, 0)
 	end)
 
-	t.test("fin de Coupe gagnée : 25 vagues + Coupe + victoire ; score plus bas : pas de record", function()
+	t.test("fin de Coupe gagnée : XP = score × 6 ; score plus bas : pas de record", function()
 		local data = PlayerDataRules.template()
 		data.BestScore = 99999
 		PlayerDataRules.finishCup(data, { wave = 25, won = true, score = 28000, coins = 900, newArena = false })
-		t.expect.equal(data.XP, 250 + 20 + 50)
+		t.expect.equal(data.XP, 28000 * 6)
 		t.expect.equal(data.BestScore, 99999)
 		t.expect.equal(data.Wins, 1)
 		t.expect.equal(data.LastRun.Arena, 5)
 		t.expect.falsy(data.LastRun.NewRecord)
-		t.expect.equal(data.LastRun.XP, 320)
+		t.expect.equal(data.LastRun.XP, 28000 * 6)
+	end)
+
+	t.test("ancienne courbe d'XP : le joueur garde son niveau, converti une seule fois", function()
+		local data = PlayerDataRules.template()
+		data.XP = 1620 -- niveau 10 sur l'ancienne courbe
+		PlayerDataRules.sanitize(data)
+		t.expect.equal(Level.of(data.XP), 10)
+		local converted = data.XP
+		PlayerDataRules.sanitize(data)
+		t.expect.equal(data.XP, converted)
 	end)
 
 	t.test("éliminé à la vague 1 = 0 XP (pas de Coupe payée sans vague survécue)", function()
 		local data = PlayerDataRules.template()
 		PlayerDataRules.finishCup(data, { wave = 1, won = false, score = 0, coins = 0, newArena = false })
+		t.expect.equal(PlayerDataRules.cupXP(1, false, 900), 0) -- même avec des figures
 		t.expect.equal(data.XP, 0)
 		t.expect.equal(data.LastRun.XP, 0)
 		t.expect.equal(data.LastRun.Arena, 1)
@@ -172,5 +234,15 @@ return function(t)
 		t.expect.equal(data.Wins, 4)
 		t.expect.equal(data.LastRun.Wave, 0)
 		t.expect.truthy(data.LastRun.Seen)
+	end)
+
+	t.test("couronne : gardée après une Coupe gagnée, retirée après la suivante", function()
+		local data = PlayerDataRules.template()
+		local cup = { wave = 8, won = false, score = 0, coins = 0, newArena = false, crown = true }
+		PlayerDataRules.finishCup(data, cup)
+		t.expect.truthy(data.Crown)
+		cup.crown = false
+		PlayerDataRules.finishCup(data, cup)
+		t.expect.falsy(data.Crown)
 	end)
 end

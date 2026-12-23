@@ -9,7 +9,11 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
+local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
+local TrainingRules = require(script.Parent.Parent.Training.TrainingRules)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
 
 local PlayerDataRules = {}
@@ -36,6 +40,7 @@ export type Cup = {
 	coins: number,
 	newArena: boolean,
 	stats: RunStatsRules.Counts?,
+	crown: boolean?, -- dernier survivant ou vainqueur (Systems/Crown)
 }
 
 export type Data = {
@@ -48,13 +53,21 @@ export type Data = {
 	Equipped: { [string]: string }, -- objet équipé par catégorie (catégorie → id)
 	BestScore: number, -- meilleur score d'une Coupe
 	XP: number, -- niveau calculé par Shared/Util/Level
+	XPVersion: number, -- 0 = ancienne courbe d'XP (avant le 22/12/2026), convertie au chargement (sanitize)
 	LastRun: Run, -- récap du retour au hub
 	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
 	Achievements: { [string]: number }, -- succès débloqués : id → date (os.time), Systems/Achievements
 	Progress: { [string]: number }, -- compteurs des succès (AchievementRules)
+	Crown: boolean, -- a gagné sa dernière Coupe : couronne au hub
 	Title: string, -- id du succès dont le titre est porté, "" = aucun
+	Showcase: { string }, -- ids des succès en vitrine sur la carte du joueur (AchievementRules.SHOWCASE)
+	CardBorder: number, -- cadre choisi pour sa carte : un niveau de Level.borders, 0 = suit son niveau
+	BarBorder: number, -- pareil pour la barre d'XP
+	Totals: RunStatsRules.Counts, -- cumul de toutes les Coupes finies depuis le 22/12/2026 (onglet STATS)
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
+	Pass: Pass.State, -- passe de saison (Systems/Pass)
+	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
 }
 
 local function emptyRun(): Run
@@ -83,13 +96,21 @@ function PlayerDataRules.template(): Data
 		Equipped = {},
 		BestScore = 0,
 		XP = 0,
+		XPVersion = 0,
 		LastRun = emptyRun(),
 		Settings = Settings.default(),
 		Achievements = {},
 		Progress = {},
+		Crown = false,
 		Title = "",
+		Showcase = { "", "", "" },
+		CardBorder = 0,
+		BarBorder = 0,
+		Totals = RunStatsRules.empty(),
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
+		Pass = PassRules.empty(),
+		Training = TrainingRules.empty(),
 	}
 end
 
@@ -109,9 +130,24 @@ function PlayerDataRules.sanitize(data: Data)
 			raw[key] = value
 		end
 	end
+	-- Ancienne courbe (20 × (N − 1)² XP pour le niveau N, 100 au plus) : le joueur garde son niveau et son avancée.
+	if raw.XPVersion < 1 then
+		local old = math.min(math.sqrt(raw.XP / 20) + 1, 100)
+		local level = math.floor(old)
+		raw.XP = math.floor(Level.xpAt(level) + (old - level) * (Level.xpAt(level + 1) - Level.xpAt(level)))
+		raw.XPVersion = 1
+	end
+	for _, field in { "CardBorder", "BarBorder" } do
+		if not Level.canWear(raw[field], Level.of(raw.XP)) then
+			raw[field] = 0
+		end
+	end
 	raw.Settings = Settings.clean(raw.Settings)
+	raw.Totals = RunStatsRules.clean(raw.Totals)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
+	PassRules.sanitize(raw)
+	TrainingRules.sanitize(raw)
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -136,6 +172,19 @@ function PlayerDataRules.sanitize(data: Data)
 			raw.Equipped[category] = nil
 		end
 	end
+end
+
+-- Bordure choisie pour la carte ou la barre d'XP (0 = suivre le niveau). Vrai si ça change quelque chose.
+function PlayerDataRules.setBorder(data: Data, field: string, border: number): boolean
+	if (field ~= "CardBorder" and field ~= "BarBorder") or not Level.canWear(border, Level.of(data.XP)) then
+		return false
+	end
+	local saved = data :: any
+	if saved[field] == border then
+		return false
+	end
+	saved[field] = border
+	return true
 end
 
 -- Pièces gagnées : seulement un entier positif (jamais de retrait par cette voie).
@@ -163,27 +212,38 @@ function PlayerDataRules.recordRound(data: Data, waveReached: number, won: boole
 	end
 end
 
--- XP d'une Coupe finie à la vague `wave` (aussi montrée dans le récap de la partie, Systems/RunStats).
-function PlayerDataRules.cupXP(wave: number, won: boolean): number
+-- Arène (rang dans Config.Arena.Order) de la vague `wave` : une toutes les WavesPerArena vagues.
+local function arenaOf(wave: number): number
+	return math.clamp(math.ceil(wave / Config.Round.WavesPerArena), 1, #Config.Arena.Order)
+end
+
+-- XP d'une Coupe finie à la vague `wave` : score × multiplicateur de l'arène atteinte (aussi montrée dans le récap
+-- de la partie, Systems/RunStats). Rien sans vague survécue : sinon mourir exprès puis « Rejouer » paierait.
+function PlayerDataRules.cupXP(wave: number, won: boolean, score: number): number
+	if not won and wave <= 1 then
+		return 0
+	end
 	local level = Config.Level
-	local survived = if won then wave else math.max(wave - 1, 0)
-	-- Coupe finie : seulement après au moins une vague survécue (sinon mourir exprès puis « Rejouer » paierait).
-	return survived * level.XPPerWave + (if survived > 0 then level.XPPerCup else 0) + (if won then level.XPWin else 0)
+	return math.max(math.floor(score), 0) * (if won then level.WinMultiplier else level.ArenaMultiplier[arenaOf(wave)])
 end
 
 -- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP, défis du jour et récap du
 -- retour au hub. `now` (os.time) et `rng` (tirage des défis) : à remplacer dans les tests.
 function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Random?)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
+	data.Crown = cup.crown == true
 	AchievementRules.finishCup(data, cup.won)
-	DailyRules.addCup(data, cup, Daily.day(now or os.time()), rng or Random.new())
-	local xp = PlayerDataRules.cupXP(cup.wave, cup.won)
+	local today = Daily.day(now or os.time())
+	DailyRules.addCup(data, cup, today, rng or Random.new())
+	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
+	local stats = RunStatsRules.clean(cup.stats)
+	RunStatsRules.addTo(data.Totals, stats)
+	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
 	local record = cup.score > data.BestScore
 	data.XP += xp
 	data.BestScore = math.max(data.BestScore, cup.score)
 	data.LastRun = {
-		-- Une arène toutes les WavesPerArena vagues : celle où le joueur est arrivé, même s'il est parti avant la fin.
-		Arena = math.clamp(math.ceil(cup.wave / Config.Round.WavesPerArena), 1, #Config.Arena.Order),
+		Arena = arenaOf(cup.wave), -- celle où le joueur est arrivé, même s'il est parti avant la fin
 		Wave = cup.wave,
 		Won = cup.won,
 		Score = cup.score,
@@ -191,7 +251,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 		XP = xp,
 		NewRecord = record,
 		NewArena = cup.newArena,
-		Stats = RunStatsRules.clean(cup.stats),
+		Stats = stats,
 		Seen = false,
 	}
 end

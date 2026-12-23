@@ -6,18 +6,60 @@ return {
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
 		LobbyDuration = 15, -- attente maximale du groupe venu du hub (dans l'arène), dès qu'il y a 1 joueur
+		-- Survol de l'arène au moins ce temps après le 1er joueur prêt ; qui arrive ensuite est un retardataire. Le joueur en
+		-- voit moins : dans Studio, l'image s'affiche ~4 s après que Roblox le dit prêt (Player.Presence).
+		ArrivalDuration = 7,
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
-		PauseDuration = 8, -- choix du bonus
+		PauseDuration = 10, -- choix du bonus (et de la carte joker à remplacer)
 		PauseAfterChoice = 1.5, -- tout le monde a choisi : la vague suivante arrive après ce délai
 		EndDuration = 8, -- récap de fin de manche
-		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
+		VictoryEndDuration = 11, -- vague 25 survécue : la scène contre le vampire, puis le temps de lire le récap
+		RecapDelay = 2.5, -- le récap attend : on voit d'abord l'élimination
+		VictoryRecapDelay = 5.2, -- vague 25 survécue : la scène contre le vampire d'abord (Controllers/Mogged)
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
 		WavesPerArena = 5, -- vagues dans une arène avant le trou noir vers la suivante (5 arènes × 5 = FinalWave)
 		TransitionDuration = 3, -- trou noir qui aspire les joueurs, puis écran noir
-		RevealDuration = 5, -- découverte de la nouvelle arène : on se balade, pas de tirs
+		-- Découverte de la nouvelle arène : survol (Controllers/Cinematic), pas de tirs. Plus long pour certaines
+		-- arènes : voir Arena.RevealDuration.
+		RevealDuration = 5,
+	},
+
+	-- Lancers depuis la tribune (issue #248) : un tirage par arène. Deux hasards indépendants : la balle (son effet)
+	-- et la rareté (le nombre de lancers). Chances en %.
+	Tribune = {
+		Order = { "Slow", "Ice", "Frag", "Fire" }, -- de la plus fréquente à la moins fréquente
+		Balls = {
+			Slow = { Chance = 40, Color = Color3.fromRGB(80, 190, 255) },
+			Ice = { Chance = 30, Color = Color3.fromRGB(150, 245, 255) },
+			Frag = { Chance = 20, Color = Color3.fromRGB(190, 110, 255) },
+			Fire = { Chance = 10, Color = Color3.fromRGB(255, 130, 40) },
+		},
+		RarityOrder = { "Common", "Rare", "Epic", "Legendary", "Mythic" }, -- paliers montés un par un au tirage
+		Rarities = {
+			Common = { Chance = 50, Throws = 2 },
+			Rare = { Chance = 28, Throws = 3 },
+			Epic = { Chance = 14, Throws = 4 },
+			Legendary = { Chance = 7, Throws = 5 },
+			Mythic = { Chance = 1, Throws = 6 },
+		},
+		DrawTime = 6.2, -- secondes de tirage à l'écran pour une commune : pas de lancer avant
+		ClimbTime = 0.6, -- secondes en plus par palier de rareté monté (TribuneRules.drawTime)
+		Cooldown = 1, -- secondes entre deux lancers
+		FlightTime = 1, -- secondes de vol, de la tribune au point visé
+		ArcHeight = 14, -- hauteur de la courbe au milieu du vol, en studs
+		ZoneRadius = 8,
+		ZoneGap = 10, -- studs libres entre les bords de deux zones
+		MaxZones = 3,
+		ZoneTime = 6, -- secondes d'une zone après l'arrivée
+		SlowFactor = 0.6,
+		IceGrip = 1.5, -- plus petit : ça glisse plus
+		FireIgnite = 1.5, -- le feu s'allume : on a le temps de sortir
+		FragWarn = 0.8, -- avertissement avant l'éclatement
+		FragCount = 8,
+		FragSpeed = 35,
 	},
 
 	-- Vies (GAME.md, section 5).
@@ -50,8 +92,9 @@ return {
 		FigureMargin = 7, -- « tout près » en sautant : la balle passe à moins de cette distance de la zone de touche
 		FarMargin = 10, -- « tout près » en dash ou pendant une figure (clic gauche ou E) : on se sent fort, même assez loin
 		TrickPoints = 2, -- une esquive pendant une figure (clic gauche ou E) compte double
+		ArtistPoints = 3, -- la même avec la carte Artiste
 		AirAbove = 1, -- en l'air = HumanoidRootPart au moins à ça au-dessus de sa hauteur debout (le saut monte à 6,5)
-		MaxAirTime = 1.5, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
+		MaxAirTime = 1.6, -- plus longtemps en l'air (plus qu'un saut + double saut) = plus une figure (anti-triche)
 		Time = 8, -- le combo retombe à zéro après ces secondes sans figure
 		LongBreathTime = 2, -- bonus Souffle long : secondes en plus, par carte
 		Milestones = { [5] = 5, [10] = 10, [15] = 15 } :: { [number]: number }, -- palier → pièces
@@ -61,6 +104,16 @@ return {
 
 	Bonuses = {
 		LegendaryFromWave = 8, -- les légendaires ne sortent qu'à partir de cette vague
+		CloverWeight = 1.5, -- Trèfle : chances des épiques et légendaires × ça, par carte
+		MagnetMargin = 1, -- Aimant à frissons : studs en plus autour du joueur pour compter une esquive, par carte
+		MomentumSpeed = 0.15, -- Élan : vitesse en plus, par carte…
+		MomentumTime = 2, -- …pendant ces secondes après une esquive en figure
+		FlawlessCoins = 10, -- Sans-faute : pièces par carte, pour une vague sans être touché
+		ShockwaveRadius = 18, -- Onde de choc : les balles à moins de ces studs éclatent
+		AdrenalineSpeed = 0.2, -- Dos au mur : vitesse en plus à 1 cœur
+		AdrenalineCooldown = 1, -- Dos au mur : secondes de recharge du dash en moins à 1 cœur
+		AuraBubbleEvery = 10, -- Bulle d'aura : une bulle tous les N points de combo (1 par vague)
+		AuraStormEvery = 15, -- Tempête d'aura : tous les N points de combo (1 par vague)
 	},
 
 	-- Dash (GAME.md, section 2).
@@ -129,6 +182,12 @@ return {
 		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
 		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
 		Spring = { Id = "rbxassetid://12222124", Volume = 0.6, Speed = 1, Start = 0.1 },
+		-- Fin de l'Inferno (Controllers/Mogged) : grognement du vampire, explosion de l'aura, « pouêt » de ses boules de feu
+		-- qui s'éteignent, glouglou quand il coule.
+		Growl = { Id = "rbxassetid://9114628321", Volume = 0.8, Speed = 0.8 },
+		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
+		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
+		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -213,7 +272,7 @@ return {
 			Wave = { 5, 10, 15, 20, 25 },
 			Arena = { 2, 3, 4, 5, 6 },
 			Score = { 5000, 10000, 15000, 22000, 30000 },
-			XP = { 50, 100, 150, 220, 300 },
+			XP = { 5000, 15000, 40000, 80000, 150000 },
 			Coins = { 75, 175, 325, 500, 1000 },
 			BestCombo = { 20, 50, 90, 130, 175 },
 			Grazes = { 20, 50, 100, 175, 250 },
@@ -245,11 +304,32 @@ return {
 
 	-- Niveau du joueur (GAME.md, section 7) : XP sauvegardée par Server.Systems.PlayerData, courbe dans Util/Level.
 	Level = {
-		XPPerWave = 10, -- par vague survécue
-		XPPerCup = 20, -- par Coupe jouée jusqu'au bout, même éliminé, si au moins une vague survécue
-		XPWin = 50, -- en plus, au gagnant (vague finale survécue)
-		Step = 20, -- XP pour atteindre le niveau N = Step × (N − 1)² : niveau 2 à 20 XP (1re Coupe d'au moins 1 vague)
-		Max = 100,
+		-- XP d'une Coupe = son score × ce nombre, selon l'arène où elle s'arrête (rang dans Arena.Order).
+		ArenaMultiplier = { 1, 2, 3, 4, 5 },
+		WinMultiplier = 6, -- Coupe gagnée
+		First = 5000, -- XP du niveau 1 au niveau 2…
+		Step = 500, -- …puis ça de plus à chaque niveau (2 → 3 : 5 500 ; 499 → 500 : 254 000)
+		Max = 500,
+		-- Au niveau Max : vitesse, saut, longueur et recharge du dash, chances d'épique et légendaire améliorées de 15 %.
+		-- En ligne droite : +0,03 % par niveau (Util/Level.boost, appliqué par Systems/Bonuses).
+		MaxBoost = 0.15,
+	},
+
+	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
+	-- (Afk) : chiffres de Gwendal et Chêne. Seulement de l'XP, jamais de pièces ni de succès.
+	Training = {
+		XPPerMinute = {
+			Sport = { Play = 200, Afk = 50 },
+			Forest = { Play = 600, Afk = 150 },
+			Neon = { Play = 1000, Afk = 250 },
+			Gladiator = { Play = 1400, Afk = 350 },
+			Inferno = { Play = 1800, Afk = 450 },
+		} :: { [string]: { Play: number, Afk: number } },
+		EndDuration = 20, -- après une défaite, sans clic sur REJOUER : retour au hub
+		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
+		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
+		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
+		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },
 	},
 
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
@@ -257,6 +337,8 @@ return {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
 		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
+		-- Découvertes plus longues : entrée dans le Colisée par une arcade, « 6-7 » du vampire. Par Theme.
+		RevealDuration = { Gladiator = 9, Inferno = 7 } :: { [string]: number },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.
@@ -282,8 +364,20 @@ return {
 		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,8 compté) : décalage réseau, et un jeu
 		-- d'esquive plutôt indulgent pour de jeunes joueurs (décision de Paul). À ne pas pousser plus : ça se verrait.
 		HitTolerance = 0.7,
-		-- Couleurs par défaut, tant que Assets.BallNormal / BallRolling n'existent pas.
-		Colors = { Normal = Color3.fromRGB(255, 85, 85), Rolling = Color3.fromRGB(255, 200, 40) },
+		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
+		Kinds = {
+			Fast = { Radius = 1, Speed = 1.3 },
+			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
+		} :: { [string]: { Radius: number, Speed: number } },
+		SalvoAngle = 15, -- degrés entre deux balles d'une salve
+		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
+		Colors = {
+			Normal = Color3.fromRGB(255, 85, 85),
+			Rolling = Color3.fromRGB(255, 200, 40),
+			Fast = Color3.fromRGB(80, 230, 255),
+			Big = Color3.fromRGB(170, 80, 255),
+			Bounce = Color3.fromRGB(90, 230, 90),
+		},
 	},
 
 	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
@@ -300,5 +394,17 @@ return {
 		DoubleShotChance = 0.2,
 		DoubleShotStepAfterCap = 0.02, -- par vague au-delà de CapWave
 		DoubleShotMaxChance = 0.5,
+		-- Une nouveauté par arène (public dès 6 ans) : rapide en arène 2, grosse en 3, rebond en 4, salve en 5.
+		FastFromWave = 6,
+		FastChance = 0.2,
+		BigFromWave = 11,
+		BigChance = 0.15,
+		BounceFromWave = 16,
+		BounceChance = 0.15,
+		-- Inferno : la seule arène vraiment dure.
+		InfernoFromWave = 21,
+		SalvoChance = 0.2, -- salve de 3 balles en éventail (remplace un tir simple)
+		InfernoInterval = 0.85, -- temps entre deux tirs × ça
+		InfernoSpeed = 4, -- studs/s en plus
 	},
 }

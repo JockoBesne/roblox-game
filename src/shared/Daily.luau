@@ -27,11 +27,12 @@ end
 -- Pièces du cadeau, jour 1 à 7 du cycle. Jour 7 : 1 000 pièces tant qu'il n'y a pas de cosmétique exclusif.
 Daily.gift = { 100, 150, 200, 250, 300, 400, 1000 }
 
--- Récompense d'un défi réussi, selon sa difficulté.
+-- Récompense d'un défi réussi, selon sa difficulté (plus ses étoiles du passe : Shared/Pass.challengeStars).
+-- 10 pièces partout, provisoire (Paul, 22/12/2026) : Gwendal fixera les montants (GAME.md prévoit 100, 200 et 400).
 Daily.rewards = {
-	Easy = { coins = 100, xp = 20 },
-	Medium = { coins = 200, xp = 40 },
-	Hard = { coins = 400, xp = 80 },
+	Easy = { coins = 10, xp = 5000 },
+	Medium = { coins = 10, xp = 10000 },
+	Hard = { coins = 10, xp = 20000 },
 } :: { [Difficulty]: { coins: number, xp: number } }
 
 Daily.difficulties = { "Easy", "Medium", "Hard" } :: { Difficulty }

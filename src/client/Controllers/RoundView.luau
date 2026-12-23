@@ -16,6 +16,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local Announcer = require(script.Parent.Announcer)
 local HUD = require(script.Parent.HUD)
 local Recap = require(script.Parent.Recap)
+local TribuneDraw = require(script.Parent.TribuneDraw)
 
 local RoundView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -48,11 +49,7 @@ local function announce(current: string)
 		Announcer.show(Texts.Go, Config.Round.StartingDuration * 0.2)
 	elseif current == "Intro" then
 		Announcer.show(string.format(Texts.Wave, wave), Config.Round.IntroDuration * 0.6)
-	elseif current == "End" then
-		if ReplicatedStorage:GetAttribute("Won") == true then
-			Announcer.show(Texts.ArenaDefeated)
-		end
-	end
+	end -- End gagnée : « Arène vaincue ! » est dans la scène de Controllers/Mogged
 	if current == "Starting" or current == "Lobby" then
 		Recap.hide() -- nouvelle Coupe : le récap de la précédente part
 	end
@@ -73,6 +70,7 @@ end
 local function onRoundChanged()
 	local current = phase()
 	HUD.setVisible(RUNNING[current] == true)
+	HUD.showCoins(ReplicatedStorage:GetAttribute("Training") ~= true)
 	HUD.setWave(math.max(1, number(ReplicatedStorage, "Wave"))) -- pas de « Vague 0 » pendant le départ
 	if lastPhase ~= nil and lastPhase ~= current then
 		announce(current)
@@ -101,13 +99,14 @@ local function onFrame()
 
 	HUD.setTimer(if TIMED[current] then left else nil)
 
-	if current == "Lobby" then
+	-- Phase absente : le serveur cherche encore son mode (Systems/Round), rien à annoncer.
+	if current == "Lobby" and ReplicatedStorage:GetAttribute("Phase") ~= nil then
 		Announcer.setStatus(
 			if endsAt == math.huge
 				then Texts.WaitingForPlayers
 				else string.format(Texts.NextRoundIn, math.max(0, math.ceil(left)))
 		)
-	elseif RUNNING[current] and not playing() then
+	elseif RUNNING[current] and not playing() and not Recap.isOpen() and not TribuneDraw.isOpen() then
 		Announcer.setStatus(Texts.Spectating)
 	else
 		Announcer.setStatus(nil)

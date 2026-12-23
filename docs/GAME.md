@@ -249,15 +249,18 @@ précède son arrivée.
 |---|---|---|---|
 | Normale | 1 | Tout droit, vise le joueur (au sol ou en l'air) | Prototype |
 | Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
-| Rapide | 6 | Plus petite, 50 % plus rapide | Sortie |
-| Grosse | 8 | Lente, environ 6 studs | Sortie |
-| Rebond | 12 | Rebondit une fois sur le muret | Sortie |
+| Rapide | 6 | Plus petite (2 studs), 30 % plus rapide | Sortie |
+| Grosse | 11 | Lente, 4 studs, se saute | Sortie |
+| Rebond | 16 | Rebondit une fois sur le muret | Sortie |
 
 ### Les tirs multiples
 | Tir | Dès la vague | Quand |
 |---|---|---|
 | Tir double (2 canons face à face en même temps) | 5 | Prototype |
-| Salve de 3 balles en éventail | 10 | Sortie |
+| Salve de 3 balles en éventail | 21 (Inferno) | Sortie |
+
+Public dès 6 ans (Paul) : une seule nouveauté par arène, et seul l'Inferno est vraiment dur (salve, tirs 15 % plus
+rapprochés, balles 4 studs/s plus rapides).
 
 ### Pour les mises à jour
 Les nouvelles balles sont le contenu le plus facile à ajouter : une nouvelle balle est prévue dès la MAJ 1.
@@ -295,9 +298,14 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
 - **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
   portail éteint, aperçu flouté et « ? » (celui de l'Inferno est enchaîné). Arène atteinte (sauvegardé) : le portail
-  s'allume aux couleurs de l'arène, avec son nom. **Ils montrent la progression seulement** : on ne choisit pas son
-  arène de départ, la Coupe se joue toujours en entier. *Plus tard* : toucher un portail allumé affiche une carte de
-  l'arène (nom, meilleure vague atteinte).
+  s'allume aux couleurs de l'arène, avec son nom. On ne choisit pas l'arène de départ d'une Coupe : elle se joue
+  toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
+  (issue #224) :
+  - **Vagues infinies**, seul : les balles de l'arène dès la vague 1, de plus en plus dur sans fin après la vague 25.
+    XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
+    Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
+    exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
+  - **Arène libre** *(à venir)* : un exercice AFK par arène. Puis un classement des vagues par arène.
 - **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
   arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.
 - **Classements dans le décor** : 2 panneaux, un de chaque côté du portail « PLAY NOW » : « Meilleur score » à
@@ -318,8 +326,11 @@ Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre
 vies, ses cartes et son combo** (#136) :
 1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
 2. Pendant le noir, l'arène change.
-3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. Les joueurs se
-   baladent, pas de tirs.
+3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra
+   survole l'arène en plongée, puis descend derrière le joueur. Pas de tirs. Deux arènes ont la leur :
+   - **Le Colisée (9 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, et
+     débouche sur le terrain ;
+   - **L'Inferno (7 s)** : plan large face au vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
 Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
@@ -329,14 +340,17 @@ noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome t
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
-**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 5 s de découverte de
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 7 s de découverte de
 l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
 l'écran rougissent un instant. Une fois par Coupe (à l'arrivée dans l'Inferno, vague 21), jamais pendant les
 tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
 
 ### Le début de la Coupe
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
-2. « Prêt… Partez ! » en 3 s.
+2. **Survol de l'arène** *(Prototype)* : la caméra tourne en plongée au-dessus de l'arène pendant qu'on attend que
+   tout le groupe ait **fini de charger** : 7 s au moins, 15 s au plus. **Pas de cinématique pour les retardataires**
+   (prêts après ces 7 s) : ils arrivent derrière leur personnage et la partie part aussitôt.
+3. « Prêt… Partez ! » en 3 s : la caméra descend derrière le joueur.
 
 ### Une vague
 1. Annonce « Vague N » pendant 2 s.
@@ -344,7 +358,7 @@ tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeun
 3. Fin de vague : les canons s'arrêtent, les balles en l'air éclatent.
 4. Pièces versées pour la vague survécue (montants en section 7).
 
-### La pause entre deux vagues (8 s)
+### La pause entre deux vagues (10 s)
 - Choix d'un bonus parmi 3 cartes (détails en section 5).
 - Annonce d'une nouvelle balle (« Nouvelle balle ! ») ou d'un événement de sol à venir.
 - **Petite fête de fin de vague** *(Sortie, issue #146)* : au début de la pause, une fois les balles éclatées,
@@ -409,11 +423,18 @@ Pour que les éliminés ne s'ennuient pas et restent jusqu'à la fin de la Coupe
 - Pour tout le monde, solo compris. Si on la survit : « Arène vaincue ! », grosse récompense en pièces + titre.
 - Une Coupe dure donc au maximum ~17 min.
 - *Prototype* = la vague 25 met fin à la Coupe. *Sortie* = récompense et titre.
-- **Grand final dans l'Inferno : le vampire est vaincu** *(Sortie, issue #73)*. Quand un joueur survit à la
-  vague 25 de l'Inferno, pendant 3 à 4 s (le temps que les balles en l'air éclatent) : le vampire pousse un long cri
-  grave (impressionnant mais pas assourdissant), ses yeux clignotent de plus en plus vite puis s'éteignent d'un coup,
-  les boules de feu au-dessus de ses mains explosent en gerbe d'étincelles façon feu d'artifice, l'écran passe du
-  rouge au doré et le titre « Final Boss » s'affiche. Toujours pas d'image plein écran.
+- **Grand final dans l'Inferno : le joueur « mog » le vampire** *(Prototype, issues #73 et #253)*. Quand un joueur
+  survit à la vague 25, une scène de 5 s, drôle plutôt qu'effrayante, avant le récap :
+  1. face-à-face : le joueur, tout petit, vu de dos devant le vampire qui grogne, les yeux de plus en plus brillants ;
+  2. il lui tourne le dos et croise les bras, menton levé ; son aura dorée explose. Compteurs : « AURA +999 999 »
+     pour lui, « AURA -999 999 » pour le vampire ;
+  3. le vampire rate son « 6-7 », ses boules de feu s'éteignent en étincelles, il s'enfonce derrière les gradins, ses
+     yeux clignotent de plus en plus vite puis s'éteignent ;
+  4. l'écran passe du rouge au doré : « MOGGED », et « Arène vaincue ! » dessous.
+
+  Chaque survivant se voit en héros ; un joueur éliminé voit un des survivants. Réglage « effets de caméra » à 0 : la
+  caméra ne bouge pas, la scène se passe autour du vrai personnage. Toujours pas d'image plein écran ni de son très
+  fort. *Sortie* = le titre « Final Boss » gagné.
 
 ### La fin de la Coupe
 Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à la vague 25). Le récap s'appelle
@@ -423,7 +444,7 @@ Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à l
 |---|---|---|
 | Touche finale | Ralenti de 2 s | Sortie |
 | Annonce | « [Pseudo] gagne ! » pour tout le serveur (pas en solo) | Sortie |
-| Récap (8 s) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord la victoire ou l'élimination | Prototype |
+| Récap (8 s, 11 s après une victoire) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord l'élimination ; 5,2 s après la vague 25 survécue (scène contre le vampire) | Prototype |
 | Récap complet | + score, meilleur combo, « Nouveau record ! » | Sortie |
 | Classement | Ordre d'élimination, podium mis à jour, pronostics payés | Sortie |
 | Couronne | Le gagnant la porte dans le hub | Sortie |
@@ -468,8 +489,8 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Pas de régénération. Seuls les bonus « Vie en plus » et « Récupération » rendent des cœurs (maximum 5).
 
 ### Le choix des bonus
-- Pendant la pause de 8 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
-- Chacun choisit pour soi. Pas de choix au bout de 8 s = carte au hasard. Quand tout le monde a choisi, la vague
+- Pendant la pause de 10 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
+- Chacun choisit pour soi. Pas de choix au bout de 10 s = carte au hasard (jamais une qui en remplacerait une autre). Quand tout le monde a choisi, la vague
   suivante arrive 1,5 s plus tard (#132).
 - Les bonus durent toute la Coupe (on les garde en changeant d'arène), se cumulent, et disparaissent à la fin.
 - Rien ne s'achète : pas de relance de cartes payante.
@@ -479,6 +500,9 @@ En solo : pas de « gagne », juste le récap et le record perso.
 **Chances par carte** : commune 60 %, rare 28 %, épique 10 %, légendaire 2 %.
 
 ### La liste des bonus
+**Cartes joker** (épiques et légendaires, Paul) : **2 cases**. Quand les deux sont pleines et qu'on prend une 3e carte
+joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend alors rien).
+
 | Bonus | Rareté | Effet | Prototype |
 |---|---|---|---|
 | Pieds légers | Commune (×3 max) | +10 % de vitesse | ✅ |
@@ -499,6 +523,17 @@ En solo : pas de « gagne », juste le récap et le record perso.
 | Phénix | Légendaire | Renaît une fois avec 1 cœur | ✅ |
 | Bouclier éternel | Légendaire | Bulle rechargée toutes les 20 s | |
 | Roi de l'arène | Légendaire | Pièces ×2 (cumul avec Tirelire) + aura dorée | ✅ (aura dorée : Sortie) |
+| Trèfle | Commune (×2 max) | Épiques et légendaires 1,5× plus fréquentes | ✅ |
+| Aimant à frissons | Commune (×2 max) | Les esquives comptent 1 stud plus loin | ✅ |
+| Élan | Commune (×2 max) | +15 % de vitesse pendant 2 s après une esquive en figure | ✅ |
+| Sans-faute | Commune (×2 max) | +10 pièces si la vague se finit sans être touché | ✅ |
+| Onde de choc | Rare (1 max) | Un cœur perdu fait éclater les balles proches | ✅ |
+| Filet de sécurité | Rare (1 max) | Touché, on ne perd que la moitié du combo | ✅ |
+| Dos au mur | Rare (1 max) | À 1 cœur : +20 % de vitesse, dash rechargé 1 s plus vite | ✅ |
+| Artiste | Rare (1 max) | Une esquive en figure vaut 3 points de combo au lieu de 2 | ✅ |
+| Bulle d'aura | Épique | Une bulle tous les 10 points de combo, 1 fois par vague | ✅ |
+| Pacte du vampire | Épique | 1 cœur perdu tout de suite, dash rechargé 2× plus vite ; jamais proposé à 1 cœur | ✅ |
+| Tempête d'aura | Légendaire | Toutes les balles éclatent tous les 15 points de combo, 1 fois par vague | ✅ |
 
 **Règles des légendaires** : à partir de la vague 8, 1 maximum par joueur et par Coupe, annonce à tout le serveur
 + effet doré.
@@ -521,6 +556,10 @@ En solo : pas de « gagne », juste le récap et le record perso.
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
+- Une animation tous les 50, chacune avec son geste : x150 SUPERNOVA (explosion), x200 INFINITE AURA (ruban en « ∞ »),
+  x250 HIGH VOLTAGE (foudre), x300 MACHIAVELLIAN (flammes noires), x350 LIMITLESS (arc-en-ciel et étoiles en orbite),
+  x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes, auréole, plumes), x500 TRANSCENDENT (trou noir), rejouée
+  ensuite tous les 50. Ordre choisi par BBCypher ; HIGH VOLTAGE, SUPERNOVA et ASCENDED : noms à valider par Gwendal.
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
 - Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
@@ -621,13 +660,16 @@ Tirelire et Roi de l'arène multiplient le total. **Repère** : un joueur moyen 
 Coupe, soit ~1 000-1 500 pièces par heure.
 
 ### Le niveau du joueur *(Sortie)*
-- XP gagnée seulement en jouant : 10 XP par vague survécue, 20 XP par Coupe jouée jusqu'au bout (même éliminé),
-  +50 au gagnant.
+- XP gagnée seulement en jouant : **score de la Coupe × arène atteinte** (×1 Sport … ×5 Inferno, ×6 si elle est
+  gagnée), même éliminé, après au moins une vague survécue.
 - Niveau affiché à côté du pseudo (hub, classements).
-- Rythme : niveau 2 dès la 1re Coupe, niveau 10 en ~3 h, niveau 50 en ~50 h, maximum 100 au lancement.
+- Niveaux 1 à **500** : 5 000 XP pour le niveau 2, puis 500 XP de plus à chaque niveau (le dernier coûte 254 000 XP).
+- La bordure du niveau et de la barre d'XP du hub change tous les 10 niveaux jusqu'à 100, puis tous les 50.
+  Dans « Ma carte », le joueur peut garder une bordure déjà débloquée, séparément pour sa carte et pour sa barre.
 - Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
 - Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
-- Le niveau ne donne **aucun avantage en jeu**.
+- Petit avantage (décision de Paul, 22/12/2026) : +0,03 % par niveau, **+15 % au niveau 500**, sur la vitesse, le saut,
+  la longueur et la recharge du dash, et les chances de cartes épiques et légendaires.
 
 ### Le score et les records
 **Score d'une Coupe** (sans plafond, affiché au récap) :
@@ -702,11 +744,30 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | Thumbs Up (caché) | Gagner une manche dans le Colosseum sans perdre de vie | Traverser les 5 vagues du Colosseum sans perdre de vie |
   | Last Gladiator (caché) | Dernier survivant d'une manche à 12 dans le Colosseum | Dernier survivant d'une Coupe à 12, dans le Colosseum |
 
+- **13 succès de combo de plus** (BBCypher et Paul, 22/12/2026 ; noms provisoires, à valider par Gwendal), soit 79 en tout.
+
+  | Combo | Cadre | Nom |
+  |---|---|---|
+  | x35 | Or | Super Combo |
+  | x50 | Or | Mega Combo |
+  | x75 | Aura | Legendary |
+  | x80 | Aura | Ultra Combo |
+  | x100 | Aura | Divine |
+  | x150 | Aura | Supernova |
+  | x200 | Aura | Aura Overload (« Infinite Aura » est déjà le succès du niveau 100) |
+  | x250 | Aura | High Voltage |
+  | x300 | Aura | Machiavellian |
+  | x350 | Aura | Limitless |
+  | x400 | Aura | God Mode |
+  | x450 | Aura | Ascended |
+  | x500 | Caché | Transcendent |
+
 ### Les raisons de revenir *(Sortie)*
 | Système | Détail |
 |---|---|
 | Cadeau de connexion (7 jours) | 100 / 150 / 200 / 250 / 300 / 400 pièces, jour 7 = cosmétique exclusif ou 1 000 pièces. Un jour raté = on reprend où on en était. Le cycle recommence ensuite |
-| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP |
+| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP. *Provisoire : 10 pièces chacun (décision de Paul), montants à fixer par Gwendal.* Donnent aussi 20 / 30 / 50 étoiles du passe |
+| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. *Provisoire : 10 pièces par case, passe Or à 10 pièces* ; objets et prix à fixer par Gwendal (`Shared/Pass`) |
 | Groupe Roblox du studio | Le rejoindre = +10 % de pièces à vie (sert aussi à envoyer nos annonces) |
 | Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP |
 
@@ -1109,7 +1170,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
 | Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
-| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, une fois par Coupe, Prototype) + grand final « le vampire est vaincu » à la victoire de la vague 25 de l'Inferno (Sortie) ; jamais pendant les tirs | 4 |
+| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, une fois par Coupe, Prototype) + grand final « le joueur mog le vampire » à la victoire de la vague 25 de l'Inferno (Prototype, #253) ; jamais pendant les tirs | 4 |
 
 ### Encore à choisir
 | Point | Qui | Section |

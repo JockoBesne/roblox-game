@@ -6,6 +6,7 @@
 -- - Progress : compteurs des succès (Shared/Achievements.Stat), Streak (victoires de suite en cours) et InCup
 --   (1 = une Coupe commencée pas encore comptée : partir en cours de Coupe casse la série).
 -- - Title : id du succès dont le joueur porte le titre ("" = aucun).
+-- - Showcase : les SHOWCASE succès mis en vitrine sur sa carte ("" = emplacement vide).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -17,6 +18,7 @@ export type Data = {
 	Achievements: { [string]: number },
 	Progress: { [string]: number },
 	Title: string,
+	Showcase: { string },
 	Wins: number,
 	RoundsPlayed: number,
 	BestWave: number,
@@ -27,7 +29,9 @@ export type Data = {
 
 local MAX = 1e9 -- au-delà, c'est forcément une erreur
 
-local AchievementRules = {}
+local AchievementRules = {
+	SHOWCASE = 3, -- emplacements de la vitrine (Controllers/ProfileCard)
+}
 
 -- Clés acceptées dans Progress : les compteurs de la liste, et la série de victoires en cours.
 local keys: { [string]: true } = { Streak = true, InCup = true }
@@ -152,6 +156,26 @@ function AchievementRules.equipTitle(data: Data, id: string): boolean
 	return true
 end
 
+-- Met un succès débloqué dans l'emplacement `slot` de la vitrine ("" = le vider). Déjà dans un autre emplacement : les
+-- deux s'échangent. Vrai si ça change quelque chose.
+function AchievementRules.setShowcase(data: Data, slot: number, id: string): boolean
+	local previous = data.Showcase[slot]
+	if previous == nil or previous == id then
+		return false
+	end
+	if id ~= "" then
+		if not (Achievements.byId[id] and data.Achievements[id]) then
+			return false
+		end
+		local other = table.find(data.Showcase, id)
+		if other then
+			data.Showcase[other] = previous
+		end
+	end
+	data.Showcase[slot] = id
+	return true
+end
+
 -- Compteurs de tous les succès, pour l'affichage (barres d'avancée du hub).
 function AchievementRules.progress(data: Data): { [string]: number }
 	local values = {}
@@ -165,7 +189,8 @@ end
 -- reste gardé (on ne reprend rien) ; le titre porté doit être un titre débloqué.
 function AchievementRules.sanitize(data: Data)
 	for id, at in data.Achievements do
-		if typeof(id) ~= "string" or count(at) ~= at then
+		-- Pas `count` : une date (os.time) dépasse MAX, tous les succès seraient effacés à chaque connexion.
+		if typeof(id) ~= "string" or typeof(at) ~= "number" or not (at >= 0 and at < math.huge) then
 			data.Achievements[id] = nil
 		end
 	end
@@ -178,6 +203,31 @@ function AchievementRules.sanitize(data: Data)
 	if not (title and title.title and data.Achievements[data.Title]) then
 		data.Title = ""
 	end
+	-- Vitrine : toujours SHOWCASE emplacements, des succès débloqués et encore dans la liste, sans doublon.
+	local showcase: { string } = {}
+	for slot = 1, AchievementRules.SHOWCASE do
+		local id: any = data.Showcase[slot]
+		local ok = typeof(id) == "string" and Achievements.byId[id] and data.Achievements[id]
+		showcase[slot] = if ok and not table.find(showcase, id) then id else ""
+	end
+	data.Showcase = showcase
+end
+
+-- Badges à donner : ceux des succès débloqués, pas encore tentés (`tried`, complété ici).
+function AchievementRules.badges(
+	unlocked: { [string]: number },
+	badgeIds: { [string]: number },
+	tried: { [number]: boolean }
+): { number }
+	local out = {}
+	for id in unlocked do
+		local badge = badgeIds[id]
+		if badge and not tried[badge] then
+			tried[badge] = true
+			table.insert(out, badge)
+		end
+	end
+	return out
 end
 
 return AchievementRules

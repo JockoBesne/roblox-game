@@ -2,7 +2,7 @@
 -- Modèles des balles de l'arène en cours (contrat de #26) : ReplicatedStorage.Assets.Arenas.<Theme>.<nom>,
 -- où Theme est l'attribut de Workspace.Arena (Sport, Forest, Neon, Gladiator, Inferno).
 -- Repli : Assets.<nom>, puis nil (l'appelant dessine alors une sphère colorée).
--- Noms : BallNormal, BallRolling (BasePart de 3 studs), BallBurst (Attachment).
+-- Noms : BallNormal, BallRolling, BallBounce (BasePart de 3 studs), BallFast (2 studs), BallBig (4 studs), BallBurst (Attachment), BallShadow (Part à plat, ombre au sol).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
