@@ -12,6 +12,7 @@ local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 local TrainingRules = require(script.Parent.Parent.Training.TrainingRules)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
@@ -172,6 +173,21 @@ function PlayerDataRules.sanitize(data: Data)
 			raw.Equipped[category] = nil
 		end
 	end
+end
+
+-- Carte publique du joueur (podium du hub), d'après une sauvegarde déjà nettoyée.
+function PlayerDataRules.card(data: Data): Leaderboard.Card
+	return {
+		l = Level.of(data.XP),
+		b = data.CardBorder,
+		t = data.Title,
+		s = table.clone(data.Showcase),
+		k = {
+			AchievementRules.stat(data, "Wins"),
+			AchievementRules.stat(data, "BestCombo"),
+			AchievementRules.stat(data, "Wave"),
+		},
+	}
 end
 
 -- Bordure choisie pour la carte ou la barre d'XP (0 = suivre le niveau). Vrai si ça change quelque chose.

@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ProfileStore = require(ServerStorage.Packages.ProfileStore)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Analytics = require(script.Parent.Parent.Analytics)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -283,23 +284,20 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	end
 end
 
--- Carte publique d'un joueur (titre et vitrine) pour les classements du hub, même s'il n'est pas là : lecture seule de
--- sa sauvegarde, sans prendre le verrou. nil : jamais sauvegardé. Peut attendre (appel réseau).
-local function publicCard(userId: number): Leaderboards.Card?
+-- Carte publique d'un joueur pour le podium du hub, même s'il n'est pas là : lecture seule de sa sauvegarde, sans
+-- prendre le verrou. nil : jamais sauvegardé. Peut attendre (appel réseau).
+local function publicCard(userId: number): Leaderboard.Card?
 	local player = Players:GetPlayerByUserId(userId)
-	local profile: Profile? = if player then profiles[player] else nil
-	profile = profile or saves:GetAsync(`Player_{userId}`)
-	if not profile then
+	local online: Profile? = if player then profiles[player] else nil
+	if online then
+		return PlayerDataRules.card(online.Data)
+	end
+	local saved = saves:GetAsync(`Player_{userId}`)
+	if not saved then
 		return nil
 	end
-	local data = profile.Data :: any
-	local showcase = {}
-	for _, id in if typeof(data.Showcase) == "table" then data.Showcase else {} do
-		if typeof(id) == "string" and id ~= "" then
-			table.insert(showcase, id)
-		end
-	end
-	return { title = if typeof(data.Title) == "string" then data.Title else "", showcase = showcase }
+	PlayerDataRules.sanitize(saved.Data) -- une copie : rien n'est réécrit
+	return PlayerDataRules.card(saved.Data)
 end
 
 function PlayerData.init()
