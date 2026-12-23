@@ -231,4 +231,41 @@ return function(t)
 		expect.falsy(RoundRules.isRunning("Transition"))
 		expect.falsy(RoundRules.isRunning("Reveal"))
 	end)
+
+	t.test("entraînement : même arène, des vagues sans fin", function()
+		for _, wave in { c.WavesPerArena, c.FinalWave, 60 } do
+			local s = { phase = "Wave", wave = wave, endsAt = 50, won = false, arena = 2, training = true }
+			s = finish(s, 1)
+			expect.equal(s.phase, "Pause")
+			s = finish(s, 1)
+			expect.equal(s.phase, "Intro")
+			expect.equal(s.wave, wave + 1)
+			expect.equal(s.arena, 2)
+			expect.equal(s.training, true)
+		end
+	end)
+
+	t.test("entraînement : défaite, relance sur place, ou salle vide dans la même arène", function()
+		local playing = { phase = "Wave", wave = 30, endsAt = 50, won = false, arena = 5, training = true }
+		expect.equal(RoundRules.restart(playing, 40), playing) -- pas pendant la partie
+		local over = RoundRules.step(playing, 40, counts(1, 0))
+		expect.equal(over.phase, "End")
+		expect.falsy(over.won)
+		local again = RoundRules.restart(over, 60)
+		expect.equal(again.phase, "Starting")
+		expect.equal(again.wave, 0)
+		expect.equal(again.endsAt, 60 + c.StartingDuration)
+		expect.equal(again.arena, 5)
+		expect.equal(again.training, true)
+		local empty = RoundRules.step(over, 41, counts(0, 0))
+		expect.equal(empty.phase, "Lobby")
+		expect.equal(empty.arena, 5)
+		expect.equal(empty.training, true)
+		expect.equal(RoundRules.step(empty, 42, counts(0, 0)), empty)
+	end)
+
+	t.test("Coupe : pas de relance sur place", function()
+		local over = { phase = "End", wave = 7, endsAt = 50, won = false, arena = 2 }
+		expect.equal(RoundRules.restart(over, 40), over)
+	end)
 end

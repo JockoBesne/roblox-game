@@ -104,6 +104,15 @@ return function(t)
 		expect.falsy(Check.direction("avant"))
 	end)
 
+	t.test("Check.integer : entier dans les bornes, rien d'autre", function()
+		expect.truthy(Check.integer(1, 1, 5))
+		expect.truthy(Check.integer(5, 1, 5))
+		for _, bad in { 0, 6, 1.5, 0 / 0, math.huge, "1", true } :: { any } do
+			expect.falsy(Check.integer(bad, 1, 5))
+		end
+		expect.falsy(Check.integer(nil, 1, 5))
+	end)
+
 	t.test("check.string refuse trop long et mauvais type", function()
 		expect.truthy(Check.string("SwiftFeet", 32))
 		expect.falsy(Check.string(string.rep("a", 33), 32))

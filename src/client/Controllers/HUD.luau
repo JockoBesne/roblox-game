@@ -915,6 +915,11 @@ function HUD.setTimer(seconds: number?)
 	ui.timerColumn.Visible = true
 end
 
+-- Entraînement : pas de pièces à gagner, pas de compteur.
+function HUD.showCoins(shown: boolean)
+	ensureGui().coinsPanel.Visible = shown
+end
+
 function HUD.setCoins(coins: number)
 	local ui = ensureGui()
 	local amount = math.max(0, math.floor(clean(coins)))

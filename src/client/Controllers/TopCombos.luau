@@ -27,7 +27,7 @@ local HEAD = 36 -- haut de la première ligne, sous le titre
 local GAP = 6 -- espace avant ma ligne quand je suis hors du top
 local MARGIN = 8
 local PHONE_SCALE = 0.75
-local UNDER_REPLAY = 64 -- éliminé ou spectateur : sous le bouton « Rejouer » (Controllers/Replay)
+local UNDER_REPLAY = 64 -- éliminé, spectateur ou entraînement : sous le bouton « Rejouer » ou « HUB » (Controllers/Replay)
 local FONT = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 local GLASS = ColorSequence.new(Color3.fromRGB(38, 48, 86), Color3.fromRGB(9, 12, 26))
 local WHITE = Color3.new(1, 1, 1)
@@ -138,7 +138,8 @@ local function refresh(gui: ScreenGui, panel: Frame, scale: UIScale)
 	local phone = workspace.CurrentCamera.ViewportSize.Y < 500
 	local top = if phone then PHONE_TOP else TOP
 	scale.Scale = if phone then PHONE_SCALE else 1
-	local y0 = if me:GetAttribute("Alive") == true then MARGIN else UNDER_REPLAY
+	local inCorner = me:GetAttribute("Alive") == true and ReplicatedStorage:GetAttribute("Training") ~= true
+	local y0 = if inCorner then MARGIN else UNDER_REPLAY
 	panel.Position = UDim2.new(1, -MARGIN, 0, y0)
 
 	local combos: { [number]: number } = {}

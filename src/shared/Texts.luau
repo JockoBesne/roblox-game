@@ -36,6 +36,16 @@ return {
 	Replay = "Rejouer",
 	Stay = "Rester", -- récap d'un éliminé : rester en tribune
 
+	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap, et bouton HUB de Controllers/Replay)
+	Training = {
+		Hub = "HUB",
+		Wave = "VAGUE %d",
+		Best = "Ton record ici : vague %d",
+		NewRecord = "NOUVEAU RECORD !",
+		XP = "+%s XP",
+		Limit = "Limite d'XP du jour atteinte : reviens demain, ou joue pour le record",
+	},
+
 	-- Tribune (issue #248)
 	TribuneDraw = "Tirer ma balle",
 	TribuneDrawTitle = "Tirage au sort",
@@ -146,20 +156,20 @@ return {
 	ComboMultiplier = "x%d",
 	ComboFigure = "FIGURE ×%d !", -- remplace « COMBO » un instant après une esquive en figure
 	-- Grand titre à l'écran quand on atteint ce combo (Controllers/Combo), dans la couleur du combo. En anglais, dans
-	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Locked In », « Aura Farmer »…).
+	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Aura Farmer »…). Noms choisis par Gwendal (#209).
 	ComboStreaks = {
 		[5] = "ON FIRE!",
 		[10] = "UNTOUCHABLE!",
-		[20] = "UNSTOPPABLE!",
-		[35] = "LOCKED IN!",
-		[50] = "AURA FARMER!",
+		[20] = "AURA FARMER!",
+		[35] = "COOKING!",
+		[50] = "MEGA COMBO!",
 		[75] = "LEGENDARY!",
 		[100] = "DIVINE!",
 		[150] = "SUPERNOVA!",
-		[200] = "INFINITE AURA!",
+		[200] = "LIMITLESS!",
 		[250] = "HIGH VOLTAGE!",
 		[300] = "MACHIAVELLIAN!",
-		[350] = "LIMITLESS!",
+		[350] = "AURA OVERLOAD!",
 		[400] = "GOD MODE!",
 		[450] = "ASCENDED!",
 		[500] = "TRANSCENDENT!",
@@ -172,10 +182,10 @@ return {
 		[80] = "ULTRA COMBO",
 		[100] = "DIVINE",
 		[150] = "SUPERNOVA",
-		[200] = "INFINITE AURA",
+		[200] = "LIMITLESS",
 		[250] = "HIGH VOLTAGE",
 		[300] = "MACHIAVELLIAN",
-		[350] = "LIMITLESS",
+		[350] = "AURA OVERLOAD",
 		[400] = "GOD MODE",
 		[450] = "ASCENDED",
 		[500] = "TRANSCENDENT",
@@ -362,7 +372,10 @@ return {
 		XP = "%d / %d XP", -- XP gagnée dans ce niveau, puis XP du niveau entier
 		Max = "NIVEAU MAX",
 		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
-		Soon = "BIENTÔT", -- à la place d'ENTRER tant que l'entraînement n'existe pas
 		Closed = "FERMÉE",
+		Endless = "VAGUES INFINIES",
+		Free = "ARÈNE LIBRE\nBIENTÔT",
+		Leaving = "DÉPART…",
+		Failed = "Départ raté, réessaie",
 	},
 }

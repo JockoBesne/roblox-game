@@ -423,11 +423,13 @@ local function step()
 	end
 end
 
-local function fireOnce(state: { wave: number })
+local function fireOnce(state: { wave: number, arena: number })
 	local center, radius = Ballistics.arena()
 	local list = cannons(center, radius)
 	local alive = #playingPlayers()
-	local d = Difficulty.forWave(state.wave, alive)
+	local d = if Round.isTraining()
+		then Difficulty.forTraining(state.wave, state.arena)
+		else Difficulty.forWave(state.wave, alive)
 	if alive == 0 or ballCount >= Config.Balls.MaxInAir then
 		return d.interval -- pas d'avertissement pour un tir qui ne partirait pas
 	end

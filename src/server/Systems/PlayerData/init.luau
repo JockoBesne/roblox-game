@@ -198,6 +198,9 @@ local function finishCup(player: Player, wave: number, won: boolean)
 end
 
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
+	if state.training then
+		return -- entraînement : ni Coupe finie, ni arène débloquée (Systems/Training verse l'XP)
+	end
 	if state.phase == "Starting" then
 		table.clear(waveReached)
 		table.clear(newArena)

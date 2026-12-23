@@ -70,6 +70,7 @@ end
 local function onRoundChanged()
 	local current = phase()
 	HUD.setVisible(RUNNING[current] == true)
+	HUD.showCoins(ReplicatedStorage:GetAttribute("Training") ~= true)
 	HUD.setWave(math.max(1, number(ReplicatedStorage, "Wave"))) -- pas de « Vague 0 » pendant le départ
 	if lastPhase ~= nil and lastPhase ~= current then
 		announce(current)
@@ -98,7 +99,8 @@ local function onFrame()
 
 	HUD.setTimer(if TIMED[current] then left else nil)
 
-	if current == "Lobby" then
+	-- Phase absente : le serveur cherche encore son mode (Systems/Round), rien à annoncer.
+	if current == "Lobby" and ReplicatedStorage:GetAttribute("Phase") ~= nil then
 		Announcer.setStatus(
 			if endsAt == math.huge
 				then Texts.WaitingForPlayers

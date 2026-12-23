@@ -2,10 +2,10 @@
 -- Effets des grands paliers de combo (Controllers/Combo) : un geste par palier, tous les 50 à partir de x150 (x300,
 -- MACHIAVELLIAN, a le sien dans Combo).
 -- - Nova (x150, SUPERNOVA) : l'étoile explose à plat derrière le chiffre, son onde s'ouvre, des braises filent.
--- - Infinity (x200, INFINITE AURA) : ruban d'énergie torsadé en « ∞ », rose et or ; deux comètes y courent.
+-- - Infinity (x200, LIMITLESS) : ruban d'énergie torsadé en « ∞ », rose et or ; deux comètes y courent.
 -- - Storm (x250, HIGH VOLTAGE) : grands éclairs francs qui traversent le chiffre ou jaillissent de ses bords, jamais au
 --   même rythme ; à l'arrivée, la foudre tombe du ciel sur le joueur.
--- - Cosmic (x350, LIMITLESS) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
+-- - Cosmic (x350, AURA OVERLOAD) : texte arc-en-ciel qui défile, étoiles en orbite devant et derrière.
 -- - Glitch (x400, GOD MODE) : copies cyan et magenta du texte qui se décalent, sursauts de parasites, pixels qui s'échappent.
 -- - Wings (x450, ASCENDED) : deux ailes qui se déploient puis battent, auréole, plumes qui tombent, lumière qui monte.
 -- - Void (x500, TRANSCENDENT) : trou noir dessiné, à plat derrière le chiffre, dont la lumière coule et ondule ; des
