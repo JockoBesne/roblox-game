@@ -115,6 +115,20 @@ return {
 		-- Pas d'air (dash en l'air, Controllers/Dash), choisi par Gwendal à l'essai en jeu. Start : on saute le blanc
 		-- du début du fichier, pour que le souffle tombe pile à l'appui.
 		AirDash = { Id = "rbxassetid://9126229710", Volume = 0.5, Speed = 1, Start = 0.08 },
+		-- Dash au sol (Controllers/Dash) : trois couches, fiche de Gwendal (2026-12-23). Start est réglé pour que le pic tombe
+		-- à 75 ms de l'appui (onde de choc), 115 ms (vitesse) et 360 ms (pieds plantés ; ce son part à SkidAt).
+		DashBurst = {
+			Id = "rbxassetid://9119378275",
+			Volume = 0.75,
+			Speed = 1.15,
+			Start = 0.765,
+			Hold = 0.17,
+			Fade = 0.1,
+		}, -- explosion
+		DashRush = { Id = "rbxassetid://9120704519", Volume = 1.15, Speed = 1, Start = 0.035, Hold = 0.25, Fade = 0.08 }, -- souffle
+		DashSkid = { Id = "rbxassetid://9125380617", Volume = 1.5, Speed = 1, Start = 0.76, Hold = 0.15, Fade = 0.22 }, -- glissade sur terre
+		DashSkidAt = 0.31, -- secondes après l'appui
+		DashSkidRunFadeAt = 0.43, -- si le joueur repart en courant, le dérapage s'éteint à partir de ce moment
 		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
 		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
 		Spring = { Id = "rbxassetid://12222124", Volume = 0.6, Speed = 1, Start = 0.1 },

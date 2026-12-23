@@ -1,25 +1,41 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
--- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash), saut avec la carte Ressort
+-- appui sur l'air du double saut (Controllers/Jump), pas d'air et dash au sol (Controllers/Dash), saut avec la carte Ressort
 -- (Controllers/SpringFx), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
+--   Sounds.fade(name, duration) : éteint un son en cours. Un son avec Hold et Fade s'éteint tout seul : Hold secondes
+--   à plein volume, puis fondu de Fade secondes (pour ne garder que le début d'un long enregistrement).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
-export type Name = "Graze" | "Figure" | "Milestone" | "Hit" | "Eliminated" | "AirStep" | "AirDash" | "Spring"
-type Setting = { Id: string, Volume: number, Speed: number }
+export type Name =
+	"Graze"
+	| "Figure"
+	| "Milestone"
+	| "Hit"
+	| "Eliminated"
+	| "AirStep"
+	| "AirDash"
+	| "DashBurst"
+	| "DashRush"
+	| "DashSkid"
+	| "Spring"
+-- Start : départ dans le fichier (s), si le son commence par un blanc.
+type Setting = { Id: string, Volume: number, Speed: number, Start: number?, Hold: number?, Fade: number? }
 
 local Sounds = {}
 
 local players: { [Name]: AudioPlayer } = {}
 local settings: { [Name]: Setting } = {}
-local starts: { [Name]: number } = {} -- départ dans le fichier (s), si le son commence par un blanc
+local fades: { [Name]: Tween } = {}
 
-local function make(output: AudioDeviceOutput, name: Name, setting: Setting, start: number?)
+-- `setting` : une ligne de Config.Sounds (any : Start, Hold et Fade y manquent souvent, le vérificateur refuserait).
+local function make(output: AudioDeviceOutput, name: Name, setting: any)
 	if setting.Id == "" then
 		return -- son pas encore importé : Sounds.play ne joue rien
 	end
@@ -34,7 +50,22 @@ local function make(output: AudioDeviceOutput, name: Name, setting: Setting, sta
 	wire.Parent = player
 	players[name] = player
 	settings[name] = setting
-	starts[name] = start or 0
+end
+
+local function fadeOut(name: Name, duration: number, delay: number)
+	local player = players[name]
+	if fades[name] then
+		fades[name]:Cancel()
+	end
+	local info = TweenInfo.new(duration, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, delay)
+	local tween = TweenService:Create(player, info, { Volume = 0 })
+	fades[name] = tween
+	tween.Completed:Connect(function(state)
+		if state == Enum.PlaybackState.Completed then
+			player:Stop()
+		end
+	end)
+	tween:Play()
 end
 
 function Sounds.play(name: Name, speedFactor: number?)
@@ -42,10 +73,25 @@ function Sounds.play(name: Name, speedFactor: number?)
 	if not player then
 		return
 	end
+	local setting = settings[name]
+	if fades[name] then
+		fades[name]:Cancel()
+	end
 	player:Stop()
-	player.TimePosition = starts[name]
-	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
+	player.Volume = setting.Volume
+	player.TimePosition = setting.Start or 0
+	player.PlaybackSpeed = setting.Speed * (speedFactor or 1)
 	player:Play()
+	if setting.Hold and setting.Fade then
+		fadeOut(name, setting.Fade, setting.Hold)
+	end
+end
+
+function Sounds.fade(name: Name, duration: number)
+	local player = players[name]
+	if player and player.IsPlaying then
+		fadeOut(name, duration, 0)
+	end
 end
 
 function Sounds.init()
@@ -58,8 +104,11 @@ function Sounds.init()
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
 	make(output, "AirStep", Config.Sounds.AirStep)
-	make(output, "AirDash", Config.Sounds.AirDash, Config.Sounds.AirDash.Start)
-	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
+	make(output, "AirDash", Config.Sounds.AirDash)
+	make(output, "DashBurst", Config.Sounds.DashBurst)
+	make(output, "DashRush", Config.Sounds.DashRush)
+	make(output, "DashSkid", Config.Sounds.DashSkid)
+	make(output, "Spring", Config.Sounds.Spring)
 end
 
 function Sounds.start()

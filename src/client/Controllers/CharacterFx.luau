@@ -281,16 +281,19 @@ local function impactFrame()
 	end)
 end
 
--- Lignes de vitesse à l'écran pendant son propre dash (chiffres de ChatGPT, 2026-12-15) : 16 traits blancs fins,
--- 4 à gauche, 4 à droite, 4 en haut, 4 en bas, dans l'axe du centre de l'écran. Pleins 0,035 s, effacés en 0,065 s.
--- Zone protégée au centre : 0,18 de la largeur de l'écran, jamais traversée.
-local SCREEN_LINE_EDGES = { "L", "L", "L", "L", "R", "R", "R", "R", "T", "T", "T", "T", "B", "B", "B", "B" }
-local SCREEN_LINE_THICKNESS = 0.003 -- part de la largeur de l'écran
-local SCREEN_LINE_LENGTH = { 0.08, 0.16 } -- part de la hauteur de l'écran
-local SCREEN_LINE_SAFE = 0.18 -- largeur de la zone protégée, en part de la largeur de l'écran
-local SCREEN_LINE_TRAVEL = 0.04 -- part de la hauteur : glissement vers le centre
-local SCREEN_LINE_ACCENT = 0.035 -- secondes pleines
-local SCREEN_LINE_FADE = 0.065 -- puis effacement
+-- Lignes de vitesse d'anime pendant son propre dash (refaites le 2026-12-16 : les traits fins unis manquaient de
+-- dynamisme). Coins épais hors de l'écran, pointe fine vers le centre (texture dessinée dans Blender). Deux salves
+-- décalées ; chaque ligne jaillit vers le centre en 40 ms, puis sa base la rattrape et elle s'éteint.
+-- Le centre reste dégagé : la pointe ne rentre jamais dans l'ellipse protégée (balles visibles).
+-- À REMPLACER par le rbxassetid du groupe avant le commit (aperçu local, visible sur ce PC seulement).
+local SCREEN_LINE_TEXTURE = "rbxasset://textures/vfx-preview/v1-aura_ligne_ecran.png"
+local SCREEN_LINE_SALVOS = { { at = 0, count = 16 }, { at = 0.045, count = 11 } }
+local SCREEN_LINE_SAFE = Vector2.new(0.27, 0.33) -- demi-axes de l'ellipse protégée, en part de l'écran
+local SCREEN_LINE_REACH = { 0.0, 0.18 } -- pointe : au bord de l'ellipse protégée, ou un peu plus loin
+local SCREEN_LINE_THICK = { 0.007, 0.022 } -- épaisseur de la base, en part de la hauteur de l'écran
+local SCREEN_LINE_SHOOT = 0.04 -- secondes : la pointe jaillit vers le centre
+local SCREEN_LINE_LIFE = { 0.12, 0.17 } -- secondes de vie d'une ligne
+local SCREEN_LINE_DARK = Color3.fromRGB(45, 95, 190) -- liseré : lisible sur le ciel et les arènes claires
 
 -- Poussière du départ au sol (chiffres de ChatGPT, 2026-12-15) : 7 grains bas, gris clair, projetés vers l'arrière
 -- et un peu sur les côtés, 5 à 12° au-dessus du sol.
@@ -380,60 +383,110 @@ local function screenSpeedLines()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "DashSpeedLines"
 	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None -- tout l'écran, encoche comprise : les lignes partent du vrai bord
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -1 -- sous l'interface du jeu
 	gui.Parent = player:WaitForChild("PlayerGui")
-	local life = SCREEN_LINE_ACCENT + SCREEN_LINE_FADE
 	local camera = workspace.CurrentCamera
-	local screen = if camera then camera.ViewportSize else gui.AbsoluteSize
+	local screen = if gui.AbsoluteSize.X > 0
+		then gui.AbsoluteSize
+		elseif camera then camera.ViewportSize
+		else Vector2.new(1280, 720)
 	local w, h = screen.X, screen.Y
 	local center = Vector2.new(w / 2, h / 2)
-	local safe = SCREEN_LINE_SAFE * w / 2 -- pixels : rayon de la zone protégée
-	for i, edge in SCREEN_LINE_EDGES do
-		-- 4 traits par bord, chacun dans sa part du bord (jamais deux collés).
-		local slot = ((i - 1) % 4 + 0.2 + math.random() * 0.6) / 4
-		local start = if edge == "L"
-			then Vector2.new(0, lerpNumber(0.1, 0.9, slot) * h)
-			elseif edge == "R" then Vector2.new(w, lerpNumber(0.1, 0.9, slot) * h)
-			elseif edge == "T" then Vector2.new(lerpNumber(0.1, 0.9, slot) * w, 0)
-			else Vector2.new(lerpNumber(0.1, 0.9, slot) * w, h)
-		local inward = (center - start).Unit
-		local length = lerpNumber(SCREEN_LINE_LENGTH[1], SCREEN_LINE_LENGTH[2], math.random()) * h
-		local from = start + inward * (length / 2)
-		-- Le bout intérieur du trait s'arrête au bord de la zone protégée.
-		local travel = math.min(SCREEN_LINE_TRAVEL * h, math.max((center - from).Magnitude - length / 2 - safe, 0))
-		local to = from + inward * travel
-		local line = Instance.new("Frame")
-		line.AnchorPoint = Vector2.new(0.5, 0.5) -- tourne autour de son milieu
-		line.BorderSizePixel = 0
-		line.BackgroundColor3 = Color3.new(1, 1, 1)
-		line.BackgroundTransparency = 0.05
-		line.Size = UDim2.fromOffset(length, math.max(2, SCREEN_LINE_THICKNESS * w))
-		line.Rotation = math.deg(math.atan2(inward.Y, inward.X)) -- dans l'axe du centre de l'écran
-		line.Position = UDim2.fromOffset(from.X, from.Y)
-		local stroke = Instance.new("UIStroke") -- liseré foncé : lisible sur le ciel et les arènes claires
-		stroke.Color = Color3.fromRGB(45, 95, 190)
-		stroke.Thickness = 1
-		stroke.Transparency = 0.4
-		stroke.Parent = line
-		line.Parent = gui
-		TweenService:Create(
-			line,
-			TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Position = UDim2.fromOffset(to.X, to.Y) }
-		):Play()
-		local fade = TweenInfo.new(
-			SCREEN_LINE_FADE,
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.In,
-			0,
-			false,
-			SCREEN_LINE_ACCENT
-		)
-		TweenService:Create(line, fade, { BackgroundTransparency = 1 }):Play()
-		TweenService:Create(stroke, fade, { Transparency = 1 }):Play()
+
+	type SpeedLine = {
+		born: number,
+		life: number,
+		dir: Vector2, -- du centre vers le bord
+		outer: number, -- pixels du centre : base, hors de l'écran
+		edge: number, -- pixels du centre : bord de l'écran
+		tip: number, -- pixels du centre : là où la pointe s'arrête
+		thick: number,
+		light: ImageLabel,
+		dark: ImageLabel,
+	}
+	local lines: { SpeedLine } = {}
+	local function image(color: Color3, z: number): ImageLabel
+		local label = Instance.new("ImageLabel")
+		label.BackgroundTransparency = 1
+		label.Image = SCREEN_LINE_TEXTURE
+		label.ImageColor3 = color
+		label.ImageTransparency = 1
+		label.AnchorPoint = Vector2.new(0.5, 0.5) -- tourne autour de son milieu
+		label.ZIndex = z
+		label.Parent = gui
+		return label
 	end
-	Debris:AddItem(gui, life + 0.05)
+	for _, salvo in SCREEN_LINE_SALVOS do
+		local turn = math.random() * math.pi * 2
+		for j = 1, salvo.count do
+			-- Réparties autour de l'écran, chacune dans sa part (jamais deux collées), angles irréguliers.
+			local a = turn + (j - 1 + 0.15 + math.random() * 0.7) / salvo.count * math.pi * 2
+			local dir = Vector2.new(math.cos(a), math.sin(a))
+			local edge = math.min(w / 2 / math.max(math.abs(dir.X), 1e-3), h / 2 / math.max(math.abs(dir.Y), 1e-3))
+			local safe = 1 / math.sqrt((dir.X / (SCREEN_LINE_SAFE.X * w)) ^ 2 + (dir.Y / (SCREEN_LINE_SAFE.Y * h)) ^ 2)
+			local thick = lerpNumber(SCREEN_LINE_THICK[1], SCREEN_LINE_THICK[2], math.random() ^ 1.5) * h
+			table.insert(lines, {
+				born = salvo.at,
+				life = lerpNumber(SCREEN_LINE_LIFE[1], SCREEN_LINE_LIFE[2], math.random()),
+				dir = dir,
+				outer = edge + thick * 3,
+				edge = edge,
+				tip = math.min(
+					safe + (edge - safe) * lerpNumber(SCREEN_LINE_REACH[1], SCREEN_LINE_REACH[2], math.random()),
+					edge * 0.9
+				),
+				thick = thick,
+				light = image(
+					if math.random() < 0.35 then SKY:Lerp(Color3.new(1, 1, 1), 0.6) else Color3.new(1, 1, 1),
+					2
+				),
+				dark = image(SCREEN_LINE_DARK, 1),
+			})
+		end
+	end
+
+	local t0 = os.clock()
+	local connection: RBXScriptConnection
+	connection = RunService.RenderStepped:Connect(function()
+		local now = os.clock() - t0
+		local alive = false
+		for _, line in lines do
+			local age = now - line.born
+			if age < 0 or age > line.life then
+				line.light.ImageTransparency = 1
+				line.dark.ImageTransparency = 1
+				alive = alive or age < 0
+				continue
+			end
+			alive = true
+			local k = age / line.life
+			-- La pointe jaillit du bord vers le centre (sortie rapide), la base la rattrape sur la fin.
+			local shoot = 1 - (1 - math.min(age / SCREEN_LINE_SHOOT, 1)) ^ 3
+			local tip = lerpNumber(line.edge * 0.97, line.tip, shoot)
+			local chase = math.clamp((k - 0.4) / 0.6, 0, 1) ^ 2
+			local base = lerpNumber(line.outer, tip + line.thick, chase)
+			local length = math.max(base - tip, 1)
+			local mid = center + line.dir * ((base + tip) / 2)
+			-- Apparition nerveuse : pleine dès la 1re image, léger scintillement, extinction sur le dernier tiers.
+			local opacity = (if k < 0.65 then 1 else 1 - (k - 0.65) / 0.35) * (0.85 + math.random() * 0.15)
+			local rotation = math.deg(math.atan2(-line.dir.Y, -line.dir.X)) -- base épaisse dehors, pointe vers le centre
+			line.light.Position = UDim2.fromOffset(mid.X, mid.Y)
+			line.light.Size = UDim2.fromOffset(length, line.thick)
+			line.light.Rotation = rotation
+			line.light.ImageTransparency = 1 - opacity
+			line.dark.Position = line.light.Position
+			line.dark.Size = UDim2.fromOffset(length + 6, line.thick + 4)
+			line.dark.Rotation = rotation
+			line.dark.ImageTransparency = 1 - opacity * 0.55
+		end
+		if not alive then
+			connection:Disconnect()
+			gui:Destroy()
+		end
+	end)
+	Debris:AddItem(gui, 0.5) -- filet de sécurité
 end
 
 -- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus). `grounded` : au sol ou non, tel

@@ -536,11 +536,351 @@ local function groundHeight(character: Model, root: BasePart, humanoid: Humanoid
 	return root.Position.Y - (humanoid.HipHeight + root.Size.Y / 2)
 end
 
+-- « Mur du son » du dash au sol (R2, d'après les planches de la DA, profil V5, 2026-12-16). Temps depuis le début du dash :
+-- - 0-85 ms : front d'air léger devant le torse (onde de 4 studs à 25 %), qui avance avec lui ;
+-- - vers 85 ms il se détache et reste sur place : le torse le traverse (claquement à 90 %), il se dilate (5,5 / 7,5 / 10 studs) ;
+-- - trois petites ondes derrière lui, plus petites vers le départ, une longue ligne centrale du départ jusqu'au dos ;
+-- - des traits nerveux qui partent des flancs vers l'arrière ;
+-- - le dash dure 0,25 s : trop court pour l'œil (Gweny, 2026-12-16). Ce qui est derrière le joueur traîne donc jusqu'à
+--   SONIC_END, figé dans l'air (onde qui se défait sur place, ligne et traits qui s'effacent lentement).
+-- Les ondes sont coupées au ras du sol (SurfaceGui qui rogne l'image). Les autres joueurs : grande onde et ligne seules.
+local SONIC_END = 0.6
+local SONIC_BREAK = 0.085 -- le front se détache ici
+local SONIC_LEAD = 0.8 -- studs : avance du front sur le torse (le torse le traverse vers 100 ms)
+local SONIC_PPS = 40
+local SONIC_CYAN = Color3.fromRGB(140, 200, 255)
+local SONIC_STREAK = Color3.fromRGB(220, 235, 255)
+-- Textures dessinées dans Blender d'après les planches (job dans le dossier de notes, 2026-12-16).
+-- Onde : planche 2x2 de 512 px par case. 0 anneau de vent formé, 1 qui se disperse, 2 qui se casse, 3 petite onde.
+-- À REMPLACER par les rbxassetid du groupe avant le commit (aperçu local, visible sur ce PC seulement).
+local WAVE_SHEET = "rbxasset://textures/vfx-preview/v1-aura_onde_air.png"
+local WIND_STREAK = "rbxasset://textures/vfx-preview/v1-aura_trait_vent.png" -- aiguille effilée aux deux bouts
+local WAVE_CELL = 512
+local WAVE_IMAGE_SCALE = 1.1 -- l'anneau dessiné occupe ~74 % de sa case : image un peu plus grande que l'onde voulue
+local WAVE_SPIN = 110 -- degrés par seconde : l'anneau tourne un peu, comme un tourbillon d'air
+-- Grande onde : temps -> diamètre, opacité, éclat.
+local MAIN_KEYS = {
+	{ 0, 3.2, 0, 1.5 },
+	{ 0.05, 4, 0.25, 1.5 },
+	{ SONIC_BREAK, 4.4, 0.3, 1.5 },
+	{ 0.1, 5.5, 0.9, 2.5 },
+	{ 0.17, 7.5, 0.5, 1.6 },
+	{ 0.25, 10, 0.42, 1.4 },
+	{ 0.4, 11.4, 0.25, 1.25 },
+	{ SONIC_END, 12.4, 0, 1.1 },
+}
+-- Petites ondes : part de la distance départ -> grande onde, diamètre, naissance, mort.
+local SMALL_WAVES = {
+	{ 0.72, 3.4, 0.1, 0.5 },
+	{ 0.46, 2.5, 0.125, 0.47 },
+	{ 0.22, 1.6, 0.15, 0.44 },
+}
+-- Traits des flancs : décalage côté, hauteur (depuis le torse), longueur, naissance, mort. Ils suivent le torse pendant
+-- STREAK_GROW puis restent figés dans l'air et s'effacent.
+local STREAK_GROW = 0.06
+local STREAKS = {
+	{ -1.1, 0.9, 7, 0.09, 0.48 },
+	{ 1.2, 1.2, 5, 0.1, 0.45 },
+	{ -1.3, -0.4, 4, 0.11, 0.42 },
+	{ 1.0, -0.8, 6.5, 0.095, 0.5 },
+	{ -0.9, -1.3, 3, 0.13, 0.4 },
+	{ 1.4, 0.3, 8, 0.12, 0.47 },
+	{ -1.5, 1.6, 4.5, 0.14, 0.44 },
+	{ 0.9, 1.8, 3.5, 0.105, 0.38 },
+}
+
+type SonicWave = {
+	face: Part,
+	guis: { SurfaceGui },
+	dark: { ImageLabel },
+	light: { ImageLabel }, -- image courante de la planche
+	next: { ImageLabel }, -- image suivante, en fondu enchaîné
+}
+
+local function waveImage(gui: SurfaceGui, color: Color3, z: number): ImageLabel
+	local image = ringImage(gui, color, 1, z, WAVE_SHEET)
+	image.ImageRectSize = Vector2.new(WAVE_CELL, WAVE_CELL)
+	return image
+end
+
+local function setFrame(image: ImageLabel, frame: number)
+	image.ImageRectOffset = Vector2.new(frame % 2, frame // 2) * WAVE_CELL
+end
+
+local function newSonicWave(withDark: boolean, lightColor: Color3): SonicWave
+	local face = fxPart(COLOR, 0.999)
+	face.Name = "DashOndeAir"
+	local w: SonicWave = { face = face, guis = {}, dark = {}, light = {}, next = {} }
+	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = side
+		gui.LightInfluence = 0
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = SONIC_PPS
+		gui.ClipsDescendants = true
+		gui.Parent = face
+		table.insert(w.guis, gui)
+		if withDark then
+			table.insert(w.dark, waveImage(gui, AIR_DARK, 1))
+		end
+		table.insert(w.light, waveImage(gui, lightColor, 2))
+		table.insert(w.next, waveImage(gui, lightColor, 3))
+	end
+	return w
+end
+
+-- Onde de `diameter` studs centrée sur `center`, face au dash ; la plaque s'arrête au sol, l'image est rognée.
+-- `phase` : position dans la planche (0 formée -> 1 dispersée -> 2 cassée, fondu entre deux images ; 3 petite onde).
+-- `spin` : rotation de l'image en degrés.
+local function setSonicWave(
+	w: SonicWave,
+	center: Vector3,
+	dir: Vector3,
+	diameter: number,
+	floorY: number,
+	opacity: number,
+	brightness: number,
+	phase: number,
+	spin: number
+)
+	local size = diameter * WAVE_IMAGE_SCALE
+	local outer = size * RING_DARK_SCALE
+	local top = center.Y + outer / 2
+	local bottom = math.max(center.Y - outer / 2, floorY + 0.05)
+	local mid = Vector3.new(center.X, (top + bottom) / 2, center.Z)
+	w.face.Size = Vector3.new(outer, math.max(top - bottom, 0.1), 0.05)
+	w.face.CFrame = CFrame.lookAt(mid, mid + dir)
+	local fromTop = (top - center.Y) * SONIC_PPS
+	opacity = math.clamp(opacity, 0, 1)
+	local frame = math.min(math.floor(phase), 3)
+	local blend = if phase >= 2 then 0 else phase - frame
+	-- Fondu sans creux : chaque image reste pleine sur la moitié du fondu.
+	local nowAlpha = 1 - opacity * math.min(1, 2 * (1 - blend))
+	local nextAlpha = if blend > 0 then 1 - opacity * math.min(1, 2 * blend) else 1
+	for _, gui in w.guis do
+		gui.Brightness = brightness
+	end
+	for i, image in w.light do
+		local follow = w.next[i]
+		for _, img in { image, follow } do
+			img.Size = UDim2.fromOffset(size * SONIC_PPS, size * SONIC_PPS)
+			img.Position = UDim2.new(0.5, 0, 0, fromTop)
+			img.Rotation = spin
+		end
+		setFrame(image, frame)
+		setFrame(follow, math.min(frame + 1, 2))
+		image.ImageTransparency = nowAlpha
+		follow.ImageTransparency = nextAlpha
+	end
+	for _, image in w.dark do
+		image.Size = UDim2.fromOffset(outer * SONIC_PPS, outer * SONIC_PPS)
+		image.Position = UDim2.new(0.5, 0, 0, fromTop)
+		image.Rotation = spin
+		setFrame(image, frame)
+		image.ImageTransparency = 1 - opacity * 0.35 -- liseré léger : lisible sur sol clair sans faire arche
+	end
+end
+
+local function keyed(keys: { { number } }, t: number): (number, number, number)
+	for i = 2, #keys do
+		local a, b = keys[i - 1], keys[i]
+		if t <= b[1] then
+			local k = (t - a[1]) / (b[1] - a[1])
+			return lerp(a[2], b[2], k), lerp(a[3], b[3], k), lerp(a[4], b[4], k)
+		end
+	end
+	local last = keys[#keys]
+	return last[2], last[3], last[4]
+end
+
+local function sonicBeam(parent: Part, color: Color3, width0: number, width1: number, emission: number, z: number): Beam
+	local beam = Instance.new("Beam")
+	beam.Color = ColorSequence.new(color)
+	beam.LightEmission = emission
+	beam.LightInfluence = 0
+	beam.Brightness = if emission > 0 then 3 else 1 -- la texture ne remplit pas toute la largeur : un peu plus d'éclat
+	beam.Texture = WIND_STREAK
+	beam.TextureMode = Enum.TextureMode.Stretch
+	beam.TextureLength = 1
+	beam.FaceCamera = true
+	beam.Segments = 1
+	beam.Width0 = width0
+	beam.Width1 = width1
+	beam.ZOffset = z
+	beam.Parent = parent
+	return beam
+end
+
+-- Beam entre deux points du monde (attachments d'une pièce ancrée à l'origine).
+type SonicLine = { a0: Attachment, a1: Attachment, beams: { Beam } }
+
+local function newSonicLine(anchor: Part): SonicLine
+	local a0 = Instance.new("Attachment")
+	a0.Parent = anchor
+	local a1 = Instance.new("Attachment")
+	a1.Parent = anchor
+	return { a0 = a0, a1 = a1, beams = {} }
+end
+
+local function addLineBeam(line: SonicLine, beam: Beam)
+	beam.Attachment0 = line.a0
+	beam.Attachment1 = line.a1
+	table.insert(line.beams, beam)
+end
+
+local function sonicTrail(t0: number, torso: BasePart, root: BasePart, floorY: number, own: boolean)
+	local anchor = fxPart(COLOR, 1)
+	anchor.Name = "DashMurDuSon"
+	anchor.Size = Vector3.one * 0.2
+	anchor.CFrame = CFrame.new()
+	local start = torso.Position
+	local dir = dashDirection(root)
+	local main = newSonicWave(own, AIR_LIGHT)
+	local mainCenter = start + dir * SONIC_LEAD
+	local axisY = start.Y
+	local smalls: { [number]: SonicWave } = {}
+	-- Ligne centrale : du départ jusqu'au dos, dans l'axe du dash.
+	local line = newSonicLine(anchor)
+	-- Largeurs x2,5 : l'aiguille dessinée n'occupe que le milieu du Beam.
+	if own then
+		addLineBeam(line, sonicBeam(anchor, AIR_DARK, 0.15, 0.6, 0, 0))
+	end
+	addLineBeam(line, sonicBeam(anchor, AIR_LIGHT, 0.08, 0.3, 1, 1))
+	local streaks: { SonicLine } = {}
+	local frozen: { [number]: { Vector3 } } = {} -- traits figés : arrière, avant
+	local lastTip: Vector3? = nil
+	if own then
+		for _ = 1, #STREAKS do
+			local streak = newSonicLine(anchor)
+			addLineBeam(streak, sonicBeam(anchor, SONIC_STREAK, 0.05, 0.32, 1, 1))
+			table.insert(streaks, streak)
+		end
+	end
+
+	local connection: RBXScriptConnection
+	local function finish()
+		connection:Disconnect()
+		anchor:Destroy()
+		main.face:Destroy()
+		for _, w in smalls do
+			w.face:Destroy()
+		end
+	end
+	local function step()
+		local t = os.clock() - t0
+		if t >= SONIC_END or not torso.Parent then
+			finish()
+			return
+		end
+		local body = torso.Position
+		if t < SONIC_BREAK then
+			-- Le front avance avec le torse ; on suit le vrai sens du dash dès que la poussée est là.
+			dir = dashDirection(root)
+			mainCenter = body + dir * SONIC_LEAD
+			axisY = body.Y
+		end
+		local right = dir:Cross(Vector3.yAxis)
+		local d, opacity, brightness = keyed(MAIN_KEYS, t)
+		if not own then
+			opacity *= 0.8
+		end
+		-- Planche : anneau formé jusqu'au passage du torse (100 ms), puis il se disperse et se casse.
+		local phase = math.clamp((t - 0.1) / 0.15, 0, 2)
+		-- Éclat x1,4 : les brins dessinés sont plus fins que l'ancien anneau plein (même présence à l'écran).
+		setSonicWave(main, mainCenter, dir, d, floorY, opacity, brightness * 1.4, phase, t * WAVE_SPIN)
+
+		local origin = Vector3.new(start.X, axisY, start.Z)
+		local toMain = (mainCenter - origin):Dot(dir)
+		if own then
+			for i, spec in SMALL_WAVES do
+				local born, dies = spec[3], spec[4]
+				if t >= born and t < dies and not smalls[i] then
+					smalls[i] = newSonicWave(false, SONIC_CYAN)
+				end
+				local w = smalls[i]
+				if w then
+					if t >= dies then
+						w.face:Destroy()
+						smalls[i] = nil
+					else
+						local k = (t - born) / (dies - born)
+						local o = if k < 0.15
+							then lerp(0.45, 0.9, k / 0.15)
+							else lerp(0.9, 0, ((k - 0.15) / 0.85) ^ 1.3)
+						-- Posées presque au ras du sol : de dos, de petits arcs en file plutôt que des cercles emboîtés (cible).
+						local along = origin + dir * (toMain * spec[1])
+						local center = Vector3.new(along.X, floorY + spec[2] * 0.15, along.Z)
+						setSonicWave(
+							w,
+							center,
+							dir,
+							spec[2] * lerp(1, 1.25, k),
+							floorY,
+							o,
+							2.2,
+							3,
+							i * 40 - t * WAVE_SPIN * 1.5
+						)
+					end
+				end
+			end
+		end
+
+		-- Ligne centrale : visible dès le détachement ; figée à la fin du dash (elle ne suit pas le joueur), puis s'efface.
+		local lineOn = t >= SONIC_BREAK
+		local tip = Vector3.new(body.X, axisY, body.Z) - dir * 0.6
+		if t >= Config.Dash.Duration then
+			local held = lastTip or tip
+			lastTip = held
+			tip = held
+		end
+		line.a0.WorldPosition = origin
+		line.a1.WorldPosition = if lineOn then tip else origin
+		local lineFade = math.clamp((t - 0.28) / (SONIC_END - 0.28), 0, 1) ^ 0.8
+		for _, beam in line.beams do
+			beam.Transparency = if lineOn
+				then NumberSequence.new(lerp(0.55, 1, lineFade), lerp(0, 1, lineFade))
+				else NumberSequence.new(1)
+		end
+
+		for i, streak in streaks do
+			local spec = STREAKS[i]
+			local born, dies = spec[4], spec[5]
+			local alpha = 1
+			local len = 0
+			if t >= born and t < dies then
+				local k = (t - born) / (dies - born)
+				len = spec[3] * math.min((t - born) / STREAK_GROW, 1)
+				alpha = if k < 0.3 then 0 else ((k - 0.3) / 0.7) ^ 0.7
+			end
+			local ends = frozen[i]
+			if not ends then
+				local front = body + right * spec[1] + Vector3.yAxis * spec[2] - dir * 0.4
+				local back = front
+					- dir * len
+					+ right * (math.sign(spec[1]) * len * 0.3)
+					+ Vector3.yAxis * (spec[2] * len * 0.05)
+				ends = { back, front }
+				if t >= born + STREAK_GROW then
+					frozen[i] = ends
+				end
+			end
+			streak.a0.WorldPosition = ends[1]
+			streak.a1.WorldPosition = ends[2]
+			streak.beams[1].Transparency = NumberSequence.new(1, alpha)
+		end
+	end
+	connection = RunService.Heartbeat:Connect(step)
+	step()
+	-- Filet de sécurité si le personnage disparaît pendant le dash.
+	Debris:AddItem(anchor, SONIC_END + 0.2)
+	Debris:AddItem(main.face, SONIC_END + 0.2)
+end
+
 -- Dash au sol (#185) : l'effet du pas d'air, plus petit, lancé quand le corps est au plus bas (repère « Depart » de
 -- l'animation Dash). Appelé par CharacterFx.dash pour tous les joueurs : son propre dash à l'appui, celui des autres
 -- à l'attribut DashingUntil (écrit par le serveur, donc pas de rafale possible).
 local GROUND_DEPART = 0.07 -- secondes : repère « Depart » de l'animation Dash
-local GROUND_SCALE = 0.64 -- éclair de départ du dash au sol, plus court qu'en l'air
 
 function FigureFx.groundDash(character: Model, own: boolean)
 	local torso = bodyPart(character, "UpperTorso")
@@ -549,13 +889,13 @@ function FigureFx.groundDash(character: Model, own: boolean)
 	if not (torso and root and humanoid) then
 		return
 	end
+	sonicTrail(os.clock(), torso, root, groundHeight(character, root, humanoid), own)
 	task.delay(GROUND_DEPART, function()
 		if not torso.Parent or humanoid.Health <= 0 then
 			return
 		end
 		local dir = dashDirection(root)
 		local floorY = groundHeight(character, root, humanoid)
-		departFlash(torso.Position, dir, GROUND_SCALE)
 		groundShock(Vector3.new(root.Position.X, floorY, root.Position.Z))
 		airStreaks(torso, root, humanoid, dir, own, {
 			scale = 1,

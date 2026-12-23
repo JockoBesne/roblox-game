@@ -122,10 +122,11 @@ function Animations.figurePlaying(): boolean
 	return false
 end
 
-function Animations.stop(name: Name)
+-- `fade` : durée du fondu vers la suite (secondes).
+function Animations.stop(name: Name, fade: number?)
 	local t = tracks[name]
 	if t and loadedFor == animator() then
-		t:Stop(0.2)
+		t:Stop(fade or 0.2)
 	end
 end
 
