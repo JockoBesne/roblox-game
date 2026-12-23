@@ -67,10 +67,32 @@ local RANKS = {
 		light = "F0A868",
 	},
 }
+-- Joueurs inventés, chacun avec un style de carte du jeu (`rim` et `accent` : couleurs de RANKS, Controllers/XPBar).
 local SAMPLES = {
-	{ name = "Player One", level = 87, title = "AURA KING", stats = { "🏆 42", "🔥 x312", "🌊 25" } },
-	{ name = "Player Two", level = 64, title = "MAIN CHARACTER", stats = { "🏆 18", "🔥 x204", "🌊 25" } },
-	{ name = "Player Three", level = 51, title = "NPC", stats = { "🏆 7", "🔥 x156", "🌊 22" } },
+	{ -- style 350, néon
+		name = "Player One",
+		level = 387,
+		rim = { "FF8FE0", "3A5BFF" },
+		accent = { "5EF7FF", "FF3FD0" },
+		title = "AURA KING",
+		stats = { "🏆 42", "🔥 x312", "🌊 25" },
+	},
+	{ -- style 200, toxique
+		name = "Player Two",
+		level = 214,
+		rim = { "E4FF5C", "4FB800" },
+		accent = { "D4FF3D", "2FC22B" },
+		title = "MAIN CHARACTER",
+		stats = { "🏆 18", "🔥 x204", "🌊 25" },
+	},
+	{ -- style 70, rubis
+		name = "Player Three",
+		level = 76,
+		rim = { "FF8A8A", "C4102C" },
+		accent = { "FFB52E", "FF3324" },
+		title = "NPC",
+		stats = { "🏆 7", "🔥 x156", "🌊 22" },
+	},
 }
 
 -- Maillages importés : rangés une fois pour toutes dans ServerStorage.DecorSources.
@@ -161,39 +183,25 @@ local function statue(parent: Instance, cf: CFrame, h: number, color: Color3)
 	model.Parent = parent
 end
 
--- Carte d'exemple, d'après Controllers/ProfileCard (mêmes proportions, sans animation).
--- Téléphone (mesuré le 23/12/2026) : dans un SurfaceGui, chaque fond arrondi (UICorner) ou en dégradé (UIGradient) coûte un
--- appel de dessin ; les fonds carrés unis dessinés à la suite n'en font qu'un, tous les textes à la suite aussi. D'où l'ordre :
--- fonds unis, fonds arrondis, portrait, textes : 7 appels par carte au lieu de 21.
-local function hex(h: string): Color3
-	return Color3.fromHex(h)
-end
-local function box(
-	parent: Instance,
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	top: Color3,
-	bottom: Color3,
-	corner: number
-): Frame
+-- Carte d'exemple, d'après Controllers/ProfileCard : le fond, le portrait et le niveau ont les couleurs du style choisi par
+-- le joueur ; seul le pourtour a la couleur de sa place (or, argent, bronze). Sans les animations de la vraie carte.
+local hex = Color3.fromHex
+local INK = hex("1B1030")
+local RAYS = "rbxassetid://135422422446130" -- planche de Controllers/XPBar
+local function box(parent: Instance, x: number, y: number, w: number, h: number, pair, corner: number): Frame
 	local f = Instance.new("Frame")
 	f.BorderSizePixel = 0
 	f.Position, f.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
-	if top == bottom then
-		f.BackgroundColor3 = top
-	else
-		local g = Instance.new("UIGradient")
-		g.Rotation = 90
-		g.Color = ColorSequence.new(top, bottom)
-		g.Parent = f
-	end
-	if corner > 0 then
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(corner, 0)
-		c.Parent = f
-	end
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(pair[1], pair[2])
+	g.Parent = f
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(corner, 0)
+	c.Parent = f
+	local s = Instance.new("UIStroke")
+	s.Thickness, s.Color = 3, INK
+	s.Parent = f
 	f.Parent = parent
 	return f
 end
@@ -213,9 +221,17 @@ local function label(
 	l.Text, l.TextScaled = value, true
 	l.TextColor3 = color or Color3.new(1, 1, 1)
 	local s = Instance.new("UIStroke")
-	s.Thickness = 3
-	s.Color = hex("1B1438")
+	s.Thickness, s.Color = 3, INK
 	s.Parent = l
+	l.Parent = parent
+	return l
+end
+local function picture(parent: Instance, image: string, y: number, anchor: number, size: number): ImageLabel
+	local l = Instance.new("ImageLabel")
+	l.BackgroundTransparency = 1
+	l.AnchorPoint, l.Position = Vector2.new(0.5, anchor), UDim2.fromScale(0.5, y)
+	l.SizeConstraint, l.Size = Enum.SizeConstraint.RelativeYY, UDim2.fromScale(size, size)
+	l.Image = image
 	l.Parent = parent
 	return l
 end
@@ -224,26 +240,31 @@ local function card(screen: BasePart, r, sample)
 	gui.Face = Enum.NormalId.Front
 	gui.CanvasSize = Vector2.new(420, 600)
 	gui.LightInfluence = 0
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Global
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = screen
-	local color, light = hex(r.color), hex(r.light)
-	local rim = box(gui, 0, 0, 1, 1, color, color, 0)
-	local inner = box(rim, 0.035, 0.0245, 0.93, 0.951, color:Lerp(hex("2B2152"), 0.7), hex("1B1438"), 0)
+	local rim, accent = { hex(sample.rim[1]), hex(sample.rim[2]) }, { hex(sample.accent[1]), hex(sample.accent[2]) }
+	local border = box(gui, 0, 0, 1, 1, { hex(r.light), hex(r.color) }, 0.07) -- la place
+	local inner = box(border, 0.035, 0.0245, 0.93, 0.951, { accent[2]:Lerp(hex("2B2152"), 0.35), hex("1B1438") }, 0.055)
 	label(inner, 0.05, 0.022, 0.62, 0.075, sample.name).TextXAlignment = Enum.TextXAlignment.Left
-	label(box(inner, 0.7, 0.025, 0.25, 0.07, color, color, 0), 0.08, 0.14, 0.84, 0.7, "Lv " .. sample.level)
-	local art = box(inner, 0.05, 0.115, 0.9, 0.45, light:Lerp(color, 0.4), color:Lerp(hex("1B1438"), 0.45), 0.07)
-	local portrait = Instance.new("ImageLabel")
-	portrait.BackgroundTransparency = 1
-	portrait.AnchorPoint, portrait.Position = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1)
-	portrait.SizeConstraint, portrait.Size = Enum.SizeConstraint.RelativeYY, UDim2.fromScale(0.97, 0.97)
-	portrait.Image = "rbxthumb://type=AvatarBust&id=1&w=420&h=420"
-	portrait.Parent = art
-	label(box(inner, 0.12, 0.525, 0.76, 0.085, hex("FFE14D"), hex("FFA51F"), 0.3), 0.05, 0.12, 0.9, 0.72, sample.title)
+	label(box(inner, 0.7, 0.025, 0.25, 0.07, rim, 0.35), 0.08, 0.14, 0.84, 0.7, "Lv " .. sample.level)
+	local art = box(inner, 0.05, 0.115, 0.9, 0.45, accent, 0.07)
+	local rays = picture(art, RAYS, 0.52, 0.5, 0.98)
+	rays.ImageRectOffset, rays.ImageRectSize = Vector2.new(0, 768), Vector2.new(256, 256)
+	rays.ImageTransparency = 0.35
+	picture(art, "rbxthumb://type=AvatarBust&id=1&w=420&h=420", 1, 1, 0.97)
+	label(
+		box(inner, 0.12, 0.525, 0.76, 0.085, { hex("FFF38A"), hex("FFA51F") }, 0.3),
+		0.05,
+		0.12,
+		0.9,
+		0.72,
+		sample.title
+	)
 	for i, medal in { "🌊", "🔥", "⭐" } do
 		local x = 0.05 + (i - 1) * 0.31
-		label(box(inner, x, 0.635, 0.28, 0.2, hex("3D3170"), hex("3D3170"), 0), 0.15, 0.12, 0.7, 0.76, medal)
+		label(box(inner, x, 0.635, 0.28, 0.2, { hex("3D3170"), hex("30265C") }, 0.16), 0.15, 0.12, 0.7, 0.76, medal)
 		label(
-			box(inner, x, 0.865, 0.28, 0.095, hex("30265C"), hex("30265C"), 0),
+			box(inner, x, 0.865, 0.28, 0.095, { hex("2B2152"), hex("1B1438") }, 0.3),
 			0.06,
 			0.16,
 			0.88,
@@ -251,19 +272,6 @@ local function card(screen: BasePart, r, sample)
 			sample.stats[i],
 			hex("FFE14D")
 		)
-	end
-	for _, d in gui:GetDescendants() do
-		if d:IsA("TextLabel") then
-			d.ZIndex = 20
-		elseif d:IsA("ImageLabel") then
-			d.ZIndex = 10
-		elseif d:IsA("Frame") then
-			d.ZIndex = if d:FindFirstChildOfClass("UICorner")
-				then 5
-				elseif d == rim then 1
-				elseif d == inner then 2
-				else 3
-		end
 	end
 end
 
