@@ -234,6 +234,30 @@ local function makeCard(bonus: BonusData.Bonus, order: number, owned: number): (
 	return slot, card, focus, art
 end
 
+-- Trèfle : il tourne dans le coin des cartes épiques et légendaires, celles qu'il fait sortir plus souvent.
+local function addClover(card: TextButton)
+	local clover = Instance.new("TextLabel")
+	clover.Name = "Clover"
+	clover.AnchorPoint = Vector2.new(0.5, 0.5)
+	clover.Position = UDim2.fromScale(0.88, 0.24) -- sous le bandeau : il cacherait la fin de la rareté sur téléphone
+	clover.Size = UDim2.fromScale(0.16, 0.16)
+	clover.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	clover.BackgroundTransparency = 1
+	clover.Text = "🍀"
+	clover.TextScaled = true
+	clover.ZIndex = 3
+	clover.Parent = card
+	local spin = TweenService:Create(
+		clover,
+		TweenInfo.new(1.2, Enum.EasingStyle.Back, Enum.EasingDirection.InOut, -1, false, 0.6),
+		{ Rotation = 360 }
+	)
+	clover.Destroying:Once(function()
+		spin:Cancel()
+	end)
+	spin:Play()
+end
+
 -- Manette : le stick passe d'un bouton à l'autre et reste dessus (pas de saut vers le reste de l'écran).
 local function chain(buttons: { GuiButton })
 	for index, button in buttons do
@@ -449,6 +473,9 @@ local function open(offer: Types.BonusOffer)
 		local slot, card, scale, art = makeCard(bonus, index, owned[bonus.id] or 0)
 		slot.Parent = row
 		table.insert(cards, card)
+		if (owned.Clover or 0) > 0 and BonusData.isJoker(bonus) then
+			addClover(card)
+		end
 
 		CardReveal.play(
 			bonus.rarity,

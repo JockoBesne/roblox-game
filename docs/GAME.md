@@ -418,11 +418,18 @@ Pour que les éliminés ne s'ennuient pas et restent jusqu'à la fin de la Coupe
 - Pour tout le monde, solo compris. Si on la survit : « Arène vaincue ! », grosse récompense en pièces + titre.
 - Une Coupe dure donc au maximum ~17 min.
 - *Prototype* = la vague 25 met fin à la Coupe. *Sortie* = récompense et titre.
-- **Grand final dans l'Inferno : le vampire est vaincu** *(Sortie, issue #73)*. Quand un joueur survit à la
-  vague 25 de l'Inferno, pendant 3 à 4 s (le temps que les balles en l'air éclatent) : le vampire pousse un long cri
-  grave (impressionnant mais pas assourdissant), ses yeux clignotent de plus en plus vite puis s'éteignent d'un coup,
-  les boules de feu au-dessus de ses mains explosent en gerbe d'étincelles façon feu d'artifice, l'écran passe du
-  rouge au doré et le titre « Final Boss » s'affiche. Toujours pas d'image plein écran.
+- **Grand final dans l'Inferno : le joueur « mog » le vampire** *(Prototype, issues #73 et #253)*. Quand un joueur
+  survit à la vague 25, une scène de 5 s, drôle plutôt qu'effrayante, avant le récap :
+  1. face-à-face : le joueur, tout petit, vu de dos devant le vampire qui grogne, les yeux de plus en plus brillants ;
+  2. il lui tourne le dos et croise les bras, menton levé ; son aura dorée explose. Compteurs : « AURA +999 999 »
+     pour lui, « AURA -999 999 » pour le vampire ;
+  3. le vampire rate son « 6-7 », ses boules de feu s'éteignent en étincelles, il s'enfonce derrière les gradins, ses
+     yeux clignotent de plus en plus vite puis s'éteignent ;
+  4. l'écran passe du rouge au doré : « MOGGED », et « Arène vaincue ! » dessous.
+
+  Chaque survivant se voit en héros ; un joueur éliminé voit un des survivants. Réglage « effets de caméra » à 0 : la
+  caméra ne bouge pas, la scène se passe autour du vrai personnage. Toujours pas d'image plein écran ni de son très
+  fort. *Sortie* = le titre « Final Boss » gagné.
 
 ### La fin de la Coupe
 Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à la vague 25). Le récap s'appelle
@@ -432,7 +439,7 @@ Elle arrive quand le dernier joueur vivant perd sa dernière vie (ou survit à l
 |---|---|---|
 | Touche finale | Ralenti de 2 s | Sortie |
 | Annonce | « [Pseudo] gagne ! » pour tout le serveur (pas en solo) | Sortie |
-| Récap (8 s) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord la victoire ou l'élimination | Prototype |
+| Récap (8 s, 11 s après une victoire) | Vague atteinte, pièces gagnées. Arrive 2,5 s après la fin, pour qu'on voie d'abord l'élimination ; 5,2 s après la vague 25 survécue (scène contre le vampire) | Prototype |
 | Récap complet | + score, meilleur combo, « Nouveau record ! » | Sortie |
 | Classement | Ordre d'élimination, podium mis à jour, pronostics payés | Sortie |
 | Couronne | Le gagnant la porte dans le hub | Sortie |
@@ -1157,7 +1164,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
 | Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
-| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, une fois par Coupe, Prototype) + grand final « le vampire est vaincu » à la victoire de la vague 25 de l'Inferno (Sortie) ; jamais pendant les tirs | 4 |
+| Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, une fois par Coupe, Prototype) + grand final « le joueur mog le vampire » à la victoire de la vague 25 de l'Inferno (Prototype, #253) ; jamais pendant les tirs | 4 |
 
 ### Encore à choisir
 | Point | Qui | Section |

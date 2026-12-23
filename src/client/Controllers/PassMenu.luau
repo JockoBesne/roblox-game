@@ -5,7 +5,7 @@
 --   d'avancée, puis les cartes de la voie Or, plus petites et sombres tant que le passe Or n'est pas acheté.
 -- Le client demande (ClaimPass, ClaimPassAll, BuyPass), le serveur décide : l'écran ne change qu'avec les attributs Pass,
 -- Wallet et Challenges du joueur.
--- Ouverture : bouton PASSE à gauche de l'écran, avec le nombre de récompenses à prendre.
+-- Ouverture : bouton PASS à gauche de l'écran, avec le nombre de récompenses à prendre.
 
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
@@ -186,7 +186,7 @@ function PassMenu.start()
 	gui.DisplayOrder = 13 -- au-dessus du HUD du hub et des boutons des autres menus (12), sous les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Bouton PASSE, en haut de la colonne de gauche (SHOP est au milieu, une place reste libre entre les deux).
+	-- Bouton PASS, en haut de la colonne de gauche (SHOP est au milieu, une place reste libre entre les deux).
 	local openButton = Cartoon.button(gui, "OpenPass", T.Open, Cartoon.GREEN, 24)
 	openButton.AnchorPoint = Vector2.new(0, 0.5)
 	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
