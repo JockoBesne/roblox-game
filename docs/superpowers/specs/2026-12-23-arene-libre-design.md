@@ -1,7 +1,8 @@
 # Arène libre : s'entraîner en AFK (#224, lot 2)
 
 Complète [la conception des arènes d'entraînement](2026-12-23-arenes-entrainement-design.md). Le lot 1 (vagues infinies)
-est fusionné (#271). Validé par Paul le 23/12/2026.
+est fusionné (#271). Validé par Paul le 23/12/2026, **en solo** comme les
+vagues infinies.
 
 ## But
 Un endroit calme où le personnage s'entraîne tout seul pendant qu'on regarde. Ce qui fait réussir le lot, c'est la
@@ -9,9 +10,8 @@ boucle d'animation : belle au point qu'on reste devant. L'XP est faible exprès 
 
 ## Ce que voit le joueur
 1. Portail d'une arène débloquée → bouton **ARÈNE LIBRE** (à la place de « BIENTÔT »).
-2. Il arrive dans l'arène, sans canons, sans vagues, sans cœurs, avec jusqu'à 11 autres joueurs. Il se promène.
-3. Bouton **S'ENTRAÎNER** : il prend la place libre la plus proche parmi 12, en cercle, tournées vers le centre. Le
-   matériel apparaît et le mouvement commence. La caméra se cale une fois devant lui, puis ne bouge plus toute seule.
+2. Il arrive dans l'arène, seul, sans canons, sans vagues, sans cœurs. Il se promène.
+3. Bouton **S'ENTRAÎNER** : il se place au centre de l'arène. Le matériel apparaît et le mouvement commence. La caméra se cale une fois devant lui, puis ne bouge plus toute seule.
 4. À l'écran : répétitions, barre vers le prochain matériel, XP gagnée. Rien d'autre.
 5. Bouger, sauter ou toucher **ARRÊTER** le libère. **HUB** ramène au hub.
 
@@ -26,11 +26,10 @@ boucle d'animation : belle au point qu'on reste devant. L'XP est faible exprès 
 ## La boucle hypnotique
 - **2 s par répétition**, sans raccord visible : descente lente (1,1 s), court arrêt en bas (0,15 s), remontée vive
   (0,45 s), respiration en haut (0,3 s).
-- **Tout le monde en rythme** : la boucle est calée sur l'heure du serveur. Douze joueurs font le mouvement ensemble.
 - À chaque remontée : souffle de poussière au sol, éclat discret sur le matériel, note douce. Quatre notes qui se
   suivent, puis on recommence.
 - Toutes les 10 répétitions, un anneau de lumière au sol. À chaque palier, une fête de 2 s et le nouveau matériel.
-- Peu de particules : 12 joueurs doivent rester fluides sur téléphone.
+- Peu de particules : fluide sur téléphone.
 
 ## Exercices et matériel
 | Arène | Exercice | Matériel qui évolue |
@@ -55,11 +54,9 @@ par jour. Gardés d'une visite à l'autre, par exercice.
 - Ni pièces, ni succès (sauf ceux de niveau), ni défis, ni arène débloquée.
 
 ## Façons de faire l'animation
-1. **Animations publiées, comme nos figures (choisi)** : Roblox les montre tout seul aux autres joueurs, Gwendal peut
-   les retoucher dans l'éditeur, et nos outils existent (`Controllers/Animations`). Contrepartie : les publier au nom du
+1. **Animations publiées, comme nos figures (choisi)** : Gwendal peut les retoucher dans l'éditeur, et nos outils existent (`Controllers/Animations`). Contrepartie : les publier au nom du
    groupe est définitif, donc avec l'accord de Paul à chaque fois. On les règle avant, en brouillon dans Studio.
-2. Personnage bougé par le code à chaque image : rien à publier, mais personne ne peut retoucher à la main, et c'est
-   lourd avec 12 joueurs sur téléphone. Écarté.
+2. Personnage bougé par le code à chaque image : rien à publier, mais personne ne peut retoucher à la main. Écarté.
 3. Animation générée par l'IA de Roblox : rapide, mais la boucle et la prise de la barre restent à refaire à la main.
    Seulement comme brouillon.
 
@@ -69,15 +66,13 @@ prouver l'effet, et Gwendal choisit de le retoucher ou de prendre les quatre sui
 ## Règles techniques
 - **Mode** : le ticket MemoryStore porte l'arène et le mode (vagues ou libre). `RoundRules` reçoit une phase `Free`, sans
   fin ni minuteur : les canons, les vies et les bonus ne démarrent pas.
-- **Salle partagée** : une salle ouverte par arène, dans la MemoryStore. La salle y écrit son id et son nombre de joueurs
-  toutes les 20 s ; le hub y envoie le joueur si elle est récente et a moins de 12 joueurs, sinon il en ouvre une.
-  Deux arrivées en même temps peuvent dépasser 12 : le 13e se promène en attendant une place.
-- **Remotes**, sans argument : `StartExercise` et `StopExercise`. Le serveur choisit la place, y pose le joueur et compte.
+- **Départ** : comme les vagues infinies, un serveur réservé par joueur.
+- **Remotes**, sans argument : `StartExercise` et `StopExercise`. Le serveur pose le joueur au centre et compte.
 - **Répétitions** : temps d'exercice mesuré par le serveur, divisé par 2 s. Le client ne compte jamais.
 - **Attributs du joueur** : `ExerciseSince` (heure du serveur, absent à l'arrêt) et `ExerciseReps` (total à ce moment).
   L'écran calcule le reste, sans message à chaque répétition.
 - **Sauvegarde** : `Training.Reps[Theme]`, nettoyée comme `Training.Best`. Écrite avec l'XP et à l'arrêt.
-- **Places** : calculées en cercle autour de `Arena.Floor`. Rien à ajouter aux cartes.
+- **Place** : au centre de `Arena.Floor`. Rien à ajouter aux cartes.
 - Le code ne cherche pas de `Motor6D` : Roblox les remplace dans tous les jeux R15 le 18/02/2027.
 
 ## Contrat du matériel (pour Chêne)
@@ -91,15 +86,16 @@ prouver l'effet, et Gwendal choisit de le retoucher ou de prendre les quatre sui
   à `Grip`.
 
 ## Découpage
-1. **2a, Sport complet** (Paul) : salle partagée, places, compteur, squats, matériel provisoire. On regarde si la boucle
+1. **2a, Sport complet** (Paul) : départ, compteur, squats, matériel provisoire. On regarde si la boucle
    donne envie de rester **avant** de continuer.
 2. **2b, le matériel des cinq arènes** (Chêne) : peut commencer.
 3. **2c, les quatre autres exercices** (Gwendal ou Paul).
 
 ## Vérifier
-- Tests : répétitions, paliers, limite du jour, sauvegarde abîmée, choix de la salle (récente, pleine, morte), places.
-- Studio : 1 puis 4 joueurs, départ d'un voisin, chute, arrêt en bougeant, téléphone, boucle regardée image par image.
-- Seulement une fois publié : deux joueurs de deux hubs dans la même salle, et la déconnexion à 20 min.
+- Tests : répétitions, paliers, limite du jour, sauvegarde abîmée, ticket.
+- Studio : chute, arrêt en bougeant, téléphone, boucle regardée image par image.
+- Seulement une fois publié : le départ par le portail, et la déconnexion à 20 min.
 
 ## Hors de ce lot
+Arène libre à plusieurs : proposée, écartée par Paul (plus simple, plus fluide, rien ne distrait de la boucle).
 Classement par arène (lot 3), exercices actifs, matériel choisi à la main, échanges entre joueurs.
