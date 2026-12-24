@@ -35,6 +35,25 @@ return function(t)
 		expect.equal(Leaderboard.rankText(nil), "—")
 	end)
 
+	t.test("vagues infinies : un classement par arène, distinct des autres", function()
+		expect.equal(Leaderboard.waveStore("Sport"), "Leaderboard_Waves_Sport_All")
+		expect.equal(Leaderboard.waveStore("Inferno"), "Leaderboard_Waves_Inferno_All")
+	end)
+
+	t.test("vagues infinies : place et record du joueur", function()
+		local rows = { { n = "A", u = 11, v = 40 }, { n = "B", u = 22, v = 12 } }
+		expect.equal(Leaderboard.waveText(rows, 22, 12), "TOI : N°2 · VAGUE 12")
+		expect.equal(Leaderboard.waveText(rows, 22, 15), "TOI : N°2 · VAGUE 15") -- le classement a du retard
+		expect.equal(Leaderboard.waveText(rows, 33, 9), "TON RECORD : VAGUE 9") -- pas encore relu
+		expect.equal(Leaderboard.waveText(rows, 33, 0), "JOUE POUR ENTRER AU TOP !")
+		expect.equal(Leaderboard.waveText(nil, 33, 9), "TON RECORD : VAGUE 9") -- classement indisponible
+		local full = {}
+		for i = 1, 100 do
+			full[i] = { n = "X", u = 1000 + i, v = 50 }
+		end
+		expect.equal(Leaderboard.waveText(full, 33, 9), "VAGUE 9 · HORS DU TOP 100")
+	end)
+
 	t.test("combos en direct : les premiers, puis moi si je suis plus loin", function()
 		local function text(me: number, top: number, combos: { [number]: number }): string
 			local parts = {}

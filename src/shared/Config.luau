@@ -188,6 +188,25 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
+		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
+		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
+		Exercise = {
+			Orb1 = { Id = "rbxassetid://131043880662258", Volume = 0.4, Speed = 1 }, -- clic « Bien »
+			Orb2 = { Id = "rbxassetid://89132966403617", Volume = 0.45, Speed = 1 },
+			Orb3 = { Id = "rbxassetid://85161044621251", Volume = 0.5, Speed = 1 },
+			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
+			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1 },
+			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1 },
+			Bass1 = { Id = "rbxassetid://76950131512391", Volume = 0.45, Speed = 1 }, -- l'énergie arrive dans l'haltère
+			Bass2 = { Id = "rbxassetid://94025714111122", Volume = 0.55, Speed = 1 },
+			Bass3 = { Id = "rbxassetid://134133290447865", Volume = 0.65, Speed = 1 },
+			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1 },
+			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
+			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
+			NewGear1 = { Id = "rbxassetid://113457007486586", Volume = 0.55, Speed = 1 },
+			NewGear2 = { Id = "rbxassetid://75031101417992", Volume = 0.65, Speed = 1 },
+			NewGear3 = { Id = "rbxassetid://133596452658632", Volume = 0.75, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -207,6 +226,7 @@ return {
 		SaltoAvant = { Id = "rbxassetid://87755517899125", Speed = 1 },
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
+		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
@@ -297,6 +317,7 @@ return {
 	-- Classements mondiaux du hub (GAME.md, sections 4 et 7), Server.Systems.Leaderboards et Controllers/Leaderboards.
 	Leaderboards = {
 		RefreshSeconds = 60, -- hub : relecture des classements Roblox, partagée par tout le serveur
+		WaveSeconds = 30, -- vagues infinies : une arène relue à chaque fois (Roblox limite les lectures par minute)
 		SwapSeconds = 10, -- panneau : alterne semaine / tous les temps
 		Shown = 10, -- lignes affichées sur un panneau
 		Ranked = 100, -- au-delà, « pas encore dans le top 100 »
@@ -329,6 +350,36 @@ return {
 		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
 		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
 		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
+		-- Arène libre : une répétition toutes les RepSeconds s avec le premier haltère, de plus en plus
+		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
+		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
+		Free = {
+			Arenas = { Sport = "Squat" } :: { [string]: string },
+			RepSeconds = 2,
+			RepFastest = 1,
+			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, des
+			-- jours à la fin. Environ 96 h sans cliquer, donc 3 mois à 60 min par jour. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- stylua: ignore
+			Tiers = {
+				10, 25, 45, 70, 100, 140, 190, 250, 330, 430, 550, 700,
+				880, 1100, 1350, 1650, 2000, 2400, 2900, 3500, 4200, 5000, 6000, 7200,
+				8600, 10200, 12000, 14000, 16300, 19000, 22000, 25400, 29200, 33400, 38000, 43000,
+				48500, 54500, 61000, 68000, 75500, 83500, 92000, 101000, 110500, 120500, 131000, 142000,
+				153500, 165500, 178000, 191000, 204500, 218500, 233000, 248000, 263500, 279500, 296000,
+			},
+			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
+			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
+			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
+			HitReps = 3,
+			StreakMax = 5, -- « Parfait » d'affilée : une répétition de plus à chaque fois, jusqu'à 5 de plus
+			FuryHits = 5,
+			FurySeconds = 10,
+			FurySpeed = 2,
+			-- Pub facultative contre une part (Share) de l'haltère en cours (Systems/ExerciseAd). Product : id du produit
+			-- à créer sur le Creator Hub ; 0 = pas de pub. Secondes : avant la 1re proposition, entre deux, à l'écran.
+			Ad = { Product = 0, Share = 0.15, First = 180, Every = 420, Stay = 30 },
+			IdleWarning = 900, -- s sans toucher à rien : message (Roblox déconnecte à 1 200)
+		},
 		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },
 	},
 

@@ -8,6 +8,8 @@
 -- - Lecture (hub) : toutes les Config.Leaderboards.RefreshSeconds, une lecture du top 100 par tableau et par
 --   période, partagée par tout le serveur (aucune lecture par joueur). Publié en attributs (voir Types.luau) :
 --   Leaderboards (ReplicatedStorage) = top 10 avec pseudos, Ranks (chaque Player) = son rang dans le top 100.
+-- - Vagues infinies (#224) : un classement par arène, record de tous les temps. Écrit par Systems/Training en fin de partie
+--   ou au départ du joueur ; lu au hub, une arène toutes les WaveSeconds : attribut Waves_<Theme> (top 100).
 -- - Podium (ReplicatedStorage) = les 3 meilleurs scores de la semaine avec leur carte (niveau, titre, vitrine…), lue dans
 --   leur sauvegarde par Systems/PlayerData (setCardReader) après la publication du top, et gardée CARD_LIFE secondes.
 -- - Studio sans accès aux API : les appels échouent, un seul avertissement, les panneaux restent vides.
@@ -74,12 +76,20 @@ local function call<T>(requestType: Enum.DataStoreRequestType, fn: () -> T): (bo
 end
 
 -- Écrit dans un classement : `transform` reçoit l'ancienne valeur (0 si aucune), renvoie la nouvelle ou nil (rien).
-local function update(board: Board, period: Period, userId: number, transform: (number) -> number?)
-	local name = Leaderboard.storeName(board, period, os.time())
+local function update(name: string, userId: number, transform: (number) -> number?)
 	call(Enum.DataStoreRequestType.SetIncrementSortedAsync, function()
 		return DataStoreService:GetOrderedDataStore(name):UpdateAsync(tostring(userId), function(old: any)
 			return transform(if typeof(old) == "number" then old else 0)
 		end)
+	end)
+end
+
+-- En arrière-plan et en parallèle : l'arrêt du serveur n'attend que la plus lente.
+local function send(name: string, userId: number, transform: (number) -> number?)
+	writing += 1
+	task.spawn(function()
+		update(name, userId, transform)
+		writing -= 1
 	end)
 end
 
@@ -92,29 +102,29 @@ end
 -- Partie, fin de Coupe d'un joueur (Systems/PlayerData), avec la sauvegarde déjà à jour (record, victoires).
 -- Au plus 4 écritures par joueur et par Coupe (budget des classements : 30 + 5 par joueur et par minute).
 function Leaderboards.submit(userId: number, score: number, won: boolean, bestScore: number, wins: number)
-	-- En parallèle : l'arrêt du serveur n'attend que la plus lente.
-	local function send(board: Board, period: Period, transform: (number) -> number?)
-		writing += 1
-		task.spawn(function()
-			update(board, period, userId, transform)
-			writing -= 1
-		end)
+	local function to(board: Board, period: Period, transform: (number) -> number?)
+		send(Leaderboard.storeName(board, period, os.time()), userId, transform)
 	end
 	if bestScore >= 1 then
-		send("BestScore", "All", atLeast(math.floor(bestScore)))
+		to("BestScore", "All", atLeast(math.floor(bestScore)))
 	end
 	if score >= 1 then
-		send("BestScore", "Week", atLeast(math.floor(score)))
+		to("BestScore", "Week", atLeast(math.floor(score)))
 	end
 	if wins >= 1 then
-		send("Wins", "All", atLeast(math.floor(wins)))
+		to("Wins", "All", atLeast(math.floor(wins)))
 	end
 	if won then
 		-- ponytail: un essai qui a écrit mais renvoyé une erreur compterait 2 fois ; rare, sans enjeu.
-		send("Wins", "Week", function(old)
+		to("Wins", "Week", function(old)
 			return old + 1
 		end)
 	end
+end
+
+-- Partie, vagues infinies (Systems/Training) : record du joueur dans l'arène `theme`.
+function Leaderboards.submitWave(userId: number, theme: string, wave: number)
+	send(Leaderboard.waveStore(theme), userId, atLeast(wave))
 end
 
 local function readTop(name: string): { Entry }?
@@ -165,6 +175,16 @@ function Leaderboards.setCardReader(reader: (number) -> Card?)
 	readCard = reader
 end
 
+-- Lignes à afficher : les `count` premiers, avec leur pseudo.
+local function rowsOf(top: { Entry }, count: number): { Leaderboard.Row }
+	local rows: { Leaderboard.Row } = {}
+	for i = 1, math.min(count, #top) do
+		local userId = tonumber(top[i].key)
+		table.insert(rows, { n = userId and names[userId] or Texts.LeaderboardEmpty, u = userId, v = top[i].value })
+	end
+	return rows
+end
+
 local function publishTops()
 	local tops = {}
 	for _, board: Board in Leaderboard.boards do
@@ -172,16 +192,7 @@ local function publishTops()
 		for _, period: Period in Leaderboard.periods do
 			local top = entries[`{board}.{period}`]
 			if top then
-				local rows: { Leaderboard.Row } = {}
-				for i = 1, math.min(Config.Leaderboards.Shown, #top) do
-					local userId = tonumber(top[i].key)
-					table.insert(rows, {
-						n = userId and names[userId] or Texts.LeaderboardEmpty,
-						u = userId,
-						v = top[i].value,
-					})
-				end
-				tops[board][period] = rows
+				tops[board][period] = rowsOf(top, Config.Leaderboards.Shown)
 			end
 		end
 	end
@@ -278,6 +289,22 @@ local function refresh()
 	end
 end
 
+local function refreshWaves(theme: string)
+	local top = readTop(Leaderboard.waveStore(theme))
+	if not top then
+		return -- lecture ratée : l'ancien top reste affiché
+	end
+	local shown = {}
+	for _, entry in top do
+		local userId = tonumber(entry.key)
+		if userId then
+			table.insert(shown, userId)
+		end
+	end
+	resolveNames(shown)
+	ReplicatedStorage:SetAttribute(`Waves_{theme}`, HttpService:JSONEncode(rowsOf(top, #top)))
+end
+
 function Leaderboards.init()
 	-- Partie : les dernières écritures partent avant l'arrêt du serveur (vidé après le retour au hub).
 	game:BindToClose(function()
@@ -293,6 +320,14 @@ function Leaderboards.start()
 		return
 	end
 	Players.PlayerAdded:Connect(publishRanks)
+	task.spawn(function()
+		while true do
+			for _, theme in Config.Arena.Order do
+				task.wait(Config.Leaderboards.WaveSeconds) -- d'abord : les panneaux du hub lisent les leurs en premier
+				refreshWaves(theme)
+			end
+		end
+	end)
 	while true do
 		refresh()
 		task.wait(Config.Leaderboards.RefreshSeconds)

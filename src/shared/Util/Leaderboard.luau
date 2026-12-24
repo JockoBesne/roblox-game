@@ -39,6 +39,28 @@ function Leaderboard.storeName(board: Board, period: Period, unixTime: number): 
 	return if period == "All" then `Leaderboard_{board}_All` else `Leaderboard_{board}_W{Leaderboard.week(unixTime)}`
 end
 
+-- Classement des vagues infinies d'une arène (#224), tous les temps.
+function Leaderboard.waveStore(theme: string): string
+	return `Leaderboard_Waves_{theme}_All`
+end
+
+-- Ligne du bas du classement des vagues : place et record du joueur. `rows` : le top lu (nil = pas encore lu), `best` :
+-- son record sauvegardé (0 = aucun). Le classement peut avoir un peu de retard sur la sauvegarde.
+function Leaderboard.waveText(rows: { Row }?, me: number, best: number): string
+	local top: { Row } = rows or {}
+	for rank, row in top do
+		if row.u == me then
+			return string.format(Texts.Arenas.TopRank, rank, math.max(best, row.v))
+		end
+	end
+	if best < 1 then
+		return Texts.Arenas.TopNone
+	elseif rows and #rows >= Config.Leaderboards.Ranked then
+		return string.format(Texts.Arenas.TopOut, best, Config.Leaderboards.Ranked)
+	end
+	return string.format(Texts.Arenas.TopBest, best)
+end
+
 -- Rang de chaque joueur (UserId → rang à partir de 1) d'après une page triée du classement (clé = UserId).
 -- Une clé qui n'est pas un UserId est ignorée.
 function Leaderboard.ranks(entries: { { key: string, value: number } }): { [number]: number }

@@ -65,6 +65,12 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player:Play()
 end
 
+-- Son de l'arène libre à la force de l'haltère n° `tier` (Config.Sounds.Exercise).
+function Sounds.exercise(name: "Orb" | "Perfect" | "Bass" | "Fury" | "NewGear", tier: number, speedFactor: number?)
+	local force = 1 + math.min(2, tier * 3 // (#Config.Training.Free.Tiers + 1))
+	Sounds.play((name .. force) :: any, speedFactor)
+end
+
 function Sounds.init()
 	local output = Instance.new("AudioDeviceOutput")
 	output.Name = "JeuSons"
@@ -81,6 +87,9 @@ function Sounds.init()
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
+	for name, setting in Config.Sounds.Exercise do
+		make(output, name :: any, setting)
+	end
 end
 
 -- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).

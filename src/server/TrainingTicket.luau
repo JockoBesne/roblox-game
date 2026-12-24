@@ -1,8 +1,8 @@
 --!strict
--- Dit à un serveur de partie réservé qu'il sert à l'entraînement, et dans quelle arène (#224). Le hub l'écrit
+-- Dit à un serveur de partie réservé qu'il sert à l'entraînement, dans quelle arène, et si c'est l'arène libre (#224). Le hub l'écrit
 -- (Systems/TrainingGate) sous l'id du serveur avant d'y envoyer le joueur ; Systems/Round le lit au démarrage.
 -- Pas par les données de téléportation : le joueur peut les modifier, et changerait une Coupe en entraînement.
--- Ces deux fonctions attendent (appels réseau) : jamais dans un init().
+-- write et read attendent (appels réseau) : jamais dans un init().
 
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,21 +36,31 @@ local function call(fn: (MemoryStoreHashMap) -> any): (boolean, any)
 	return false, nil
 end
 
+-- Contenu d'un ticket : rang de l'arène (nil : pas un entraînement), et vrai pour l'arène libre.
+-- Un nombre seul : ticket d'un hub d'avant l'arène libre.
+function TrainingTicket.parse(value: any): (number?, boolean)
+	local arena = if typeof(value) == "table" then value.arena else value
+	if not Check.integer(arena, 1, #Config.Arena.Order) then
+		return nil, false
+	end
+	return arena, typeof(value) == "table" and value.free == true
+end
+
 -- Vrai si le serveur `serverId` trouvera bien son arène.
-function TrainingTicket.write(serverId: string, arena: number): boolean
+function TrainingTicket.write(serverId: string, arena: number, free: boolean): boolean
 	local ok = call(function(map)
-		map:SetAsync(serverId, arena, LIFE)
+		map:SetAsync(serverId, { arena = arena, free = free }, LIFE)
 		return nil
 	end)
 	return ok
 end
 
--- Rang de l'arène d'entraînement de ce serveur, nil pour une Coupe.
-function TrainingTicket.read(serverId: string): number?
-	local _, arena = call(function(map)
+-- Arène d'entraînement de ce serveur (nil : une Coupe), et vrai pour l'arène libre.
+function TrainingTicket.read(serverId: string): (number?, boolean)
+	local _, value = call(function(map)
 		return map:GetAsync(serverId)
 	end)
-	return if Check.integer(arena, 1, #Config.Arena.Order) then arena else nil
+	return TrainingTicket.parse(value)
 end
 
 return TrainingTicket

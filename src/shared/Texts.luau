@@ -44,6 +44,36 @@ return {
 		NewRecord = "NOUVEAU RECORD !",
 		XP = "+%s XP",
 		Limit = "Limite d'XP du jour atteinte : reviens demain, ou joue pour le record",
+		-- Arène libre
+		Start = "S'ENTRAÎNER",
+		Stop = "ARRÊTER",
+		NewGear = "NOUVEL HALTÈRE",
+		GearCount = "HALTÈRES\n%d / %d",
+		GearReps = "%s / %s", -- répétitions faites pour remplir cet haltère
+		TotalReps = "%s\nrépétitions",
+		-- Un par palier de Config.Training.Free.Tiers, plus le premier ; dessinés par Controllers/ExerciseGear.
+		-- stylua: ignore
+		Gear = {
+			"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
+			"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
+			"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
+			"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
+			"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
+			"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
+			"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
+			"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
+		},
+		GearMax = "AU MAXIMUM !",
+		Energy = "FURIE",
+		Fury = "MODE FURIE !",
+		Perfect = "PARFAIT !",
+		Nice = "BIEN !",
+		Streak = "PARFAIT x%d !",
+		OrbReps = "+%d répétitions",
+		AdBonus = "+%d %%",
+		AdWatch = "Regarde une pub pour remplir ton haltère",
+		FreeLimit = "C'est tout pour aujourd'hui : reviens demain !",
+		Idle = "Toujours là ? Touche l'écran pour rester",
 	},
 
 	-- Tribune (issue #248)
@@ -375,8 +405,14 @@ return {
 		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
 		Closed = "FERMÉE",
 		Endless = "VAGUES INFINIES",
-		Free = "ARÈNE LIBRE\nBIENTÔT",
+		Free = "ARÈNE LIBRE",
+		FreeSoon = "ARÈNE LIBRE\nBIENTÔT",
 		Leaving = "DÉPART…",
 		Failed = "Départ raté, réessaie",
+		Top = "TOP VAGUES", -- classement des vagues infinies (Controllers/WaveBoard)
+		TopRank = "TOI : N°%d · VAGUE %d",
+		TopBest = "TON RECORD : VAGUE %d",
+		TopOut = "VAGUE %d · HORS DU TOP %d",
+		TopNone = "JOUE POUR ENTRER AU TOP !",
 	},
 }
