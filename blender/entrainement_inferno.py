@@ -38,7 +38,7 @@ V = Vector
 # matière principale, métal ou dorures, ombre, étoffe ou toits, lave ou lumière, bois.
 PARTS = ("Main", "Trim", "Dark", "Cloth", "Lit", "Wood")
 GEARS = [
-    ("CHAUDRON DE SORCIÈRE", x.chaudron, 0, 0.1, (0.5, -0.54), "6A4A86 C9A8E6 33214A - 8CFF3A"),  # par les deux pieds de devant
+    ("CHAUDRON DE SORCIÈRE", x.chaudron, 0, 0.1, None, "6A4A86 C9A8E6 33214A - 8CFF3A"),  # par le bout des deux pieds de devant
     ("BOULE DE CRISTAL", x.boule, 0, 0, None, "7A3B2A E6B450 7A2AE0 8E1F6A D79AFF"),
     ("GRIMOIRE INTERDIT", x.grimoire, 0, 0, None, "8E1F2A E6B450 4A3440 E8DCC0 FF5A1E"),
     ("ENCLUME DU DIABLE", x.enclume, 0, 0, None, "6E7488 C3CAD4 3E3A46 8E1F2A FFB03A 8A5A3A"),

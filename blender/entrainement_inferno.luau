@@ -354,7 +354,7 @@ local PARTS: { [string]: { number } } = {
 	Inferno_Gear59Wood = { 2.0779, 0.6921, 0.8785, 0.0044, 0.5900, -0.8807 },
 }
 local TIERS: { [number]: { any } } = {
-	[0] = { 2.5373, -0.0000, -0.2537, -1.3701, 1.0000, 2.0500, 1.7120, 1.2686, { Bone = "F3E6CC", Dark = "33214A", Lit = "8CFF3A*", Main = "6A4A86", Trim = "C9A8E6" }, "CHAUDRON DE SORCIÈRE" },
+	[0] = { 2.5373, -0.0000, -0.1337, -2.1321, 1.0000, 1.9300, 0.9500, 1.2500, { Bone = "F3E6CC", Dark = "33214A", Lit = "8CFF3A*", Main = "6A4A86", Trim = "C9A8E6" }, "CHAUDRON DE SORCIÈRE" },
 	[1] = { 2.6247, -0.1050, 0.1206, -2.1761, 1.0051, 1.9398, 0.9548, 1.2564, { Cloth = "8E1F6A", Dark = "7A2AE0", Lit = "D79AFF*", Main = "7A3B2A", Trim = "E6B450" }, "BOULE DE CRISTAL" },
 	[2] = { 2.4801, -0.0000, 0.1212, -1.2649, 1.0102, 1.9496, 0.9597, 1.2627, { Bone = "F3E6CC", Cloth = "E8DCC0", Dark = "4A3440", Lit = "FF5A1E*", Main = "8E1F2A", Trim = "E6B450" }, "GRIMOIRE INTERDIT" },
 	[3] = { 2.6832, 0.0852, 0.1218, -1.6093, 1.0153, 1.9594, 0.9645, 1.2691, { Cloth = "8E1F2A", Dark = "3E3A46", Lit = "FFB03A*", Main = "6E7488", Trim = "C3CAD4", Wood = "8A5A3A" }, "ENCLUME DU DIABLE" },
