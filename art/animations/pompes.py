@@ -10,14 +10,14 @@ import os
 from math import acos, cos, degrees, hypot, pi, radians, sin, atan2, asin
 
 SOL = -3.19  # sous le centre du HumanoidRootPart
-MAINS = (1.75, 0.292, -0.45)  # poignet droit : côté, hauteur au-dessus du sol, avant (-Z) ; la main descend droite sous lui
-POINGS = 60  # degrés vers l'intérieur : la moyenne des avant-bras, pour que les poignets se tordent peu
+MAINS = (1.55, 0.292, -0.6)  # poignet droit : côté, hauteur au-dessus du sol, avant (-Z) ; la main descend droite sous lui
+POINGS = 70  # degrés vers l'intérieur : la moyenne des avant-bras, pour que les poignets se tordent peu
 PIEDS = 3.4  # derrière le centre : la pointe des pieds, fixe
 COUDES = (1, -0.4, 0.7)  # vers où partent les coudes : écartés et bas, sinon ils rentrent dans la pierre
 # Courbes (temps, valeur en degrés), adoucies entre deux points. Tête baissée et dos presque plat : la pierre passe au-dessus.
-PENTE = [(0, 16.4), (1.1, 6), (1.25, 5.4), (1.7, 16.7), (2, 16.4)]  # du corps : 16 = bras tendus, 5 = poitrine près du sol
-REINS = [(0, -6), (1.1, 0), (1.25, 0.5), (1.45, 0), (1.7, -6.5), (2, -6)]  # négatif : bassin haut ; le dos se relève moins que les jambes
-TETE = [(0, -28), (1.1, -14), (1.25, -12), (1.42, -30), (1.7, -30), (2, -28)]
+PENTE = [(0, 18.33), (1.1, 6), (1.25, 5.4), (1.7, 18.36), (2, 18.33)]  # du corps : 18 = bras tendus, 5 = poitrine près du sol
+REINS = [(0, -5), (1.1, 0), (1.25, 0.5), (1.45, 0), (1.7, -5), (2, -5)]  # négatif : bassin haut ; le dos se relève moins que les jambes
+TETE = [(0, -32), (1.1, -14), (1.25, -12), (1.42, -32), (1.7, -34), (2, -32)]
 PAS = 1 / 15
 
 
