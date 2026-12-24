@@ -12,9 +12,12 @@ local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 local TrainingRules = require(script.Parent.Parent.Training.TrainingRules)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
+
+local RECEIPTS = 100 -- reçus gardés
 
 local PlayerDataRules = {}
 
@@ -68,6 +71,7 @@ export type Data = {
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
+	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/ExerciseAd)
 }
 
 local function emptyRun(): Run
@@ -111,6 +115,7 @@ function PlayerDataRules.template(): Data
 		Challenges = DailyRules.emptyChallenges(),
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
+		Receipts = {},
 	}
 end
 
@@ -148,6 +153,13 @@ function PlayerDataRules.sanitize(data: Data)
 	DailyRules.sanitize(raw)
 	PassRules.sanitize(raw)
 	TrainingRules.sanitize(raw)
+	local receipts = {}
+	for _, id in raw.Receipts do
+		if typeof(id) == "string" then
+			table.insert(receipts, id)
+		end
+	end
+	raw.Receipts = receipts
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -174,6 +186,21 @@ function PlayerDataRules.sanitize(data: Data)
 	end
 end
 
+-- Carte publique du joueur (podium du hub), d'après une sauvegarde déjà nettoyée.
+function PlayerDataRules.card(data: Data): Leaderboard.Card
+	return {
+		l = Level.of(data.XP),
+		b = data.CardBorder,
+		t = data.Title,
+		s = table.clone(data.Showcase),
+		k = {
+			AchievementRules.stat(data, "Wins"),
+			AchievementRules.stat(data, "BestCombo"),
+			AchievementRules.stat(data, "Wave"),
+		},
+	}
+end
+
 -- Bordure choisie pour la carte ou la barre d'XP (0 = suivre le niveau). Vrai si ça change quelque chose.
 function PlayerDataRules.setBorder(data: Data, field: string, border: number): boolean
 	if (field ~= "CardBorder" and field ~= "BarBorder") or not Level.canWear(border, Level.of(data.XP)) then
@@ -184,6 +211,18 @@ function PlayerDataRules.setBorder(data: Data, field: string, border: number): b
 		return false
 	end
 	saved[field] = border
+	return true
+end
+
+-- Reçu Roblox `id` (achat ou pub) : vrai la première fois seulement, pour ne jamais donner deux fois la même chose.
+function PlayerDataRules.receive(data: Data, id: string): boolean
+	if table.find(data.Receipts, id) then
+		return false
+	end
+	table.insert(data.Receipts, id)
+	if #data.Receipts > RECEIPTS then
+		table.remove(data.Receipts, 1)
+	end
 	return true
 end
 
@@ -232,8 +271,9 @@ end
 function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Random?)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
 	data.Crown = cup.crown == true
-	AchievementRules.finishCup(data, cup.won)
 	local today = Daily.day(now or os.time())
+	-- Éliminé dès la vague 1 : ne compte pas pour Marathon, comme pour les défis (sinon mourir exprès suffirait).
+	AchievementRules.finishCup(data, cup.won, if cup.won or cup.wave > 1 then today else nil)
 	DailyRules.addCup(data, cup, today, rng or Random.new())
 	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
 	local stats = RunStatsRules.clean(cup.stats)

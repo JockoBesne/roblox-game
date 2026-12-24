@@ -8,8 +8,13 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 export type Board = "BestScore" | "Wins"
 export type Period = "Week" | "All"
--- Pseudo, valeur ; t : id du succès dont il porte le titre, s : ids des succès en vitrine sur sa carte (absents : rien).
-export type Row = { n: string, v: number, t: string?, s: { string }? }
+-- Pseudo, valeur, UserId (portrait).
+export type Row = { n: string, v: number, u: number? }
+-- Carte publique d'un joueur : niveau, bordure choisie (0 = celle du niveau), id du succès dont il porte le titre
+-- ("" = aucun), ids des 3 succès en vitrine ("" = vide), et ses chiffres : victoires, meilleur combo, meilleure vague.
+export type Card = { l: number, b: number, t: string, s: { string }, k: { number } }
+-- Attribut Podium (ReplicatedStorage, JSON) : les 3 meilleurs scores de la semaine, dans l'ordre, avec leur carte.
+export type PodiumRow = Card & { u: number, n: string }
 -- Attribut Leaderboards (ReplicatedStorage, JSON) : top affiché ; une période absente = classement indisponible.
 export type Tops = { [Board]: { [Period]: { Row } } }
 -- Attribut Ranks (chaque Player, JSON) : rang du joueur, 0 = pas dans le top Config.Leaderboards.Ranked.
@@ -32,6 +37,28 @@ end
 -- zéro du lundi se fait toute seule).
 function Leaderboard.storeName(board: Board, period: Period, unixTime: number): string
 	return if period == "All" then `Leaderboard_{board}_All` else `Leaderboard_{board}_W{Leaderboard.week(unixTime)}`
+end
+
+-- Classement des vagues infinies d'une arène (#224), tous les temps.
+function Leaderboard.waveStore(theme: string): string
+	return `Leaderboard_Waves_{theme}_All`
+end
+
+-- Ligne du bas du classement des vagues : place et record du joueur. `rows` : le top lu (nil = pas encore lu), `best` :
+-- son record sauvegardé (0 = aucun). Le classement peut avoir un peu de retard sur la sauvegarde.
+function Leaderboard.waveText(rows: { Row }?, me: number, best: number): string
+	local top: { Row } = rows or {}
+	for rank, row in top do
+		if row.u == me then
+			return string.format(Texts.Arenas.TopRank, rank, math.max(best, row.v))
+		end
+	end
+	if best < 1 then
+		return Texts.Arenas.TopNone
+	elseif rows and #rows >= Config.Leaderboards.Ranked then
+		return string.format(Texts.Arenas.TopOut, best, Config.Leaderboards.Ranked)
+	end
+	return string.format(Texts.Arenas.TopBest, best)
 end
 
 -- Rang de chaque joueur (UserId → rang à partir de 1) d'après une page triée du classement (clé = UserId).

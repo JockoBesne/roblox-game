@@ -44,6 +44,35 @@ return {
 		NewRecord = "NOUVEAU RECORD !",
 		XP = "+%s XP",
 		Limit = "Limite d'XP du jour atteinte : reviens demain, ou joue pour le record",
+		-- Arène libre
+		Start = "S'ENTRAÎNER",
+		Stop = "ARRÊTER",
+		NewGear = "NOUVEL HALTÈRE",
+		GearName = "%d. %s", -- numéro et nom de l'haltère
+		GearKilos = "%s / %s KG", -- kilos levés pour remplir cet haltère
+		Kilos = "+%s KG", -- à chaque levée
+		FuryCount = "%d/%d", -- orbes touchés avant la furie
+		-- Un par palier de Config.Training.Free.Tiers, plus le premier ; dessinés par Controllers/ExerciseGear.
+		-- stylua: ignore
+		Gear = {
+			"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
+			"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
+			"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
+			"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
+			"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
+			"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
+			"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
+			"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
+		},
+		GearMax = "AU MAXIMUM !",
+		Fury = "MODE FURIE !",
+		Perfect = "PARFAIT !",
+		Nice = "BIEN !",
+		Streak = "PARFAIT x%d !",
+		AdBonus = "+%d %%",
+		AdWatch = "Regarde une pub pour remplir ton haltère",
+		FreeLimit = "XP du jour au maximum : l'haltère continue !",
+		Idle = "Toujours là ? Touche l'écran pour rester",
 	},
 
 	-- Tribune (issue #248)
@@ -136,10 +165,11 @@ return {
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
 	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
 	LeaderboardPeriods = { Week = "Cette semaine", All = "Tous les temps" },
-	LeaderboardRow = "%d. %s", -- rang, pseudo
+	LeaderboardFree = "Place à prendre !", -- ligne sans joueur
+	PodiumFree = "This could be you!", -- podium du hub : carte d'une place libre (Controllers/Podium)
 	LeaderboardYou = "Toi : n°%d",
 	LeaderboardNotRanked = "Pas encore dans le top %d",
-	LeaderboardEmpty = "—", -- classement indisponible (Studio sans accès aux API) ou ligne vide
+	LeaderboardEmpty = "—", -- classement indisponible (Studio sans accès aux API)
 
 	-- Sauvegarde (message affiché quand le serveur renvoie le joueur)
 	DataLoadFailed = "Ta sauvegarde n'a pas pu être chargée. Reviens dans un instant !",
@@ -156,20 +186,20 @@ return {
 	ComboMultiplier = "x%d",
 	ComboFigure = "FIGURE ×%d !", -- remplace « COMBO » un instant après une esquive en figure
 	-- Grand titre à l'écran quand on atteint ce combo (Controllers/Combo), dans la couleur du combo. En anglais, dans
-	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Locked In », « Aura Farmer »…).
+	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Aura Farmer »…). Noms choisis par Gwendal (#209).
 	ComboStreaks = {
 		[5] = "ON FIRE!",
 		[10] = "UNTOUCHABLE!",
-		[20] = "UNSTOPPABLE!",
-		[35] = "LOCKED IN!",
-		[50] = "AURA FARMER!",
+		[20] = "AURA FARMER!",
+		[35] = "COOKING!",
+		[50] = "MEGA COMBO!",
 		[75] = "LEGENDARY!",
 		[100] = "DIVINE!",
 		[150] = "SUPERNOVA!",
-		[200] = "INFINITE AURA!",
+		[200] = "LIMITLESS!",
 		[250] = "HIGH VOLTAGE!",
 		[300] = "MACHIAVELLIAN!",
-		[350] = "LIMITLESS!",
+		[350] = "AURA OVERLOAD!",
 		[400] = "GOD MODE!",
 		[450] = "ASCENDED!",
 		[500] = "TRANSCENDENT!",
@@ -182,10 +212,10 @@ return {
 		[80] = "ULTRA COMBO",
 		[100] = "DIVINE",
 		[150] = "SUPERNOVA",
-		[200] = "INFINITE AURA",
+		[200] = "LIMITLESS",
 		[250] = "HIGH VOLTAGE",
 		[300] = "MACHIAVELLIAN",
-		[350] = "LIMITLESS",
+		[350] = "AURA OVERLOAD",
 		[400] = "GOD MODE",
 		[450] = "ASCENDED",
 		[500] = "TRANSCENDENT",
@@ -274,7 +304,7 @@ return {
 			BarBorder = "Choisis l'ornement de ta barre d'XP parmi ceux que tu as débloqués",
 		},
 		BorderAuto = "MON NIVEAU", -- la bordure change toute seule avec le niveau
-		BadgesHint = "Choisis 3 succès : tout le monde les voit sur le classement du hub !",
+		BadgesHint = "Choisis 3 succès : tout le monde les voit si tu montes sur le podium du hub !",
 		TitlesHint = "Porte un titre sous ton pseudo",
 		NoBadges = "Joue une Coupe pour gagner tes premiers succès !",
 		NoTitle = "SANS TITRE",
@@ -374,8 +404,14 @@ return {
 		Train = "Entraîne-toi et gagne de l'XP", -- arène ouverte, devant son portail
 		Closed = "FERMÉE",
 		Endless = "VAGUES INFINIES",
-		Free = "ARÈNE LIBRE\nBIENTÔT",
+		Free = "ARÈNE LIBRE",
+		FreeSoon = "ARÈNE LIBRE\nBIENTÔT",
 		Leaving = "DÉPART…",
 		Failed = "Départ raté, réessaie",
+		Top = "TOP VAGUES", -- classement des vagues infinies (Controllers/WaveBoard)
+		TopRank = "TOI : N°%d · VAGUE %d",
+		TopBest = "TON RECORD : VAGUE %d",
+		TopOut = "VAGUE %d · HORS DU TOP %d",
+		TopNone = "JOUE POUR ENTRER AU TOP !",
 	},
 }

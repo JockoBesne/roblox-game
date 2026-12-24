@@ -13,6 +13,20 @@ return function(t)
 		t.expect.equal(b.RoundsPlayed + b.Wins + b.BestWave, 0)
 	end)
 
+	t.test("reçus : chacun une seule fois, les plus vieux oubliés, valeurs abîmées retirées", function()
+		local data = PlayerDataRules.template()
+		t.expect.equal(PlayerDataRules.receive(data, "a"), true)
+		t.expect.equal(PlayerDataRules.receive(data, "a"), false)
+		for i = 1, 100 do
+			PlayerDataRules.receive(data, "r" .. i)
+		end
+		t.expect.equal(#data.Receipts, 100)
+		t.expect.equal(PlayerDataRules.receive(data, "r1"), false);
+		(data :: any).Receipts = { "x", 3, "y" }
+		PlayerDataRules.sanitize(data)
+		t.expect.equal(#data.Receipts, 2)
+	end)
+
 	t.test("pièces : seuls les montants positifs et finis comptent", function()
 		local data = PlayerDataRules.template()
 		PlayerDataRules.addCoins(data, 12)
@@ -245,4 +259,30 @@ return function(t)
 		PlayerDataRules.finishCup(data, cup)
 		t.expect.falsy(data.Crown)
 	end)
+
+	t.test(
+		"carte publique : niveau, bordure, titre, vitrine et chiffres ; sauvegarde vide ou abîmée comprise",
+		function()
+			local data = PlayerDataRules.template()
+			data.XPVersion = 1
+			data.XP = Level.xpAt(20)
+			data.CardBorder = 10
+			data.Wins, data.BestWave = 3, 12
+			data.Progress.BestCombo = 40
+			PlayerDataRules.sanitize(data)
+			local card = PlayerDataRules.card(data)
+			t.expect.equal(card.l, 20)
+			t.expect.equal(card.b, 10)
+			t.expect.equal(table.concat(card.k, " "), "3 40 12")
+			card.s[1] = "x"
+			t.expect.equal(data.Showcase[1], "") -- une copie : la sauvegarde ne bouge pas
+
+			local broken: any = { XP = "beaucoup", Title = 5, Showcase = "rien" }
+			PlayerDataRules.sanitize(broken)
+			local empty = PlayerDataRules.card(broken)
+			t.expect.equal(empty.l, 1)
+			t.expect.equal(empty.t, "")
+			t.expect.equal(table.concat(empty.k, " "), "0 0 0")
+		end
+	)
 end

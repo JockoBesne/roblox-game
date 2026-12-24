@@ -48,7 +48,8 @@ local CupRules = require(script.CupRules)
 
 local MAX_ID = 40 -- octets : plus long que tous les ids de la liste
 -- Meilleur combo par arène (rang dans Config.Arena.Order) : seules celles d'un trophée caché sont comptées.
-local COMBO_IN_ARENA: { [number]: AchievementList.Stat } = { "ComboSport", "ComboForest", "ComboNeon" }
+local COMBO_IN_ARENA: { [number]: AchievementList.Stat } =
+	{ [1] = "ComboSport", [2] = "ComboForest", [3] = "ComboNeon", [5] = "ComboInferno" }
 local GLADIATOR_ARENA = 4 -- Colosseum (Last Gladiator)
 local GLADIATOR_PLAYERS = 12
 local TRIPLE_JUMP = 3 -- balles roulantes en un seul saut
@@ -350,12 +351,16 @@ function Achievements.init()
 	Combo.grazed.connect(function(player, combo)
 		local arena = Round.getState().arena
 		local wave = Round.getState().wave
+		local cup = cupOf(player)
 		whilePlaying(player, function(data)
 			AchievementRules.add(data, "Grazes", 1)
 			AchievementRules.record(data, "BestCombo", combo)
 			local arenaStat: AchievementList.Stat? = COMBO_IN_ARENA[arena]
 			if arenaStat then
 				AchievementRules.record(data, arenaStat, combo)
+			end
+			if cup then
+				AchievementRules.record(data, "GrandSlam", CupRules.combo(cup, arena, combo))
 			end
 			if wave == 1 then
 				AchievementRules.record(data, "ComboWave1", combo)

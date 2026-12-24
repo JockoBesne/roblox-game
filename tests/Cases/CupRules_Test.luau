@@ -76,6 +76,36 @@ return function(t)
 		end
 	)
 
+	t.test("Clean Sheet et Light as a Leaf : les 5 vagues du Stadium, puis de la forêt, sans perdre de vie", function()
+		local cup = CupRules.new()
+		for wave = 1, 10 do
+			if wave == 6 then
+				CupRules.arenaStarted(cup)
+			end
+			CupRules.waveStarted(cup, wave)
+			local earned = CupRules.waveSurvived(cup, wave, if wave <= 5 then 1 else 2)
+			expect.equal(has(earned, "CleanSheet"), wave == 5)
+			expect.equal(has(earned, "LightAsALeaf"), wave == 10)
+		end
+		local hit = CupRules.new()
+		CupRules.waveStarted(hit, 1)
+		CupRules.lifeLost(hit)
+		CupRules.waveStarted(hit, 5)
+		expect.falsy(has(CupRules.waveSurvived(hit, 5, 1), "CleanSheet"))
+	end)
+
+	t.test("Grand Slam : arènes différentes avec un combo x50, 5 pour le succès", function()
+		local cup = CupRules.new()
+		expect.equal(CupRules.combo(cup, 1, 49), 0)
+		expect.equal(CupRules.combo(cup, 1, 50), 1)
+		expect.equal(CupRules.combo(cup, 1, 80), 1)
+		for arena = 2, 5 do
+			expect.equal(CupRules.combo(cup, arena, 10), arena - 1)
+			expect.equal(CupRules.combo(cup, arena, 50), arena)
+		end
+		expect.equal(AchievementList.byId.GrandSlam.goal, 5)
+	end)
+
 	t.test("figures : figures différentes de la Coupe, changements de figure dans un même combo", function()
 		local cup = CupRules.new()
 		local kinds, alternations = CupRules.figure(cup, "A")

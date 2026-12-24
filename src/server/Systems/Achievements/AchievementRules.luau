@@ -3,8 +3,9 @@
 -- les succès débloqués. Testé dans tests/Cases/AchievementRules_Test.luau.
 -- Sauvegarde (Systems/PlayerData) :
 -- - Achievements : id → date du déblocage (os.time). Un succès débloqué ne se perd jamais, même retiré de la liste.
--- - Progress : compteurs des succès (Shared/Achievements.Stat), Streak (victoires de suite en cours) et InCup
---   (1 = une Coupe commencée pas encore comptée : partir en cours de Coupe casse la série).
+-- - Progress : compteurs des succès (Shared/Achievements.Stat), Streak (victoires de suite en cours), InCup
+--   (1 = une Coupe commencée pas encore comptée : partir en cours de Coupe casse la série), CupDay et DayCups (jour,
+--   Shared/Daily.day, de la dernière Coupe comptée, et Coupes comptées ce jour-là).
 -- - Title : id du succès dont le joueur porte le titre ("" = aucun).
 -- - Showcase : les SHOWCASE succès mis en vitrine sur sa carte ("" = emplacement vide).
 
@@ -33,8 +34,8 @@ local AchievementRules = {
 	SHOWCASE = 3, -- emplacements de la vitrine (Controllers/ProfileCard)
 }
 
--- Clés acceptées dans Progress : les compteurs de la liste, et la série de victoires en cours.
-local keys: { [string]: true } = { Streak = true, InCup = true }
+-- Clés acceptées dans Progress : les compteurs de la liste, la série de victoires en cours et les Coupes du jour.
+local keys: { [string]: true } = { Streak = true, InCup = true, CupDay = true, DayCups = true }
 for _, achievement in Achievements.list do
 	keys[achievement.stat] = true
 end
@@ -95,12 +96,19 @@ function AchievementRules.startCup(data: Data)
 	data.Progress.InCup = 1
 end
 
--- Fin de Coupe comptée (PlayerDataRules.finishCup) : série de victoires.
-function AchievementRules.finishCup(data: Data, won: boolean)
+-- Fin de Coupe comptée (PlayerDataRules.finishCup) : série de victoires, et Coupes du jour `today` (Marathon ; nil : cette
+-- Coupe n'y compte pas).
+function AchievementRules.finishCup(data: Data, won: boolean, today: number?)
 	data.Progress.InCup = 0
 	local streak = if won then (data.Progress.Streak or 0) + 1 else 0
 	data.Progress.Streak = streak
 	AchievementRules.record(data, "BestStreak", streak)
+	if not today then
+		return
+	end
+	local dayCups = if data.Progress.CupDay == today then (data.Progress.DayCups or 0) + 1 else 1
+	data.Progress.CupDay, data.Progress.DayCups = today, dayCups
+	AchievementRules.record(data, "Marathon", dayCups)
 end
 
 -- Vrai si le joueur a déjà débloqué un succès qui donne un titre.

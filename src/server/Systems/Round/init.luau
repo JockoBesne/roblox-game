@@ -13,6 +13,7 @@
 --   on garde celle qui est sortie.
 -- - Entraînement (#224) : un serveur réservé à un joueur, dont l'arène est lue avant de commencer (TrainingTicket ; en
 --   Studio, attribut TrainingArena de Workspace, 1 à 5). Vagues sans fin dans cette arène, Round.restart relance.
+--   Arène libre : phase Free, sans manche (Round.isFree, Systems/Exercise ; en Studio, attribut TrainingFree = true en plus).
 --   Round.isTraining() : les systèmes qui donnent une récompense de Coupe ne donnent rien.
 -- Attention : le joueur contrôle la physique de son personnage. Les touches, bonus et récompenses vérifient
 -- Round.isPlaying(player) côté serveur, jamais « il est dans l'arène ».
@@ -27,7 +28,6 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
-local Check = require(ReplicatedStorage.Shared.Util.Check)
 local TrainingTicket = require(script.Parent.Parent.TrainingTicket)
 
 local TICK = 0.1 -- secondes entre deux vérifications
@@ -146,7 +146,7 @@ end
 
 -- Où le joueur doit être maintenant (nil = là où Roblox le fait apparaître, s'il n'y a pas d'arène).
 local function placeFor(player: Player): BasePart?
-	if state.phase == "Lobby" then
+	if state.phase == "Lobby" or state.phase == "Free" then
 		return spawnAt(table.find(Players:GetPlayers(), player) or 1) -- on attend le groupe dans l'arène
 	end
 	local index = spawnIndex[player]
@@ -293,20 +293,23 @@ function Round.init()
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 end
 
--- Arène d'entraînement de ce serveur, nil pour une Coupe. Peut attendre (réseau).
-local function trainingArena(): number?
+-- Arène d'entraînement de ce serveur (nil pour une Coupe), et vrai pour l'arène libre. Peut attendre (réseau).
+local function trainingArena(): (number?, boolean)
 	if RunService:IsStudio() then
 		local arena: any = workspace:GetAttribute("TrainingArena")
-		return if Check.integer(arena, 1, #Config.Arena.Order) then arena else nil
+		return TrainingTicket.parse({ arena = arena, free = workspace:GetAttribute("TrainingFree") })
 	end
-	return if game.PrivateServerId ~= "" then TrainingTicket.read(game.PrivateServerId) else nil
+	if game.PrivateServerId == "" then
+		return nil, false
+	end
+	return TrainingTicket.read(game.PrivateServerId)
 end
 
 function Round.start()
 	-- Rien n'est publié avant de connaître le mode : le survol du client partirait dans la mauvaise arène.
-	local arena = trainingArena()
+	local arena, free = trainingArena()
 	if arena then
-		state = RoundRules.initial(arena)
+		state = RoundRules.initial(arena, free)
 		showArena(Config.Arena.Order[arena])
 		for _, player in Players:GetPlayers() do
 			moveTo(player, placeFor(player))
@@ -339,6 +342,11 @@ end
 -- Vrai si ce serveur sert à l'entraînement : que de l'XP (Systems/Training), aucune récompense de Coupe.
 function Round.isTraining(): boolean
 	return state.training == true
+end
+
+-- Vrai en arène libre.
+function Round.isFree(): boolean
+	return state.phase == "Free"
 end
 
 -- Entraînement fini : nouvelle partie sur place. Sans effet en Coupe ou pendant une partie.

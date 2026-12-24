@@ -305,7 +305,17 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
     Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre** *(à venir)* : un exercice AFK par arène. Puis un classement des vagues par arène.
+  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport ; les quatre
+    autres arènes arrivent). XP versée toutes les 30 s, de 50 par minute en Sport à 450 en Inferno, 60 min payées par jour.
+    - **60 haltères** à débloquer avec les répétitions, du bois au dernier (58 700 répétitions). Une répétition dure 2 s
+      avec le premier, 1 s avec le dernier ; l'écran les montre en **kilos soulevés**, avec des squats calés sur la musique, et le personnage grandit jusqu'à +30 %. Tout débloquer demande environ 20 h
+      sans cliquer, 10 h en touchant tous les disques. Les répétitions comptent sans limite par jour : seule l'XP s'arrête
+      à 60 min.
+    - **Disques dorés** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
+      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse. Ils ne donnent ni XP ni pièces.
+    - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
+  - **Classement des vagues par arène** : à côté de la carte du portail, le top 100 des records de vagues infinies de cette
+    arène (tous les temps), avec la place et le record du joueur.
 - **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
   arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.
 - **Classements dans le décor** : 2 panneaux, un de chaque côté du portail « PLAY NOW » : « Meilleur score » à
@@ -556,10 +566,10 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
   (voir « Les annonces », section 4).
-- Une animation tous les 50, chacune avec son geste : x150 SUPERNOVA (explosion), x200 INFINITE AURA (ruban en « ∞ »),
-  x250 HIGH VOLTAGE (foudre), x300 MACHIAVELLIAN (flammes noires), x350 LIMITLESS (arc-en-ciel et étoiles en orbite),
+- Une animation tous les 50, chacune avec son geste : x150 SUPERNOVA (explosion), x200 LIMITLESS (ruban en « ∞ »),
+  x250 HIGH VOLTAGE (foudre), x300 MACHIAVELLIAN (flammes noires), x350 AURA OVERLOAD (arc-en-ciel et étoiles en orbite),
   x400 GOD MODE (texte qui « bugge »), x450 ASCENDED (ailes, auréole, plumes), x500 TRANSCENDENT (trou noir), rejouée
-  ensuite tous les 50. Ordre choisi par BBCypher ; HIGH VOLTAGE, SUPERNOVA et ASCENDED : noms à valider par Gwendal.
+  ensuite tous les 50. Ordre choisi par BBCypher, noms validés par Gwendal (#209).
 - Retour à zéro si on est touché, ou après 8 s sans esquive de style. Hors vague (choix des cartes, annonce,
   changement d'arène), le combo est en pause et le délai repart à la reprise (#116).
 - Pièces aux paliers : 5 (x5), 10 (x10), 15 (x15), 50 au plus par Coupe (section 7).
@@ -694,8 +704,8 @@ lundi se fait toute seule.
 - Certains succès donnent un **titre** : un texte sous le pseudo, un seul porté à la fois, choisi dans le
   hub. **Jamais vendu.**
 - Liste : 1re vague, vague 5, 1re figure ; vagues 10, 15, 20 ; vague 25 ; 1, 10 et 100 victoires ; combo x10,
-  x20, toutes les figures en une Coupe ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50 et 100.
-- **11 succès donnent un titre** (1 facile, 5 moyens, 5 rares). Les autres donnent seulement le badge.
+  x20, toutes les figures en une Coupe ; vague 10 sans perdre de vie ; renaître avec Phénix ; niveaux 50, 100, 250 et 500.
+- **14 succès donnent un titre**. Les autres donnent seulement le badge.
 - Titres en **anglais** (comme la page du jeu), dans l'argot à la mode chez les jeunes. Ils font briller le joueur :
   de l'humour, jamais de moquerie (sauf « NPC », le titre de départ, fait pour donner envie d'en changer).
   On évite les mots à double sens que Roblox filtrerait. Renommables en mise à jour quand une expression passe
@@ -709,13 +719,15 @@ lundi se fait toute seule.
 | Vague 25 | Final Boss | Celui qui a fini le jeu devient le boss |
 | 1 victoire | Main Character | Le personnage principal, le contraire de NPC |
 | 100 victoires | The GOAT | Le meilleur de tous les temps |
-| Niveau 100 | Infinite Aura | Le niveau maximum, l'aura sans fin |
+| Niveau 500 | Infinite Aura | Le niveau maximum, l'aura sans fin |
+| Combo x200 | Limitless | Le ruban « ∞ » |
+| Combo x500 | Transcendent | Le plus gros combo du jeu |
 | Combo x20 | Aura Farmer | Il enchaîne les figures pour faire monter son aura |
 | Toutes les figures en une Coupe | Freestyle King | Le roi du style |
 | Vague 10 sans perdre de vie | Unbothered | Les boulets passent, il reste tranquille |
 | Renaître avec Phénix | Plot Armor | Le héros qui ne peut pas mourir parce que l'histoire a besoin de lui |
 
-Sans titre : vague 5, 1re figure, vague 15, 10 victoires, combo x10, niveau 50.
+Sans titre : vague 5, 1re figure, vague 15, 10 victoires, combo x10, niveaux 50, 100 et 250.
 
 **Planche d'icônes de BBCypher** : la liste ci-dessus a grandi en **47 succès en 13 familles, plus 16 trophées
 cachés**. La couleur du cadre donne la difficulté (bronze facile, argent moyen, or rare, aura légendaire, violet
@@ -744,7 +756,21 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | Thumbs Up (caché) | Gagner une manche dans le Colosseum sans perdre de vie | Traverser les 5 vagues du Colosseum sans perdre de vie |
   | Last Gladiator (caché) | Dernier survivant d'une manche à 12 dans le Colosseum | Dernier survivant d'une Coupe à 12, dans le Colosseum |
 
-- **13 succès de combo de plus** (BBCypher et Paul, 22/12/2026 ; noms provisoires, à valider par Gwendal), soit 79 en tout.
+- **Conditions redéfinies par Gwendal** (23/12/2026, #209) :
+
+  | Succès | Condition |
+  |---|---|
+  | Grand Slam | Combo x50 dans chacune des 5 arènes, en une seule Coupe |
+  | Clean Sheet (caché) | Traverser les 5 vagues du Stadium sans perdre de vie |
+  | Light as a Leaf (caché) | Traverser les 5 vagues de la forêt sans perdre de vie |
+  | Fireproof (caché) | Combo x50 dans l'Inferno |
+  | Marathon (caché) | 5 Coupes jouées jusqu'au bout le même jour (jour UTC, comme les défis) |
+  | Triple Digits | Niveau 100 (sans titre) |
+  | Big Leagues | Niveau 250 (sans titre) |
+  | Infinite Aura | Niveau 500, avec le titre |
+
+- **13 succès de combo de plus** (BBCypher et Paul, 22/12/2026 ; noms revus par Gwendal le 23/12), soit 81 succès en
+  tout avec les deux niveaux ci-dessus.
 
   | Combo | Cadre | Nom |
   |---|---|---|
@@ -754,20 +780,20 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | x80 | Aura | Ultra Combo |
   | x100 | Aura | Divine |
   | x150 | Aura | Supernova |
-  | x200 | Aura | Aura Overload (« Infinite Aura » est déjà le succès du niveau 100) |
+  | x200 | Aura | Limitless (titre) |
   | x250 | Aura | High Voltage |
   | x300 | Aura | Machiavellian |
-  | x350 | Aura | Limitless |
+  | x350 | Aura | Aura Overload |
   | x400 | Aura | God Mode |
   | x450 | Aura | Ascended |
-  | x500 | Caché | Transcendent |
+  | x500 | Caché | Transcendent (titre) |
 
 ### Les raisons de revenir *(Sortie)*
 | Système | Détail |
 |---|---|
 | Cadeau de connexion (7 jours) | 100 / 150 / 200 / 250 / 300 / 400 pièces, jour 7 = cosmétique exclusif ou 1 000 pièces. Un jour raté = on reprend où on en était. Le cycle recommence ensuite |
-| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP. *Provisoire : 10 pièces chacun (décision de Paul), montants à fixer par Gwendal.* Donnent aussi 20 / 30 / 50 étoiles du passe |
-| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. *Provisoire : 10 pièces par case, passe Or à 10 pièces* ; objets et prix à fixer par Gwendal (`Shared/Pass`) |
+| 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP. Donnent aussi 20 / 30 / 50 étoiles du passe |
+| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. Montants de Gwendal (23/12/2026, #260) : passe Or à 5 000 pièces, petites cases 100, grands paliers 250 (voie gratuite) ou 400 (voie Or). En attendant les auras, les cases gratuites 15 et 30 et les cases Or 10, 20 et 30 donnent ces mêmes pièces (`Shared/Pass`) |
 | Groupe Roblox du studio | Le rejoindre = +10 % de pièces à vie (sert aussi à envoyer nos annonces) |
 | Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP |
 
@@ -1163,7 +1189,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
 | Canons, saut et balles en l'air | 4 à 8 canons selon l'arène (4, 6, 7, 8, 8 ; Inferno passé de 10 à 8, #127), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
-| Titres des joueurs | 11 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
+| Titres des joueurs | 14 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 | Langue du jeu | Tout en anglais : arènes, interface, annonces ; traduction française plus tard | 1, 4 |
 | Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |
 | Son du trou noir | Grondement, whoosh, boom, puis « Welcome to… [arène] ! », pas de musique de transition | 4 |

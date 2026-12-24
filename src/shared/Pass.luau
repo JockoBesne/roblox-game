@@ -5,7 +5,8 @@
 --   donnent le plus (100 par jour, un palier), une Coupe donne une étoile par vague survécue.
 -- - Voie gratuite : un palier sur deux, plus tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers.
 --   Jamais d'avantage en jeu dans la voie Or : des pièces, et plus tard des cosmétiques.
--- - Provisoire, en attendant Gwendal : chaque case vaut 10 pièces et le passe Or coûte 10 pièces.
+-- - Montants de Gwendal (#260, 23/12/2026). En attendant les auras, des pièces : 250 dans les cases gratuites 15 et 30,
+--   400 dans les cases Or 10, 20 et 30, comme les autres grands paliers.
 
 export type Reward = { coins: number }
 
@@ -20,12 +21,15 @@ Pass.endDay = DateTime.fromUniversalTime(2027, 2, 2).UnixTimestamp // 86400
 Pass.tiers = 30
 Pass.starsPerTier = 100
 Pass.bigEvery = 5 -- un grand palier tous les 5
-Pass.price = 10 -- pièces, provisoire
+Pass.price = 5000 -- pièces (toute la voie Or en rend 4 800)
 
 Pass.challengeStars = { Easy = 20, Medium = 30, Hard = 50 } :: { [string]: number }
 Pass.starsPerWave = 1
 
-local COINS = 10
+-- Pièces d'une case : petit palier, et grand palier de chaque voie.
+local SMALL = 100
+local BIG_FREE = 250
+local BIG_GOLD = 400
 
 function Pass.isBig(tier: number): boolean
 	return tier % Pass.bigEvery == 0
@@ -36,8 +40,10 @@ function Pass.reward(tier: number, gold: boolean): Reward?
 	if tier < 1 or tier > Pass.tiers or tier ~= math.floor(tier) then
 		return nil
 	end
-	if gold or tier % 2 == 1 or Pass.isBig(tier) then
-		return { coins = COINS }
+	if Pass.isBig(tier) then
+		return { coins = if gold then BIG_GOLD else BIG_FREE }
+	elseif gold or tier % 2 == 1 then
+		return { coins = SMALL }
 	end
 	return nil
 end
