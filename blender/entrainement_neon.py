@@ -4,9 +4,8 @@
 #   Il change de couleurs à chaque palier (LOOKS) et fait un saut de taille à chaque nouvelle forme (radius() : de 0,9 stud
 #   de diamètre à 28). Douze formes (GEARS) : haltère de salle, vinyles, ruche, juke-box, borne d'arcade, échoppe, voiture
 #   volante, dirigeable, maison, pagode, quartier flottant, et la planète à anneaux au palier 60.
-# Génère blender/entrainement_Neon.fbx : une tête d'haltère par forme et par couleur, Neon_Gear<nn><Couleur>, rayon 1, et
-# la poignée, Neon_Grip<Couleur> ; et les données de blender/entrainement_neon.luau, qui monte les 60 haltères dans Studio.
-# Relancer : blender -b -P blender/entrainement_neon.py       (aperçu : -- --preview dossier vue, voir preview())
+# Une tête d'haltère par forme et par couleur, Neon_Gear<nn><Couleur>, rayon 1, et la poignée, Neon_Grip<Couleur>.
+# Aperçu seulement : blender -b -P blender/entrainement_neon.py -- --preview dossier vue       (voir preview())
 # Contrat : (0, 0, 0) = Grip, le milieu de la poignée ; X = axe de l'haltère, à tenir d'avant en arrière du joueur ; l'avant
 # du modèle (-Y ici, -Z dans Roblox) regarde vers l'extérieur du joueur. Un demi-tour donne donc celui de l'autre main.
 # Dès que l'haltère est plus gros que l'avant-bras, il monte et s'écarte : la poignée pend dessous, la tête du joueur reste
@@ -530,26 +529,6 @@ def build():
     return objs
 
 
-def montage(objs):
-    """Écrit les données du script de pose (repère Roblox du contrat : x = -X, y = Z, z = Y d'ici)."""
-    lines = ["-- stylua: ignore start", "local PARTS: { [string]: { number } } = {"]
-    for obj in objs:
-        co = [v.co for v in obj.data.vertices]
-        low, high = (Vector([f(v[i] for v in co) for i in range(3)]) for f in (min, max))
-        size, mid = high - low, (high + low) / 2
-        lines.append(f"\t{obj.name} = {{ " + ", ".join(f"{v:.4f}" for v in (size.x, size.z, size.y, -mid.x, mid.z, mid.y)) + " },")
-    lines += ["}", "local TIERS: { [number]: { any } } = {"]
-    for tier, (name, *look) in enumerate(LOOKS):
-        paint = ", ".join(f'{c} = "{h.rstrip("-")}{"*" if FINISH[c][2] and h[-1] != "-" else ""}"' for c, h in zip(PARTS, look))
-        nums = ", ".join(f"{v:.3f}" for v in (radius(tier), *place(tier), body(tier)))
-        lines.append(f'\t[{tier}] = {{ {shape(tier)}, {nums}, {{ {paint} }}, "{name}" }},')
-    lines += ["}", "-- stylua: ignore end"]
-    path = os.path.join(HERE, "entrainement_neon.luau")
-    text = open(path, encoding="utf-8").read()
-    head, tail = text.index("-- <données>\n") + len("-- <données>\n"), text.index("-- </données>")
-    open(path, "w", encoding="utf-8", newline="\n").write(text[:head] + "\n".join(lines) + "\n" + text[tail:])
-
-
 # --- Aperçu ----------------------------------------------------------------------------------------------------------
 def copy(obj, m, look: str):
     c = obj.copy()
@@ -707,8 +686,4 @@ if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     built = build()
-    if "--preview" in argv:
-        preview(built, *argv[argv.index("--preview") + 1:][:2])
-    else:
-        montage(built)
-        relief.export(built, os.path.join(HERE, "entrainement_Neon.fbx"))
+    preview(built, *argv[argv.index("--preview") + 1:][:2])
