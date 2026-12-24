@@ -67,25 +67,30 @@ Catalog.items = {
 } :: { Item }
 
 -- TEST BOUTIQUE (branche à ne pas fusionner) : auras de plus, en Studio seulement. Communes et rares : les nôtres
--- (docs/auras/map-nos-auras.rbxl), avec des images lisibles sur le PC de BBCypher seulement tant qu'elles ne sont pas
--- publiées, et des noms provisoires. Épiques et légendaires : encore des exemples venus de packs qui ne sont pas à nous.
+-- (docs/auras/map-nos-auras.rbxl), avec les noms de Gwendal (23/12/2026, PR 201) et leurs ids définitifs ; leurs images
+-- ne sont lisibles que sur le PC de BBCypher tant qu'elles ne sont pas publiées. Épiques et légendaires : encore des
+-- exemples venus de packs qui ne sont pas à nous.
 if game:GetService("RunService"):IsStudio() then
-	local extra: { [Rarity]: { string } } = {
-		Common = { "Grey Mist", "Sage Mist", "Golden Spark", "Blue Spark", "Violet Haze", "Acid Haze" },
-		Rare = { "Violet Thunder", "Yellow Thunder", "Petal Tempest", "Leaf Tempest" },
-		Epic = { "Test Epic 1", "Test Epic 2", "Test Epic 3", "Test Epic 4", "Test Epic 5" },
-		Legendary = {
-			"Test Legendary 1",
-			"Test Legendary 2",
-			"Test Legendary 3",
-			"Test Legendary 4",
-			"Test Legendary 5",
-		},
-	}
-	for rarity, names in extra do
-		for i, name in names do
-			table.insert(Catalog.items, item(`Test{rarity}{i}`, name, "Auras", (rarity :: any) :: Rarity))
-		end
+	for _, entry in
+		{
+			item("GhostFog", "Ghost Fog", "Auras", "Common"),
+			item("ZenMist", "Zen Mist", "Auras", "Common"),
+			item("LuckySpark", "Lucky Spark", "Auras", "Common"),
+			item("LiveWire", "Live Wire", "Auras", "Common"),
+			item("CosmicHaze", "Cosmic Haze", "Auras", "Common"),
+			item("ToxicCloud", "Toxic Cloud", "Auras", "Common"),
+			item("Overcharged", "Overcharged", "Auras", "Rare"),
+			item("SoulFire", "Soul Fire", "Auras", "Rare"),
+			item("Wildfire", "Wildfire", "Auras", "Rare"),
+			item("SakuraTwister", "Sakura Twister", "Auras", "Rare"),
+			item("JungleTwister", "Jungle Twister", "Auras", "Rare"),
+		}
+	do
+		table.insert(Catalog.items, entry)
+	end
+	for i = 1, 5 do
+		table.insert(Catalog.items, item(`TestEpic{i}`, `Test Epic {i}`, "Auras", "Epic"))
+		table.insert(Catalog.items, item(`TestLegendary{i}`, `Test Legendary {i}`, "Auras", "Legendary"))
 	end
 end
 
