@@ -22,12 +22,25 @@ return function(t)
 		expect.equal(#require(Shared.Texts).Training.Gear, #tiers + 1)
 	end)
 
-	t.test("kilos : 20 au premier haltère, 5 000 au dernier, jamais moins qu'avant", function()
-		expect.equal(Reps.kilos(0), 20)
+	t.test("kilos : 40 au premier haltère, 5 000 au dernier, jamais moins qu'avant", function()
+		expect.equal(Reps.kilos(0), 40)
 		expect.equal(Reps.kilos(59), 5000)
 		for tier = 1, 59 do
 			expect.equal(Reps.kilos(tier) >= Reps.kilos(tier - 1), true)
 		end
+	end)
+
+	t.test("squats à l'écran : même total que le serveur, une répétition chacun au dernier haltère", function()
+		expect.near(Reps.perSquat(0), 0.6, 1e-6)
+		expect.near(Reps.perSquat(296000), 1, 1e-6)
+	end)
+
+	t.test("squats sur la musique : à l'heure rien, en retard plus vite, en avance moins, sans à-coup", function()
+		expect.near(Reps.catchUp(8, 2), 1, 1e-6)
+		expect.near(Reps.catchUp(8.2, 2), 2 / 1.8, 1e-6)
+		expect.near(Reps.catchUp(7.8, 2), 2 / 2.2, 1e-6)
+		expect.equal(Reps.catchUp(8.9, 2), 1.25)
+		expect.equal(Reps.catchUp(9.1, 2), 0.8)
 	end)
 
 	t.test("prochain palier, puis plus rien", function()

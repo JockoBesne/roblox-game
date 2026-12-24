@@ -1,7 +1,7 @@
 --!strict
 -- Arène libre (#224) : bouton S'ENTRAÎNER / ARRÊTER, XP gagnée, et une grosse barre en bas : l'haltère en cours à remplir,
--- le suivant au bout. Le serveur compte des répétitions (Systems/Exercise, attributs Exercise* du Player) ; ici, chaque
--- levée vue (repère « Rep » de l'animation) en vaut une demie (Reps.LIFTS), affichée en kilos, recalée sur le serveur.
+-- le suivant au bout. Le serveur compte des répétitions (Systems/Exercise, attributs Exercise* du Player) ; ici, les squats
+-- suivent la musique : chacun (repère « Rep » de l'animation) vaut Reps.perSquat, affiché en kilos, recalé sur le serveur.
 -- Le petit jeu des boutons et le mode furie : Controllers/ExerciseGame.
 -- Bouger ou sauter arrête l'exercice. On le voit de dos au départ ; la caméra reste au joueur, qui tourne autour.
 -- Roblox déconnecte après 20 min sans rien toucher : message à Config.Training.Free.IdleWarning.
@@ -70,10 +70,15 @@ local function counted(): number
 	return Reps.live(number("ExerciseReps"), since, workspace:GetServerTimeNow())
 end
 
--- Vitesse de la boucle (1 s, une levée) : celle de l'haltère, doublée en bonus et en furie.
-local function pace()
-	if active then
-		active:AdjustSpeed(FREE.RepSeconds / Reps.seconds(shown) * (if fury or boost > 0 then FREE.FurySpeed else 1))
+-- Temps de musique par squat : deux fois moins en bonus et en furie.
+local function beats(): number
+	return FREE.SquatBeats / (if fury or boost > 0 then FREE.FurySpeed else 1)
+end
+
+-- Vitesse de la boucle, qui dure un squat ; `factor` la rapproche de la musique (Reps.catchUp).
+local function pace(factor: number?)
+	if active and active.Length > 0 then
+		active:AdjustSpeed(active.Length / (beats() * FREE.Beat) * Reps.tempo(tier) * (factor or 1))
 	end
 end
 
@@ -86,6 +91,7 @@ local function advance(character: Model, reps: number)
 	end
 	if Reps.tier(shown) > tier then
 		tier = Reps.tier(shown)
+		Sounds.setTempo(Reps.tempo(tier))
 		pace()
 		ExerciseFx.grow(character, tier)
 		ExerciseFx.hold(character, theme(), tier)
@@ -96,21 +102,25 @@ local function advance(character: Model, reps: number)
 	pop()
 end
 
--- Une levée. En bonus, la boucle va deux fois plus vite : la levée compte pour moitié, plus sa part du gain.
+-- Haut d'un squat. En bonus, la boucle va deux fois plus vite : il compte pour moitié, plus sa part du gain.
 local function onRep()
 	local character = player.Character
 	if not (active and character) then
 		return
 	end
-	local gain = 1 / Reps.LIFTS
+	local beat = Sounds.beat()
+	if beat then
+		pace(Reps.catchUp(beat, beats()))
+	end
+	local gain = Reps.perSquat(shown)
 	if boost > 0 then
 		local extra = math.min(pending, share)
 		pending -= extra
 		gain = (if fury then gain else gain / FREE.FurySpeed) + extra
 	end
 	local hot = fury or boost > 0
-	ExerciseGame.kilos(math.max(1, math.round(gain * Reps.LIFTS * Reps.kilos(tier))), hot)
-	ExerciseFx.rep(tier, hot)
+	ExerciseGame.kilos(math.max(1, math.round(gain * Reps.kilos(tier))), hot)
+	ExerciseFx.rep(character, tier, hot)
 	advance(character, gain)
 end
 
@@ -121,6 +131,7 @@ local function endBoost()
 		pace()
 		if not fury then
 			ExerciseFx.calm()
+			Sounds.heat(false)
 		end
 		local rest = pending
 		pending = 0
@@ -137,9 +148,10 @@ local function startBoost(character: Model, reps: number)
 	boost = boosts
 	pending += reps
 	pace()
-	share = pending / math.max(1, math.floor(BOOST * FREE.FurySpeed * Reps.LIFTS / Reps.seconds(shown)))
+	share = pending / math.max(1, math.floor(BOOST * Reps.tempo(tier) / (beats() * FREE.Beat)))
 	if not fury then
 		ExerciseFx.blaze(character, false, 1)
+		Sounds.heat(true)
 	end
 	refresh()
 	local mine = boost
@@ -180,8 +192,10 @@ local function setFury(on: boolean)
 		pace()
 		if on then
 			ExerciseFx.blaze(character, true, 1.5)
+			Sounds.heat(true)
 		elseif boost == 0 then
 			ExerciseFx.calm()
+			Sounds.heat(false)
 		end
 	end
 	ExerciseGame.setFury(on)
@@ -236,6 +250,7 @@ local function begin()
 	active = track
 	run += 1
 	local mine = run
+	Sounds.setTempo(Reps.tempo(tier))
 	pace()
 	table.insert(links, track:GetMarkerReachedSignal("Rep"):Connect(onRep))
 	-- Un autre geste l'a coupée : on arrête l'exercice.
@@ -257,6 +272,8 @@ local function begin()
 		if run == mine and player.Character == character then
 			shown = counted() -- le serveur a compté pendant l'attente
 			tier = Reps.tier(shown)
+			Sounds.setTempo(Reps.tempo(tier))
+			pace()
 			refresh()
 			ExerciseFx.grow(character, tier)
 			ExerciseFx.plant(character)
@@ -489,7 +506,7 @@ local function build(): ScreenGui
 			draw(now)
 			name.Text = string.format(T.GearName, now + 1, T.Gear[now + 1])
 		end
-		local kilos = Reps.LIFTS * Reps.kilos(now)
+		local kilos = Reps.kilos(now)
 		goal.Text = if nextAt
 			then string.format(
 				T.GearKilos,

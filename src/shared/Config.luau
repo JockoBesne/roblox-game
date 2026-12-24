@@ -204,11 +204,12 @@ return {
 			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
 			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
 			-- Style dessin animé (art/haltere) : une seule force. À PUBLIER : aperçus, sur ce PC seulement.
-			Lift = { Id = "rbxasset://textures/vfx-preview/Levee.wav", Volume = 0.45, Speed = 1 }, -- chaque levée
-			Pop = { Id = "rbxasset://textures/vfx-preview/Bouton.wav", Volume = 0.5, Speed = 1 }, -- le bouton surgit
-			Blast = { Id = "rbxasset://textures/vfx-preview/Bonus.wav", Volume = 0.7, Speed = 1 }, -- bouton touché
-			Level = { Id = "rbxasset://textures/vfx-preview/Niveau.wav", Volume = 0.7, Speed = 1 }, -- nouvel haltère
-			Music = { Id = "rbxasset://textures/vfx-preview/Musique.wav", Volume = 0.35, Speed = 1 }, -- en boucle
+			Lift = { Id = "rbxasset://textures/vfx-preview/b_Levee.wav", Volume = 0.45, Speed = 1 }, -- chaque squat
+			Pop = { Id = "rbxasset://textures/vfx-preview/b_Bouton.wav", Volume = 0.5, Speed = 1 }, -- le bouton surgit
+			Blast = { Id = "rbxasset://textures/vfx-preview/b_Bonus.wav", Volume = 0.7, Speed = 1 }, -- bouton touché
+			Level = { Id = "rbxasset://textures/vfx-preview/b_Niveau.wav", Volume = 0.7, Speed = 1 }, -- nouvel haltère
+			Music = { Id = "rbxasset://textures/vfx-preview/b_Musique.wav", Volume = 0.45, Speed = 1 }, -- en boucle
+			MusicHot = { Id = "rbxasset://textures/vfx-preview/b_MusiqueBonus.wav", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 			NewGear1 = { Id = "rbxassetid://113457007486586", Volume = 0.55, Speed = 1 },
 			NewGear2 = { Id = "rbxassetid://75031101417992", Volume = 0.65, Speed = 1 },
 			NewGear3 = { Id = "rbxassetid://133596452658632", Volume = 0.75, Speed = 1 },
@@ -232,7 +233,7 @@ return {
 		SaltoAvant = { Id = "rbxassetid://87755517899125", Speed = 1 },
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
-		Curl = { Id = "", Speed = 1 }, -- arène libre, lever d'haltère en boucle (1 s, repère Rep) : art/animations/Curl.json
+		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
@@ -360,10 +361,15 @@ return {
 		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
 		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
 		Free = {
-			Arenas = { Sport = "Curl" } :: { [string]: string },
+			Arenas = { Sport = "Squat" } :: { [string]: string },
 			RepSeconds = 2,
 			RepFastest = 1,
-			Kilos = { 20, 5000 }, -- affichés à chaque levée, du premier au dernier haltère (Util/Reps.kilos)
+			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
+			-- À l'écran, les squats suivent la musique (art/haltere/sons.py) : un tous les SquatBeats temps de Beat s, et
+			-- deux fois plus vite en bonus. Elle accélère avec les haltères, jusqu'à TempoMax.
+			Beat = 0.6,
+			SquatBeats = 2,
+			TempoMax = 1.2,
 			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, des
 			-- jours à la fin. Environ 96 h sans cliquer, donc 3 mois à 60 min par jour. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
 			-- stylua: ignore

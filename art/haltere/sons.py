@@ -1,6 +1,7 @@
 # Sons de l'arène libre, style dessin animé : python art/haltere/sons.py
+# Les deux musiques, trop lourdes, ne sont pas dans git : relancer ce script.
 # Faits ici de zéro, tous en do majeur pour s'accorder entre eux. Ecouter : art/haltere/ecouter.html
-import base64, os, wave
+import os, wave
 import numpy as np
 SR = 44100
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -74,46 +75,91 @@ def level():
     return room(o, .8, .28)
 
 
-def music():  # 8 mesures à 84 à la minute : accords ronds, basse douce, petite mélodie en gouttes
-    beat = 60 / 84; out = np.zeros(int(round(SR * beat * 32)))
-    chords = [(53, 57, 60, 64), (52, 55, 59, 62), (50, 53, 57, 60), (48, 52, 55, 59),
-              (53, 57, 60, 64), (55, 59, 62, 65), (52, 55, 59, 62), (57, 60, 64, 67)]
-    tune = [(0, 76), (1.5, 79), (2.5, 77), None, (0, 74), (1.5, 72), None, (0, 77), (1, 76), (2.5, 72), None, (.5, 74), (2, 67), None,
-            (0, 76), (1.5, 79), (2.5, 84), None, (0, 83), (2, 79), None, (0, 79), (1.5, 76), (2.5, 74), None, (0, 72), (2, 76)]
-    for b, c in enumerate(chords):
-        at = b * 4 * beat; x = t(4.6 * beat)
-        for m in c:
-            f = hz(m); w = sum(np.sin(2 * np.pi * f * h * k * x + h) / h ** 2.2 for h in (1, 2, 3) for k in (.998, 1.002))
-            add(out, at, w * np.minimum(1, x / .35) * np.minimum(1, np.maximum(0, x[-1] - x) / .7) * .085, True)
-        for k, v in ((0, 1), (2.5, .6)):
-            y = t(1.6 * beat); f = hz(c[0] - 12)
-            add(out, at + k * beat, np.sin(2 * np.pi * f * y) * np.minimum(1, y / .015) * np.exp(-y / .5) * .3 * v, True)
-        for k in range(8):  # balancement très léger
-            add(out, at + k * beat / 2, band(rng.standard_normal(int(SR * .05)), 4000, 9000) * np.exp(-t(.05) / .012) * (.03 if k % 2 else .015), True)
-    b = 0
-    for n in tune:
-        if n is None: b += 1; continue
-        add(out, (b * 4 + n[0]) * beat, bell(n[1], 1.4) * .15, True); add(out, (b * 4 + n[0] + .75) * beat, bell(n[1], 1.2) * .05, True)
-    return band(out, 40, 7000)
+BEAT = .6  # 100 à la minute ; un squat = 2 temps, 1 en bonus (Config.Training.Free.Beat)
+CHORDS = [(53, 57, 60, 64), (52, 55, 59, 62), (50, 53, 57, 60), (48, 52, 55, 59),
+          (53, 57, 60, 64), (55, 59, 62, 65), (57, 60, 64, 67), (55, 59, 62, 65)]
+BARS = 16
 
 
-WAVES = {"Levee": (blop(72), .7), "Bouton": (pop(), .7), "Bonus": (bonus(), .85), "Niveau": (level(), .85), "Musique": (music(), .6)}
-data = {}
+def kick(d=.34): x = t(d); return sweep(47 + 110 * np.exp(-x / .022)) * np.exp(-x / .12) + band(rng.standard_normal(len(x)), 1500, 6000) * np.exp(-x / .003) * .25
+def hat(d, k): return band(rng.standard_normal(int(SR * d)), 6500, 13000) * np.exp(-t(d) / k)
+
+
+def clap():
+    x = t(.28); n = band(rng.standard_normal(len(x)), 900, 5200)
+    e = sum(np.where(x >= o, np.exp(-(x - o) / .009), 0) for o in (0, .011, .023)) * .55 + np.where(x >= .03, np.exp(-(x - .03) / .07), 0)
+    return n * e + sweep(190 + 0 * x) * np.exp(-x / .035) * .35
+
+
+def bass(midi, d):  # grave rond, plus des harmoniques : on l'entend aussi sur un téléphone
+    x = t(d + .05); f = hz(midi) * (1 + .5 * np.exp(-x / .012)); p = 2 * np.pi * np.cumsum(f) / SR
+    pluck = np.exp(-x / .11)
+    s = np.sin(p) + (.42 * np.sin(2 * p) + .30 * np.sin(3 * p) + .16 * np.sin(4 * p) + .1 * np.sin(5 * p)) * (.35 + .65 * pluck)
+    return np.tanh(s * 1.3) * np.minimum(1, x / .004) * np.minimum(1, np.maximum(0, d + .05 - x) / .05) * np.exp(-x / 1.1)
+
+
+def marimba(midi, d=.5):
+    x = t(d); f = hz(midi)
+    return (np.sin(2 * np.pi * f * x) * np.exp(-x / .13) + .35 * np.sin(8 * np.pi * f * x) * np.exp(-x / .025)) * np.minimum(1, x / .002)
+
+
+# Basse : (temps, écart en demi-tons, durée en temps), deux mesures qui se répondent.
+RIFF = [[(0, 0, .7), (.75, 0, .2), (1.5, 12, .35), (2, 0, .45), (2.75, 7, .2), (3.25, 12, .2), (3.5, 10, .4)],
+        [(0, 0, .7), (.75, 0, .2), (1.5, 7, .35), (2, 0, .45), (2.5, 12, .2), (3, 7, .4), (3.5, 5, .2), (3.75, 7, .2)]]
+TUNE = [[(0, 76), (.75, 79), (1.5, 76), (2.5, 72)], [(.5, 74), (1.25, 76), (2, 71)], [(0, 74), (.75, 77), (1.5, 74), (2.5, 69)], [(.5, 72), (1.25, 74), (2, 67), (3.5, 72)],
+        [(0, 76), (.75, 79), (1.5, 81), (2.5, 84)], [(.5, 83), (1.25, 79), (2, 74)], [(0, 76), (.75, 79), (1.5, 76), (2.25, 74), (3, 72)], [(.5, 74), (1.5, 71), (2.5, 67)]]
+
+
+def music(hot):  # stéréo ; `hot` : la couche en plus des bonus et de la furie, jouée en même temps que l'autre
+    out = np.zeros((2, int(round(SR * BEAT * 4 * BARS)))); duck = np.ones(out.shape[1])
+
+    def put(bus, at, s, pan=0, v=1.0):  # doubles-croches faibles un peu en retard : ça balance
+        at += .16 * BEAT / 4 if abs((at * 4) % 2 - 1) < .01 else 0
+        for c in (0, 1): add(bus[c], at * BEAT, s * v * np.sqrt((1 + (pan if c else -pan)) / 2), True)
+    soft = np.zeros_like(out)
+    for b in range(BARS):
+        c = CHORDS[b % 8]; at = b * 4; root = c[0] - 12 if c[0] < 55 else c[0] - 24
+        for k in (0, 1, 2, 3) if hot else (0, 2, 2.75) if b % 2 else (0, 1.75, 2):
+            put(out, at + k, kick(), 0, .5 if hot else .95 if k in (0, 2) else .6)
+            i = int((at + k) * BEAT * SR); n = int(.22 * SR); ix = (i + np.arange(n)) % len(duck)
+            duck[ix] = np.minimum(duck[ix], .35 + .65 * np.linspace(0, 1, n) ** 1.5)
+        for k in (1, 3): put(out, at + k, clap(), .05, .34)
+        if hot:
+            for k in range(4): put(out, at + k + .5, hat(.22, .07), .2, .34)
+            for k, st, d in RIFF[b % 2]: put(out, at + k, np.tanh(band(bass(root + st + 12, d * BEAT), 150, 2600) * 2), 0, .15)
+            ar = [m + 24 for m in c] + [c[2] + 24]
+            for k in range(16): put(soft, at + k / 4, bell(ar[(k * 3 + b) % 5], .5), .6 * (-1) ** k, .13 if k % 4 else .19)
+            for m in c[1:]: put(soft, at + .5, marimba(m + 12, .4), -.3, .16); put(soft, at + 2.5, marimba(m + 12, .4), .3, .16)
+            if b % 8 == 7:
+                for k in range(8): put(out, at + 2 + k / 4, clap(), 0, .10 + .035 * k)
+            continue
+        for k in range(16): put(out, at + k / 4, hat(.06, .010 if k % 2 else .018), .35 if k % 2 else -.2, (.09, .05, .17, .06)[k % 4])
+        for k, st, d in RIFF[b % 2]: put(out, at + k, bass(root + st, d * BEAT), 0, .50)
+        x = t(4.4 * BEAT)
+        for q, m in enumerate(c):
+            f = hz(m); w = sum(np.sin(2 * np.pi * f * h * z * x + h) / h ** 2.1 for h in (1, 2, 3) for z in (.997, 1.003))
+            put(soft, at, w * np.minimum(1, x / .12) * np.minimum(1, np.maximum(0, x[-1] - x) / .4), (-.5, .5, -.25, .25)[q], .06)
+        for k in (.75, 1.5, 2.75, 3.5):  # accords piqués, à contretemps
+            for m in c[1:]: put(soft, at + k, marimba(m + 12, .3), .35, .075)
+        for k, m in TUNE[b % 8]:
+            if b < 8 or b % 2 == 0: put(soft, at + k, marimba(m), -.15, .26); put(soft, at + k + .75, marimba(m), .5, .07)
+            else: put(soft, at + k, bell(m, .9), .15, .2)
+    out += soft * duck  # tout respire avec la grosse caisse
+    return np.stack([np.tanh(band(o, 32, 14000) * 1.1) for o in out])
+
+
+def levee():  # la goutte, et un coup rond dessous
+    o = np.zeros(int(SR * .3)); add(o, 0, blop(72)); add(o, 0, boom(.28, 150, 62) * .9)
+    return o
+
+
+WAVES = {"Levee": (levee(), .75), "Bouton": (pop(), .7), "Bonus": (bonus(), .85), "Niveau": (level(), .85),
+         "Musique": (music(False), .8), "MusiqueBonus": (music(True), .6)}
 for name, (s, peak) in WAVES.items():
-    s = s / np.abs(s).max() * peak
-    if name != "Musique":
-        s = s[:len(s) - np.argmax(np.abs(s[::-1]) > .003)]; k = min(len(s), int(.02 * SR)); s[-k:] *= np.linspace(1, 0, k)
+    s = np.atleast_2d(s / np.abs(s).max() * peak)
+    if not name.startswith("Musique"):
+        s = s[:, :s.shape[1] - np.argmax(np.abs(s[0, ::-1]) > .003)]; k = min(s.shape[1], int(.02 * SR)); s[:, -k:] *= np.linspace(1, 0, k)
     with wave.open(f"{HERE}/{name}.wav", "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((s * 32767).astype("<i2").tobytes())
-    data[name] = base64.b64encode(open(f"{HERE}/{name}.wav", "rb").read()).decode()
-    print(f"{name:8} {len(s) / SR:.2f} s")
-open(f"{HERE}/ecouter.html", "w", encoding="utf8").write("""<!DOCTYPE html><html lang=fr><meta charset=utf-8><title>Sons de l'haltère</title>
-<style>body{font:18px system-ui;background:#17131f;color:#f4effa;max-width:560px;margin:40px auto;padding:0 20px}button{display:block;width:100%;margin:10px 0;padding:16px;border:0;border-radius:12px;background:#4a2f86;color:#fff;font:inherit;text-align:left;cursor:pointer}button:hover,button:focus-visible{background:#6a45bd}.k{background:#8a5a12}.k:hover,.k:focus-visible{background:#b3761a}p{color:#b9aecb}</style>
-<h1>Sons de l'haltère</h1><p>Le bouton orange joue tout ensemble, comme dans le jeu.</p><button class=k id=all>Écouter 20 secondes de jeu</button><button class=k id=stop>Tout arrêter</button>
-<button data-s=Levee>Une levée</button><button data-s=Bouton>Le bouton apparaît</button><button data-s=Bonus>Clic : l'explosion</button><button data-s=Niveau>Nouvel haltère</button><button data-s=Musique>Musique de fond</button>
-<script>const D=""" + repr(data) + """,V={Levee:.45,Bouton:.5,Bonus:.7,Niveau:.7,Musique:.35},N=[0,4,7,9,7,4,2,-3];let on=[],tm=[];
-const play=(k,r=1)=>{const a=new Audio('data:audio/wav;base64,'+D[k]);a.volume=V[k];a.preservesPitch=false;a.playbackRate=r;a.play();on.push(a)};
-const stop=()=>{on.forEach(a=>a.pause());tm.forEach(clearTimeout);on=[];tm=[]};document.getElementById('stop').onclick=stop;
-document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>play(b.dataset.s));
-document.getElementById('all').onclick=()=>{stop();play('Musique');let i=0,s=700;while(s<20000){const fast=(s>6000&&s<8500)||s>16000&&s<18500;const n=N[i++%8];tm.push(setTimeout(()=>play('Levee',2**(n/12)),s));s+=fast?500:1000}
-for(const x of [4000,14000])tm.push(setTimeout(()=>play('Bouton'),x));for(const x of [6000,16000])tm.push(setTimeout(()=>play('Bonus'),x));tm.push(setTimeout(()=>play('Niveau'),18600))};</script></html>""")
+        w.setnchannels(len(s)); w.setsampwidth(2); w.setframerate(SR); w.writeframes((s.T * 32767).astype("<i2").tobytes())
+    low = (band(s[0], 1, 150) ** 2).sum() / (s[0] ** 2).sum()
+    print(f"{name:13} {s.shape[1] / SR:.2f} s, graves {100 * low:.0f} %, niveau {np.sqrt((s ** 2).mean()):.3f}")

@@ -1,8 +1,8 @@
 --!strict
 -- Arène libre (#224) : le petit jeu par-dessus l'exercice, style dessin animé.
 -- - À chaque levée, des kilos sautent au-dessus de la tête (ExerciseGame.kilos), plus gros et violets en bonus.
--- - De temps en temps (Config.Training.Free.HitEvery), un gros bouton rond surgit : un anneau se referme dessus, on
---   clique, tout explose. Anneau refermé et doré : « PARFAIT ! », et chaque parfait d'affilée rapporte plus. Rater un
+-- - De temps en temps (Config.Training.Free.HitEvery), un disque de fonte doré surgit : un anneau se referme dessus, on
+--   clique, tout explose. Anneau refermé et vert : « PARFAIT ! », et chaque parfait d'affilée rapporte plus. Rater un
 --   bouton ne casse pas la série, cliquer trop tôt ou trop tard oui.
 -- - Mode furie : pas de bouton, les bords de l'écran brûlent.
 -- - Nouvel haltère : grande annonce dorée et pluie d'étoiles.
@@ -28,11 +28,12 @@ local T = Texts.Training
 local EVERY = Config.Training.Free.HitEvery
 local WHITE = Color3.new(1, 1, 1)
 local SIZE = 130 -- pixels d'un orbe
-local LIFE = 6 -- secondes à l'écran
+local LIFE = 5 -- secondes à l'écran
 local FIRST = 4 -- secondes avant le premier
-local PERFECT, LATE = 0.5, 0.75 -- parts de la vie où l'anneau touche l'orbe, puis repart : cliquer entre les deux est parfait
+local PERFECT, LATE = 0.36, 0.62 -- parts de la vie où l'anneau touche l'orbe, puis repart : cliquer entre les deux est parfait
 local SCALE = { 0, 2, 4, 7, 9, 12 } -- demi-tons : la note monte à chaque « Parfait » d'affilée
 local BAR = Vector2.new(0, -60) -- où est l'haltère à l'écran, depuis le centre
+local FLAME: ExerciseGear.Sheet = { image = ExerciseGear.PAINT, cell = Vector2.new(256, 256), columns = 4 }
 local GOLD = Color3.fromHex("ffa51f")
 local MOTES = 170 -- étincelles à l'écran, au plus
 
@@ -46,14 +47,14 @@ type Mote = {
 	drag: number,
 	fall: number,
 }
-type Orb = { gui: TextButton, heart: ImageLabel, born: number, at: Vector2 }
+type Orb = { gui: TextButton, plate: ImageLabel, bolt: ImageLabel, born: number, at: Vector2 }
 
 local root: Frame? = nil -- cadre de tous les effets, centré, à l'échelle de l'écran
 local screen: ScreenGui? = nil
 local connection: RBXScriptConnection? = nil
 local motes: { Mote } = {}
 local orb: Orb? = nil
-local edges: { ImageLabel } = {} -- lueurs de la furie
+local edges: { ImageLabel } = {} -- flammes de la furie
 local fury = false
 local gearTier = 0
 local nextAt = 0
@@ -214,7 +215,8 @@ function ExerciseGame.kilos(amount: number, boosted: boolean)
 	side = -side
 	local pair = if not boosted then Cartoon.BLUE elseif fury then Cartoon.YELLOW else Cartoon.VIOLET
 	local size = if boosted then 50 + math.random(0, 10) else 36
-	local at = above() + Vector2.new(side * math.random(35, if boosted then 120 else 70), -math.random(0, 26))
+	local at = above()
+		+ Vector2.new(side * (if boosted then math.random(130, 170) else math.random(35, 70)), -math.random(0, 26))
 	local holder = Instance.new("CanvasGroup") -- le mot et son icône s'effacent ensemble
 	holder.Name = "Kilos"
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -276,7 +278,7 @@ local function hit(parent: Frame, target: Orb, onHit: (boolean, number) -> ())
 	word(parent, text, at - Vector2.new(0, 40), if perfect then 54 + math.min(streak, 6) * 4 else 42, color, 0.8)
 	shake(if perfect then 12 else 6)
 	if perfect then
-		Sounds.exercise("Perfect", gearTier, 2 ^ (SCALE[math.min(streak, #SCALE)] / 12))
+		Sounds.exercise("Perfect", gearTier, Reps.tempo(gearTier) * 2 ^ (SCALE[math.min(streak, #SCALE)] / 12))
 	else
 		Sounds.exercise("Orb", gearTier)
 	end
@@ -301,9 +303,9 @@ local function spawn(parent: Frame, onHit: (boolean, number) -> ())
 	button.Size = px(SIZE)
 	button.ZIndex = 42
 	button.Parent = parent
-	ExerciseGear.badge(button, VIOLET)
-	local hand = ExerciseGear.sprite(button, ExerciseGear.HAND, UDim2.fromScale(0.74, 0.74), WHITE, 0, 6)
-	-- L'anneau qui se referme : blanc, puis doré quand c'est le moment.
+	local plate = ExerciseGear.sprite(button, ExerciseGear.PLATE, UDim2.fromScale(1.12, 1.12), Cartoon.YELLOW[1], 0, 4)
+	local bolt = ExerciseGear.sprite(button, ExerciseGear.BOLT, UDim2.fromScale(0.62, 0.62), WHITE, 0, 6)
+	-- L'anneau qui se referme : blanc, puis vert quand c'est le moment.
 	local closing = Instance.new("Frame")
 	closing.Name = "Closing"
 	closing.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -316,7 +318,7 @@ local function spawn(parent: Frame, onHit: (boolean, number) -> ())
 	line.Transparency = 0.9
 	tween(closing, LIFE * PERFECT, { Size = UDim2.fromScale(1.06, 1.06) }, Enum.EasingStyle.Linear)
 	tween(line, LIFE * PERFECT, { Transparency = 0.05 }, Enum.EasingStyle.Linear)
-	tween(line, 0.15, { Color = Cartoon.YELLOW[1] }, nil, LIFE * PERFECT)
+	tween(line, 0.15, { Color = Cartoon.GREEN[1] }, nil, LIFE * PERFECT)
 	-- Pas un tween retardé : il annulerait tout de suite celui qui referme l'anneau (même propriété).
 	task.delay(LIFE * LATE, function()
 		if closing.Parent then
@@ -328,10 +330,10 @@ local function spawn(parent: Frame, onHit: (boolean, number) -> ())
 	scale.Scale = 0
 	scale.Parent = button
 	tween(scale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
-	burst(parent, ExerciseGear.BURST, at, VIOLET[1], 320, 0.45, 41)
-	Sounds.play("Pop")
+	burst(parent, ExerciseGear.BURST, at, Cartoon.YELLOW[1], 320, 0.45, 41)
+	Sounds.tuned("Pop")
 
-	local target: Orb = { gui = button, heart = hand, born = os.clock(), at = at }
+	local target: Orb = { gui = button, plate = plate, bolt = bolt, born = os.clock(), at = at }
 	orb = target
 	button.MouseButton1Down:Connect(function()
 		hit(parent, target, onHit)
@@ -349,11 +351,12 @@ local function stepOrb(target: Orb, now: number)
 		task.delay(0.25, target.gui.Destroy, target.gui)
 		return
 	end
-	-- La main tapote, plus vite quand c'est le moment.
+	-- Le disque roule sur lui-même, et l'éclair bat plus vite quand c'est le moment.
 	local ready = age / LIFE >= PERFECT and age / LIFE <= LATE
-	local press = math.abs(math.sin(age * (if ready then 9 else 4)))
-	target.heart.Position = UDim2.fromScale(0.52, 0.5 + press * 0.07)
-	target.gui.Rotation = math.sin(age * 3) * 4
+	local beat = math.abs(math.sin(age * (if ready then 11 else 5)))
+	target.plate.Rotation = age * (if ready then 160 else 70)
+	target.bolt.Size = UDim2.fromScale(0.62, 0.62):Lerp(UDim2.fromScale(0.8, 0.8), beat * (if ready then 1 else 0.4))
+	target.bolt.Rotation = math.sin(age * 6) * 6
 end
 
 local function step(dt: number, onHit: (boolean, number) -> ())
@@ -370,8 +373,10 @@ local function step(dt: number, onHit: (boolean, number) -> ())
 		stepOrb(orb, now)
 	end
 	if fury then
+		-- Dessin animé à 12 images par seconde : elles montent et redescendent (images 4 à 8 de la planche).
 		for i, edge in edges do
-			edge.ImageTransparency = 0.35 + 0.2 * math.sin(now * 7 + i * 1.6)
+			local at = 4 + math.abs((now * 12 + i * 3) // 1 % 8 - 4)
+			edge.ImageRectOffset = Vector2.new(at % 4, at // 4) * FLAME.cell
 		end
 	end
 	stepMotes(dt)
@@ -399,7 +404,7 @@ function ExerciseGame.reveal(tier: number)
 	word(parent, T.NewGear, Vector2.new(0, -270), 46, Cartoon.YELLOW[1], 1.9)
 	word(parent, T.Gear[tier + 1], Vector2.new(0, -215), 66, pair[1], 1.9)
 	shake(14 * power)
-	Sounds.play("Level")
+	Sounds.tuned("Level", 1, true)
 end
 
 function ExerciseGame.setFury(on: boolean)
@@ -409,7 +414,7 @@ function ExerciseGame.setFury(on: boolean)
 	end
 	fury = on
 	for _, edge in edges do
-		tween(edge, 0.4, { ImageTransparency = 1 })
+		tween(edge, 0.4, { Position = edge.Position + UDim2.fromScale(0, 0.7) }, Enum.EasingStyle.Back)
 		task.delay(0.4, edge.Destroy, edge)
 	end
 	table.clear(edges)
@@ -418,11 +423,19 @@ function ExerciseGame.setFury(on: boolean)
 		return
 	end
 	removeOrb()
-	local pair = { Cartoon.YELLOW[2], Color3.fromHex("ff4a1f") }
-	-- Grandes lueurs qui débordent de chaque côté de l'écran.
-	for i, place in { Vector2.new(0, 0.5), Vector2.new(1, 0.5), Vector2.new(0.5, 1.1) } do
-		local edge = ExerciseGear.sprite(gui, ExerciseGear.GLOW, UDim2.fromScale(0.9, 1.7), pair[i % 2 + 1], 1, 1)
-		edge.Position = UDim2.fromScale(place.X, place.Y)
+	-- Grandes flammes dans les deux coins, de part et d'autre de la barre : rouges derrière, dorées devant.
+	for i = 1, 8 do
+		local from = if i % 2 == 0 then 0 else 1 -- bord gauche ou droit
+		local rank = (i - 1) // 2 -- 0 au bord, 3 vers le milieu
+		local front = rank % 2
+		local color = if front == 1 then Cartoon.YELLOW[2] else Color3.fromHex("ff4a1f")
+		local tall = (if UserInputService.TouchEnabled then 0.6 else 0.8) - rank * 0.13
+		local edge = ExerciseGear.sprite(gui, FLAME, UDim2.fromScale(tall, tall), color, 0, 1 + front)
+		edge.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		edge.AnchorPoint = Vector2.new(0.5, 0.85) -- le pied des flammes est à 85 % de l'image
+		local place = UDim2.fromScale(math.abs(from - 0.02 - rank * 0.075), 1.02)
+		edge.Position = place + UDim2.fromScale(0, 0.7)
+		tween(edge, 0.45, { Position = place }, Enum.EasingStyle.Back, rank * 0.05)
 		edges[i] = edge
 	end
 	burst(parent, ExerciseGear.GLOW, BAR, Cartoon.YELLOW[1], 1600, 0.7, 36)

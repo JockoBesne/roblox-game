@@ -30,7 +30,7 @@ local gear: Model? = nil
 local animate: ((number) -> ())? = nil
 local contour: Highlight? = nil -- trait noir autour de l'haltère, qui devient blanc un instant à chaque levée
 local tint: Highlight? = nil -- couleur du personnage pendant un bonus
-local paint: { ParticleEmitter } = {}
+local paint: { Instance } = {} -- émetteurs du bonus et leurs points d'attache
 local turning: RBXScriptConnection? = nil
 local grown: Model? = nil -- personnage agrandi
 local planted: { Instance } = {} -- appuis des pieds
@@ -84,7 +84,9 @@ function ExerciseFx.calm()
 		tint = nil
 	end
 	for _, emitter in paint do
-		emitter.Enabled = false
+		if emitter:IsA("ParticleEmitter") then
+			emitter.Enabled = false
+		end
 		Debris:AddItem(emitter, 1.2)
 	end
 	table.clear(paint)
@@ -263,65 +265,10 @@ local function ring(at: Vector3, color: Color3, reach: number, duration: number)
 	Debris:AddItem(holder, duration)
 end
 
--- Un seul émetteur par effet, posé dans une pièce invisible le temps que ses particules s'éteignent.
-local function puff(at: Vector3, count: number, color: Color3, size: number, speed: number, light: number, life: number)
-	local holder = Instance.new("Part")
-	holder.Name = "Souffle"
-	holder.Anchored = true
-	holder.CanCollide = false
-	holder.CanTouch = false
-	holder.CanQuery = false
-	holder.Transparency = 1
-	holder.Size = Vector3.new(1.6, 0.1, 1)
-	holder.Position = at
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Enabled = false
-	emitter.Texture = if light > 0
-		then "rbxasset://textures/particles/sparkles_main.dds"
-		else "rbxasset://textures/particles/smoke_main.dds"
-	emitter.Color = ColorSequence.new(color)
-	emitter.LightEmission = light
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, size * 0.4),
-		NumberSequenceKeypoint.new(1, if light > 0 then 0 else size),
-	})
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, if light > 0 then 0 else 0.7),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	emitter.Lifetime = NumberRange.new(life * 0.6, life)
-	emitter.Speed = NumberRange.new(speed * 0.5, speed)
-	emitter.Drag = 4
-	emitter.Rotation = NumberRange.new(0, 360)
-	emitter.SpreadAngle = if light > 0 then Vector2.new(70, 70) else Vector2.new(85, 85)
-	emitter.Parent = holder
-	holder.Parent = workspace
-	emitter:Emit(count)
-	Debris:AddItem(holder, life + 0.2)
-end
-
--- Gerbes de peinture (art/haltere/Peinture.png) : posées par le code dans une pièce ou sur le personnage.
-local function brush(parent: Instance, color: Color3, size: number, life: number, rate: number): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = ExerciseGear.PAINT
-	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
-	e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-	e.Color = ColorSequence.new(color)
-	e.LightInfluence = 0
-	e.Rate = rate
-	e.Enabled = rate > 0
-	e.Lifetime = NumberRange.new(life * 0.8, life * 1.2)
-	e.Speed = NumberRange.new(0.5, 2)
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Size = NumberSequence.new(size * 0.8, size * 1.15)
-	e.Transparency = NumberSequence.new(0.1, 0.35)
-	e.Parent = parent
-	return e
-end
-
+-- Pièce invisible qui porte un émetteur, le temps que ses particules s'éteignent.
 local function spot(at: Vector3, size: Vector3, life: number): Part
 	local holder = Instance.new("Part")
-	holder.Name = "Peinture"
+	holder.Name = "Souffle"
 	holder.Anchored = true
 	holder.CanCollide = false
 	holder.CanTouch = false
@@ -334,22 +281,83 @@ local function spot(at: Vector3, size: Vector3, life: number): Part
 	return holder
 end
 
--- L'explosion d'un orbe touché : éclair blanc au sol, colonne qui monte, traînées blanches tout autour.
+-- Nuages de poussière cernés de noir, qui filent vers `way` (ou tout autour, à plat).
+local function dust(at: Vector3, count: number, color: Color3, size: number, speed: number, way: Vector3?)
+	local holder = spot(at, Vector3.one * 0.1, 1)
+	if way then
+		holder.CFrame = CFrame.lookAlong(at, way)
+	end
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Texture = ExerciseGear.CLOUD
+	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+	e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	e.Color = ColorSequence.new(color)
+	e.LightInfluence = 0
+	e.Size = NumberSequence.new(size * 0.7, size * 1.2)
+	e.Lifetime = NumberRange.new(0.4, 0.65)
+	e.Speed = NumberRange.new(speed * 0.6, speed)
+	e.Drag = 5
+	e.Rotation = NumberRange.new(-20, 20)
+	e.EmissionDirection = if way then Enum.NormalId.Front else Enum.NormalId.Top
+	e.SpreadAngle = if way then Vector2.new(22, 22) else Vector2.new(84, 84)
+	e.Parent = holder
+	e:Emit(count)
+end
+
+-- Gouttes de sueur qui giclent de sa tête et retombent.
+local function sweat(character: Model, count: number)
+	local head = character:FindFirstChild("Head")
+	if not (head and head:IsA("BasePart")) then
+		return
+	end
+	local e = Instance.new("ParticleEmitter")
+	e.Enabled = false
+	e.Texture = ExerciseGear.SWEAT
+	e.Color = ColorSequence.new(Color3.fromHex("8fe3ff"))
+	e.LightInfluence = 0
+	e.Size = NumberSequence.new(0.55, 0.35)
+	e.Lifetime = NumberRange.new(0.5, 0.7)
+	e.Speed = NumberRange.new(7, 11)
+	e.Acceleration = Vector3.new(0, -34, 0)
+	e.SpreadAngle = Vector2.new(55, 55)
+	e.Parent = head
+	e:Emit(count)
+	Debris:AddItem(e, 0.8)
+end
+
+-- Gerbes de peinture (art/haltere/Peinture.png) : posées par le code dans une pièce ou sur le personnage.
+local function brush(parent: Instance, color: Color3, size: number, life: number, rate: number): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = ExerciseGear.PAINT
+	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+	e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	e.Color = ColorSequence.new(color)
+	e.LightInfluence = 0
+	e.Brightness = 1.35
+	e.Rate = rate
+	e.Enabled = rate > 0
+	e.Lifetime = NumberRange.new(life * 0.8, life * 1.2)
+	e.Speed = NumberRange.new(0.5, 2)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Size = NumberSequence.new(size * 0.8, size * 1.15)
+	e.Parent = parent
+	return e
+end
+
+-- L'explosion d'un bouton touché : éclair blanc au sol, colonne de peinture blanche, nuages soufflés tout autour.
 local function blast(at: Vector3, power: number)
 	local disc, image = decal(at, ExerciseGear.GLOW, WHITE, 11 * power, 0)
 	TweenService:Create(image, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
 	Debris:AddItem(disc, 0.5)
 	ring(at, WHITE, 12 * power, 0.7)
 	local column = brush(spot(at + Vector3.new(0, 4, 0), Vector3.new(2, 0.1, 2), 1), WHITE, 10 * power, 0.35, 0)
-	column.LightEmission = 0.4
 	column.ZOffset = -2
 	column:Emit(2)
-	for i = 1, 8 do
-		local angle = i / 8 * math.pi * 2
-		local out = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 7 * power
-		local streak = brush(spot(at + out + Vector3.new(0, 2, 0), Vector3.one * 0.1, 1.2), WHITE, 3.6 * power, 0.6, 0)
-		streak.LightEmission = 0.3
-		streak:Emit(1)
+	for i = 1, 10 do
+		local angle = i / 10 * math.pi * 2
+		local way = Vector3.new(math.cos(angle), 0.12, math.sin(angle))
+		dust(at + way * 2 + Vector3.new(0, 0.8, 0), 1, WHITE, 3.4 * power, 30 * power, way)
 	end
 end
 
@@ -363,7 +371,7 @@ function ExerciseFx.blaze(character: Model, fury: boolean, power: number)
 	local color = if fury then FURY else BONUS
 	blast(at, power)
 	Camera.kick(if fury then 10 else 7)
-	Sounds.play("Blast")
+	Sounds.tuned("Blast", 1, true)
 	local light = Instance.new("Highlight")
 	light.FillColor = color
 	light.FillTransparency = 0
@@ -373,8 +381,14 @@ function ExerciseFx.blaze(character: Model, fury: boolean, power: number)
 	TweenService:Create(light, TweenInfo.new(0.4), { FillTransparency = 0.35 }):Play()
 	tint = light
 	local size = root.Size.Y / 2
-	for i, layer in { { 8.5, 0 }, { 6, 0.35 } } do
-		local e = brush(root, color:Lerp(WHITE, layer[2]), layer[1] * size * (if fury then 1.25 else 1), 0.55, 9)
+	local inner = if fury then Cartoon.YELLOW[1] else Cartoon.VIOLET[1]
+	for i, layer in { { size = 8.5, color = color }, { size = 6, color = inner } } do
+		local tall = layer.size * size * (if fury then 1.25 else 1)
+		local foot = Instance.new("Attachment") -- le pied des flammes, à 87 % de l'image, est posé au sol
+		foot.Position = Vector3.new(0, at.Y - root.Position.Y + tall * 0.4, 0)
+		foot.Parent = root
+		table.insert(paint, foot)
+		local e = brush(foot, layer.color, tall, 0.55, 9)
 		e.ZOffset = -2.5 + i * 0.5 -- derrière lui, où que soit la caméra
 		e:Emit(2)
 		table.insert(paint, e)
@@ -393,22 +407,24 @@ function ExerciseFx.blaze(character: Model, fury: boolean, power: number)
 	table.insert(paint, stars)
 end
 
--- Haut de la levée : l'haltère claque et perd quelques éclats de sa matière. `boosted` : pendant un bonus.
-function ExerciseFx.rep(tier: number, boosted: boolean)
-	local grip, line = gear and gear.PrimaryPart, contour
-	if not (grip and line) then
+-- Haut du squat : l'haltère claque, ses pieds soufflent la poussière et il transpire. `boosted` : pendant un bonus.
+function ExerciseFx.rep(character: Model, tier: number, boosted: boolean)
+	local root, at, line = character:FindFirstChild("HumanoidRootPart"), feet(character), contour
+	if not (root and root:IsA("BasePart") and at and line) then
 		return
 	end
 	lifts += 1
-	Sounds.play("Lift", 2 ^ (NOTES[lifts % #NOTES + 1] / 12))
+	Sounds.tuned("Lift", 2 ^ (NOTES[lifts % #NOTES + 1] / 12))
 	Camera.kick(if boosted then 2.4 else 0.8 + tier * 0.03)
 	line.FillTransparency = if boosted then 0.15 else 0.6
 	TweenService:Create(line, TweenInfo.new(0.22), { FillTransparency = 1 }):Play()
-	local color = ExerciseGear.colors(tier)[2]
+	local size = root.Size.Y / 2
 	for _, way in { -1, 1 } do
-		local at = (grip.CFrame * CFrame.new(way * (grip.Size.X / 2 - 1.2), 0.8, 0)).Position
-		puff(at, if boosted then 7 else 3, color:Lerp(WHITE, if boosted then 0.5 else 0.15), 0.8, 12, 0, 0.45)
+		local out = root.CFrame.RightVector * way + Vector3.new(0, 0.15, 0)
+		local color = if boosted then WHITE else Color3.fromHex("fff3dc")
+		dust(at + out * 1.6 * size + Vector3.new(0, 0.4, 0), if boosted then 2 else 1, color, 1.5 * size, 11, out)
 	end
+	sweat(character, if boosted then 6 else 2)
 end
 
 -- Nouvel haltère (l'écran : ExerciseGame.reveal).

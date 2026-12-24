@@ -21,7 +21,7 @@ export type Name =
 	| "Hit"
 	| "Eliminated"
 	| "Victory"
-	| "Curl"
+	| "Squat"
 	| Figure
 
 local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "PasDAir" }

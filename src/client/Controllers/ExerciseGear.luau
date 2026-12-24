@@ -25,17 +25,21 @@ local function portal(x: number, y: number): Sheet
 	return { image = "rbxassetid://75490574423385", cell = size, columns = 0, at = size * Vector2.new(x, y) }
 end
 -- À PUBLIER : aperçus de art/haltere, visibles dans Studio sur ce PC seulement.
-ExerciseGear.PAINT = "rbxasset://textures/vfx-preview/5c6cf765-Peinture.png" -- 4 × 4 images, une gerbe de peinture
+ExerciseGear.PAINT = "rbxasset://textures/vfx-preview/f_Peinture.png" -- 4 × 4 images, une gerbe de peinture
+ExerciseGear.CLOUD = "rbxasset://textures/vfx-preview/c_Nuage.png" -- 4 × 4 images, un nuage de poussière
+ExerciseGear.SWEAT = "rbxasset://textures/vfx-preview/b_Goutte.png"
 local function icon(x: number, y: number): Sheet
 	local size = Vector2.new(512, 512)
 	return {
-		image = "rbxasset://textures/vfx-preview/5c6cf765-Icones.png",
+		image = "rbxasset://textures/vfx-preview/e_Icones.png",
 		cell = size,
 		columns = 0,
 		at = size * Vector2.new(x, y),
 	}
 end
-ExerciseGear.HAND = icon(0, 0)
+ExerciseGear.BOLT = icon(0, 0)
+ExerciseGear.PLATE =
+	{ image = "rbxasset://textures/vfx-preview/e_Disque.png", cell = Vector2.zero, columns = 0 } :: Sheet
 ExerciseGear.BIGSTAR = icon(1, 0)
 ExerciseGear.WEIGHT = icon(0, 1)
 ExerciseGear.BURST = icon(1, 1)
