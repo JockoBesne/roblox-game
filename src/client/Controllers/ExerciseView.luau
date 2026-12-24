@@ -483,6 +483,7 @@ local function build(): ScreenGui
 	function refresh()
 		local loaded = player:GetAttribute("ExerciseReps") ~= nil
 		gui.Enabled = ReplicatedStorage:GetAttribute("Phase") == "Free" and loaded
+		button.Modal = gui.Enabled -- libère la souris (caméra libre, première personne) : ici, tout se joue en cliquant
 		if not gui.Enabled then
 			return
 		end
