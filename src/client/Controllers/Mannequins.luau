@@ -19,9 +19,9 @@ local Cosmetics = require(script.Parent.Cosmetics)
 
 -- Mannequin → id de l'aura dans assets/Cosmetics/Auras, trois de nos rares. Aura absente : mannequin sans effet.
 local AURAS: { [string]: string } = {
-	MannequinGolden = "TestRare2", -- fumée dorée, éclairs bleus
-	MannequinFire = "BattleAura", -- fond orange-rouge, flammes jaunes
-	MannequinElectric = "TestRare1", -- fumée violette, éclairs rouges
+	MannequinGolden = "Overcharged", -- fumée dorée, éclairs bleus
+	MannequinFire = "Wildfire", -- fond orange-rouge, flammes jaunes
+	MannequinElectric = "BattleAura", -- fumée violette, éclairs rouges
 }
 local NEAR = 40 -- studs
 local MARGIN = 5 -- studs de plus pour éteindre : pas de clignotement quand un joueur reste à la limite
