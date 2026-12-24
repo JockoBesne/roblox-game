@@ -38,6 +38,7 @@ local function emetteur(c: Couche, image: string): ParticleEmitter
 	if c.grille then
 		p.FlipbookLayout = if c.grille == 2
 			then Enum.ParticleFlipbookLayout.Grid2x2
+			elseif c.grille == 8 then Enum.ParticleFlipbookLayout.Grid8x8
 			else Enum.ParticleFlipbookLayout.Grid4x4
 		if c.ips or c.hasard then -- images en boucle (ailes qui battent) ; sans `ips`, une image au hasard qui reste fixe
 			p.FlipbookMode, p.FlipbookFramerate = Enum.ParticleFlipbookMode.Loop, NumberRange.new(c.ips or 0)

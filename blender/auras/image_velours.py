@@ -1,10 +1,11 @@
 """Fumée royale de la King's Aura : coeur noir, bords rouge braise (éclairée par derrière), fins fils d'or emportés par le même air.
 Même simulation que image_brume.py (grains portés par un courant d'air), en haute définition et avec la couleur dans l'image.
 Planche 2048 (4x4, cases de 512). Calcul réparti sur plusieurs processus.
-Usage (python de Blender, pour numpy) : python.exe image_velours.py sortie.png [graine] [millions de grains] [réserve.raw] [royale|cendre|jade]
+Usage (python de Blender, pour numpy) : python.exe image_velours.py sortie.png [graine] [millions de grains] [réserve.raw] [royale|cendre|jade|encre]
 réserve : garde la simulation (longue) pour régler ensuite les couleurs en quelques secondes
 cendre : même fumée en noir et ivoire, éclairée par la lune, pour l'aura « Lune aux corbeaux »
-jade : encre noire aux crêtes de jade, pour l'aura « Dragon de jade »"""
+jade : encre noire aux crêtes de jade, pour l'aura « Dragon de jade »
+encre : encre de Kraken aux crêtes violettes, pour l'aura « Appel des abysses »"""
 import os
 import subprocess
 import sys
@@ -60,7 +61,8 @@ def main():
     sortie, graine, mil = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "3", float(sys.argv[3]) if len(sys.argv) > 3 else 5
     reserve, etapes = (sys.argv + [""] * 2)[4], range(16)
     jade = sys.argv[5:] == ["jade"]
-    cendre = jade or sys.argv[5:] == ["cendre"]  # la jade a le même éclairage que la cendre
+    encre = sys.argv[5:] == ["encre"]
+    cendre = jade or encre or sys.argv[5:] == ["cendre"]  # même éclairage que la cendre
     o = outils(int(graine), 1000, 0)
     np = o["np"]
     if reserve and os.path.exists(reserve):
@@ -82,8 +84,11 @@ def main():
     if jade:
         FUMEE = [(0, (34, 128, 104)), (.12, (14, 74, 62)), (.30, (5, 34, 32)), (.55, (2, 13, 15)), (1, (0, 4, 6))]
         OR = [(0, (24, 140, 104)), (.4, (86, 226, 172)), (1, (214, 255, 236))]
-    crete = np.array([92, 232, 182] if jade else [236, 226, 204]) / 255
-    fin = .5 if jade else .35 if cendre else 1  # fils : discrets dans la cendre
+    if encre:
+        FUMEE = [(0, (92, 40, 168)), (.12, (54, 20, 108)), (.30, (22, 9, 52)), (.55, (9, 4, 24)), (1, (3, 1, 9))]
+        OR = [(0, (128, 40, 196)), (.4, (206, 92, 246)), (1, (252, 214, 255))]
+    crete = np.array([92, 232, 182] if jade else [158, 96, 255] if encre else [236, 226, 204]) / 255
+    fin = .5 if jade or encre else .35 if cendre else 1  # fils : discrets dans la cendre
 
     def case(n):
         f, g = D[n]
@@ -116,7 +121,7 @@ def main():
             if k % 5 == 0:
                 print(note)
     f = np.round(np.clip(feuille, 0, 1) * 255).astype(np.uint8)
-    f[f[..., 3] == 0] = (20, 60, 52, 0) if jade else (60, 56, 60, 0) if cendre else (60, 6, 16, 0)
+    f[f[..., 3] == 0] = (20, 60, 52, 0) if jade else (48, 20, 92, 0) if encre else (60, 56, 60, 0) if cendre else (60, 6, 16, 0)
     src = open(f"{ICI}/image_brume.py", encoding="utf-8").read()
     exec(src[src.index("def png("):src.index("\nim = ")].replace("1024, 1024", f"{cote * 512}, {cote * 512}").replace("lignes, 9", "lignes, 5"), o)
     o["png"](sortie, f)
