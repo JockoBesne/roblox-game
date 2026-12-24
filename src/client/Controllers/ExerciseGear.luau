@@ -24,22 +24,21 @@ local function portal(x: number, y: number): Sheet
 	local size = Vector2.new(512, 512)
 	return { image = "rbxassetid://75490574423385", cell = size, columns = 0, at = size * Vector2.new(x, y) }
 end
--- À PUBLIER : aperçus de art/haltere, visibles dans Studio sur ce PC seulement.
-ExerciseGear.PAINT = "rbxasset://textures/vfx-preview/f_Peinture.png" -- 4 × 4 images, une gerbe de peinture
-ExerciseGear.CLOUD = "rbxasset://textures/vfx-preview/c_Nuage.png" -- 4 × 4 images, un nuage de poussière
-ExerciseGear.SWEAT = "rbxasset://textures/vfx-preview/b_Goutte.png"
+-- Images maison (sources : art/haltere/images.py), publiées au nom du groupe.
+ExerciseGear.PAINT = "rbxassetid://108715883696274" -- 4 × 4 images, une gerbe de peinture
+ExerciseGear.CLOUD = "rbxassetid://106350434427326" -- 4 × 4 images, un nuage de poussière
+ExerciseGear.SWEAT = "rbxassetid://131007619695115"
 local function icon(x: number, y: number): Sheet
 	local size = Vector2.new(512, 512)
 	return {
-		image = "rbxasset://textures/vfx-preview/e_Icones.png",
+		image = "rbxassetid://136775641809632",
 		cell = size,
 		columns = 0,
 		at = size * Vector2.new(x, y),
 	}
 end
 ExerciseGear.BOLT = icon(0, 0)
-ExerciseGear.PLATE =
-	{ image = "rbxasset://textures/vfx-preview/e_Disque.png", cell = Vector2.zero, columns = 0 } :: Sheet
+ExerciseGear.PLATE = { image = "rbxassetid://120003678579120", cell = Vector2.zero, columns = 0 } :: Sheet
 ExerciseGear.BIGSTAR = icon(1, 0)
 ExerciseGear.WEIGHT = icon(0, 1)
 ExerciseGear.BURST = icon(1, 1)
@@ -71,7 +70,7 @@ local THICK = 0.36 -- épaisseur d'un disque
 local LOOKS: { Look } = {}
 
 -- shape : « stack » (grands disques puis petits), « drum » (tous égaux), « globe » (bombé), « cage » (un astre serré
--- entre deux disques), « barrel », « keg », « bulb » (ventru, droit, rond : le nouveau style massif, dix premiers haltères). fx, séparés par des espaces : voir EFFECTS plus bas, plus « glass » (translucide, cœur lumineux).
+-- entre deux disques). fx, séparés par des espaces : voir EFFECTS plus bas, plus « glass » (translucide, cœur lumineux).
 local function add(light: string, dark: string, shape: string, material: Enum.Material, fx: string)
 	local set = {}
 	for name in fx:gmatch("%a+") do
@@ -83,16 +82,16 @@ local function add(light: string, dark: string, shape: string, material: Enum.Ma
 	)
 end
 -- Matières : bois, pierre, fer rouillé, fonte, acier, cuivre, bronze, chrome, argent, or
-add("f0c48a", "a3522b", "barrel", M.Wood, "")
-add("b9bccb", "6b6e80", "keg", M.Slate, "")
-add("c97a4a", "7a3f22", "barrel", M.CorrodedMetal, "")
-add("7c8296", "2e3140", "keg", M.Metal, "")
-add("c3cbe0", "5d6684", "keg", M.DiamondPlate, "")
-add("ff9d6b", "b0512a", "bulb", M.Metal, "")
-add("ffbf85", "a8672a", "barrel", M.Metal, "")
-add("eef6ff", "7f93b8", "keg", M.Foil, "")
-add("ffffff", "9aa8c6", "bulb", M.Metal, "spark")
-add("ffe066", "e09a10", "barrel", M.Foil, "spark")
+add("d9a066", "8a5a30", "stack", M.Wood, "")
+add("b9bccb", "6b6e80", "drum", M.Slate, "")
+add("c97a4a", "7a3f22", "stack", M.CorrodedMetal, "")
+add("7c8296", "2e3140", "stack", M.Metal, "")
+add("c3cbe0", "5d6684", "drum", M.DiamondPlate, "")
+add("ff9d6b", "b0512a", "globe", M.Metal, "")
+add("ffbf85", "a8672a", "stack", M.Metal, "")
+add("eef6ff", "7f93b8", "drum", M.Foil, "")
+add("ffffff", "9aa8c6", "globe", M.Metal, "spark")
+add("ffe066", "e09a10", "stack", M.Foil, "spark")
 -- Précieux : marbre, néon, bonbon, émeraude, saphir, améthyste, rubis, topaze, diamant, quartz rose
 add("fff6e8", "c9b28a", "drum", M.Marble, "spark")
 add("5ef7ff", "ff3fd0", "stack", M.SmoothPlastic, "spark")
@@ -498,58 +497,11 @@ function ExerciseGear.size(tier: number): number
 	return 1 + 0.3 * tier / 59
 end
 
--- Poids massif : tranches de diamètres voisins qui donnent un ventre rond, deux cerclages et une face claire en retrait.
--- Diamètre le long du poids, de -1 à 1.
-local BELLY: { [string]: (number) -> number } = {
-	barrel = function(q)
-		return 1 - 0.2 * q ^ 2
-	end,
-	keg = function(q)
-		return 1 - 0.22 * q ^ 8
-	end,
-	bulb = function(q)
-		return math.sqrt(1 - 0.62 * q ^ 2)
-	end,
-}
-local SLICES, LONG, NEAR = 12, 2.3, 2.2
-local function barrel(model: Model, l: Look, way: number, d: number): number
-	local function slice(from: number, to: number, wide: number, color: Color3, material: Enum.Material)
-		local size = Vector3.new(to - from, wide, wide)
-		local p = part(model, "Disc", Enum.PartType.Cylinder, size, CFrame.new(way * (from + to) / 2, 0, 0), color)
-		p.Material = material
-	end
-	local body = if l.material == M.Wood then l.pair[2] else l.pair[2]:Lerp(l.pair[1], 0.35)
-	local function belly(u: number): number -- u : 0 à 1 le long du tonneau
-		return d * BELLY[l.shape](2 * u - 1)
-	end
-	for i = 1, SLICES do
-		slice(NEAR + (i - 1) / SLICES * LONG, NEAR + i / SLICES * LONG, belly((i - 0.5) / SLICES), body, l.material)
-	end
-	for _, u in { 0.2, 0.8 } do
-		local x = NEAR + u * LONG
-		slice(
-			x - 0.16,
-			x + 0.16,
-			belly(u) + 0.14,
-			if l.material == M.Wood then Color3.fromHex("ffc62e") else l.pair[1],
-			M.SmoothPlastic
-		)
-	end
-	for _, x in { NEAR, NEAR + LONG } do
-		slice(x - 0.04, x + 0.04, belly(0) * 0.8, l.pair[1], l.material)
-		slice(x - 0.07, x + 0.07, belly(0) * 0.28, l.pair[2]:Lerp(BLACK, 0.4), M.SmoothPlastic)
-	end
-	return NEAR + LONG - 0.35
-end
-
 local function side(model: Model, tier: number, way: number, steps: { Step }): number
 	local l = look(tier)
 	local light, dark = l.pair[1], l.pair[2]
 	local metal = Color3.fromRGB(205, 210, 222)
 	local d = SMALLEST + (BIGGEST - SMALLEST) * tier / (#LOOKS - 1)
-	if BELLY[l.shape] then
-		return barrel(model, l, way, 2.8 + tier * 0.07)
-	end
 	local glass = l.fx.glass == true
 	local caged = l.shape == "cage"
 	local function slice(x: number, thick: number, wide: number, color: Color3, material: Enum.Material): Part
@@ -628,14 +580,9 @@ function ExerciseGear.build(tier: number): (Model, Step)
 	local steps: { Step } = {}
 	local reach = side(model, tier, -1, steps)
 	side(model, tier, 1, steps)
-	local thick = if BELLY[look(tier).shape] then 0.42 else 0.24
-	local size = Vector3.new(reach * 2 + 1.1, thick, thick)
+	local size = Vector3.new(reach * 2 + 1.1, 0.24, 0.24)
 	local grip = part(model, "Grip", Enum.PartType.Cylinder, size, CFrame.identity, Color3.fromRGB(205, 210, 222))
 	grip.Material = Enum.Material.Metal
-	if thick > 0.3 then
-		grip.Color = look(tier).pair[2]:Lerp(BLACK, 0.25)
-		grip.Material = look(tier).material
-	end
 	model.PrimaryPart = grip
 	return model, function(dt)
 		for _, step in steps do

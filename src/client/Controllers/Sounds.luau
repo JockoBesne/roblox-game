@@ -140,7 +140,7 @@ function Sounds.tuned(name: Name, speedFactor: number?, loud: boolean?)
 end
 
 -- Son de l'arène libre à la force de l'haltère n° `tier` (Config.Sounds.Exercise).
-function Sounds.exercise(name: "Orb" | "Perfect" | "Bass" | "Fury" | "NewGear", tier: number, speedFactor: number?)
+function Sounds.exercise(name: "Orb" | "Perfect" | "Fury", tier: number, speedFactor: number?)
 	local force = 1 + math.min(2, tier * 3 // (#Config.Training.Free.Tiers + 1))
 	Sounds.play((name .. force) :: any, speedFactor)
 end

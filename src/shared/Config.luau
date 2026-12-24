@@ -197,22 +197,16 @@ return {
 			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
 			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1 },
 			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1 },
-			Bass1 = { Id = "rbxassetid://76950131512391", Volume = 0.45, Speed = 1 }, -- l'énergie arrive dans l'haltère
-			Bass2 = { Id = "rbxassetid://94025714111122", Volume = 0.55, Speed = 1 },
-			Bass3 = { Id = "rbxassetid://134133290447865", Volume = 0.65, Speed = 1 },
 			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1 },
 			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
 			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
-			-- Style dessin animé (art/haltere) : une seule force. À PUBLIER : aperçus, sur ce PC seulement.
-			Lift = { Id = "rbxasset://textures/vfx-preview/b_Levee.wav", Volume = 0.45, Speed = 1 }, -- chaque squat
-			Pop = { Id = "rbxasset://textures/vfx-preview/b_Bouton.wav", Volume = 0.5, Speed = 1 }, -- le bouton surgit
-			Blast = { Id = "rbxasset://textures/vfx-preview/b_Bonus.wav", Volume = 0.7, Speed = 1 }, -- bouton touché
-			Level = { Id = "rbxasset://textures/vfx-preview/b_Niveau.wav", Volume = 0.7, Speed = 1 }, -- nouvel haltère
-			Music = { Id = "rbxasset://textures/vfx-preview/b_Musique.wav", Volume = 0.45, Speed = 1 }, -- en boucle
-			MusicHot = { Id = "rbxasset://textures/vfx-preview/b_MusiqueBonus.wav", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
-			NewGear1 = { Id = "rbxassetid://113457007486586", Volume = 0.55, Speed = 1 },
-			NewGear2 = { Id = "rbxassetid://75031101417992", Volume = 0.65, Speed = 1 },
-			NewGear3 = { Id = "rbxassetid://133596452658632", Volume = 0.75, Speed = 1 },
+			-- Style dessin animé (art/haltere, sources sons.py) : une seule force, publiés au nom du groupe.
+			Lift = { Id = "rbxassetid://117238660397774", Volume = 0.45, Speed = 1 }, -- chaque squat
+			Pop = { Id = "rbxassetid://121378552225988", Volume = 0.5, Speed = 1 }, -- le bouton surgit
+			Blast = { Id = "rbxassetid://107116983725753", Volume = 0.7, Speed = 1 }, -- bouton touché
+			Level = { Id = "rbxassetid://98777044427029", Volume = 0.7, Speed = 1 }, -- nouvel haltère
+			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
+			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
