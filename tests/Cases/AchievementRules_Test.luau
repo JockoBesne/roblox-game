@@ -158,6 +158,15 @@ return function(t)
 		expect.truthy(has(AchievementRules.unlock(data, 1), "Marathon"))
 	end)
 
+	t.test("Marathon : une Coupe perdue dès la vague 1 ne compte pas", function()
+		local data = PlayerDataRules.template()
+		for _, wave in { 1, 1, 2 } do
+			PlayerDataRules.finishCup(data, { wave = wave, won = false, score = 0, coins = 0, newArena = false })
+		end
+		expect.equal(AchievementRules.stat(data, "Marathon"), 1)
+		expect.equal(data.RoundsPlayed, 3)
+	end)
+
 	t.test("niveaux : 50, 100, 250 et 500 ; seul le niveau maximum donne un titre", function()
 		for id, level in { Level50 = 50, TripleDigits = 100, BigLeagues = 250, InfiniteAura = 500 } do
 			local data = PlayerDataRules.template()

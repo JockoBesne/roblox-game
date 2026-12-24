@@ -96,12 +96,16 @@ function AchievementRules.startCup(data: Data)
 	data.Progress.InCup = 1
 end
 
--- Fin de Coupe comptée (PlayerDataRules.finishCup) : série de victoires, et Coupes du jour `today` (Marathon).
-function AchievementRules.finishCup(data: Data, won: boolean, today: number)
+-- Fin de Coupe comptée (PlayerDataRules.finishCup) : série de victoires, et Coupes du jour `today` (Marathon ; nil : cette
+-- Coupe n'y compte pas).
+function AchievementRules.finishCup(data: Data, won: boolean, today: number?)
 	data.Progress.InCup = 0
 	local streak = if won then (data.Progress.Streak or 0) + 1 else 0
 	data.Progress.Streak = streak
 	AchievementRules.record(data, "BestStreak", streak)
+	if not today then
+		return
+	end
 	local dayCups = if data.Progress.CupDay == today then (data.Progress.DayCups or 0) + 1 else 1
 	data.Progress.CupDay, data.Progress.DayCups = today, dayCups
 	AchievementRules.record(data, "Marathon", dayCups)

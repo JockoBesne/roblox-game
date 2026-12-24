@@ -272,7 +272,8 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
 	data.Crown = cup.crown == true
 	local today = Daily.day(now or os.time())
-	AchievementRules.finishCup(data, cup.won, today)
+	-- Éliminé dès la vague 1 : ne compte pas pour Marathon, comme pour les défis (sinon mourir exprès suffirait).
+	AchievementRules.finishCup(data, cup.won, if cup.won or cup.wave > 1 then today else nil)
 	DailyRules.addCup(data, cup, today, rng or Random.new())
 	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
 	local stats = RunStatsRules.clean(cup.stats)
