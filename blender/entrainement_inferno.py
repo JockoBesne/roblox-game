@@ -386,11 +386,11 @@ def porte(p):  # porte des Enfers : deux tours, un portail en feu, la lave qui c
             o.box(p("Lit"), (0.02 * (-1) ** i, -0.2 - 0.125 * i, -0.012 - 0.05 * i), (0.26 + 0.07 * i, 0.165, 0.065))
     for s in (-1, 1):  # nappes de lave qui débordent au pied des tours
         o.box(p("Lit"), (s * 0.8, -0.33, 0.0), (0.24, 0.16, 0.03))
-        o.slab(p("Lit"), [(s * u, v) for u, v in ((-0.12, 0.015), (0.12, 0.015), (0.115, -0.2), (0.08, -0.36), (0.05, -0.2), (0.0, -0.5), (-0.05, -0.24), (-0.09, -0.3))][::s],
+        o.slab(p("Lit"), [(s * u, v) for u, v in ((-0.12, 0.015), (0.12, 0.015), (0.115, -0.17), (0.08, -0.31), (0.05, -0.17), (0.0, -0.42), (-0.05, -0.2), (-0.09, -0.26))][::s],
                0.035, o.T((s * 0.8, -0.405, 0)))
     o.loft(p("Dark"), [[(sx * (1.08 + q), 0.04 + sy * (0.36 + q * 0.6), z) for sx, sy in ((-1, -1), (-0.3, -1.15), (0.4, -1.1), (1, -1), (1.05, 0), (1, 1), (0, 1.1), (-1, 1), (-1.06, 0))]
                        for z, q in ((0.0, 0), (-0.14, -0.02), (-0.2, -0.12))])
-    stalactites(p, rng, [(-0.86 + 0.215 * i + rng.uniform(-0.04, 0.04), y * rng.uniform(0.7, 1), rng.uniform(0.1, 0.16)) for i in range(9) for y in (-0.2, 0.26)], -0.15, 0.42)
+    stalactites(p, rng, [(-0.86 + 0.215 * i + rng.uniform(-0.04, 0.04), y * rng.uniform(0.7, 1), rng.uniform(0.1, 0.16)) for i in range(9) for y in (-0.2, 0.26)], -0.15, 0.28)
 
 
 def tower(p, x: float, y: float, z: float, h: float, r: float, roof: float, lit=(), segs: int = 9):
@@ -641,10 +641,18 @@ def moulin(p):  # moulin hanté posé sur ses meules, les ailes en feu
             o.tine(p("Lit"), q - V((0, 0, 0.05)), q + V((0.02, -0.02, h * 0.5)), q + V((-0.02, 0, h)), r0=0.07, r1=0.004, segs=5)
 
 
-def cathedrale(p):  # cathédrale gothique, une tour écroulée en feu ; on la prend par son parvis rond
-    o.lathe(p("Dark"), [(-0.12, 0), (-0.12, 0.96), (-0.05, 1.04), (0.0, 1.04), (0.0, 0)], segs=26)
-    o.lathe(p("Main"), [(0.0, 0), (0.0, 0.98), (0.035, 0.96), (0.035, 0)], segs=26)
-    n.wire(p("Trim"), -0.02, 1.04, 0.035, 26)
+def cathedrale(p):  # cathédrale gothique, une tour écroulée en feu ; on la prend par le pied de sa crypte
+    o.lathe(p("Dark"), [(-0.32, 0), (-0.32, 0.92), (0.0, 0.92), (0.0, 0)], segs=20)
+    o.lathe(p("Main"), [(-0.32, 0), (-0.32, 1.04), (-0.26, 1.0), (-0.26, 0)], segs=20)
+    o.lathe(p("Main"), [(-0.05, 0), (-0.05, 1.0), (-0.02, 1.04), (0.02, 1.04), (0.035, 1.0), (0.035, 0)], segs=20)
+    for k in range(20):  # crypte : une voûte éclairée entre deux colonnes
+        a = 18 * k - 22
+        c, t = math.cos(math.radians(a)), math.sin(math.radians(a))
+        g.panel(p("Lit", True), ogive(0.16, 0.2, 2), outward(0.925 * c, 0.925 * t, -0.26, a))
+        c, t = math.cos(math.radians(a + 9)), math.sin(math.radians(a + 9))
+        o.rod(p("Trim"), (0.96 * c, 0.96 * t, -0.27), (0.96 * c, 0.96 * t, -0.04), 0.036, 0.03, 5)
+    for x, y, turn in ((-0.78, -0.42, 10), (-0.86, -0.2, -8), (0.84, 0.0, 30), (0.8, 0.24, -12), (-0.74, 0.5, 14)):  # tombes du parvis
+        o.slab(p("Trim"), [(-0.04, 0), (0.04, 0), (0.04, 0.09), (0.0, 0.13), (-0.04, 0.09)], 0.03, o.T((x, y, 0.03)) @ o.rot("Z", turn - 22))
 
     def win(w, h, x, y, z, deg):
         g.panel(p("Lit", True), ogive(w, h, 3), outward(x, y, z, deg))
@@ -812,22 +820,23 @@ def enfer(p):  # l'Enfer entier : tous les objets des paliers d'avant réunis su
             ring.append((x, y, up(x, y) if r < 1 else 0.0))
         ground.append(ring)
     o.loft(p("Main"), ground)
-    o.loft(p("Dark"), [[(x * q, y * q, z) for x, y, _ in ground[0]] for q, z in ((1.0, 0.0), (1.015, -0.05), (0.92, -0.12), (0.7, -0.17))])
+    o.loft(p("Dark"), [[(x * q, y * q, z) for x, y, _ in ground[0]] for q, z in ((1.0, 0.0), (1.015, -0.05), (0.9, -0.1), (0.7, -0.12))])
     for i in range(11):  # racines de roche
         a = 2 * math.pi * i / 11 + 0.1
-        o.rod(p("Dark"), (0.84 * math.cos(a), 0.84 * flat * math.sin(a), -0.08), (0.86 * math.cos(a), 0.86 * flat * math.sin(a), -0.24 - 0.08 * (i % 3)), 0.12, 0.01, 5)
+        o.rod(p("Dark"), (0.84 * math.cos(a), 0.84 * flat * math.sin(a), -0.08), (0.86 * math.cos(a), 0.86 * flat * math.sin(a), -0.115 - 0.02 * (i % 3)), 0.12, 0.02, 5)
 
     def on(x, y, turn=0.0, size_=1.0):
         return o.T((x, y, up(x, y))) @ o.rot("Z", turn) @ Matrix.Scale(size_, 4)
 
-    # lac de lave et ses fleuves, qui tombent de chaque côté du joueur
+    # lac de lave et ses deux fleuves, différents, qui tombent de chaque côté du joueur
     o.lathe(p("Lit"), [(0.0, 0), (0.0, 0.34), (0.055, 0.33), (0.06, 0)], o.T((0, -0.1, 0.02)) @ Matrix.Diagonal((1.15, 0.72, 1, 1)), 20)
-    for s in (-1, 1):
-        pts = [V((s * 0.28, -0.24, 0.06)), V((s * 0.4, -0.42, 0.055)), V((s * 0.4, -0.58, 0.05)), V((s * 0.47, -0.8, 0.035))]
-        for a, b in zip(pts, pts[1:]):
-            o.feather(p("Lit"), a, b + (b - a) * 0.12, 0.12, 0.05, (1, 0, 0))
-        o.slab(p("Lit"), [(s * u, v) for u, v in ((-0.09, 0.05), (0.09, 0.05), (0.085, -0.08), (0.06, -0.2), (0.035, -0.1), (0.0, -0.27), (-0.035, -0.12), (-0.065, -0.17))][::s],
-               0.03, o.T((s * 0.47, -0.85, 0)))
+    for path, w, x, y, turn in (([(-0.3, -0.2), (-0.44, -0.3), (-0.42, -0.42), (-0.55, -0.52), (-0.6, -0.72)], 0.15, -0.6, -0.755, -27),
+                                ([(0.2, -0.28), (0.33, -0.4), (0.27, -0.52), (0.34, -0.64), (0.33, -0.83)], 0.09, 0.33, -0.865, 14)):
+        pts = [V((a, b, up(a, b) + 0.022)) for a, b in path]
+        for k_, (a, b) in enumerate(zip(pts, pts[1:])):
+            o.feather(p("Lit"), a, b + (b - a) * 0.15, w * (0.55 + 0.15 * k_), 0.04, (1, 0, 0))
+        o.slab(p("Lit"), [(u * w, v) for u, v in ((-0.5, 0.05), (0.5, 0.05), (0.5, -0.07), (0.36, -0.13), (0.24, -0.08), (0.08, -0.155), (-0.08, -0.09), (-0.24, -0.14), (-0.36, -0.075), (-0.5, -0.11))],
+               0.03, o.T((x, y, 0)) @ o.rot("Z", turn))
     # volcan au fond
     m = o.T((0.0, 0.5, 0.05))
     cone = slope(p, [(0, 0.42), (0.18, 0.32), (0.22, 0.31), (0.46, 0.19), (0.68, 0.115)], 14, rng)
@@ -924,7 +933,7 @@ def enfer(p):  # l'Enfer entier : tous les objets des paliers d'avant réunis su
     for i in range(3):
         o.box(p("Wall"), (0, -0.08 - 0.05 * i, -0.0 - 0.012 * i), (0.28 + 0.05 * i, 0.055, 0.03), c)
     # cimetière : cercueils et tombes
-    for i, (x, y, t) in enumerate(((-0.36, -0.66, 15), (-0.58, -0.56, 30), (0.3, -0.7, -14), (0.62, -0.58, -30), (-0.24, -0.5, 5), (0.86, -0.08, -70), (-0.9, 0.02, 60))):
+    for i, (x, y, t) in enumerate(((-0.36, -0.66, 15), (0.48, -0.66, -20), (0.52, -0.42, -14), (0.62, -0.58, -30), (-0.24, -0.5, 5), (0.86, -0.08, -70), (-0.9, 0.02, 60))):
         if i % 3 == 0:
             o.slab(p("Cloth"), [(-0.022, 0), (0.022, 0), (0.038, 0.08), (0.022, 0.11), (-0.022, 0.11), (-0.038, 0.08)], 0.03, on(x, y, t) @ o.rot("X", -12))
         else:
@@ -954,7 +963,7 @@ GEARS = [
     (32, "TRAIN INFERNAL", locomotive, -9, -0.1, None),  # par la voie arrachée avec lui
     (36, "MOULIN HANTÉ", moulin, 0, 0, None),
     (40, "PORTE DES ENFERS", porte, 0, -0.2, None),  # par la dernière marche
-    (44, "CATHÉDRALE MAUDITE", cathedrale, 22, -0.12, None),
+    (44, "CATHÉDRALE MAUDITE", cathedrale, 22, -0.32, None),
     (49, "CHÂTEAU DU VAMPIRE", chateau, 0, 0, None),
     (54, "VOLCAN", volcan, 0, 0, None),
     (59, "L'ENFER ENTIER", enfer, 0, -0.05, None),
@@ -987,7 +996,7 @@ LOOKS = [
     ("TRAIN FANTÔME", "5E7A78", "CFE0D8", "303C3E", "8FB0A8", "7CFFD0"), ("TRAIN INFERNAL", "8E1F24", "E0AC45", "3B343C", "C7432E", "FF8A1E"),
     ("EXPRESS DE MINUIT", "2E4488", "E0C06A", "262A40", "4F7BDA", "FFD23A"), ("LOCOMOTIVE D'OR", "E2AE3C", "FFF0B8", "6A3A1E", "C4201F", "FF5A1E"),
 
-    ("MOULIN ABANDONNÉ", "8E8A86", "B98A45", "4A3A34", "D8CBB0", "FFB347", "8A6A4A"), ("MOULIN EN FLAMMES", "8A6A66", "D9A24A", "4A2E2A", "B3302A", "FF7A1E", "9A5234"),
+    ("VIEUX MOULIN", "8E8A86", "B98A45", "4A3A34", "D8CBB0", "FFB347", "8A6A4A"), ("MOULIN EN FLAMMES", "8A6A66", "D9A24A", "4A2E2A", "B3302A", "FF7A1E", "9A5234"),
     ("MOULIN DES SORCIÈRES", "6E6A8A", "C9B25A", "3A3248", "6A3A9A", "8CFF5A", "5E5470"), ("MOULIN D'OS", "E8DCC0", "C98B4A", "6A4A3A", "8E1F2A", "FF5A3A", "C9B08A"),
 
     ("PORTE DES ENFERS", "8A6A78", G, "4A3A42", "A81E2A", "FF7418"), ("PORTE DES ÂMES", "6A8A92", "D3E4E8", "36484E", "2E5AA0", "5AE0FF"),
@@ -1044,6 +1053,9 @@ def build():
         for t in range(GEARS[i][0], GEARS[i + 1][0] if i + 1 < len(GEARS) else 60):
             for c, _ in parts:
                 assert tint(t, c), f"palier {t + 1} : il manque la couleur {c}"
+            s, at, _ = place(built, t)
+            assert at.z + low.z * s > -0.05, f"palier {t + 1} : soulevé, {name} reste enfoncé de {-(at.z + low.z * s):.1f} studs"
+            assert at.y + high.y * s < 60, f"palier {t + 1} : {name} touche le muret"
         detail = ", ".join(f"{x.name[14:]} {relief.tris(x)}" for x in objs)
         print(f"{i:2d} {name:20s} {load} triangles ({detail}), {high.x - low.x:.2f} x {high.y - low.y:.2f} x {high.z - low.z:.2f}")
         heavy += [f"{name} : {load} triangles"] * (load > MAX_TRIS)
@@ -1121,18 +1133,25 @@ def label(s: str, at, size_: float):
 def view_60(built, path: str, first: int = 0, last: int = 60, cols: int = 10):
     """Les paliers first à last, chacun cadré comme si la caméra reculait, avec son nom."""
     cell, tall = 10.0, 11.4
+    rows = math.ceil((last - first) / cols)
+    back = V((-0.3, -1, 0.34)).normalized()
+    right = V((0, 0, 1)).cross(back).normalized()
+    up = back.cross(right)
+    face = Matrix((right, -back, up)).transposed().to_4x4()
     for tier in range(first, last):
         j = tier - first
-        _, low, high = built[shape(tier)]
+        cell_at = o.T(right * (j % cols) * cell - up * (j // cols) * tall - back * 90 * (j // cols))
         s, at, _ = place(built, tier)
-        fit = 9.1 / max((high.x - low.x) * s, at.z + high.z * s, 6.9 * body(tier))
-        x, z = (j % cols) * cell, -(j // cols) * tall
-        pose(built, tier, o.T((x, 0, z)) @ Matrix.Scale(fit, 4))
-        label(f"{tier + 1}. {LOOKS[tier][0]}", (x, -40, z - 1.15 + 40 * 0.22), 0.66)
-    rows = math.ceil((last - first) / cols)
+        span = [at + v.co * s for x in built[shape(tier)][0] for v in x.data.vertices] + [V((0, 0, 0)), V((0, 0, 5.4 * body(tier)))]
+        us, vs = [q.dot(right) for q in span], [q.dot(up) for q in span]
+        fit = min(9.4 / (max(us) - min(us)), 9.4 / (max(vs) - min(vs)))
+        pose(built, tier, cell_at @ o.T(-right * (max(us) + min(us)) / 2 * fit - up * min(vs) * fit) @ Matrix.Scale(fit, 4))
+        name = bmesh.new()
+        o.text(name, f"{tier + 1}. {LOOKS[tier][0]}", (0, 0, -0.85), 0.66, 0.01)
+        n.solid("nom", name, "FFE3C0", cell_at @ o.T(back * 25) @ face)
     studio(2400, round(2400 * (rows * tall) / (cols * cell)))
-    mid = (cell * (cols - 1) / 2, 0, -tall * (rows - 1) / 2 + 3.9)
-    n.shot(path, (mid[0], -500, mid[2] + 110), mid, ortho=cell * cols)
+    mid = right * cell * (cols - 1) / 2 + up * (4.4 - tall * (rows - 1) / 2)
+    n.shot(path, mid + back * 400, mid, ortho=cell * cols)
 
 
 def view_formes(built, path: str):
@@ -1142,7 +1161,7 @@ def view_formes(built, path: str):
         s = 2.5 / max(high - low)
         x, z = (j % 4) * 3.1, -(j // 4) * 3.2
         show(built, GEARS[i][0], o.T((x - (low.x + high.x) / 2 * s, 0, z - low.z * s)) @ Matrix.Scale(s, 4))
-        label(f"{GEARS[i][0] + 1}. {GEARS[i][1]}", (x, -3, z - 0.32 + 3 * 0.32), 0.19)
+        label(f"{GEARS[i][0] + 1}. {GEARS[i][1]}", (x, -3, z - 0.5 + 3 * 0.32), 0.19)
     studio(2400, 1870)
     n.shot(path, (4.65, -50, -2.1 + 16), (4.65, 0, -2.1), ortho=12.7)
 
