@@ -409,5 +409,10 @@ return {
 		FreeSoon = "ARÈNE LIBRE\nBIENTÔT",
 		Leaving = "DÉPART…",
 		Failed = "Départ raté, réessaie",
+		Top = "TOP VAGUES", -- classement des vagues infinies (Controllers/WaveBoard)
+		TopRank = "TOI : N°%d · VAGUE %d",
+		TopBest = "TON RECORD : VAGUE %d",
+		TopOut = "VAGUE %d · HORS DU TOP %d",
+		TopNone = "JOUE POUR ENTRER AU TOP !",
 	},
 }

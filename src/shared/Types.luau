@@ -68,6 +68,9 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    mondiaux). Sur ReplicatedStorage : Leaderboards (string : JSON,
 --                                    Util/Leaderboard.Tops, top 10 avec pseudos), Podium (string : JSON,
 --                                    { Util/Leaderboard.PodiumRow }, top 3 de la semaine). Voir Systems/Leaderboards.
+--   Hub, vagues infinies (#224) :    Waves_<Theme> (string, ReplicatedStorage : JSON, { Util/Leaderboard.Row }, top 100 de
+--                                    l'arène ; absent = pas encore lu ; Systems/Leaderboards) ; WaveBest (string,
+--                                    Player : JSON, Theme → record sauvegardé ; Systems/PlayerData).
 --   Hub et partie, sur chaque Player : Achievements (string : JSON, id du succès → date du déblocage en os.time ;
 --                                    "[]" si aucun), AchievementProgress (string : JSON, compteur → valeur,
 --                                    Shared/Achievements.Stat), Title (string : id du succès dont le titre est
