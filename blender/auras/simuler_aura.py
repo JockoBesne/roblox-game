@@ -1,6 +1,7 @@
 """Aperçu d'une aura avant de la poser dans Studio : caméra penchée, sol, corps et profondeur (ZOffset compris).
 Lit la même fiche (fiches/*.json) que la pose dans Studio, donc les réglages vérifiés sont ceux posés.
 Usage : python simuler_aura.py fiche.json sortie.png [film]   (film : planche du mouvement de la cape)
+TEMPS=8.2,9.9 devant la commande : deux autres instants (le premier de nuit, le second de jour).
 (images dessinées avec PIL, calcul avec le Python de Blender, qui a numpy)"""
 import json
 import os
@@ -9,7 +10,8 @@ import sys
 import tempfile
 
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
-PX, W, H, TEMPS = 40, 440, 420, (6.1, 7.4)
+PX, W, H = 40, 440, 420
+TEMPS = tuple(map(float, os.environ.get("TEMPS", "6.1,7.4").split(",")))
 VUES = ((23, 180), (23, 0), (12, 125), (40, 180))  # hauteur de caméra, tour : 180 = de dos, comme en jeu
 
 def cape(t, elan=0):
@@ -92,6 +94,11 @@ def calcul(fiche, dossier, film=0, vue=0):
             pl = np.ones_like(p)
             for a, b, d, t in ((X, Y, pl * -ep, "9aa3b8"), (X, Y, pl * ep, "8d96ab"), (pl * x0, Y, -ep + 2 * ep * p, "828ba0"), (pl * x1, Y, -ep + 2 * ep * p, "828ba0"), (X, pl * y1, Z, "b4bccd")):
                 pose_points(a, b, d, np.broadcast_to(hx(t), (*p.shape, 3)), pl, ecrit=True)
+        if F.get("objets"):  # objet 3D animé : module de ce dossier qui donne ses points colorés à l'instant T
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            suivi = lambda nom, t: __import__(F["objets"]).pose(t)[1][nom]
+            pt, co = __import__(F["objets"]).nuage(T, *(np.fromfile(f"{dossier}/{n}.raw", np.uint8).reshape(q).astype(np.float32) / 255 for n, q in (("peau", (512, 1024, 3)), ("lueur", (512, 1024)))))
+            pose_points(pt[:, 0], pt[:, 1], pt[:, 2], co, np.ones(len(pt)), ecrit=True)
         R, P = np.random.RandomState(4), []
         for k in [] if film else L:
             for px, py, pz in k["points"]:
@@ -106,6 +113,9 @@ def calcul(fiche, dossier, film=0, vue=0):
                     dr = k.get("drag", 0)
                     d = vit * ((1 - np.exp(-dr * age)) / dr if dr else age)
                     x, y, zz = px + d * np.sin(a2) * np.cos(a1), py + d * np.cos(a2) + k.get("acc", 0) * age * age / 2, pz + d * np.sin(a2) * np.sin(a1)
+                    if k.get("porte"):  # point accroché à l'objet animé ; `libre` : la particule reste où elle est née
+                        s0 = suivi(k["porte"], T - age if k.get("libre") else T)
+                        x, y, zz = x + s0[0], y + s0[1], zz + s0[2]
                     x, zz = tourne(x, zz)
                     pose = k.get("pose", "cam")
                     ordre = 90 - y if pose == "sol" else -y * s + zz * c - k["z"]
@@ -170,6 +180,9 @@ if __name__ == "__main__":
             F = json.load(open(sys.argv[1], encoding="utf-8"))
             for n in {c["img"] for c in F["couches"] + F.get("rubans", [])}:
                 open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ici}/images/{n}.png").convert("RGBA").resize((1024, 1024), Image.LANCZOS).tobytes())
+            if F.get("objets"):
+                for n, q, m in (("peau", "Peau", "RGB"), ("lueur", "Lueur", "L")):
+                    open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ici}/images/{F['objets'].capitalize()}{q}1.png").convert(m).tobytes())
             cmd = [BLENDER, os.path.abspath(__file__), "--calcul", sys.argv[1], d]
             if sys.argv[3:]:
                 subprocess.run(cmd + sys.argv[3:], check=True)

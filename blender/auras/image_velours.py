@@ -1,8 +1,10 @@
 """Fumée royale de la King's Aura : coeur noir, bords rouge braise (éclairée par derrière), fins fils d'or emportés par le même air.
 Même simulation que image_brume.py (grains portés par un courant d'air), en haute définition et avec la couleur dans l'image.
 Planche 2048 (4x4, cases de 512). Calcul réparti sur plusieurs processus.
-Usage (python de Blender, pour numpy) : python.exe image_velours.py sortie.png [graine] [millions de grains] [réserve.raw]
-réserve : garde la simulation (longue) pour régler ensuite les couleurs en quelques secondes"""
+Usage (python de Blender, pour numpy) : python.exe image_velours.py sortie.png [graine] [millions de grains] [réserve.raw] [royale|cendre|jade]
+réserve : garde la simulation (longue) pour régler ensuite les couleurs en quelques secondes
+cendre : même fumée en noir et ivoire, éclairée par la lune, pour l'aura « Lune aux corbeaux »
+jade : encre noire aux crêtes de jade, pour l'aura « Dragon de jade »"""
 import os
 import subprocess
 import sys
@@ -57,6 +59,8 @@ def main():
     from concurrent.futures import ThreadPoolExecutor
     sortie, graine, mil = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "3", float(sys.argv[3]) if len(sys.argv) > 3 else 5
     reserve, etapes = (sys.argv + [""] * 2)[4], range(16)
+    jade = sys.argv[5:] == ["jade"]
+    cendre = jade or sys.argv[5:] == ["cendre"]  # la jade a le même éclairage que la cendre
     o = outils(int(graine), 1000, 0)
     np = o["np"]
     if reserve and os.path.exists(reserve):
@@ -72,17 +76,29 @@ def main():
     rampe = lambda v, pts: np.stack([np.interp(v, [q[0] for q in pts], [q[1][c] / 255 for q in pts]) for c in range(3)], -1)
     FUMEE = [(0, (255, 34, 48)), (.25, (214, 16, 36)), (.5, (132, 8, 24)), (.76, (48, 4, 12)), (1, (16, 2, 6))]  # mince -> épais
     OR = [(0, (196, 96, 14)), (.35, (250, 168, 40)), (.75, (255, 214, 112)), (1, (255, 248, 218))]
+    if cendre:
+        FUMEE = [(0, (128, 122, 122)), (.12, (78, 74, 80)), (.30, (32, 30, 38)), (.55, (12, 11, 16)), (1, (3, 3, 6))]
+        OR = [(0, (150, 142, 138)), (.4, (214, 204, 186)), (1, (255, 250, 236))]
+    if jade:
+        FUMEE = [(0, (34, 128, 104)), (.12, (14, 74, 62)), (.30, (5, 34, 32)), (.55, (2, 13, 15)), (1, (0, 4, 6))]
+        OR = [(0, (24, 140, 104)), (.4, (86, 226, 172)), (1, (214, 255, 236))]
+    crete = np.array([92, 232, 182] if jade else [236, 226, 204]) / 255
+    fin = .5 if jade else .35 if cendre else 1  # fils : discrets dans la cendre
 
     def case(n):
         f, g = D[n]
         d = .46 * flou(f, 24) + .32 * flou(f, 8) + .22 * flou(f, 2.6)
-        al = .92 * (1 - np.exp(-.34 * np.clip(d - .10, 0, None)))
+        al = .92 * (1 - np.exp(-(.52 if cendre else .34) * np.clip(d - .10, 0, None)))
         # un peu de relief, doux : la lumière vient d'en haut à gauche
         gy, gx = np.gradient(np.log1p(.6 * flou(f, 14) + .4 * flou(f, 5)))
         relief = np.clip((.6 * gx + .8 * gy) * 22, -1, 1)
         col = rampe(np.clip(al / .92 - .10 * relief, 0, 1), FUMEE) * (1 + .28 * relief)[..., None]
-        fil = 1 - np.exp(-(.20 * flou(g, 1.7) + .14 * flou(g, 3.4)))
-        lueur = .55 * (1 - np.exp(-.24 * flou(g, 12)))
+        if cendre:  # la lune éclaire les crêtes et les bords de la fumée
+            lune = .58 * np.clip(relief * 1.25 - .16, 0, 1) ** 1.2 * lisse(.03, .30, al) * (1 - .45 * lisse(.6, .92, al))
+            col = col * (1 - lune[..., None]) + crete * lune[..., None]
+            al = np.maximum(al, lune * .62)
+        fil = 1 - np.exp(-fin * (.20 * flou(g, 1.7) + .14 * flou(g, 3.4)))
+        lueur = .55 * fin * (1 - np.exp(-.24 * flou(g, 12)))
         a = 1 - (1 - al) * (1 - lueur * .6) * (1 - fil)
         col = col * (1 - lueur[..., None]) + rampe(lueur * .5, OR) * lueur[..., None]
         col = np.clip(col * (1 - fil[..., None]) + rampe(fil, OR) * fil[..., None], 0, 1)
@@ -100,7 +116,7 @@ def main():
             if k % 5 == 0:
                 print(note)
     f = np.round(np.clip(feuille, 0, 1) * 255).astype(np.uint8)
-    f[f[..., 3] == 0] = (60, 6, 16, 0)
+    f[f[..., 3] == 0] = (20, 60, 52, 0) if jade else (60, 56, 60, 0) if cendre else (60, 6, 16, 0)
     src = open(f"{ICI}/image_brume.py", encoding="utf-8").read()
     exec(src[src.index("def png("):src.index("\nim = ")].replace("1024, 1024", f"{cote * 512}, {cote * 512}").replace("lignes, 9", "lignes, 5"), o)
     o["png"](sortie, f)

@@ -25,14 +25,26 @@ local function emetteur(c: Couche, image: string): ParticleEmitter
 	p.Rotation, p.RotSpeed, p.Speed = plage(c.rot, 0), plage(c.rs, 0), plage(c.vit, 0.001)
 	p.SpreadAngle, p.Drag = Vector2.new(c.etal or 0, c.etal or 0), c.drag or 0
 	p.Acceleration, p.LockedToPart = Vector3.new(0, c.acc or 0, 0), not c.libre
+	if c.vers then
+		p.EmissionDirection = Enum.NormalId[c.vers]
+	end
 	if c.pose == "sol" then
 		p.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
 	elseif c.pose == "debout" then
 		p.Orientation = Enum.ParticleOrientation.FacingCameraWorldUp
+	elseif c.pose == "file" then -- étirée dans le sens où elle va
+		p.Orientation = Enum.ParticleOrientation.VelocityParallel
 	end
-	if c.grille == 4 then
-		p.FlipbookLayout, p.FlipbookMode = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
-		p.FlipbookBlendFrames = true
+	if c.grille then
+		p.FlipbookLayout = if c.grille == 2
+			then Enum.ParticleFlipbookLayout.Grid2x2
+			else Enum.ParticleFlipbookLayout.Grid4x4
+		if c.ips or c.hasard then -- images en boucle (ailes qui battent) ; sans `ips`, une image au hasard qui reste fixe
+			p.FlipbookMode, p.FlipbookFramerate = Enum.ParticleFlipbookMode.Loop, NumberRange.new(c.ips or 0)
+			p.FlipbookStartRandom, p.FlipbookBlendFrames = c.hasard == true, false -- sinon des ailes en double
+		else
+			p.FlipbookMode, p.FlipbookBlendFrames = Enum.ParticleFlipbookMode.OneShot, true
+		end
 	end
 	return p
 end
@@ -42,12 +54,20 @@ return function(
 	json: string,
 	images: { [string]: string },
 	racine: Instance,
-	ou: (number) -> (BasePart, Vector3)
+	ou: (number, Couche) -> (BasePart, Vector3)
 ): number
 	local fiche = game:GetService("HttpService"):JSONDecode(json)
 	for _, p in racine:GetDescendants() do
 		local a = p.Parent
-		if p:IsA("ParticleEmitter") and a and a:IsA("Attachment") and not a:FindFirstAncestor("EmoteRoi") then
+		if
+			p:IsA("ParticleEmitter")
+			and a
+			and a:IsA("Attachment")
+			and (
+				racine.Name:find("^Emote")
+				or not (a:FindFirstAncestor("EmoteRoi") or a:FindFirstAncestor("EmoteDragon"))
+			)
+		then
 			p:Destroy()
 			if a.Name ~= "Fin" and #a:GetChildren() == 0 then -- Fin : bout d'un ruban de la cape, à garder
 				a:Destroy()
@@ -58,7 +78,7 @@ return function(
 	for _, c: Couche in fiche.couches do
 		local image = assert(images[c.img], "image inconnue : " .. c.img)
 		for i, q in c.points do
-			local partie, decalage = ou(q[2])
+			local partie, decalage = ou(q[2], c)
 			local nom, k = c.nom .. i, i
 			while partie:FindFirstChild(nom) do -- deux couches peuvent porter le même nom
 				k += 1
@@ -66,7 +86,16 @@ return function(
 			end
 			local a = Instance.new("Attachment")
 			a.Name, a.Position = nom, Vector3.new(q[1], q[2], q[3]) + decalage
-			emetteur(c, image).Parent = a
+			if c.porte then -- point accroché à un objet animé (anim_dragon.luau) : il le déplace à chaque image
+				a:SetAttribute("Porte", c.porte)
+				a:SetAttribute("Ecart", Vector3.new(q[1], q[2], q[3]))
+			end
+			local p = emetteur(c, image)
+			if c.quand then -- emote : salves { instant, nombre } et marches { de, à }, jouées par le module de l'emote
+				p.Enabled = false
+				p:SetAttribute("Quand", game:GetService("HttpService"):JSONEncode(c.quand))
+			end
+			p.Parent = a
 			a.Parent = partie
 			n += 1
 		end
