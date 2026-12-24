@@ -43,7 +43,7 @@ local IMAGES: { [string]: string } = {
 	Wildfire = "rbxasset://textures/vfx-preview/Photo_Wildfire.png",
 	SakuraTwister = "rbxasset://textures/vfx-preview/Photo_SakuraTwister.png",
 	JungleTwister = "rbxasset://textures/vfx-preview/Photo_JungleTwister.png",
-	-- FrostAura (la nouvelle, en givre) : photo à faire ; en attendant, la carte montre l'anneau de sa rareté.
+	FrostAura = "rbxasset://textures/vfx-preview/Photo_FrostAura.png",
 }
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
