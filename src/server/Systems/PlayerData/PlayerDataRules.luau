@@ -271,8 +271,8 @@ end
 function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Random?)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
 	data.Crown = cup.crown == true
-	AchievementRules.finishCup(data, cup.won)
 	local today = Daily.day(now or os.time())
+	AchievementRules.finishCup(data, cup.won, today)
 	DailyRules.addCup(data, cup, today, rng or Random.new())
 	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
 	local stats = RunStatsRules.clean(cup.stats)

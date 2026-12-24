@@ -504,7 +504,7 @@ function PassMenu.start()
 		local owned = state.Gold
 		local confirming = os.clock() < confirmUntil
 		buy.Visible = owned or not ended()
-		price.Visible = not owned and coins >= Pass.price
+		price.Visible = not owned
 		local text = T.GoldPass
 		local pair = PassArt.GOLD
 		if owned then
