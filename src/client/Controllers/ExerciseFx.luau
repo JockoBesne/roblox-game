@@ -1,37 +1,36 @@
 --!strict
--- Arène libre (#224) : le matériel tenu par le personnage et les effets de chaque répétition. Appelé par
+-- Arène libre (#224) : le matériel tenu par le personnage et les effets autour de lui, style dessin animé. Appelé par
 -- Controllers/ExerciseView ; affichage seulement, visible du joueur seul (il est seul dans son arène).
+-- - Au repos : l'haltère cerné de noir, une petite secousse et des éclats à chaque levée.
+-- - Bonus (orbe touché) et furie : le personnage prend la couleur, une gerbe de peinture monte derrière lui.
 -- Matériel : ReplicatedStorage.Assets.Training.<Theme>.T0 à T59 (contrat de Chêne, un Model dont le PrimaryPart est
--- « Grip »). Tant qu'il n'existe pas, un haltère provisoire (Controllers/ExerciseGear).
+-- « Grip »). S'il manque un palier, le dernier modèle en dessous ; sans aucun modèle, Controllers/ExerciseGear.
 
 local Debris = game:GetService("Debris")
-local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Camera = require(script.Parent.Camera)
+local Cartoon = require(script.Parent.Cartoon)
 local ExerciseGear = require(script.Parent.ExerciseGear)
 local Sounds = require(script.Parent.Sounds)
 
-local RING_EVERY = 10 -- répétitions entre deux ondes au sol avec le premier haltère ; à chaque répétition avec les derniers
-local VEIL = 160 -- studs
 local LIFT = 0.06 -- studs : les effets au sol, juste au-dessus
-local GOLD = Color3.fromRGB(255, 214, 92)
-
 local FULL = UDim2.fromScale(1, 1)
 local WHITE = Color3.new(1, 1, 1)
+local BONUS, FURY = Color3.fromHex("a33bff"), Color3.fromHex("ff7a1f") -- teinte du personnage et de la peinture
+
+local NOTES = { 0, 4, 7, 9, 7, 4, 2, -3 } -- demi-tons : la note de chaque levée, accordée à la musique
+local lifts = 0
 
 local ExerciseFx = {}
 
-type Aura = { gui: BillboardGui, scale: UIScale, turns: { [ImageLabel]: number }, ground: Part }
-
 local gear: Model? = nil
 local animate: ((number) -> ())? = nil
-local bloom: BloomEffect? = nil
-local aura: Aura? = nil
-local veil: BillboardGui? = nil
-local flames: { ParticleEmitter } = {} -- mode furie
+local contour: Highlight? = nil -- trait noir autour de l'haltère, qui devient blanc un instant à chaque levée
+local tint: Highlight? = nil -- couleur du personnage pendant un bonus
+local paint: { ParticleEmitter } = {}
 local turning: RBXScriptConnection? = nil
 local grown: Model? = nil -- personnage agrandi
 local planted: { Instance } = {} -- appuis des pieds
@@ -41,9 +40,11 @@ local function build(theme: string, tier: number): (Model, ((number) -> ())?)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local training = assets and assets:FindFirstChild("Training")
 	local folder = training and training:FindFirstChild(theme)
-	local made = folder and folder:FindFirstChild(`T{tier}`)
-	if made and made:IsA("Model") and made.PrimaryPart then
-		return made:Clone(), nil
+	for n = tier, 0, -1 do
+		local made = folder and folder:FindFirstChild(`T{n}`)
+		if made and made:IsA("Model") and made.PrimaryPart then
+			return made:Clone(), nil
+		end
 	end
 	return ExerciseGear.build(tier)
 end
@@ -51,7 +52,7 @@ end
 local function drop()
 	if gear then
 		gear:Destroy()
-		gear = nil
+		gear, contour = nil, nil
 		animate = nil
 	end
 end
@@ -75,33 +76,31 @@ function ExerciseFx.grow(character: Model, tier: number)
 	grown = character
 end
 
+-- Fin d'un bonus.
+function ExerciseFx.calm()
+	if tint then
+		TweenService:Create(tint, TweenInfo.new(0.35), { FillTransparency = 1 }):Play()
+		Debris:AddItem(tint, 0.35)
+		tint = nil
+	end
+	for _, emitter in paint do
+		emitter.Enabled = false
+		Debris:AddItem(emitter, 1.2)
+	end
+	table.clear(paint)
+end
+
 -- Fin de l'exercice : plus de matériel, pieds libres, taille normale.
 function ExerciseFx.stop()
 	drop()
+	ExerciseFx.calm()
 	if grown then
 		resize(grown, 1)
 		grown = nil
 	end
-	for _, fire in flames do
-		fire:Destroy()
-	end
-	table.clear(flames)
 	if turning then
 		turning:Disconnect()
 		turning = nil
-	end
-	if aura then
-		aura.gui:Destroy()
-		aura.ground:Destroy()
-		aura = nil
-	end
-	if bloom then
-		bloom:Destroy()
-		bloom = nil
-	end
-	if veil then
-		veil:Destroy()
-		veil = nil
 	end
 	for _, instance in planted do
 		instance:Destroy()
@@ -113,20 +112,27 @@ function ExerciseFx.stop()
 	table.clear(freed)
 end
 
--- Barre posée sur le haut du dos, à la hauteur des mains : juste pour toutes les tailles de personnage. À appeler une fois
--- le personnage en position (les mains déjà levées).
+-- Milieu des deux mains, axe de l'une à l'autre, tourné comme la main droite.
+local function between(left: BasePart, right: BasePart): CFrame
+	local x = (right.Position - left.Position).Unit
+	local z = x:Cross(right.CFrame.UpVector).Unit
+	return CFrame.fromMatrix((left.Position + right.Position) / 2, x, z:Cross(x), z)
+end
+
+-- Barre tenue à deux mains : soudée à la main droite (aucun retard), et l'autre bout recalé sur la gauche à chaque image.
 function ExerciseFx.hold(character: Model, theme: string, tier: number)
 	drop()
-	local torso = character:FindFirstChild("UpperTorso")
 	local left, right = character:FindFirstChild("LeftHand"), character:FindFirstChild("RightHand")
-	if not (torso and torso:IsA("BasePart") and left and left:IsA("BasePart") and right and right:IsA("BasePart")) then
+	if not (left and left:IsA("BasePart") and right and right:IsA("BasePart")) then
 		return -- pas un R15 complet : l'exercice continue sans matériel
 	end
 	local model, step = build(theme, tier)
 	local grip = model.PrimaryPart :: BasePart
-	local hands = torso.CFrame:PointToObjectSpace((left.Position + right.Position) / 2)
-	local behind = math.max(hands.Z, torso.Size.Z / 2 + 0.12)
-	model:PivotTo(torso.CFrame * CFrame.new(0, hands.Y, behind))
+	model:PivotTo(between(left, right))
+	local held = Instance.new("Weld")
+	held.Part0, held.Part1 = right, grip
+	held.C0 = right.CFrame:ToObjectSpace(grip.CFrame)
+	held.Parent = grip
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = false
@@ -134,16 +140,36 @@ function ExerciseFx.hold(character: Model, theme: string, tier: number)
 			p.CanCollide = false
 			p.CanTouch = false
 			p.CanQuery = false
-			local weld = Instance.new("WeldConstraint")
-			weld.Part0 = if p == grip then torso else grip
-			weld.Part1 = p
-			weld.Parent = p
+			if p ~= grip then
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0, weld.Part1 = grip, p
+				weld.Parent = p
+			end
 		end
 	end
+	local line = Instance.new("Highlight")
+	line.OutlineColor = Cartoon.INK
+	line.FillColor = WHITE
+	line.FillTransparency = 1
+	line.DepthMode = Enum.HighlightDepthMode.Occluded
+	line.Parent = model
+	contour = line
 	model.Name = "Materiel"
-	model.Parent = character
+	model.Parent = workspace -- pas dans le personnage : sa teinte de bonus ne doit pas couvrir l'haltère
 	gear = model
-	animate = step
+	animate = function(dt)
+		held.C0 = right.CFrame:ToObjectSpace(between(left, right))
+		if step then
+			step(dt)
+		end
+	end
+	if not turning then
+		turning = RunService.RenderStepped:Connect(function(dt)
+			if animate then
+				animate(dt)
+			end
+		end)
+	end
 end
 
 local function feet(character: Model): Vector3?
@@ -274,210 +300,124 @@ local function puff(at: Vector3, count: number, color: Color3, size: number, spe
 	Debris:AddItem(holder, life + 0.2)
 end
 
--- Voile sombre derrière lui, comme celui du tirage au sort : le ciel s'éteint, la scène ressort. Il s'efface vers le sol.
-local function buildVeil(root: BasePart)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Voile"
-	gui.Adornee = root
-	gui.Size = UDim2.fromScale(VEIL, VEIL)
-	gui.StudsOffset = Vector3.new(0, 0, -5)
-	gui.LightInfluence = 0
-	gui.Parent = root
-	local dark = Instance.new("Frame")
-	dark.Size = FULL
-	dark.BorderSizePixel = 0
-	dark.BackgroundColor3 = Color3.fromRGB(14, 6, 34)
-	dark.Parent = gui
-	local shade = Instance.new("UIGradient")
-	shade.Rotation = 90
-	shade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.25),
-		NumberSequenceKeypoint.new(0.47, 0.3),
-		NumberSequenceKeypoint.new(0.52, 1),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	shade.Parent = dark
-	veil = gui
+-- Gerbes de peinture (art/haltere/Peinture.png) : posées par le code dans une pièce ou sur le personnage.
+local function brush(parent: Instance, color: Color3, size: number, life: number, rate: number): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = ExerciseGear.PAINT
+	e.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+	e.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+	e.Color = ColorSequence.new(color)
+	e.LightInfluence = 0
+	e.Rate = rate
+	e.Enabled = rate > 0
+	e.Lifetime = NumberRange.new(life * 0.8, life * 1.2)
+	e.Speed = NumberRange.new(0.5, 2)
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Size = NumberSequence.new(size * 0.8, size * 1.15)
+	e.Transparency = NumberSequence.new(0.1, 0.35)
+	e.Parent = parent
+	return e
 end
 
--- Aura derrière le personnage, aux couleurs de l'haltère : halo, spirale et rayons dessinés, qui tournent doucement. Elle
--- s'efface en bas, avant de toucher le sol, où une tache de lumière prend le relais.
-local function buildAura(root: BasePart, tier: number, fury: boolean, at: Vector3)
-	if aura then
-		aura.gui:Destroy()
-		aura.ground:Destroy()
-	end
-	local pair = ExerciseGear.colors(tier)
-	local reach = (if fury then 26 else 15) + tier * 0.16
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Aura"
-	gui.Adornee = root
-	gui.Size = UDim2.fromScale(reach, reach)
-	gui.StudsOffset = Vector3.new(0, 1.5, -3) -- derrière lui, vu de la caméra
-	gui.LightInfluence = 0
-	gui.Brightness = 1.2
-	gui.Parent = root
-	local middle = Instance.new("Frame")
-	middle.AnchorPoint = Vector2.new(0.5, 0.5)
-	middle.Position = UDim2.fromScale(0.5, 0.5)
-	middle.Size = FULL
-	middle.BackgroundTransparency = 1
-	middle.Parent = gui
-	local scale = Instance.new("UIScale")
-	scale.Parent = middle
-	local fast = if fury then 4 else 1
-	local size = UDim2.fromScale(0.8, 0.8)
-	local spiral = ExerciseGear.sprite(middle, ExerciseGear.SPIRAL, size, pair[2]:Lerp(pair[1], 0.3), 0.55, 2)
-	local rays = ExerciseGear.sprite(middle, ExerciseGear.RAYS, FULL, pair[1], if fury then 0 else 0.35, 3)
-	local glow = ExerciseGear.sprite(middle, ExerciseGear.GLOW, size, pair[1]:Lerp(WHITE, 0.2), 0.1, 4)
-	for _, image in { spiral, rays, glow } do
-		ExerciseGear.fade(image, 0.5 + 2.4 / reach)
-	end
-	local ground = decal(at, ExerciseGear.GLOW, pair[1], 8 + tier * 0.05, 0.5)
-	aura = {
-		gui = gui,
-		scale = scale,
-		turns = { [spiral] = -22 * fast, [rays] = 9 * fast },
-		ground = ground,
-	}
+local function spot(at: Vector3, size: Vector3, life: number): Part
+	local holder = Instance.new("Part")
+	holder.Name = "Peinture"
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanTouch = false
+	holder.CanQuery = false
+	holder.Transparency = 1
+	holder.Size = size
+	holder.Position = at
+	holder.Parent = workspace
+	Debris:AddItem(holder, life)
+	return holder
 end
 
-local function buildFlames(character: Model, tier: number)
-	local pair = ExerciseGear.colors(tier)
-	for _, name in { "UpperTorso", "LowerTorso", "Head" } do
-		local limb = character:FindFirstChild(name)
-		if limb and limb:IsA("BasePart") then
-			local fire = Instance.new("ParticleEmitter")
-			fire.Texture = ExerciseGear.FLAME
-			fire.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
-			fire.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-			fire.Color = ColorSequence.new(pair[1]:Lerp(WHITE, 0.4), pair[2])
-			fire.LightEmission = 0.6
-			fire.Brightness = 2
-			fire.LightInfluence = 0
-			fire.Rate = 14
-			fire.Lifetime = NumberRange.new(0.4, 0.8)
-			fire.Speed = NumberRange.new(2, 5)
-			fire.SpreadAngle = Vector2.new(40, 40)
-			fire.Acceleration = Vector3.new(0, 14, 0)
-			fire.Rotation = NumberRange.new(-20, 20)
-			fire.Size = NumberSequence.new(2.4, 4)
-			fire.Transparency = NumberSequence.new(0.45, 1)
-			fire.ZOffset = -1.5
-			fire.Parent = limb
-			table.insert(flames, fire)
-		end
+-- L'explosion d'un orbe touché : éclair blanc au sol, colonne qui monte, traînées blanches tout autour.
+local function blast(at: Vector3, power: number)
+	local disc, image = decal(at, ExerciseGear.GLOW, WHITE, 11 * power, 0)
+	TweenService:Create(image, TweenInfo.new(0.5), { ImageTransparency = 1 }):Play()
+	Debris:AddItem(disc, 0.5)
+	ring(at, WHITE, 12 * power, 0.7)
+	local column = brush(spot(at + Vector3.new(0, 4, 0), Vector3.new(2, 0.1, 2), 1), WHITE, 10 * power, 0.35, 0)
+	column.LightEmission = 0.4
+	column.ZOffset = -2
+	column:Emit(2)
+	for i = 1, 8 do
+		local angle = i / 8 * math.pi * 2
+		local out = Vector3.new(math.cos(angle), 0, math.sin(angle)) * 7 * power
+		local streak = brush(spot(at + out + Vector3.new(0, 2, 0), Vector3.one * 0.1, 1.2), WHITE, 3.6 * power, 0.6, 0)
+		streak.LightEmission = 0.3
+		streak:Emit(1)
 	end
 end
 
-local function clearFlames()
-	for _, fire in flames do
-		fire.Enabled = false
-		Debris:AddItem(fire, 1)
-	end
-	table.clear(flames)
-end
-
--- Allume l'aura du matériel, ou celle du mode furie.
-function ExerciseFx.glow(character: Model, tier: number, fury: boolean)
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not (root and root:IsA("BasePart")) then
+-- Début d'un bonus (orbe touché) ou de la furie : il prend la couleur, la peinture monte derrière lui.
+function ExerciseFx.blaze(character: Model, fury: boolean, power: number)
+	ExerciseFx.calm()
+	local root, at = character:FindFirstChild("HumanoidRootPart"), feet(character)
+	if not (root and root:IsA("BasePart") and at) then
 		return
 	end
-	if not veil then
-		buildVeil(root)
-	end
-	if not bloom then
-		-- Éclat doux sur tout ce qui brille, le temps de l'exercice.
-		local soft = Instance.new("BloomEffect")
-		soft.Intensity, soft.Size, soft.Threshold = 0.5, 36, 1.6
-		soft.Parent = Lighting
-		bloom = soft
-	end
-	buildAura(root, tier, fury, feet(character) or root.Position)
-	clearFlames()
-	if fury then
-		buildFlames(character, tier)
-	end
-	if not turning then
-		turning = RunService.RenderStepped:Connect(function(dt)
-			if animate then
-				animate(dt)
-			end
-			if aura then
-				for image, speed in aura.turns do
-					ExerciseGear.turn(image, speed * dt)
-				end
-			end
-		end)
-	end
-end
-
--- Éclat sur l'haltère, à chaque répétition et à chaque orbe ; `clear` : 0 très fort, 1 invisible.
-local function flashGear(clear: number)
-	local model = gear
-	if not model then
-		return
-	end
+	local color = if fury then FURY else BONUS
+	blast(at, power)
+	Camera.kick(if fury then 10 else 7)
+	Sounds.play("Blast")
 	local light = Instance.new("Highlight")
-	light.FillColor = Color3.new(1, 1, 1)
-	light.FillTransparency = clear
+	light.FillColor = color
+	light.FillTransparency = 0
 	light.OutlineTransparency = 1
 	light.DepthMode = Enum.HighlightDepthMode.Occluded
-	light.Parent = model
-	TweenService:Create(light, TweenInfo.new(0.25), { FillTransparency = 1 }):Play()
-	Debris:AddItem(light, 0.3)
+	light.Parent = character
+	TweenService:Create(light, TweenInfo.new(0.4), { FillTransparency = 0.35 }):Play()
+	tint = light
+	local size = root.Size.Y / 2
+	for i, layer in { { 8.5, 0 }, { 6, 0.35 } } do
+		local e = brush(root, color:Lerp(WHITE, layer[2]), layer[1] * size * (if fury then 1.25 else 1), 0.55, 9)
+		e.ZOffset = -2.5 + i * 0.5 -- derrière lui, où que soit la caméra
+		e:Emit(2)
+		table.insert(paint, e)
+	end
+	local stars = Instance.new("ParticleEmitter")
+	stars.Texture = ExerciseGear.STAR.image
+	stars.Color = ColorSequence.new(WHITE, color:Lerp(WHITE, 0.5))
+	stars.LightEmission = 0.8
+	stars.LightInfluence = 0
+	stars.Rate = 26
+	stars.Lifetime = NumberRange.new(0.5, 0.9)
+	stars.Speed = NumberRange.new(4, 11)
+	stars.SpreadAngle = Vector2.new(180, 180)
+	stars.Size = NumberSequence.new(0.9, 0)
+	stars.Parent = root
+	table.insert(paint, stars)
 end
 
--- Fin de la remontée. Plus l'haltère est gros, plus ça tape.
-function ExerciseFx.rep(character: Model, reps: number, tier: number, fury: boolean)
-	Camera.kick(if fury then 4 else 1.2 + tier * 0.05)
-	flashGear(0.75)
-	if aura then
-		aura.scale.Scale = 1.2
-		TweenService
-			:Create(aura.scale, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), { Scale = 1 })
-			:Play()
+-- Haut de la levée : l'haltère claque et perd quelques éclats de sa matière. `boosted` : pendant un bonus.
+function ExerciseFx.rep(tier: number, boosted: boolean)
+	local grip, line = gear and gear.PrimaryPart, contour
+	if not (grip and line) then
+		return
 	end
+	lifts += 1
+	Sounds.play("Lift", 2 ^ (NOTES[lifts % #NOTES + 1] / 12))
+	Camera.kick(if boosted then 2.4 else 0.8 + tier * 0.03)
+	line.FillTransparency = if boosted then 0.15 else 0.6
+	TweenService:Create(line, TweenInfo.new(0.22), { FillTransparency = 1 }):Play()
+	local color = ExerciseGear.colors(tier)[2]
+	for _, way in { -1, 1 } do
+		local at = (grip.CFrame * CFrame.new(way * (grip.Size.X / 2 - 1.2), 0.8, 0)).Position
+		puff(at, if boosted then 7 else 3, color:Lerp(WHITE, if boosted then 0.5 else 0.15), 0.8, 12, 0, 0.45)
+	end
+end
+
+-- Nouvel haltère (l'écran : ExerciseGame.reveal).
+function ExerciseFx.party(character: Model)
 	local at = feet(character)
 	if at then
-		local color = ExerciseGear.colors(tier)[1]
-		puff(at, 6 + tier // 5, Color3.fromRGB(225, 225, 230), 1.6 + tier * 0.02, 7 + tier * 0.15, 0, 0.7)
-		if fury or reps % math.max(1, RING_EVERY - tier // 6) == 0 then
-			ring(at, color, 10 + tier * 0.1, 1.1)
-		end
+		blast(at, 1.3)
+		ring(at, Cartoon.YELLOW[1], 18, 1.1)
 	end
-end
-
--- L'énergie d'un orbe arrive sur l'haltère : il s'embrase d'un coup.
-function ExerciseFx.charge(character: Model, tier: number)
-	local grip = gear and gear.PrimaryPart
-	local at = feet(character)
-	if not (grip and at) then
-		return
-	end
-	local color = ExerciseGear.colors(tier)[1]
-	Sounds.exercise("Bass", tier)
-	Camera.kick(7)
-	flashGear(0)
-	ring(at, color, 13 + tier * 0.1, 0.9)
-	for _, way in { -1, 1 } do
-		local spot = (grip.CFrame * CFrame.new(way * (grip.Size.X / 2 - 1), 0, 0)).Position
-		puff(spot, 26, color, 1.3 + tier * 0.02, 20 + tier * 0.2, 1, 1)
-	end
-end
-
--- Nouvel haltère : ondes et gerbe d'étincelles au sol (l'écran : ExerciseGame.reveal).
-function ExerciseFx.party(character: Model, tier: number)
-	local at = feet(character)
-	if not at then
-		return
-	end
-	local color = ExerciseGear.colors(tier)[1]
-	for i = 0, 2 do
-		task.delay(i * 0.25, ring, at, if i == 1 then GOLD else color, 14 + i * 4, 1.3)
-	end
-	puff(at + Vector3.new(0, 3, 0), 60, color, 1.8, 40, 1, 1.6)
 end
 
 return ExerciseFx

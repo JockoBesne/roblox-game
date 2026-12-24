@@ -48,9 +48,10 @@ return {
 		Start = "S'ENTRAÎNER",
 		Stop = "ARRÊTER",
 		NewGear = "NOUVEL HALTÈRE",
-		GearCount = "HALTÈRES\n%d / %d",
-		GearReps = "%s / %s", -- répétitions faites pour remplir cet haltère
-		TotalReps = "%s\nrépétitions",
+		GearName = "%d. %s", -- numéro et nom de l'haltère
+		GearKilos = "%s / %s KG", -- kilos levés pour remplir cet haltère
+		Kilos = "+%s KG", -- à chaque levée
+		FuryCount = "%d/%d", -- orbes touchés avant la furie
 		-- Un par palier de Config.Training.Free.Tiers, plus le premier ; dessinés par Controllers/ExerciseGear.
 		-- stylua: ignore
 		Gear = {
@@ -64,12 +65,10 @@ return {
 			"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
 		},
 		GearMax = "AU MAXIMUM !",
-		Energy = "FURIE",
 		Fury = "MODE FURIE !",
 		Perfect = "PARFAIT !",
 		Nice = "BIEN !",
 		Streak = "PARFAIT x%d !",
-		OrbReps = "+%d répétitions",
 		AdBonus = "+%d %%",
 		AdWatch = "Regarde une pub pour remplir ton haltère",
 		FreeLimit = "C'est tout pour aujourd'hui : reviens demain !",

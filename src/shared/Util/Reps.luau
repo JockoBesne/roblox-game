@@ -31,6 +31,15 @@ function Reps.seconds(reps: number): number
 	return FREE.RepSeconds * (FREE.RepFastest / FREE.RepSeconds) ^ (Reps.tier(reps) / #FREE.Tiers)
 end
 
+-- L'écran montre deux levées par répétition comptée par le serveur : le rythme est vif, les paliers ne changent pas.
+Reps.LIFTS = 2
+
+-- Kilos d'une levée avec l'haltère n° `tier`, arrondis à 5.
+function Reps.kilos(tier: number): number
+	local least, most = FREE.Kilos[1], FREE.Kilos[2]
+	return math.round(least * (most / least) ^ (tier / #FREE.Tiers) / 5) * 5
+end
+
 -- Total en ce moment : `total` sauvegardé, plus l'exercice en cours depuis `since` (heure du serveur).
 function Reps.live(total: number, since: number, now: number): number
 	return total + math.max(0, math.floor((now - since) / Reps.seconds(total)))

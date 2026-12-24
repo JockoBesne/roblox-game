@@ -1,9 +1,9 @@
 --!strict
--- Arène libre (#224) : bouton S'ENTRAÎNER / ARRÊTER, XP gagnée, et l'haltère à remplir : une jauge en forme de barre
--- chargée, puis les haltères voisins, chacun avec sa progression. Le serveur compte (Systems/Exercise, attributs Exercise* du Player) ; ici, on joue la boucle du mouvement et on
--- avance le compteur d'un cran à chaque répétition vue (repère « Rep » de l'animation), recalé sur le serveur.
--- Le petit jeu des orbes et le mode furie : Controllers/ExerciseGame.
--- Bouger ou sauter arrête l'exercice. Le personnage se tourne vers la caméra, qui reste au joueur.
+-- Arène libre (#224) : bouton S'ENTRAÎNER / ARRÊTER, XP gagnée, et une grosse barre en bas : l'haltère en cours à remplir,
+-- le suivant au bout. Le serveur compte des répétitions (Systems/Exercise, attributs Exercise* du Player) ; ici, chaque
+-- levée vue (repère « Rep » de l'animation) en vaut une demie (Reps.LIFTS), affichée en kilos, recalée sur le serveur.
+-- Le petit jeu des boutons et le mode furie : Controllers/ExerciseGame.
+-- Bouger ou sauter arrête l'exercice. On le voit de dos au départ ; la caméra reste au joueur, qui tourne autour.
 -- Roblox déconnecte après 20 min sans rien toucher : message à Config.Training.Free.IdleWarning.
 
 local Players = game:GetService("Players")
@@ -20,21 +20,19 @@ local ExerciseGame = require(script.Parent.ExerciseGame)
 local ExerciseGear = require(script.Parent.ExerciseGear)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Reps = require(ReplicatedStorage.Shared.Util.Reps)
+local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
 local T = Texts.Training
 local FREE = Config.Training.Free
-local ZOOM = 12 -- studs : pendant l'exercice, la caméra peut venir plus près que d'habitude
-local SIDE = math.rad(17) -- de trois quarts, pas tout à fait de face
+local ZOOM = 13 -- studs : pendant l'exercice, la caméra peut venir plus près que d'habitude
 local GRACE = 0.4 -- s après le départ : la touche encore enfoncée n'arrête pas l'exercice
 local LOAD = 10 -- s : au-delà, l'exercice continue sans attendre l'animation
 local RESYNC = 16 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie est comptée d'avance)
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
-local CARDS = 5 -- haltères montrés sous la jauge, celui en cours au milieu
-local PLATES = { 64, 52, 38 } -- hauteur des disques au bout de la jauge, du plus grand au plus petit
-
+local BOOST = 2.5 -- s : durée d'un bonus, à double vitesse ; les répétitions gagnées s'y versent levée par levée
 local FILL = TweenInfo.new(0.5, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
 local ExerciseView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -47,6 +45,9 @@ local startedAt = 0
 local shown = 0 -- répétitions affichées
 local tier = 0
 local fury = false
+local boost = 0 -- numéro du bonus en cours, 0 : aucun
+local boosts = 0
+local pending, share = 0, 0 -- répétitions gagnées pas encore montrées, et part versée à chaque levée
 local boosted = 0 -- répétitions des pubs déjà montrées
 local refresh: () -> () = function() end
 local pop: () -> () = function() end
@@ -69,10 +70,10 @@ local function counted(): number
 	return Reps.live(number("ExerciseReps"), since, workspace:GetServerTimeNow())
 end
 
--- Vitesse de la boucle : celle de l'haltère, doublée en furie.
+-- Vitesse de la boucle (1 s, une levée) : celle de l'haltère, doublée en bonus et en furie.
 local function pace()
 	if active then
-		active:AdjustSpeed(FREE.RepSeconds / Reps.seconds(shown) * (if fury then FREE.FurySpeed else 1))
+		active:AdjustSpeed(FREE.RepSeconds / Reps.seconds(shown) * (if fury or boost > 0 then FREE.FurySpeed else 1))
 	end
 end
 
@@ -80,7 +81,7 @@ end
 local function advance(character: Model, reps: number)
 	shown += reps
 	local real = counted()
-	if player:GetAttribute("ExerciseLimit") == true or math.abs(shown - real) > RESYNC then
+	if player:GetAttribute("ExerciseLimit") == true or math.abs(shown + pending - real) > RESYNC then
 		shown = real
 	end
 	if Reps.tier(shown) > tier then
@@ -88,29 +89,72 @@ local function advance(character: Model, reps: number)
 		pace()
 		ExerciseFx.grow(character, tier)
 		ExerciseFx.hold(character, theme(), tier)
-		ExerciseFx.glow(character, tier, fury)
-		ExerciseFx.party(character, tier)
+		ExerciseFx.party(character)
 		ExerciseGame.reveal(tier)
 	end
 	refresh()
 	pop()
 end
 
+-- Une levée. En bonus, la boucle va deux fois plus vite : la levée compte pour moitié, plus sa part du gain.
 local function onRep()
 	local character = player.Character
 	if not (active and character) then
 		return
 	end
-	advance(character, 1)
-	ExerciseFx.rep(character, shown, tier, fury)
+	local gain = 1 / Reps.LIFTS
+	if boost > 0 then
+		local extra = math.min(pending, share)
+		pending -= extra
+		gain = (if fury then gain else gain / FREE.FurySpeed) + extra
+	end
+	local hot = fury or boost > 0
+	ExerciseGame.kilos(math.max(1, math.round(gain * Reps.LIFTS * Reps.kilos(tier))), hot)
+	ExerciseFx.rep(tier, hot)
+	advance(character, gain)
+end
+
+local function endBoost()
+	local character = player.Character
+	boost = 0
+	if active and character then
+		pace()
+		if not fury then
+			ExerciseFx.calm()
+		end
+		local rest = pending
+		pending = 0
+		if rest > 0 then
+			advance(character, rest)
+		end
+		refresh()
+	end
+end
+
+-- Des répétitions gagnées d'un coup (bouton touché, pub) : quelques secondes de bonus pour les lever.
+local function startBoost(character: Model, reps: number)
+	boosts += 1
+	boost = boosts
+	pending += reps
+	pace()
+	share = pending / math.max(1, math.floor(BOOST * FREE.FurySpeed * Reps.LIFTS / Reps.seconds(shown)))
+	if not fury then
+		ExerciseFx.blaze(character, false, 1)
+	end
+	refresh()
+	local mine = boost
+	task.delay(BOOST, function()
+		if boost == mine then
+			endBoost()
+		end
+	end)
 end
 
 local function onHit(perfect: boolean, reps: number)
 	local character = player.Character
 	if active and character then
 		Net.fireServer("ExerciseHit", perfect)
-		ExerciseFx.charge(character, tier)
-		advance(character, reps)
+		startBoost(character, reps)
 	end
 end
 
@@ -121,8 +165,7 @@ local function onBoost()
 	local reps = total - boosted
 	boosted = total
 	if active and character then
-		ExerciseFx.charge(character, tier)
-		advance(character, reps)
+		startBoost(character, reps)
 	end
 end
 
@@ -135,7 +178,11 @@ local function setFury(on: boolean)
 	fury = on
 	if active then
 		pace()
-		ExerciseFx.glow(character, tier, on)
+		if on then
+			ExerciseFx.blaze(character, true, 1.5)
+		elseif boost == 0 then
+			ExerciseFx.calm()
+		end
 	end
 	ExerciseGame.setFury(on)
 	refresh()
@@ -154,12 +201,12 @@ local function onFury()
 	end
 end
 
--- Le personnage se tourne vers la caméra, un peu de côté : on le voit de face sans toucher à la vue du joueur (sur
+-- Le personnage tourne le dos à la caméra : l'haltère dépasse des deux côtés, sans toucher à la vue du joueur (sur
 -- téléphone, Roblox remet aussitôt sa propre orientation). Il est figé par le serveur : ici, affichage seulement.
 local function frame(root: BasePart)
-	local toCamera = -workspace.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1)
-	if toCamera.Magnitude > 0.01 then
-		root.CFrame = CFrame.lookAlong(root.Position, toCamera.Unit) * CFrame.Angles(0, SIDE, 0)
+	local ahead = workspace.CurrentCamera.CFrame.LookVector * Vector3.new(1, 0, 1)
+	if ahead.Magnitude > 0.01 then
+		root.CFrame = CFrame.lookAlong(root.Position, ahead.Unit)
 	end
 	-- Le zoom appartient aux scripts de caméra de Roblox : on le force un instant par ses bornes.
 	local far = player.CameraMaxZoomDistance
@@ -201,7 +248,7 @@ local function begin()
 		end)
 	)
 	task.spawn(function()
-		-- La première fois, l'animation se télécharge : sans elle, les bras sont baissés et la barre serait à la taille.
+		-- La première fois, l'animation se télécharge : sans elle, les mains ne sont pas en place.
 		local limit = os.clock() + LOAD
 		while track.Length == 0 and run == mine and os.clock() < limit do
 			task.wait()
@@ -214,10 +261,10 @@ local function begin()
 			ExerciseFx.grow(character, tier)
 			ExerciseFx.plant(character)
 			ExerciseFx.hold(character, theme(), tier)
-			ExerciseFx.glow(character, tier, false)
 			ExerciseGame.setTier(tier)
 			ExerciseGame.start(onHit)
 			ExerciseAd.start()
+			Sounds.music(true)
 		end
 	end)
 end
@@ -234,8 +281,10 @@ local function finish()
 		track:Stop(0.25)
 	end
 	fury = false
+	boost, pending = 0, 0
 	ExerciseGame.stop()
 	ExerciseAd.stop()
+	Sounds.music(false)
 	ExerciseFx.stop()
 	player.CameraMinZoomDistance = Config.Camera.MinZoom
 	shown = counted()
@@ -278,150 +327,118 @@ local function build(): ScreenGui
 	scale.Scale = if workspace.CurrentCamera.ViewportSize.Y < 500 then 0.62 else 1
 	scale.Parent = gui
 
-	local top = Instance.new("Frame")
-	top.Name = "Gear"
-	top.AnchorPoint = Vector2.new(0.5, 0)
-	top.Position = UDim2.new(0.5, 0, 0, 8)
-	top.Size = UDim2.fromOffset(660, 200)
-	top.BackgroundTransparency = 1
-	top.Parent = gui
-	local bounce = Instance.new("UIScale")
-	bounce.Parent = top
-	local name = Cartoon.label(top, "Name", "", 40, nil, 4)
-	name.Size = UDim2.new(1, 0, 0, 44)
-
-	-- La jauge est une barre d'haltère : la progression entre les disques.
+	-- La barre : icône à gauche, nom et kilos dessus, prochain haltère au bout, compteur de furie à côté.
 	local bar = Instance.new("Frame")
-	bar.Name = "Bar"
-	bar.AnchorPoint = Vector2.new(0.5, 0.5)
-	bar.Position = UDim2.new(0.5, 0, 0, 80)
-	bar.Size = UDim2.fromOffset(440, 34)
-	bar.ZIndex = 3
-	bar.Parent = top
+	bar.Name = "Gear"
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.Position = UDim2.new(0.5, 0, 1, -22)
+	bar.Size = UDim2.fromOffset(620, 46)
+	bar.Parent = gui
 	Cartoon.paint(bar, Cartoon.WINDOW)
-	Cartoon.corner(bar, UDim.new(0.5, 0))
-	Cartoon.outline(bar, 4)
+	Cartoon.corner(bar, UDim.new(0.35, 0))
+	Cartoon.outline(bar, 5)
+	local bounce = Instance.new("UIScale")
+	bounce.Parent = bar
+	local clip = Instance.new("CanvasGroup") -- garde les coins ronds du remplissage, même presque vide
+	clip.Name = "Clip"
+	clip.Size = UDim2.fromScale(1, 1)
+	clip.BackgroundTransparency = 1
+	clip.Parent = bar
+	Cartoon.corner(clip, UDim.new(0.35, 0))
 	local fill = Instance.new("Frame")
 	fill.Name = "Fill"
 	fill.Size = UDim2.fromScale(0, 1)
-	fill.ZIndex = 4
-	fill.Parent = bar
-	Cartoon.corner(fill, UDim.new(0.5, 0))
-	local tip = ExerciseGear.sprite(fill, ExerciseGear.GLOW, UDim2.fromOffset(90, 90), Color3.new(1, 1, 1), 0.2, 5)
-	tip.Position = UDim2.new(1, -8, 0.5, 0)
-	local goal = Cartoon.label(bar, "Goal", "", 22, nil, 3)
-	goal.Size = UDim2.fromScale(1, 1)
-	goal.ZIndex = 6
-	local tinted: { Frame } = { fill }
-	for _, way in { -1, 1 } do
-		for i, height in PLATES do
-			local plate = Instance.new("Frame")
-			plate.Name = "Plate"
-			plate.AnchorPoint = Vector2.new(0.5, 0.5)
-			plate.Position = UDim2.new(0.5, way * (212 + i * 19), 0.5, 0)
-			plate.Size = UDim2.fromOffset(17, height)
-			plate.ZIndex = 6 - i
-			plate.Parent = bar
-			Cartoon.corner(plate, UDim.new(0, 7))
-			Cartoon.outline(plate, 3)
-			table.insert(tinted, plate)
-		end
-	end
+	fill.BorderSizePixel = 0
+	fill.Parent = clip
+	Cartoon.paint(fill, Cartoon.BLUE)
+	local shine = Instance.new("Frame")
+	shine.Name = "Shine"
+	shine.Position = UDim2.fromScale(0, 0.1)
+	shine.Size = UDim2.fromScale(1, 0.28)
+	shine.BorderSizePixel = 0
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BackgroundTransparency = 0.62
+	shine.Parent = fill
+	local flash = Instance.new("Frame") -- éclair blanc d'un nouvel haltère
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BorderSizePixel = 0
+	flash.BackgroundColor3 = Color3.new(1, 1, 1)
+	flash.BackgroundTransparency = 1
+	flash.ZIndex = 2
+	flash.Parent = clip
+	local name = Cartoon.label(bar, "Name", "", 25, nil, 3)
+	name.Position = UDim2.new(0, 48, 0.12, 0)
+	name.Size = UDim2.new(0.44, -48, 0.76, 0)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.ZIndex = 3
+	local goal = Cartoon.label(bar, "Goal", "", 23, nil, 3)
+	goal.Position = UDim2.fromScale(0.44, 0.14)
+	goal.Size = UDim2.new(0.56, -52, 0.72, 0)
+	goal.TextXAlignment = Enum.TextXAlignment.Right
+	goal.ZIndex = 3
+	local icon = ExerciseGear.sprite(bar, ExerciseGear.WEIGHT, UDim2.fromOffset(84, 84), Cartoon.BLUE[1], 0, 4)
+	icon.Position = UDim2.new(0, 2, 0.5, -4)
 
-	local owned = Cartoon.label(top, "Owned", "", 20, Cartoon.MUTED, 2)
-	owned.Position = UDim2.fromOffset(0, 128)
-	owned.Size = UDim2.fromOffset(112, 50)
-	local count = Cartoon.label(top, "Reps", "", 20, Cartoon.MUTED, 2)
-	count.Position = UDim2.new(1, -112, 0, 128)
-	count.Size = UDim2.fromOffset(112, 50)
-
-	-- Haltères voisins : le vrai modèle, en ombre tant qu'il n'est pas gagné, et sa progression dessous.
-	local cards = Instance.new("Frame")
-	cards.Name = "Cards"
-	cards.AnchorPoint = Vector2.new(0.5, 0)
-	cards.Position = UDim2.new(0.5, 0, 0, 122)
-	cards.Size = UDim2.fromOffset(CARDS * 86, 70)
-	cards.BackgroundTransparency = 1
-	cards.Parent = top
-	local current: Frame? = nil -- progression de la carte de l'haltère en cours
+	-- Le prochain haltère, en ombre.
+	local coming = Instance.new("Frame")
+	coming.Name = "Next"
+	coming.AnchorPoint = Vector2.new(0.5, 0.5)
+	coming.Position = UDim2.fromScale(1, 0.5)
+	coming.Size = UDim2.fromOffset(78, 78)
+	coming.BackgroundTransparency = 1
+	coming.ZIndex = 4
+	coming.Parent = bar
+	ExerciseGear.badge(coming, Cartoon.WHITE)
+	local view = Instance.new("ViewportFrame")
+	view.AnchorPoint = Vector2.new(0.5, 0.5)
+	view.Position = UDim2.fromScale(0.5, 0.5)
+	view.Size = UDim2.fromScale(0.74, 0.74)
+	view.BackgroundTransparency = 1
+	view.Ambient = Color3.fromRGB(190, 190, 200)
+	view.LightColor = Color3.new(1, 1, 1)
+	view.ZIndex = 6
+	view.Parent = coming
+	local eye = Instance.new("Camera")
+	eye.FieldOfView = 30
+	eye.Parent = view
+	view.CurrentCamera = eye
 	local drawn = -1
 	local function draw(at: number)
 		drawn = at
-		cards:ClearAllChildren()
-		local first = math.clamp(at - CARDS // 2, 0, #FREE.Tiers + 1 - CARDS)
-		for i = 0, CARDS - 1 do
-			local tierShown = first + i
-			local pair = ExerciseGear.colors(tierShown)
-			local card = Instance.new("Frame")
-			card.Name = "Card" .. tierShown
-			card.Position = UDim2.fromOffset(i * 86 + 4, 0)
-			card.Size = UDim2.fromOffset(78, 50)
-			card.Parent = cards
-			Cartoon.paint(card, Cartoon.ROW)
-			Cartoon.corner(card, UDim.new(0, 12))
-			Cartoon.outline(card, 3, if tierShown == at then pair[1] else nil)
-			local model = ExerciseGear.build(tierShown)
-			local view = Instance.new("ViewportFrame")
-			view.Size = UDim2.fromScale(1, 1)
-			view.BackgroundTransparency = 1
-			view.Ambient = Color3.fromRGB(190, 190, 200)
-			view.LightColor = Color3.new(1, 1, 1)
-			view.ImageColor3 = if tierShown <= at then Color3.new(1, 1, 1) else Color3.fromRGB(26, 18, 52)
-			view.ZIndex = 2
-			view.Parent = card
-			local camera = Instance.new("Camera")
-			camera.FieldOfView = 30
-			local width = (model.PrimaryPart :: BasePart).Size.X
-			camera.CFrame = CFrame.lookAt(Vector3.new(0.45, 0.3, 1).Unit * width * 1.25, Vector3.zero)
-			camera.Parent = view
-			view.CurrentCamera = camera
-			model.Parent = view
-			local track = Instance.new("Frame")
-			track.Name = "Track"
-			track.Position = UDim2.fromOffset(i * 86 + 8, 58)
-			track.Size = UDim2.fromOffset(70, 9)
-			track.BackgroundColor3 = Cartoon.INK
-			track.Parent = cards
-			Cartoon.corner(track, UDim.new(0.5, 0))
-			local done = Instance.new("Frame")
-			done.Name = "Fill"
-			done.Size = UDim2.fromScale(if tierShown < at then 1 else 0, 1)
-			done.Parent = track
-			Cartoon.corner(done, UDim.new(0.5, 0))
-			Cartoon.paint(done, pair, true)
-			if tierShown == at then
-				current = done
-			end
+		local old = view:FindFirstChildOfClass("Model")
+		if old then
+			old:Destroy()
 		end
+		local last = at >= #FREE.Tiers
+		local model = ExerciseGear.build(if last then at else at + 1)
+		local width = (model.PrimaryPart :: BasePart).Size.X
+		eye.CFrame = CFrame.lookAt(Vector3.new(0.45, 0.3, 1).Unit * width * 1.55, Vector3.zero)
+		view.ImageColor3 = if last then Color3.new(1, 1, 1) else Color3.fromRGB(26, 18, 52)
+		model.Parent = view
 	end
 
-	local xp = Cartoon.label(gui, "XP", "", 30, Cartoon.GREEN[1], 3)
-	xp.AnchorPoint = Vector2.new(0.5, 1)
-	xp.Position = UDim2.new(0.5, 0, 1, -136)
-	xp.Size = UDim2.fromOffset(620, 34)
-
-	-- Jauge de furie : un cran par orbe touché.
 	local gauge = Instance.new("Frame")
-	gauge.Name = "Energy"
-	gauge.AnchorPoint = Vector2.new(0.5, 1)
-	gauge.Position = UDim2.new(0.5, 0, 1, -102)
-	gauge.Size = UDim2.fromOffset(330, 26)
-	gauge.Parent = gui
-	Cartoon.paint(gauge, Cartoon.WINDOW)
-	Cartoon.corner(gauge, UDim.new(0.5, 0))
-	Cartoon.outline(gauge, 4)
-	local charge = Instance.new("Frame")
-	charge.Name = "Fill"
-	charge.Size = UDim2.fromScale(0, 1)
-	charge.Parent = gauge
-	Cartoon.corner(charge, UDim.new(0.5, 0))
-	Cartoon.paint(charge, { Color3.fromHex("ffb52e"), Color3.fromHex("e0262e") }, true)
-	Cartoon.label(gauge, "Label", T.Energy, 18, nil, 2).ZIndex = 3
+	gauge.Name = "Fury"
+	gauge.AnchorPoint = Vector2.new(0, 0.5)
+	gauge.Position = UDim2.new(1, 48, 0.5, 0)
+	gauge.Size = UDim2.fromOffset(62, 62)
+	gauge.BackgroundTransparency = 1
+	gauge.Parent = bar
+	local heart = ExerciseGear.badge(gauge, Cartoon.VIOLET)
+	local count = Cartoon.label(gauge, "Count", "", 24, nil, 3)
+	count.Position = UDim2.fromScale(0.15, 0.25)
+	count.Size = UDim2.fromScale(0.7, 0.5)
+	count.ZIndex = 6
 
-	local button = Cartoon.button(gui, "Train", T.Start, Cartoon.GREEN, 34)
+	local xp = Cartoon.label(gui, "XP", "", 24, Cartoon.GREEN[1], 3)
+	xp.AnchorPoint = Vector2.new(0.5, 1)
+	xp.Position = UDim2.new(0.5, 0, 1, -146)
+	xp.Size = UDim2.fromOffset(620, 28)
+
+	local button = Cartoon.button(gui, "Train", T.Start, Cartoon.GREEN, 28)
 	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.new(0.5, 0, 1, -24)
-	button.Size = UDim2.fromOffset(270, 66)
+	button.Position = UDim2.new(0.5, 0, 1, -84)
+	button.Size = UDim2.fromOffset(210, 54)
 	button.Activated:Connect(function()
 		Net.fireServer(if player:GetAttribute("ExerciseSince") ~= nil then "StopExercise" else "StartExercise")
 	end)
@@ -441,7 +458,7 @@ local function build(): ScreenGui
 	ExerciseAd.build(gui)
 
 	function pop()
-		bounce.Scale = 1.04
+		bounce.Scale = 1.025
 		TweenService:Create(bounce, POP, { Scale = 1 }):Play()
 	end
 	function refresh()
@@ -454,32 +471,34 @@ local function build(): ScreenGui
 		Cartoon.setText(button, if training then T.Stop else T.Start)
 		Cartoon.paint(button, if training then Cartoon.RED else Cartoon.GREEN, true)
 		gauge.Visible = training
-		local energy = if fury then 1 else number("ExerciseEnergy") / FREE.FuryHits
-		TweenService:Create(charge, POP, { Size = UDim2.fromScale(energy, 1) }):Play()
+		local pair = if fury then Cartoon.YELLOW elseif boost > 0 then Cartoon.VIOLET else Cartoon.BLUE
+		Cartoon.paint(fill, pair)
+		icon.ImageColor3 = pair[1]
+		Cartoon.paint(heart, if fury then Cartoon.YELLOW else Cartoon.VIOLET)
+		count.Text = if fury then "x2" else string.format(T.FuryCount, number("ExerciseEnergy"), FREE.FuryHits)
 		local reps = if active then shown else counted()
 		local now = Reps.tier(reps)
 		local nextAt = Reps.nextAt(reps)
 		local before = FREE.Tiers[now] or 0
-		local done = if nextAt then (reps - before) / (nextAt - before) else 1
 		if now ~= drawn then
-			draw(now)
-			local pair = ExerciseGear.colors(now)
-			for _, piece in tinted do
-				Cartoon.paint(piece, pair, true)
+			if drawn >= 0 then
+				flash.BackgroundTransparency = 0
+				TweenService:Create(flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
+				fill.Size = UDim2.fromScale(0, 1)
 			end
-			name.Text = T.Gear[now + 1]
-			name.TextColor3 = pair[1]
-			owned.Text = string.format(T.GearCount, now + 1, #T.Gear)
-			fill.Size = UDim2.fromScale(0, 1)
+			draw(now)
+			name.Text = string.format(T.GearName, now + 1, T.Gear[now + 1])
 		end
+		local kilos = Reps.LIFTS * Reps.kilos(now)
 		goal.Text = if nextAt
-			then string.format(T.GearReps, XPBar.spaced(reps - before), XPBar.spaced(nextAt - before))
+			then string.format(
+				T.GearKilos,
+				XPBar.spaced(math.round((reps - before) * kilos)),
+				XPBar.spaced((nextAt - before) * kilos)
+			)
 			else T.GearMax
-		count.Text = string.format(T.TotalReps, XPBar.spaced(reps))
+		local done = if nextAt then (reps - before) / (nextAt - before) else 1
 		TweenService:Create(fill, FILL, { Size = UDim2.fromScale(done, 1) }):Play()
-		if current then
-			current.Size = UDim2.fromScale(done, 1)
-		end
 		local gained = number("ExerciseXP")
 		if player:GetAttribute("ExerciseLimit") == true then
 			xp.Text = T.FreeLimit

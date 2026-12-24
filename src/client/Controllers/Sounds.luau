@@ -26,6 +26,11 @@ export type Name =
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
+	| "Lift"
+	| "Pop"
+	| "Blast"
+	| "Level"
+	| "Music"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -63,6 +68,19 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player.TimePosition = starts[name]
 	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
 	player:Play()
+end
+
+-- Musique de l'arène libre, en boucle tant que l'exercice dure.
+function Sounds.music(on: boolean)
+	local player = players["Music" :: Name]
+	if player then
+		player.Looping = true
+		if on then
+			Sounds.play("Music")
+		else
+			player:Stop()
+		end
+	end
 end
 
 -- Son de l'arène libre à la force de l'haltère n° `tier` (Config.Sounds.Exercise).

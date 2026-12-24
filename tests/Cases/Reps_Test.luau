@@ -22,6 +22,14 @@ return function(t)
 		expect.equal(#require(Shared.Texts).Training.Gear, #tiers + 1)
 	end)
 
+	t.test("kilos : 20 au premier haltère, 5 000 au dernier, jamais moins qu'avant", function()
+		expect.equal(Reps.kilos(0), 20)
+		expect.equal(Reps.kilos(59), 5000)
+		for tier = 1, 59 do
+			expect.equal(Reps.kilos(tier) >= Reps.kilos(tier - 1), true)
+		end
+	end)
+
 	t.test("prochain palier, puis plus rien", function()
 		expect.equal(Reps.nextAt(0), 10)
 		expect.equal(Reps.nextAt(10), 25)
