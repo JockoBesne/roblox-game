@@ -209,6 +209,7 @@ local function build(gui: ScreenGui, i: number, onClose: () -> ())
 	local close = Cartoon.button(card, "Close", "X", Cartoon.RED, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
 	close.ZIndex = 10
+	close.Modal = true -- libère la souris tant que la carte est ouverte (caméra libre, première personne)
 	place(close, m.w - m.close * 0.12, m.close * 0.12, m.close, m.close)
 	close.Activated:Connect(onClose)
 
