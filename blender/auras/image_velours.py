@@ -1,0 +1,111 @@
+"""Fumée royale de la King's Aura : coeur noir, bords rouge braise (éclairée par derrière), fins fils d'or emportés par le même air.
+Même simulation que image_brume.py (grains portés par un courant d'air), en haute définition et avec la couleur dans l'image.
+Planche 2048 (4x4, cases de 512). Calcul réparti sur plusieurs processus.
+Usage (python de Blender, pour numpy) : python.exe image_velours.py sortie.png [graine] [millions de grains] [réserve.raw]
+réserve : garde la simulation (longue) pour régler ensuite les couleurs en quelques secondes"""
+import os
+import subprocess
+import sys
+import tempfile
+
+ICI, C, PARTS, FILS = os.path.dirname(os.path.abspath(__file__)), 1024, 12, 18
+
+def outils(graine, grains, part):
+    """Fonctions de image_brume.py (ce fichier dessine dès qu'on le lance : on n'en prend que le début)."""
+    src = open(f"{ICI}/image_brume.py", encoding="utf-8").read()
+    argv, sys.argv = sys.argv, ["", "velours", "", str(graine), str(grains)]
+    o = {"__name__": "brume"}
+    exec(src[:src.index("\ncases = []")].replace("default_rng(99)", f"default_rng({99 + part})").replace("C, L = ", "_, L = ").replace("f32 = np.float32", f"f32 = np.float32\nC = {C}"), o)
+    sys.argv = argv
+    return o
+
+def grains(dossier, graine, n, part):
+    o = outils(graine, n, part)
+    np, f32, tir, lisse = o["np"], o["f32"], o["tirage"], o["lisse"]
+    masses = [(.44, 182, 36, .45, .15), (.14, 288, 18, .52, .11), (.22, 106, 26, .53, .11), (.08, 55, 14, .58, .07), (.12, 200, 70, .48, .22)]
+    x, y = [], []
+    for p, angle, ouvre, rayon, epais in masses:
+        m = round(n * p)
+        a, r = np.radians(angle + ouvre * tir.standard_normal(m)), rayon + epais * tir.standard_normal(m)
+        x.append(r * np.cos(a)), y.append(r * np.sin(a))
+    x, y = np.concatenate(x), np.concatenate(y)
+    fils, tf = np.random.default_rng(graine + 50), []  # fils d'or : arcs très fins posés dans la fumée
+    m = n // 12
+    for k in range(FILS):
+        a0, long, r0, pente = fils.uniform(95, 265), fils.uniform(50, 120), fils.uniform(.28, .66), fils.uniform(-.12, .12)
+        t = tir.random(m // FILS) - .5
+        a, r = np.radians(a0 + long * t), r0 + pente * t + .0022 * tir.standard_normal(t.size)
+        tf.append(np.stack([r * np.cos(a), r * np.sin(a), np.cos(np.pi * t) ** 1.5 * fils.uniform(.5, 1)]))
+    tf = np.concatenate(tf, 1)
+    nx = x.size
+    x, y = np.concatenate([x, tf[0]]).astype(f32), np.concatenate([y, tf[1]]).astype(f32)
+    p = .15 + o["grumeaux"](x[:nx], y[:nx], -1.1, 1.3, 4, 9, 18, 36)
+    p, q = p / p.mean(), tf[2].astype(f32)
+    tours = [(f, o["pente_de"](o["champ"](k, 2))) for f, k in ((.0042, 3.4), (.0024, 8), (.0014, 18), (.0007, 36))]
+    pas = lambda v: tuple(c + w for c, w in zip(v, o["remous"](*v, tours, .005)))
+    H = lambda a, b, w, m: np.histogram2d(b, a, bins=C, range=[[-1, 1], [-1, 1]], weights=w)[0].astype(f32) * (C * C / m)
+    for _ in range(13):
+        x, y = pas((x, y))
+    s = []
+    for _ in range(16):
+        s += [H(x[:nx], y[:nx], p, nx), H(x[nx:], y[nx:], q, nx)]
+        for _ in range(3):
+            x, y = pas((x, y))
+    np.stack(s).tofile(f"{dossier}/{part}.raw")
+
+def main():
+    from concurrent.futures import ThreadPoolExecutor
+    sortie, graine, mil = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "3", float(sys.argv[3]) if len(sys.argv) > 3 else 5
+    reserve, etapes = (sys.argv + [""] * 2)[4], range(16)
+    o = outils(int(graine), 1000, 0)
+    np = o["np"]
+    if reserve and os.path.exists(reserve):
+        D = np.fromfile(reserve, np.float32).reshape(16, 2, C, C)
+    else:
+        with tempfile.TemporaryDirectory() as d:
+            jobs = [subprocess.Popen([sys.executable, __file__, "--part", d, graine, str(int(mil * 1e6 / PARTS)), str(k)]) for k in range(PARTS)]
+            assert not any([j.wait() for j in jobs])
+            D = sum(np.fromfile(f"{d}/{k}.raw", np.float32) for k in range(PARTS)).reshape(16, 2, C, C) / PARTS
+        if reserve:
+            D.tofile(reserve)
+    flou, lisse, bord = o["flou"], o["lisse"], o["bord"]
+    rampe = lambda v, pts: np.stack([np.interp(v, [q[0] for q in pts], [q[1][c] / 255 for q in pts]) for c in range(3)], -1)
+    FUMEE = [(0, (255, 34, 48)), (.25, (214, 16, 36)), (.5, (132, 8, 24)), (.76, (48, 4, 12)), (1, (16, 2, 6))]  # mince -> épais
+    OR = [(0, (196, 96, 14)), (.35, (250, 168, 40)), (.75, (255, 214, 112)), (1, (255, 248, 218))]
+
+    def case(n):
+        f, g = D[n]
+        d = .46 * flou(f, 24) + .32 * flou(f, 8) + .22 * flou(f, 2.6)
+        al = .92 * (1 - np.exp(-.34 * np.clip(d - .10, 0, None)))
+        # un peu de relief, doux : la lumière vient d'en haut à gauche
+        gy, gx = np.gradient(np.log1p(.6 * flou(f, 14) + .4 * flou(f, 5)))
+        relief = np.clip((.6 * gx + .8 * gy) * 22, -1, 1)
+        col = rampe(np.clip(al / .92 - .10 * relief, 0, 1), FUMEE) * (1 + .28 * relief)[..., None]
+        fil = 1 - np.exp(-(.20 * flou(g, 1.7) + .14 * flou(g, 3.4)))
+        lueur = .55 * (1 - np.exp(-.24 * flou(g, 12)))
+        a = 1 - (1 - al) * (1 - lueur * .6) * (1 - fil)
+        col = col * (1 - lueur[..., None]) + rampe(lueur * .5, OR) * lueur[..., None]
+        col = np.clip(col * (1 - fil[..., None]) + rampe(fil, OR) * fil[..., None], 0, 1)
+        a = a * bord
+        im = np.concatenate([col * a[..., None], a[..., None]], -1).reshape(512, 2, 512, 2, 4).mean((1, 3))
+        im[..., :3] /= np.maximum(im[..., 3:], 1e-3)
+        assert max(im[:3, :, 3].max(), im[-3:, :, 3].max(), im[:, :3, 3].max(), im[:, -3:, 3].max()) < .02, "débordement"
+        return im, f"{n + 1} couverture {(im[..., 3] > .1).mean():.2f} opacite {im[..., 3].max():.2f} or {(fil > .3).mean():.3f}"
+
+    cote = 4 if len(etapes) > 4 else 2
+    feuille = np.zeros((cote * 512, cote * 512, 4))
+    with ThreadPoolExecutor(8) as ex:
+        for k, (im, note) in enumerate(ex.map(case, etapes)):
+            feuille[k // cote * 512:k // cote * 512 + 512, k % cote * 512:k % cote * 512 + 512] = im
+            if k % 5 == 0:
+                print(note)
+    f = np.round(np.clip(feuille, 0, 1) * 255).astype(np.uint8)
+    f[f[..., 3] == 0] = (60, 6, 16, 0)
+    src = open(f"{ICI}/image_brume.py", encoding="utf-8").read()
+    exec(src[src.index("def png("):src.index("\nim = ")].replace("1024, 1024", f"{cote * 512}, {cote * 512}").replace("lignes, 9", "lignes, 5"), o)
+    o["png"](sortie, f)
+
+if sys.argv[1] == "--part":
+    grains(sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5]))
+else:
+    main()
