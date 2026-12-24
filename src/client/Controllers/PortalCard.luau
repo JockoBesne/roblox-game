@@ -1,9 +1,10 @@
 --!strict
 -- Hub : petite carte qui s'ouvre quand le joueur entre dans un portail d'arène (#224, GAME.md, section 4), et se ferme
--- quand il en sort. Arène ouverte : son nom, ce que l'entraînement y rapporte, et le départ vers les vagues infinies
--- (remote EnterTraining, Systems/TrainingGate). Fermée : la vague à atteindre.
+-- quand il en sort. Arène ouverte : son nom, ce que l'entraînement y rapporte, et le départ vers les vagues infinies ou
+-- l'arène libre (remote EnterTraining, Systems/TrainingGate). Fermée : la vague à atteindre.
 -- Le joueur reste libre de ses mouvements. Fermée avec X : elle ne revient qu'à la prochaine entrée dans le portail.
--- ponytail: l'arène libre n'existe pas encore (« BIENTÔT ») ; la zone d'entrée est mesurée autour du socle du portail (Base), à remplacer par celle du contrat (#224).
+-- Arène libre pas encore prête ici (Config.Training.Free.Arenas) : « BIENTÔT ».
+-- ponytail: la zone d'entrée est mesurée autour du socle du portail (Base), à remplacer par celle du contrat (#224).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -107,32 +108,40 @@ local function build(gui: ScreenGui, i: number, onClose: () -> ())
 	-- Ouverte : VAGUES INFINIES et ARÈNE LIBRE côte à côte. Fermée : un seul bouton gris.
 	local gap = m.pad / 2
 	local half = (width - gap) / 2
-	local off = Cartoon.button(card, "Free", if open then T.Free else T.Closed, Cartoon.GREY, m.button.size)
-	off.AutoButtonColor = false
-	off.Selectable = false
-	place(
-		off,
-		m.pad + (if open then half + gap else 0),
-		m.h - m.pad - m.button.h,
-		if open then half else width,
-		m.button.h
-	)
-	if open then
-		local endless = Cartoon.button(card, "Endless", T.Endless, Cartoon.GREEN, m.button.size)
-		place(endless, m.pad, m.h - m.pad - m.button.h, half, m.button.h)
-		local player = Players.LocalPlayer
-		local sent = false
-		endless.Activated:Connect(function()
-			if not sent then
-				sent = true
-				Cartoon.setText(endless, T.Leaving)
-				Net.fireServer("EnterTraining", i)
-			end
-		end)
-		local connection = player:GetAttributeChangedSignal("TrainingFailedAt"):Connect(function()
+	local y = m.h - m.pad - m.button.h
+	local function idle(value: string, x: number, w: number)
+		local off = Cartoon.button(card, "Off", value, Cartoon.GREY, m.button.size)
+		off.AutoButtonColor = false
+		off.Selectable = false
+		place(off, x, y, w, m.button.h)
+	end
+	if not open then
+		idle(T.Closed, m.pad, width)
+	else
+		local sent: (() -> ())? = nil -- départ demandé : la fonction qui rend son texte au bouton
+		local function depart(id: string, value: string, colors: Cartoon.Pair, x: number, free: boolean)
+			local button = Cartoon.button(card, id, value, colors, m.button.size)
+			place(button, x, y, half, m.button.h)
+			button.Activated:Connect(function()
+				if not sent then
+					sent = function()
+						Cartoon.setText(button, value)
+					end
+					Cartoon.setText(button, T.Leaving)
+					Net.fireServer("EnterTraining", i, free)
+				end
+			end)
+		end
+		depart("Endless", T.Endless, Cartoon.GREEN, m.pad, false)
+		if Config.Training.Free.Arenas[Config.Arena.Order[i]] then
+			depart("Free", T.Free, Cartoon.BLUE, m.pad + half + gap, true)
+		else
+			idle(T.FreeSoon, m.pad + half + gap, half)
+		end
+		local connection = Players.LocalPlayer:GetAttributeChangedSignal("TrainingFailedAt"):Connect(function()
 			if sent then
-				sent = false
-				Cartoon.setText(endless, T.Endless)
+				sent()
+				sent = nil
 				sub.Text = T.Failed
 				sub.TextColor3 = Cartoon.YELLOW[1]
 			end

@@ -1,6 +1,6 @@
 --!strict
--- Hub : départ vers les vagues infinies d'une arène (#224), depuis la carte de son portail (Controllers/PortalCard).
--- EnterTraining(arène) : arène débloquée, joueur ni dans la file ni déjà en partance. Il part seul sur un serveur
+-- Hub : départ vers les vagues infinies ou l'arène libre d'une arène (#224), depuis la carte de son portail (Controllers/PortalCard).
+-- EnterTraining(arène, libre) : arène débloquée (et exercice prêt, en libre), joueur ni dans la file ni déjà en partance. Il part seul sur un serveur
 -- réservé de la place de partie, qui trouve son arène dans TrainingTicket : sans ticket écrit, pas de départ.
 -- Départ raté : attribut TrainingFailedAt sur le Player (la carte rend le bouton).
 
@@ -19,8 +19,8 @@ local TrainingGate = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local leaving: { [Player]: true } = {} -- partis d'ici vers l'entraînement
 
-local function valid(arena: unknown): boolean
-	return Check.integer(arena, 1, #Config.Arena.Order)
+local function valid(arena: unknown, free: unknown): boolean
+	return Check.integer(arena, 1, #Config.Arena.Order) and typeof(free) == "boolean"
 end
 
 -- La 1re arène est toujours ouverte ; les autres, une fois atteintes en Coupe.
@@ -37,17 +37,18 @@ local function failed(player: Player)
 end
 
 function TrainingGate.init()
-	Net.on("EnterTraining", valid, function(player, arena: number)
+	Net.on("EnterTraining", valid, function(player, arena: number, free: boolean)
 		if leaving[player] then
 			return -- départ déjà en cours
 		end
-		if not unlocked(player, arena) or not Queue.hold(player) then
+		local ready = not free or Config.Training.Free.Arenas[Config.Arena.Order[arena]] ~= nil
+		if not ready or not unlocked(player, arena) or not Queue.hold(player) then
 			player:SetAttribute("TrainingFailedAt", workspace:GetServerTimeNow())
 			return
 		end
 		leaving[player] = true
 		local serverId = HttpService:GenerateGUID(false)
-		if not TrainingTicket.write(serverId, arena) then
+		if not TrainingTicket.write(serverId, arena, free) then
 			Queue.release(player)
 			failed(player)
 			return
