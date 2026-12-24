@@ -317,6 +317,7 @@ return {
 	-- Classements mondiaux du hub (GAME.md, sections 4 et 7), Server.Systems.Leaderboards et Controllers/Leaderboards.
 	Leaderboards = {
 		RefreshSeconds = 60, -- hub : relecture des classements Roblox, partagée par tout le serveur
+		WaveSeconds = 30, -- vagues infinies : une arène relue à chaque fois (Roblox limite les lectures par minute)
 		SwapSeconds = 10, -- panneau : alterne semaine / tous les temps
 		Shown = 10, -- lignes affichées sur un panneau
 		Ranked = 100, -- au-delà, « pas encore dans le top 100 »

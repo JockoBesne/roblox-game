@@ -4,6 +4,7 @@
 -- - Toutes les Config.Training.StepSeconds secondes jouées (pauses comprises), l'XP de l'arène est versée, dans la
 --   limite du jour. Versée au fur et à mesure : rien de perdu si le joueur quitte.
 -- - Record : la vague atteinte est sauvegardée au début de chaque vague, pour la même raison.
+-- - Classement des vagues (Systems/Leaderboards) : le record est envoyé à la fin de la partie, ou au départ du joueur.
 -- - Fin de partie : attribut TrainingRun sur le Player (JSON, type Run), lu par Controllers/TrainingRecap.
 
 local HttpService = game:GetService("HttpService")
@@ -12,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
+local Leaderboards = require(script.Parent.Leaderboards)
 local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
@@ -32,6 +34,15 @@ local Training = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local runs: { [Player]: Run } = {}
 local unpaid: { [Player]: number } = {} -- secondes jouées pas encore payées ; gardées d'une partie à l'autre
+
+-- Fin de la partie d'un joueur. Best = 0 : parti avant la première vague, ou sauvegarde pas encore chargée.
+local function finish(player: Player)
+	local run = runs[player]
+	runs[player] = nil
+	if run and run.Best >= 1 then
+		Leaderboards.submitWave(player.UserId, Config.Arena.Order[run.Arena], run.Best)
+	end
+end
 
 local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.State)
 	if not state.training then
@@ -56,6 +67,7 @@ local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.Sta
 	elseif state.phase == "End" then
 		for player, run in runs do
 			player:SetAttribute("TrainingRun", HttpService:JSONEncode(run))
+			finish(player)
 		end
 	end
 end
@@ -73,7 +85,7 @@ end
 function Training.init()
 	Round.onPhaseChanged(onPhaseChanged)
 	Players.PlayerRemoving:Connect(function(player)
-		runs[player] = nil
+		finish(player)
 		unpaid[player] = nil
 	end)
 end
