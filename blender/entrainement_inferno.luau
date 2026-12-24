@@ -1,4 +1,4 @@
--- À lancer dans Studio (barre de commande, ou module), après File › Import 3D de blender/entrainement_Inferno.fbx (créateur :
+-- À lancer dans Studio (barre de commande ; dans un module, ajouter « return true » à la fin), après File › Import 3D de blender/entrainement_Inferno.fbx (créateur :
 -- le groupe). Matériel de l'arène libre Inferno (#224) : soulevé de terre, l'objet pris à pleines mains.
 -- Monte les 60 paliers dans Workspace.TrainingExport.Inferno (Models T0 à T59) : le PrimaryPart « Grip » est au milieu des
 -- deux mains, X vers la droite du joueur, Y vers le haut, l'avant du joueur vers -Z ; le beau côté de l'objet regarde +Z,
@@ -465,7 +465,7 @@ table.sort(isle, function(a, b)
 end)
 local ISLE_TURN = turn(isle[1], isle[#isle])
 
--- Montés à part, puis échangés avec les anciens à la fin : une erreur ne fait rien perdre.
+-- Montés à part, puis échangés avec les anciens à la fin : une erreur garde les modèles déjà montés.
 local folder, preview = Instance.new("Folder"), Instance.new("Folder")
 folder.Name, preview.Name = "Inferno", "Inferno"
 
