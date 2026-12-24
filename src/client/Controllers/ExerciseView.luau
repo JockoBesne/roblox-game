@@ -64,7 +64,7 @@ end
 -- Compte du serveur, exercice en cours compris.
 local function counted(): number
 	local since = player:GetAttribute("ExerciseSince")
-	if typeof(since) ~= "number" or player:GetAttribute("ExerciseLimit") == true then
+	if typeof(since) ~= "number" then
 		return number("ExerciseReps")
 	end
 	return Reps.live(number("ExerciseReps"), since, workspace:GetServerTimeNow())
@@ -85,9 +85,11 @@ end
 -- Le compteur avance ; s'il franchit un palier, nouvel haltère.
 local function advance(character: Model, reps: number)
 	shown += reps
-	local real = counted()
-	if player:GetAttribute("ExerciseLimit") == true or math.abs(shown + pending - real) > RESYNC then
-		shown = real
+	local gap = counted() - shown - pending
+	if math.abs(gap) > RESYNC then
+		shown = math.max(0, shown + gap)
+	elseif not fury and boost == 0 then
+		shown += math.clamp(gap * 0.1, -reps / 2, reps / 2) -- petit écart : rattrapé en douceur, squat après squat
 	end
 	if Reps.tier(shown) > tier then
 		tier = Reps.tier(shown)
@@ -279,8 +281,8 @@ local function begin()
 			ExerciseFx.plant(character)
 			ExerciseFx.hold(character, theme(), tier)
 			ExerciseGame.setTier(tier)
-			ExerciseGame.start(onHit)
-			ExerciseAd.start()
+			ExerciseGame.open(onHit)
+			ExerciseAd.open()
 			Sounds.music(true)
 		end
 	end)
@@ -299,8 +301,8 @@ local function finish()
 	end
 	fury = false
 	boost, pending = 0, 0
-	ExerciseGame.stop()
-	ExerciseAd.stop()
+	ExerciseGame.close()
+	ExerciseAd.close()
 	Sounds.music(false)
 	ExerciseFx.stop()
 	player.CameraMinZoomDistance = Config.Camera.MinZoom
@@ -498,7 +500,7 @@ local function build(): ScreenGui
 		local nextAt = Reps.nextAt(reps)
 		local before = FREE.Tiers[now] or 0
 		if now ~= drawn then
-			if drawn >= 0 then
+			if drawn >= 0 and now > drawn then
 				flash.BackgroundTransparency = 0
 				TweenService:Create(flash, TweenInfo.new(0.9), { BackgroundTransparency = 1 }):Play()
 				fill.Size = UDim2.fromScale(0, 1)

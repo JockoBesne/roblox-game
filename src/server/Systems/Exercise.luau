@@ -2,7 +2,7 @@
 -- Arène libre (#224) : le joueur s'entraîne au centre de l'arène, son personnage répète le mouvement tout seul
 -- (Controllers/ExerciseView). Le serveur mesure le temps : chaque répétition va tout de suite dans la sauvegarde (la barre
 -- aussi, donc : son palier vient des répétitions), et l'XP AFK est versée toutes les Config.Training.StepSeconds
--- secondes (TrainingRules.earn), jusqu'à la limite du jour.
+-- secondes (TrainingRules.earn), jusqu'à la limite du jour. Les répétitions, elles, comptent sans limite.
 -- - StartExercise : pose le personnage au centre et le fige (attribut ExerciseSince). StopExercise, mort ou
 --   réapparition : il est libéré. Le temps pas encore payé est gardé pour l'exercice suivant sur ce serveur.
 -- - ExerciseSince : début de la répétition en cours (Util/Reps.live).
@@ -123,7 +123,7 @@ end
 
 local function addReps(player: Player, reps: number)
 	PlayerData.apply(player, function(data)
-		TrainingRules.addReps(data, theme(), reps, Daily.day(os.time()))
+		TrainingRules.addReps(data, theme(), reps)
 		return false
 	end)
 end

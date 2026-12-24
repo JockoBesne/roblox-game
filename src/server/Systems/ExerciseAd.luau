@@ -33,7 +33,7 @@ local function watch(player: Player)
 	if AD.Product == 0 or watching[player] or not Round.isFree() or typeof(reps) ~= "number" then
 		return
 	end
-	if player:GetAttribute("ExerciseLimit") == true or Reps.adBonus(reps) == 0 then
+	if Reps.adBonus(reps) == 0 then
 		return
 	end
 	watching[player] = true

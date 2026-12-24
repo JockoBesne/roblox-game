@@ -71,7 +71,7 @@ return {
 		Streak = "PARFAIT x%d !",
 		AdBonus = "+%d %%",
 		AdWatch = "Regarde une pub pour remplir ton haltère",
-		FreeLimit = "C'est tout pour aujourd'hui : reviens demain !",
+		FreeLimit = "XP du jour au maximum : l'haltère continue !",
 		Idle = "Toujours là ? Touche l'écran pour rester",
 	},
 

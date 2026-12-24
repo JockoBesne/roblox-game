@@ -38,15 +38,15 @@ return function(t)
 		expect.equal(TrainingRules.earn(data, "Sport", "Afk", 10), 0)
 	end)
 
-	t.test("répétitions : sans XP, plus rien à la limite du jour", function()
+	t.test("répétitions : sans XP, et sans limite par jour", function()
 		local data = PlayerDataRules.template()
-		TrainingRules.addReps(data, "Sport", 6, 10)
+		TrainingRules.addReps(data, "Sport", 6)
 		expect.equal(data.Training.Reps.Sport, 6)
 		expect.equal(data.XP, 0)
 		data.Training.Day = 10
 		data.Training.Afk = 3600
-		TrainingRules.addReps(data, "Sport", 6, 10)
-		expect.equal(data.Training.Reps.Sport, 6)
+		TrainingRules.addReps(data, "Sport", 6)
+		expect.equal(data.Training.Reps.Sport, 12)
 	end)
 
 	t.test("sauvegarde : répétitions gardées, abîmées remises à zéro sans toucher le record", function()

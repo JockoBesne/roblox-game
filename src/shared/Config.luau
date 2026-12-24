@@ -364,15 +364,15 @@ return {
 			Beat = 0.6,
 			SquatBeats = 2,
 			TempoMax = 1.2,
-			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, des
-			-- jours à la fin. Environ 96 h sans cliquer, donc 3 mois à 60 min par jour. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, près
+			-- d'une heure à la fin. Environ 20 h sans cliquer, 10 h en touchant tout. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
 			-- stylua: ignore
 			Tiers = {
-				10, 25, 45, 70, 100, 140, 190, 250, 330, 430, 550, 700,
-				880, 1100, 1350, 1650, 2000, 2400, 2900, 3500, 4200, 5000, 6000, 7200,
-				8600, 10200, 12000, 14000, 16300, 19000, 22000, 25400, 29200, 33400, 38000, 43000,
-				48500, 54500, 61000, 68000, 75500, 83500, 92000, 101000, 110500, 120500, 131000, 142000,
-				153500, 165500, 178000, 191000, 204500, 218500, 233000, 248000, 263500, 279500, 296000,
+				10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450,
+				520, 595, 675, 760, 850, 945, 1050, 1200, 1400, 1650, 1950, 2300,
+				2700, 3150, 3650, 4200, 4800, 5450, 6150, 6900, 7700, 8550, 9450, 10400,
+				11400, 12500, 13700, 15000, 16400, 17900, 19500, 21200, 23000, 24900, 26900, 29000,
+				31200, 33500, 35900, 38400, 41000, 43700, 46500, 49400, 52400, 55500, 58700,
 			},
 			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
 			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.

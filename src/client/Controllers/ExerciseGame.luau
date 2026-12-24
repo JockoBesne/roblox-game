@@ -216,7 +216,7 @@ function ExerciseGame.kilos(amount: number, boosted: boolean)
 	local pair = if not boosted then Cartoon.BLUE elseif fury then Cartoon.YELLOW else Cartoon.VIOLET
 	local size = if boosted then 50 + math.random(0, 10) else 36
 	local at = above()
-		+ Vector2.new(side * (if boosted then math.random(130, 170) else math.random(35, 70)), -math.random(0, 26))
+		+ Vector2.new(side * (if boosted then math.random(190, 230) else math.random(35, 70)), -math.random(0, 26))
 	local holder = Instance.new("CanvasGroup") -- le mot et son icône s'effacent ensemble
 	holder.Name = "Kilos"
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -446,7 +446,7 @@ function ExerciseGame.setFury(on: boolean)
 	Sounds.exercise("Fury", gearTier)
 end
 
-function ExerciseGame.stop()
+function ExerciseGame.close()
 	if connection then
 		connection:Disconnect()
 		connection = nil
@@ -463,9 +463,10 @@ function ExerciseGame.stop()
 	table.clear(edges)
 end
 
--- `onHit(parfait, répétitions)` : un bouton vient d'être touché.
-function ExerciseGame.start(onHit: (boolean, number) -> ())
-	ExerciseGame.stop()
+-- `onHit(parfait, répétitions)` : un bouton vient d'être touché. Pas nommée `start` : Shared/Bootstrap la lancerait
+-- partout, même au hub et en Coupe.
+function ExerciseGame.open(onHit: (boolean, number) -> ())
+	ExerciseGame.close()
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ExerciseGame"
 	gui.ResetOnSpawn = false
