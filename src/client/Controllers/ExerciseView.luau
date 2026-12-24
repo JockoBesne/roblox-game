@@ -3,7 +3,7 @@
 -- chargée, puis les haltères voisins, chacun avec sa progression. Le serveur compte (Systems/Exercise, attributs Exercise* du Player) ; ici, on joue la boucle du mouvement et on
 -- avance le compteur d'un cran à chaque répétition vue (repère « Rep » de l'animation), recalé sur le serveur.
 -- Le petit jeu des orbes et le mode furie : Controllers/ExerciseGame.
--- Bouger, sauter, dasher ou une figure arrête l'exercice. Le personnage se tourne vers la caméra, qui reste au joueur.
+-- Bouger ou sauter arrête l'exercice. Le personnage se tourne vers la caméra, qui reste au joueur.
 -- Roblox déconnecte après 20 min sans rien toucher : message à Config.Training.Free.IdleWarning.
 
 local Players = game:GetService("Players")
@@ -41,6 +41,8 @@ local ExerciseView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local player = Players.LocalPlayer
 local active: AnimationTrack? = nil -- boucle en cours
+local run = 0 -- numéro de l'exercice : la boucle est la même d'une fois à l'autre, ce qui attendait s'arrête s'il a changé
+local links: { RBXScriptConnection } = {}
 local startedAt = 0
 local shown = 0 -- répétitions affichées
 local tier = 0
@@ -143,9 +145,9 @@ local function onFury()
 	local left = number("ExerciseFury") - workspace:GetServerTimeNow()
 	if active and left > 0 and not fury then
 		setFury(true)
-		local track = active
+		local mine = run
 		task.delay(left, function()
-			if active == track then
+			if run == mine then
 				setFury(false)
 			end
 		end)
@@ -179,32 +181,36 @@ local function begin()
 	startedAt = os.clock()
 	shown = counted()
 	tier = Reps.tier(shown)
-	frame(root)
 	local track = Animations.loop(name :: any)
 	if not track then
 		return -- animation absente : le compteur du serveur tourne quand même
 	end
+	frame(root)
 	active = track
+	run += 1
+	local mine = run
 	pace()
-	track:GetMarkerReachedSignal("Rep"):Connect(function()
-		if active == track then
-			onRep()
-		end
-	end)
-	-- Un autre geste (dash, figure) l'a coupée : on arrête l'exercice.
-	track.Stopped:Once(function()
-		if active == track then
-			Net.fireServer("StopExercise")
-		end
-	end)
+	table.insert(links, track:GetMarkerReachedSignal("Rep"):Connect(onRep))
+	-- Un autre geste l'a coupée : on arrête l'exercice.
+	table.insert(
+		links,
+		track.Stopped:Once(function()
+			if run == mine then
+				Net.fireServer("StopExercise")
+			end
+		end)
+	)
 	task.spawn(function()
 		-- La première fois, l'animation se télécharge : sans elle, les bras sont baissés et la barre serait à la taille.
 		local limit = os.clock() + LOAD
-		while track.Length == 0 and os.clock() < limit do
+		while track.Length == 0 and run == mine and os.clock() < limit do
 			task.wait()
 		end
 		task.wait(0.35) -- les bras sont en place
-		if active == track and player.Character == character then
+		if run == mine and player.Character == character then
+			shown = counted() -- le serveur a compté pendant l'attente
+			tier = Reps.tier(shown)
+			refresh()
 			ExerciseFx.grow(character, tier)
 			ExerciseFx.plant(character)
 			ExerciseFx.hold(character, theme(), tier)
@@ -219,6 +225,11 @@ end
 local function finish()
 	local track = active
 	active = nil
+	run += 1
+	for _, link in links do
+		link:Disconnect()
+	end
+	table.clear(links)
 	if track then
 		track:Stop(0.25)
 	end

@@ -3,8 +3,8 @@
 -- Le joueur la demande (Controllers/ExerciseAd) ; Roblox la montre, puis envoie un reçu une fois la pub vue en entier.
 -- Seul ce reçu donne la récompense, une seule fois (PlayerDataRules.receive), et il n'est validé qu'une fois la
 -- sauvegarde vraiment écrite : sinon Roblox le renvoie plus tard.
--- Seul endroit du jeu qui répond aux reçus (MarketplaceService.ProcessReceipt) : les futurs achats en Robux passeront
--- par ici, avec leur produit dans `processReceipt`.
+-- Seul endroit du jeu qui répond aux reçus (MarketplaceService.ProcessReceipt, un seul par serveur), et seulement en
+-- partie, en arène libre. Au premier vrai achat en Robux : déplacer la réponse dans un système chargé partout.
 -- Product = 0 : pas encore de produit créé sur Roblox, aucune pub n'est proposée.
 
 local AdService = game:GetService("AdService")

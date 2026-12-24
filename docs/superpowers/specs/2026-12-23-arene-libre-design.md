@@ -4,6 +4,19 @@ Complète [la conception des arènes d'entraînement](2026-12-23-arenes-entraine
 est fusionné (#271). Validé par Paul le 23/12/2026, **en solo** comme les
 vagues infinies.
 
+## Ce qui a changé en construisant (24/12/2026, demandé par Paul)
+Ces points remplacent ce qui est écrit plus bas :
+- **60 haltères** au lieu de 6 (`T0` à `T59`), en Sport : paliers dans `Config.Training.Free.Tiers`, dessinés par
+  `Controllers/ExerciseGear`. Un Model `T<n>` dans `Assets.Training.<Theme>` remplace l'haltère dessiné du même numéro.
+- **Vitesse** : 2 s par répétition au premier haltère, 1 s au dernier (`Reps.seconds`). Le personnage grandit jusqu'à +30 %.
+- **Petit jeu** : orbes toutes les 10 à 15 s, séries de « Parfait », furie. Remote `ExerciseHit(parfait)` : le client dit
+  si c'est parfait, sans enjeu (répétitions seulement). À revoir si un classement utilise un jour les répétitions.
+- **Pub facultative** (+15 %) : `Systems/ExerciseAd`, cachée tant que `Free.Ad.Product` vaut 0.
+- **Sons** en trois forces, selon l'haltère (`Sounds.exercise`).
+- **Contrat du matériel** : `Grip` au milieu de la barre ; premier disque à 2,75 studs du centre avec `T0`, 3,6 avec `T59`
+  (les mains restent dessous) ; disques de 2,2 à 6 studs. Les effets restent derrière le joueur ou montent, jamais devant
+  sa tête.
+
 ## But
 Un endroit calme où le personnage s'entraîne tout seul pendant qu'on regarde. Ce qui fait réussir le lot, c'est la
 boucle d'animation : belle au point qu'on reste devant. L'XP est faible exprès (50/min en Sport).

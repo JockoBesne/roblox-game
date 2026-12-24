@@ -305,7 +305,15 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
     Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre** *(à venir)* : un exercice AFK par arène. Puis un classement des vagues par arène.
+  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport ; les quatre
+    autres arènes arrivent). XP versée toutes les 30 s, de 50 par minute en Sport à 450 en Inferno, 60 min payées par jour.
+    - **60 haltères** à débloquer avec les répétitions, du bois au dernier (296 000 répétitions). Une répétition dure 2 s
+      avec le premier, 1 s avec le dernier, et le personnage grandit jusqu'à +30 %. Tout débloquer demande environ 96 h
+      sans cliquer, 54 h en touchant tous les orbes.
+    - **Orbes** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
+      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse. Ils ne donnent ni XP ni pièces.
+    - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
+  - **Classement des vagues par arène** *(à venir)*.
 - **Retour d'une Coupe** : un écran de récap (arène et vague atteintes, pièces, barre de niveau, nouveautés :
   arène débloquée, titre, record), qu'on peut fermer, avec un bouton **« PLAY AGAIN »** qui relance la file.
 - **Classements dans le décor** : 2 panneaux, un de chaque côté du portail « PLAY NOW » : « Meilleur score » à
