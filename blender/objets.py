@@ -2833,4 +2833,5 @@ def main():
                     argv[argv.index("--preview") + 1].replace(".png", f"_{theme}.png"))
 
 
-main()
+if __name__ == "__main__":  # entrainement.py importe les formes de ce fichier
+    main()
