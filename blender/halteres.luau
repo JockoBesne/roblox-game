@@ -314,20 +314,9 @@ assert(
 	`{#missing} maillages manquent (importer tous les FBX) : ` .. table.concat(missing, ", ", 1, math.min(#missing, 8))
 )
 
-local function fresh(name: string): Folder
-	local old = workspace:FindFirstChild(name)
-	if old then
-		old:Destroy()
-	end
-	local folder = Instance.new("Folder")
-	folder.Name = name
-	folder.Parent = workspace
-	return folder
-end
-local export, preview = fresh("TrainingExport"), fresh("TrainingApercu")
-local folder = Instance.new("Folder")
-folder.Name = "Sport"
-folder.Parent = export
+-- Montés à part, puis échangés avec les anciens à la fin : une erreur ne fait rien perdre.
+local folder, preview = Instance.new("Folder"), Instance.new("Folder")
+folder.Name, preview.Name = "Sport", "Sport"
 
 local function part(size: Vector3, at: CFrame, color: Color3, parent: Instance): Part
 	local p = Instance.new("Part")
@@ -389,7 +378,11 @@ for first = 0, 50, 10 do
 		end
 		error("palier vide")
 	end
-	local turn = if depth(first + 1) < depth(first) then CFrame.identity else CFrame.Angles(0, math.pi, 0)
+	local votes = 0 -- à la majorité : un palier réimporté seul arrive n'importe où
+	for tier = first, first + 8 do
+		votes += math.sign(depth(tier) - depth(tier + 1))
+	end
+	local turn = if votes > 0 then CFrame.identity else CFrame.Angles(0, math.pi, 0)
 
 	local halves, x = {}, 0 -- demi-largeur de chaque haltère ; la rangée est centrée sur x = 0
 	for tier = first, first + 9 do
@@ -459,6 +452,16 @@ for tier = 0, 59 do
 		grip.Name == "Grip" and count >= 2 and low > -(2.2 + 3.8 * tier / 59) / 2 - 0.06,
 		`contrat : {model.Name} {count} {low}`
 	)
+end
+for name, made in { TrainingExport = folder, TrainingApercu = preview } do -- partagés avec les autres arènes
+	local parent = workspace:FindFirstChild(name) or Instance.new("Folder")
+	parent.Name = name
+	parent.Parent = workspace
+	local old = parent:FindFirstChild("Sport")
+	if old then
+		old:Destroy()
+	end
+	made.Parent = parent
 end
 print(
 	`Sport : {#folder:GetChildren()} haltères montés, dernier {(folder:FindFirstChild("T59") :: Model):GetExtentsSize()}`
