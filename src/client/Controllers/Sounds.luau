@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Settings = require(script.Parent.Settings)
@@ -26,6 +27,12 @@ export type Name =
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
+	| "Lift"
+	| "Pop"
+	| "Blast"
+	| "Level"
+	| "Music"
+	| "MusicHot"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -33,6 +40,8 @@ local Sounds = {}
 local players: { [Name]: AudioPlayer } = {}
 local settings: { [Name]: Setting } = {}
 local starts: { [Name]: number } = {} -- départ dans le fichier (s), si le son commence par un blanc
+local gains: { [Name]: number } = { MusicHot = 0 } -- part du volume, si ce n'est pas 1
+local tempo = 1 -- vitesse de la musique, donc sa hauteur : les notes jouées par-dessus la suivent
 local effects = Instance.new("SoundGroup")
 effects.Name = "Effets"
 
@@ -65,8 +74,73 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player:Play()
 end
 
+local function fade(name: Name, gain: number, seconds: number)
+	gains[name] = gain
+	local player = players[name]
+	if player then
+		local volume = settings[name].Volume * Settings.get().Volume * gain
+		TweenService:Create(player, TweenInfo.new(seconds), { Volume = volume }):Play()
+	end
+end
+
+-- Musique de l'arène libre, en boucle tant que l'exercice dure : deux couches jouées ensemble, la seconde muette hors bonus.
+function Sounds.music(on: boolean)
+	for _, name: Name in { "Music", "MusicHot" } :: { Name } do
+		local player = players[name]
+		if player then
+			player.Looping = true
+			if on then
+				Sounds.play(name, tempo)
+			else
+				player:Stop()
+			end
+		end
+	end
+	Sounds.heat(false)
+end
+
+-- Bonus ou furie : la seconde couche s'ajoute (batterie serrée, basse saturée, arpèges).
+function Sounds.heat(on: boolean)
+	local base, hot = players["Music" :: Name], players["MusicHot" :: Name]
+	if on and base and hot and math.abs(base.TimePosition - hot.TimePosition) > 0.01 then
+		hot.TimePosition = base.TimePosition
+	end
+	fade("MusicHot", if on then 1 else 0, if on then 0.08 else 0.5)
+end
+
+function Sounds.setTempo(value: number)
+	tempo = value
+	for _, name: Name in { "Music", "MusicHot" } :: { Name } do
+		local player = players[name]
+		if player then
+			player.PlaybackSpeed = value
+		end
+	end
+end
+
+-- Temps joués depuis le début de la boucle, ou nil sans musique.
+function Sounds.beat(): number?
+	local player = players["Music" :: Name]
+	return if player
+			and player.IsPlaying
+			and player.IsReady
+		then player.TimePosition / Config.Training.Free.Beat
+		else nil
+end
+
+-- Son accordé à la musique. `loud` : elle s'efface un instant pour lui laisser la place.
+function Sounds.tuned(name: Name, speedFactor: number?, loud: boolean?)
+	Sounds.play(name, (speedFactor or 1) * tempo)
+	if loud then
+		fade("Music", 0.4, 0.03)
+		task.delay(0.25, function()
+			fade("Music", 1, 0.6)
+		end)
+	end
+end
+
 -- Son de l'arène libre à la force de l'haltère n° `tier` (Config.Sounds.Exercise).
-function Sounds.exercise(name: "Orb" | "Perfect" | "Bass" | "Fury" | "NewGear", tier: number, speedFactor: number?)
+function Sounds.exercise(name: "Orb" | "Perfect" | "Fury", tier: number, speedFactor: number?)
 	local force = 1 + math.min(2, tier * 3 // (#Config.Training.Free.Tiers + 1))
 	Sounds.play((name .. force) :: any, speedFactor)
 end
@@ -96,7 +170,7 @@ end
 local function applyVolume()
 	local volume = Settings.get().Volume
 	for name, player in players do
-		player.Volume = settings[name :: Name].Volume * volume
+		player.Volume = settings[name :: Name].Volume * volume * (gains[name :: Name] or 1)
 	end
 	effects.Volume = volume
 end

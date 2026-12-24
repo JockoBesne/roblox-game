@@ -307,10 +307,11 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
   - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport ; les quatre
     autres arènes arrivent). XP versée toutes les 30 s, de 50 par minute en Sport à 450 en Inferno, 60 min payées par jour.
-    - **60 haltères** à débloquer avec les répétitions, du bois au dernier (296 000 répétitions). Une répétition dure 2 s
-      avec le premier, 1 s avec le dernier, et le personnage grandit jusqu'à +30 %. Tout débloquer demande environ 96 h
-      sans cliquer, 54 h en touchant tous les orbes.
-    - **Orbes** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
+    - **60 haltères** à débloquer avec les répétitions, du bois au dernier (58 700 répétitions). Une répétition dure 2 s
+      avec le premier, 1 s avec le dernier ; l'écran les montre en **kilos soulevés**, avec des squats calés sur la musique, et le personnage grandit jusqu'à +30 %. Tout débloquer demande environ 20 h
+      sans cliquer, 10 h en touchant tous les disques. Les répétitions comptent sans limite par jour : seule l'XP s'arrête
+      à 60 min.
+    - **Disques dorés** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
       « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse. Ils ne donnent ni XP ni pièces.
     - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
   - **Classement des vagues par arène** : à côté de la carte du portail, le top 100 des records de vagues infinies de cette

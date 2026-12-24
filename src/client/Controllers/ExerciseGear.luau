@@ -24,7 +24,24 @@ local function portal(x: number, y: number): Sheet
 	local size = Vector2.new(512, 512)
 	return { image = "rbxassetid://75490574423385", cell = size, columns = 0, at = size * Vector2.new(x, y) }
 end
-ExerciseGear.FLAME = FLAME
+-- Images maison (sources : art/haltere/images.py), publiées au nom du groupe.
+ExerciseGear.PAINT = "rbxassetid://108715883696274" -- 4 × 4 images, une gerbe de peinture
+ExerciseGear.CLOUD = "rbxassetid://106350434427326" -- 4 × 4 images, un nuage de poussière
+ExerciseGear.SWEAT = "rbxassetid://131007619695115"
+local function icon(x: number, y: number): Sheet
+	local size = Vector2.new(512, 512)
+	return {
+		image = "rbxassetid://136775641809632",
+		cell = size,
+		columns = 0,
+		at = size * Vector2.new(x, y),
+	}
+end
+ExerciseGear.BOLT = icon(0, 0)
+ExerciseGear.PLATE = { image = "rbxassetid://120003678579120", cell = Vector2.zero, columns = 0 } :: Sheet
+ExerciseGear.BIGSTAR = icon(1, 0)
+ExerciseGear.WEIGHT = icon(0, 1)
+ExerciseGear.BURST = icon(1, 1)
 ExerciseGear.VORTEX = portal(0, 0)
 ExerciseGear.SPIRAL = portal(1, 0)
 ExerciseGear.RING = portal(0, 1)
@@ -168,6 +185,34 @@ function ExerciseGear.sprite(
 end
 local sprite = ExerciseGear.sprite
 local FULL = UDim2.fromScale(1, 1)
+
+-- Pastille ronde de dessin animé : contour foncé, anneau doré, cœur dégradé et reflet ; renvoie le cœur.
+function ExerciseGear.badge(parent: GuiObject, pair: Cartoon.Pair): Frame
+	local function disc(name: string, size: number, z: number): Frame
+		local f = Instance.new("Frame")
+		f.Name = name
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.Size = UDim2.fromScale(size, size)
+		f.BorderSizePixel = 0
+		f.ZIndex = z
+		f.Parent = parent
+		Cartoon.corner(f, UDim.new(0.5, 0))
+		return f
+	end
+	disc("Ink", 1, 1).BackgroundColor3 = Cartoon.INK
+	Cartoon.paint(disc("Gold", 0.92, 2), Cartoon.YELLOW)
+	disc("Inner", 0.82, 3).BackgroundColor3 = Cartoon.INK
+	local heart = disc("Heart", 0.74, 4)
+	Cartoon.paint(heart, pair)
+	local shine = disc("Shine", 0.3, 5)
+	shine.Position = UDim2.fromScale(0.42, 0.27)
+	shine.Size = UDim2.fromScale(0.36, 0.16)
+	shine.Rotation = -18
+	shine.BackgroundColor3 = WHITE
+	shine.BackgroundTransparency = 0.55
+	return heart
+end
 
 -- Efface le bas d'une image avant qu'elle touche le sol, qui la couperait net ; `stop` : hauteur où elle a disparu (0 en
 -- haut, 1 en bas). ExerciseGear.turn garde le fondu en bas pendant qu'elle tourne.

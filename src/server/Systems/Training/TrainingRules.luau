@@ -46,12 +46,10 @@ function TrainingRules.limited(training: Data, kind: Kind, today: number): boole
 	return training.Day == today and training[kind] + c.StepSeconds > c.DailySeconds
 end
 
--- Répétitions de l'arène libre (mouvement ou orbes cliqués) ; plus rien une fois la limite du jour atteinte.
-function TrainingRules.addReps(data: { Training: Data }, theme: string, reps: number, today: number)
+-- Répétitions de l'arène libre (mouvement ou orbes cliqués), sans limite par jour : elles ne donnent que du décor.
+function TrainingRules.addReps(data: { Training: Data }, theme: string, reps: number)
 	local training = data.Training
-	if not TrainingRules.limited(training, "Afk", today) then
-		training.Reps[theme] = (training.Reps[theme] or 0) + reps
-	end
+	training.Reps[theme] = (training.Reps[theme] or 0) + reps
 end
 
 -- Verse l'XP de Config.Training.StepSeconds secondes dans l'arène `theme`. Renvoie l'XP ajoutée, 0 une fois la limite

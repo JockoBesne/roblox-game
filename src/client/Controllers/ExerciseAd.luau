@@ -29,7 +29,7 @@ local nextAt = 0 -- os.clock de la prochaine proposition : arrêter puis reprend
 
 local function available(): boolean
 	local reps = player:GetAttribute("ExerciseReps")
-	if typeof(reps) ~= "number" or Reps.adBonus(reps) == 0 or player:GetAttribute("ExerciseLimit") == true then
+	if typeof(reps) ~= "number" or Reps.adBonus(reps) == 0 then
 		return false
 	end
 	local ok, result = pcall(function()
@@ -64,7 +64,7 @@ function ExerciseAd.build(gui: ScreenGui)
 	card = button
 end
 
-function ExerciseAd.stop()
+function ExerciseAd.close()
 	slide(HIDDEN)
 	if waiting then
 		task.cancel(waiting)
@@ -72,8 +72,8 @@ function ExerciseAd.stop()
 	end
 end
 
-function ExerciseAd.start()
-	ExerciseAd.stop()
+function ExerciseAd.open()
+	ExerciseAd.close()
 	if AD.Product == 0 then
 		return
 	end

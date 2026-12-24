@@ -197,15 +197,16 @@ return {
 			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
 			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1 },
 			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1 },
-			Bass1 = { Id = "rbxassetid://76950131512391", Volume = 0.45, Speed = 1 }, -- l'énergie arrive dans l'haltère
-			Bass2 = { Id = "rbxassetid://94025714111122", Volume = 0.55, Speed = 1 },
-			Bass3 = { Id = "rbxassetid://134133290447865", Volume = 0.65, Speed = 1 },
 			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1 },
 			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
 			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
-			NewGear1 = { Id = "rbxassetid://113457007486586", Volume = 0.55, Speed = 1 },
-			NewGear2 = { Id = "rbxassetid://75031101417992", Volume = 0.65, Speed = 1 },
-			NewGear3 = { Id = "rbxassetid://133596452658632", Volume = 0.75, Speed = 1 },
+			-- Style dessin animé (art/haltere, sources sons.py) : une seule force, publiés au nom du groupe.
+			Lift = { Id = "rbxassetid://117238660397774", Volume = 0.45, Speed = 1 }, -- chaque squat
+			Pop = { Id = "rbxassetid://121378552225988", Volume = 0.5, Speed = 1 }, -- le bouton surgit
+			Blast = { Id = "rbxassetid://107116983725753", Volume = 0.7, Speed = 1 }, -- bouton touché
+			Level = { Id = "rbxassetid://98777044427029", Volume = 0.7, Speed = 1 }, -- nouvel haltère
+			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
+			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
@@ -357,15 +358,21 @@ return {
 			Arenas = { Sport = "Squat" } :: { [string]: string },
 			RepSeconds = 2,
 			RepFastest = 1,
-			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, des
-			-- jours à la fin. Environ 96 h sans cliquer, donc 3 mois à 60 min par jour. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
+			-- À l'écran, les squats suivent la musique (art/haltere/sons.py) : un tous les SquatBeats temps de Beat s, et
+			-- deux fois plus vite en bonus. Elle accélère avec les haltères, jusqu'à TempoMax.
+			Beat = 0.6,
+			SquatBeats = 2,
+			TempoMax = 1.2,
+			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, près
+			-- d'une heure à la fin. Environ 20 h sans cliquer, 10 h en touchant tout. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
 			-- stylua: ignore
 			Tiers = {
-				10, 25, 45, 70, 100, 140, 190, 250, 330, 430, 550, 700,
-				880, 1100, 1350, 1650, 2000, 2400, 2900, 3500, 4200, 5000, 6000, 7200,
-				8600, 10200, 12000, 14000, 16300, 19000, 22000, 25400, 29200, 33400, 38000, 43000,
-				48500, 54500, 61000, 68000, 75500, 83500, 92000, 101000, 110500, 120500, 131000, 142000,
-				153500, 165500, 178000, 191000, 204500, 218500, 233000, 248000, 263500, 279500, 296000,
+				10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450,
+				520, 595, 675, 760, 850, 945, 1050, 1200, 1400, 1650, 1950, 2300,
+				2700, 3150, 3650, 4200, 4800, 5450, 6150, 6900, 7700, 8550, 9450, 10400,
+				11400, 12500, 13700, 15000, 16400, 17900, 19500, 21200, 23000, 24900, 26900, 29000,
+				31200, 33500, 35900, 38400, 41000, 43700, 46500, 49400, 52400, 55500, 58700,
 			},
 			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
 			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.

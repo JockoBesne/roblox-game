@@ -48,7 +48,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --   Arène libre (phase Free), Player : ExerciseReps (number : répétitions sauvegardées dans cette arène), ExerciseSince
 --                                    (number, temps serveur d'où compter les suivantes ; absent à l'arrêt),
 --                                    ExerciseXP (number : XP gagnée ici depuis l'arrivée), ExerciseLimit (boolean :
---                                    limite du jour atteinte), ExerciseEnergy (number : orbes dans la jauge),
+--                                    limite d'XP du jour atteinte), ExerciseEnergy (number : orbes dans la jauge),
 --                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes

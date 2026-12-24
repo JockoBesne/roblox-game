@@ -31,6 +31,29 @@ function Reps.seconds(reps: number): number
 	return FREE.RepSeconds * (FREE.RepFastest / FREE.RepSeconds) ^ (Reps.tier(reps) / #FREE.Tiers)
 end
 
+-- Kilos d'une répétition avec l'haltère n° `tier`, arrondis à 5.
+function Reps.kilos(tier: number): number
+	local least, most = FREE.Kilos[1], FREE.Kilos[2]
+	return math.round(least * (most / least) ^ (tier / #FREE.Tiers) / 5) * 5
+end
+
+-- Vitesse de la musique avec l'haltère n° `tier` : de 1 à TempoMax.
+function Reps.tempo(tier: number): number
+	return 1 + (FREE.TempoMax - 1) * tier / #FREE.Tiers
+end
+
+-- Répétitions que vaut un squat à l'écran : il suit la musique, pas le rythme du serveur, et les deux comptes se rejoignent.
+function Reps.perSquat(reps: number): number
+	return FREE.SquatBeats * FREE.Beat / Reps.tempo(Reps.tier(reps)) / Reps.seconds(reps)
+end
+
+-- Vitesse à donner au prochain squat (1 : normale) pour qu'il finisse pile sur la musique. `beat` : temps joués au haut de
+-- ce squat ; `every` : temps par squat. En retard, il accélère ; en avance, il ralentit.
+function Reps.catchUp(beat: number, every: number): number
+	local late = (beat + every / 2) % every - every / 2
+	return math.clamp(every / (every - late), 0.8, 1.25)
+end
+
 -- Total en ce moment : `total` sauvegardé, plus l'exercice en cours depuis `since` (heure du serveur).
 function Reps.live(total: number, since: number, now: number): number
 	return total + math.max(0, math.floor((now - since) / Reps.seconds(total)))
