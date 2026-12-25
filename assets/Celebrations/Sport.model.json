@@ -5,7 +5,7 @@
 			"name": "ConfettiCyan",
 			"className": "ParticleEmitter",
 			"attributes": {
-				"EmitCount": 6
+				"EmitCount": 8
 			},
 			"properties": {
 				"Enabled": false,
@@ -35,23 +35,23 @@
 				},
 				"Lifetime": {
 					"NumberRange": [
-						1.7,
-						2.3
+						2.2,
+						2.4
 					]
 				},
 				"Speed": {
 					"NumberRange": [
-						24,
-						38
+						13,
+						27
 					]
 				},
 				"SpreadAngle": [
-					30,
-					30
+					36,
+					36
 				],
 				"Acceleration": [
 					0,
-					-30,
+					-28,
 					0
 				],
 				"Drag": 0.8,
@@ -60,13 +60,13 @@
 						"keypoints": [
 							{
 								"time": 0,
-								"value": 1.15,
-								"envelope": 0.2
+								"value": 1.25,
+								"envelope": 0.25
 							},
 							{
 								"time": 1,
-								"value": 1.15,
-								"envelope": 0.2
+								"value": 1.25,
+								"envelope": 0.25
 							}
 						]
 					}
@@ -80,7 +80,7 @@
 								"envelope": 0
 							},
 							{
-								"time": 0.75,
+								"time": 0.93,
 								"value": 0,
 								"envelope": 0
 							},
@@ -144,7 +144,7 @@
 						]
 					}
 				},
-				"Brightness": 1.2,
+				"Brightness": 2.2,
 				"Rotation": {
 					"NumberRange": [
 						0,
@@ -163,7 +163,7 @@
 			"name": "ConfettiBlanc",
 			"className": "ParticleEmitter",
 			"attributes": {
-				"EmitCount": 4
+				"EmitCount": 6
 			},
 			"properties": {
 				"Enabled": false,
@@ -193,23 +193,23 @@
 				},
 				"Lifetime": {
 					"NumberRange": [
-						1.7,
-						2.3
+						2.2,
+						2.4
 					]
 				},
 				"Speed": {
 					"NumberRange": [
-						24,
-						38
+						13,
+						27
 					]
 				},
 				"SpreadAngle": [
-					30,
-					30
+					36,
+					36
 				],
 				"Acceleration": [
 					0,
-					-30,
+					-28,
 					0
 				],
 				"Drag": 0.8,
@@ -218,13 +218,13 @@
 						"keypoints": [
 							{
 								"time": 0,
-								"value": 1.15,
-								"envelope": 0.2
+								"value": 1.25,
+								"envelope": 0.25
 							},
 							{
 								"time": 1,
-								"value": 1.15,
-								"envelope": 0.2
+								"value": 1.25,
+								"envelope": 0.25
 							}
 						]
 					}
@@ -238,7 +238,7 @@
 								"envelope": 0
 							},
 							{
-								"time": 0.75,
+								"time": 0.93,
 								"value": 0,
 								"envelope": 0
 							},
@@ -302,7 +302,7 @@
 						]
 					}
 				},
-				"Brightness": 1.2,
+				"Brightness": 2.2,
 				"Rotation": {
 					"NumberRange": [
 						0,
@@ -321,7 +321,7 @@
 			"name": "ConfettiRose",
 			"className": "ParticleEmitter",
 			"attributes": {
-				"EmitCount": 6
+				"EmitCount": 8
 			},
 			"properties": {
 				"Enabled": false,
@@ -351,23 +351,23 @@
 				},
 				"Lifetime": {
 					"NumberRange": [
-						1.7,
-						2.3
+						2.2,
+						2.4
 					]
 				},
 				"Speed": {
 					"NumberRange": [
-						24,
-						38
+						13,
+						27
 					]
 				},
 				"SpreadAngle": [
-					30,
-					30
+					36,
+					36
 				],
 				"Acceleration": [
 					0,
-					-30,
+					-28,
 					0
 				],
 				"Drag": 0.8,
@@ -376,13 +376,13 @@
 						"keypoints": [
 							{
 								"time": 0,
-								"value": 1.15,
-								"envelope": 0.2
+								"value": 1.25,
+								"envelope": 0.25
 							},
 							{
 								"time": 1,
-								"value": 1.15,
-								"envelope": 0.2
+								"value": 1.25,
+								"envelope": 0.25
 							}
 						]
 					}
@@ -396,7 +396,7 @@
 								"envelope": 0
 							},
 							{
-								"time": 0.75,
+								"time": 0.93,
 								"value": 0,
 								"envelope": 0
 							},
@@ -460,7 +460,7 @@
 						]
 					}
 				},
-				"Brightness": 1.2,
+				"Brightness": 2.2,
 				"Rotation": {
 					"NumberRange": [
 						0,
