@@ -69,7 +69,16 @@ for name, root in roots do
 			local cf = if d.Parent:IsA("Attachment") then d.Parent.WorldCFrame else d.Parent.CFrame
 			local l = cf.LookVector
 			table.insert(lights, {
-				d.ClassName, r(cf.X), r(cf.Y), r(cf.Z), d.Color:ToHex(), d.Brightness, d.Range, r(l.X), r(l.Y), r(l.Z),
+				d.ClassName,
+				r(cf.X),
+				r(cf.Y),
+				r(cf.Z),
+				d.Color:ToHex(),
+				d.Brightness,
+				d.Range,
+				r(l.X),
+				r(l.Y),
+				r(l.Z),
 			})
 		end
 		if i % 400 == 0 then
