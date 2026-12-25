@@ -1,0 +1,479 @@
+{
+	"className": "Attachment",
+	"children": [
+		{
+			"name": "ConfettiCyan",
+			"className": "ParticleEmitter",
+			"attributes": {
+				"EmitCount": 6
+			},
+			"properties": {
+				"Enabled": false,
+				"Rate": 0,
+				"Texture": "rbxasset://textures/particles/SquareParticle.png",
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0.0,
+								"color": [
+									0.0,
+									0.7843,
+									1.0
+								]
+							},
+							{
+								"time": 1.0,
+								"color": [
+									0.0,
+									0.7843,
+									1.0
+								]
+							}
+						]
+					}
+				},
+				"Lifetime": {
+					"NumberRange": [
+						1.7,
+						2.3
+					]
+				},
+				"Speed": {
+					"NumberRange": [
+						24,
+						38
+					]
+				},
+				"SpreadAngle": [
+					30,
+					30
+				],
+				"Acceleration": [
+					0,
+					-30,
+					0
+				],
+				"Drag": 0.8,
+				"Size": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1.15,
+								"envelope": 0.2
+							},
+							{
+								"time": 1,
+								"value": 1.15,
+								"envelope": 0.2
+							}
+						]
+					}
+				},
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.75,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"LightInfluence": 0,
+				"Squash": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.12,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.25,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.38,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.5,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.63,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.75,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.88,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 0,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"Brightness": 1.2,
+				"Rotation": {
+					"NumberRange": [
+						0,
+						360
+					]
+				},
+				"RotSpeed": {
+					"NumberRange": [
+						-220,
+						220
+					]
+				}
+			}
+		},
+		{
+			"name": "ConfettiBlanc",
+			"className": "ParticleEmitter",
+			"attributes": {
+				"EmitCount": 4
+			},
+			"properties": {
+				"Enabled": false,
+				"Rate": 0,
+				"Texture": "rbxasset://textures/particles/SquareParticle.png",
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0.0,
+								"color": [
+									1.0,
+									1.0,
+									1.0
+								]
+							},
+							{
+								"time": 1.0,
+								"color": [
+									1.0,
+									1.0,
+									1.0
+								]
+							}
+						]
+					}
+				},
+				"Lifetime": {
+					"NumberRange": [
+						1.7,
+						2.3
+					]
+				},
+				"Speed": {
+					"NumberRange": [
+						24,
+						38
+					]
+				},
+				"SpreadAngle": [
+					30,
+					30
+				],
+				"Acceleration": [
+					0,
+					-30,
+					0
+				],
+				"Drag": 0.8,
+				"Size": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1.15,
+								"envelope": 0.2
+							},
+							{
+								"time": 1,
+								"value": 1.15,
+								"envelope": 0.2
+							}
+						]
+					}
+				},
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.75,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"LightInfluence": 0,
+				"Squash": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.12,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.25,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.38,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.5,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.63,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.75,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.88,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 0,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"Brightness": 1.2,
+				"Rotation": {
+					"NumberRange": [
+						0,
+						360
+					]
+				},
+				"RotSpeed": {
+					"NumberRange": [
+						-220,
+						220
+					]
+				}
+			}
+		},
+		{
+			"name": "ConfettiRose",
+			"className": "ParticleEmitter",
+			"attributes": {
+				"EmitCount": 6
+			},
+			"properties": {
+				"Enabled": false,
+				"Rate": 0,
+				"Texture": "rbxasset://textures/particles/SquareParticle.png",
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0.0,
+								"color": [
+									1.0,
+									0.1804,
+									0.5333
+								]
+							},
+							{
+								"time": 1.0,
+								"color": [
+									1.0,
+									0.1804,
+									0.5333
+								]
+							}
+						]
+					}
+				},
+				"Lifetime": {
+					"NumberRange": [
+						1.7,
+						2.3
+					]
+				},
+				"Speed": {
+					"NumberRange": [
+						24,
+						38
+					]
+				},
+				"SpreadAngle": [
+					30,
+					30
+				],
+				"Acceleration": [
+					0,
+					-30,
+					0
+				],
+				"Drag": 0.8,
+				"Size": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1.15,
+								"envelope": 0.2
+							},
+							{
+								"time": 1,
+								"value": 1.15,
+								"envelope": 0.2
+							}
+						]
+					}
+				},
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.75,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"LightInfluence": 0,
+				"Squash": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.12,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.25,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.38,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.5,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.63,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.75,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.88,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 0,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"Brightness": 1.2,
+				"Rotation": {
+					"NumberRange": [
+						0,
+						360
+					]
+				},
+				"RotSpeed": {
+					"NumberRange": [
+						-220,
+						220
+					]
+				}
+			}
+		}
+	]
+}
