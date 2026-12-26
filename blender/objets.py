@@ -6,6 +6,7 @@
 #   Gladiator  : statue de gladiateur en marbre, enseigne romaine à l'aigle d'or ;
 #                sur le terrain et les murs (#135) : glaive dans le sable, impact de balle.
 #   Inferno    : chaîne géante, cage pendue avec son squelette, gargouille aux yeux de braise.
+#   Boutique   : la maison-boutique du hub, en arc de cercle (posée par blender/boutique_hub.luau).
 #   Podium     : île, socle, cadre de carte, couronne ailée et chiffres du podium du hub (#261).
 #   Hub        : lampadaire-lanterne, fontaine à vasque, arches des portails, cadre des classements, dessous rocheux de
 #                l'île, bannière, banc, vase taillé, cristaux, îlot volant, brasero, caisses, lambrequin, façade du
@@ -46,7 +47,7 @@ COLORS = {
     "Steel": "C3CAD2", "Bronze": "B07A35", "Hilt": "5C3B22", "Sand": "D9B77E", "Soot": "2A2420", "Rubble": "A89E8A",
     "Bark": "4B3626", "Heartwood": "C9A46C", "Fungus": "DCCB9E", "Slate": "5E6259", "Grass": "6A8C40",
     "Pearl": "F3F0F8", "Lilac": "DCD2F5", "Violet": "7B4DFF", "Aura": "B48CFF", "Rock": "6E6390", "Leaf": "5E9E4A",
-    "Cloth": "7B4DFF", "Lamp": "FFF1D6", "Crystal": "9B6BFF", "Water": "9B8CFF", "Pane": "E6F0FF", "Turf": "2E9E4F",
+    "Cloth": "7B4DFF", "Velvet": "4A2A9C", "Lamp": "FFF1D6", "Crystal": "9B6BFF", "Water": "9B8CFF", "Pane": "E6F0FF", "Turf": "2E9E4F",
     "Mist": "E9E4FF", "Carbon": "14161D", "Gun": "3A4150", "Chrome": "8791A3", "Cabinet": "1B1D26", "Cone": "2E3240",
     "Flash": "39FF8A", "Amber": "FF8A1F", "Trim": "F2C14E",
 }
@@ -58,7 +59,7 @@ BEVEL = {"Blimp": 0.12, "Statue": 0.08, "Gargoyle": 0.08, "Sword": (0.012, 2), "
          "Lamp": 0, "Fountain": 0, "PlayArch": 0, "PlayArchViolet": 0.1,
          "PlayArchPearl": 0.06, "BoardFrame": 0, "BoardFramePearl": 0.08, "Island": 0, "Banner": 0, "Bench": 0,
          "BenchPearl": 0.04, "BenchViolet": 0.1, "CrystalCluster": 0, "Islet": 0, "Brazier": 0,
-         "ShopHouse": 0, "ShopHousePearl": 0.03, "SportArch": 0, "ForestArch": 0,
+         "ShopHouse": 0, "SportArch": 0, "ForestArch": 0,
          "NeonArch": 0, "GladiatorArch": 0, "InfernoArch": 0, "InfernoChains": 0,
          "DJRobot": 0, "DJRobotGun": 0.05, "DJDiva": 0, "DJStage": 0,
          "SpeakersLowA": 0, "SpeakersLowB": 0, "SpeakersLowC": 0, "SpeakersHighA": 0, "SpeakersHighB": 0,
@@ -2295,106 +2296,176 @@ def wall_lantern(gold, glow, x: float, y: float, z: float):
 
 
 def shop_house(p):
-    """Maison-boutique du hub. Façade (avant vers -Y) sur y = 0, avant-corps de la porte à y = -1, dos plat à y = 10
-    (posée par le dos), symétrique en X (59 de large, 60,2 avec la corniche).
-    Porte (x ±6,5) : comptoir de y -0,6 à 2,4, vendeur debout à y ≈ 4. Vitrines de x 10 à 27 de chaque côté (milieux
-    x = ±18,5), estrade dont le dessus est à z = 2,5, de y 1,2 à 5,8 : les mannequins y sont posés par hub.luau."""
+    """Maison-boutique du hub, en arc de cercle : le dos suit le muret de l'île, la façade suit le même arc.
+    Repère : façade de la porte vers y = 0, avant vers -Y, centre du hub en (0, -HUB). Le reste se lit en angle f depuis
+    l'axe de la porte (degrés, + = à droite vu de face) et en distance r au centre du hub.
+    - Dos : r = 68,4, la même courbe qu'avant (le bord intérieur du muret est un polygone à 24 côtés, à 68,61 au plus près).
+    - Façade des ailes : r = 52, de f = 9,4 à 37,5 de chaque côté ; porte (x ±6,5), comptoir et vendeur : pas bougé.
+    - Vitrines de f = 10,9 à 35,2, scène de r = 52 à 63,4, trois places de 8,1° (8,2 studs) par aile :
+      f = 14,95 / 23,05 / 31,15 à droite (un socle rond chacune) ; à gauche un socle en f = -14,95 et un podium de dash
+      sur les deux autres places (milieu f = -27,1). Pieds des mannequins : r = 58, z = 2,5 (boutique_hub.luau)."""
     pearl, lilac, violet, gold = p("Pearl"), p("Lilac"), p("Violet"), p("Gold")
-    glow, fabric, pane, crys = p("Lamp"), p("Cloth"), p("Pane"), p("Crystal")
-    W, D, TOP = 29.5, 10.0, 12.6  # demi-largeur, profondeur, haut des murs (corniche de 12,6 à 13,2)
+    glow, velvet, pane, crys = p("Lamp"), p("Velvet"), p("Pane"), p("Crystal")
+    HUB = 51.18
+    RF, RB, RW, RM = 52.0, 68.4, 63.6, 58.0  # façade, dos, mur du fond des vitrines, mannequins
+    END, F0, F1 = 37.5, 10.9, 35.2  # bout des ailes, bords des vitrines
+    TOP, ZE = 16.0, 16.8  # haut des murs, dessus de la corniche
+    BAY = (F1 - F0) / 3
+    BAYS = [F0 + BAY * (k + 0.5) for k in range(3)]
+    deg = math.degrees
 
-    # --- Corps : bloc du fond, puis murs autour des trois niches (porte, deux vitrines) ---
-    box(pearl, (0, 8.25, TOP / 2), (2 * W, 3.5, TOP))  # fond, de y 6,5 à 10
+    def at(f, r=0.0, z=0.0):  # repère posé à l'angle f : +Y vers le muret, +X vers les f croissants
+        return T((0, -HUB, 0)) @ rot("Z", -f) @ T((0, r, z))
+
+    def pt(f, r, z):
+        return at(f, r, z).translation
+
+    def sweep(bm, section, f0, f1, step=2.5):
+        """Section [(r, z)] promenée le long de l'arc, de l'angle f0 à f1."""
+        n = max(1, round(abs(f1 - f0) / step))
+        loft(bm, [[pt(f0 + (f1 - f0) * k / n, r, z) for r, z in section] for k in range(n + 1)])
+
+    def bar(bm, r0, r1, z0, z1, f0, f1, step=2.5):
+        sweep(bm, [(r0, z0), (r1, z0), (r1, z1), (r0, z1)], f0, f1, step)
+
+    def arc_pts(f0, f1, zs, rise, r, n=20):
+        return [pt(f, r, z) for f, z in arch_pts(f0, f1, zs, rise, n)]
+
+    def curtain(bm, f0, f1, r, z0, z1, folds, amp):
+        """Rideau plissé, fermé derrière (dos plat)."""
+        n = folds * 6
+        loft(bm, [[pt(f0 + (f1 - f0) * k / n, r - amp * (0.5 + 0.5 * math.sin(2 * math.pi * k / 6)), z0),
+                   pt(f0 + (f1 - f0) * k / n, r - amp * (0.5 + 0.5 * math.sin(2 * math.pi * k / 6)), z1),
+                   pt(f0 + (f1 - f0) * k / n, r + 0.15, z1), pt(f0 + (f1 - f0) * k / n, r + 0.15, z0)]
+                  for k in range(n + 1)])
+
+    # --- Gros œuvre ---
+    bar(pearl, RW, RB, 0, TOP, -END, END)  # mur du fond, dos sur la courbe du muret
+    box(pearl, (0, 9.6, TOP / 2), (17, 6.2, TOP))  # derrière le vendeur
     for s in (-1, 1):
-        box(pearl, (s * 19, 3.25, 1.0), (21, 6.5, 2.0))  # soubassement sous la vitrine
-        box(pearl, (s * 9.25, 3.25, 7.3), (1.5, 6.5, 10.6))  # pilastre côté porte
-        box(pearl, (s * 28.25, 3.25, 7.3), (2.5, 6.5, 10.6))  # pilastre d'angle
-        slab(pearl, [(s * 10, TOP), (s * 27, TOP)] + [(s * x, z) for x, z in reversed(arch_pts(10, 27, 9, 1.6))],
-             6.5, T((0, 3.25, 0)))  # tympan au-dessus de la vitrine
         box(pearl, (s * 7.5, 2.75, TOP / 2), (2, 7.5, TOP))  # montants de l'avant-corps
-    slab(pearl, [(-6.5, TOP), (6.5, TOP)] + list(reversed(arch_pts(-6.5, 6.5, 8, 3))), 1.1, T((0, -0.45, 0)))
-    box(pearl, (0, 3.45, (8 + TOP) / 2), (13, 6.1, TOP - 8))  # plafond de la niche de la porte
+        bar(pearl, RF, RW + 0.2, 0, TOP, s * 8.2, s * F0, 1.4)  # pilastre côté porte
+        bar(pearl, RF, RW + 0.2, 0, TOP, s * F1, s * END)  # pilastre et mur du bout
+        bar(pearl, RF, RW + 0.2, 0, 1.8, s * F0, s * F1)  # soubassement de la vitrine
+        bar(pearl, RF + 1.0, RW + 0.2, 14.2, TOP, s * F0, s * F1)  # plafond
+        loft(pearl, [[pt(s * f, RF, z), pt(s * f, RF + 1.1, z), pt(s * f, RF + 1.1, TOP), pt(s * f, RF, TOP)]
+                     for f, z in arch_pts(F0, F1, 10.4, 2.6, 24)])  # tympan
+    slab(pearl, [(-6.5, TOP), (6.5, TOP)] + list(reversed(arch_pts(-6.5, 6.5, 10, 3.4))), 1.1, T((0, -0.45, 0)))
+    box(pearl, (0, 3.45, (10 + TOP) / 2), (13, 6.1, TOP - 10))  # plafond de la niche de la porte
+    bar(pearl, RF - 0.8, RB + 0.3, TOP, ZE, -END - 0.6, END + 0.6)  # corniche
+    box(pearl, (0, -0.4, (TOP + ZE) / 2), (18.2, 3.2, ZE - TOP))
 
-    # --- Soubassement, pilastres, entablement ---
+    # --- Parvis : arc pavé devant la boutique, bordé d'or ---
+    bar(gold, 42.2, RF + 0.5, 0, 0.06, -END - 0.5, END + 0.5)
+    bar(lilac, 42.8, RF + 0.5, 0, 0.1, -END + 0.1, END - 0.1)
+
+    # --- Habillage de la façade ---
     for s in (-1, 1):
-        box(pearl, (s * 19, -0.15, 0.6), (21, 0.3, 1.2))
-        box(gold, (s * 19, -0.2, 1.26), (21, 0.4, 0.12))
+        bar(pearl, RF - 0.3, RF + 0.1, 0, 1.2, s * 9.2, s * (END + 0.3))
+        bar(gold, RF - 0.4, RF + 0.1, 1.2, 1.32, s * 9.2, s * (END + 0.4))
+        bar(gold, RF - 0.24, RF + 0.1, 15.1, 15.35, s * 9.2, s * (END + 0.2))  # bandeau d'or
         box(pearl, (s * 7.5, -1.15, 0.6), (2.3, 0.3, 1.2))
         box(gold, (s * 7.5, -1.2, 1.26), (2.3, 0.4, 0.12))
-        box(pearl, (s * (W + 0.15), D / 2, 0.6), (0.3, D, 1.2))  # flancs
-        box(gold, (s * (W + 0.2), D / 2, 1.26), (0.4, D, 0.12))
-        for x, w, y in ((9.25, 1.5, 0), (28.25, 2.5, 0), (7.5, 2.0, -1)):  # chapiteaux et cannelures
-            box(gold, (s * x, y - 0.12, 11.25), (w + 0.2, 0.24, 0.4))
-            box(gold, (s * x, y - 0.08, 2.15), (w + 0.1, 0.16, 0.2))
+        for m, w in ((at(s * 10.1, RF), 1.4), (at(s * 36.35, RF), 2.0), (T((s * 7.5, -1, 0)), 2.0)):  # chapiteaux, cannelures
+            box(gold, (0, -0.12, 14.3), (w + 0.2, 0.24, 0.5), m)
+            box(gold, (0, -0.08, 2.15), (w + 0.1, 0.16, 0.2), m)
             for k in (-1, 0, 1):
-                box(pearl, (s * x + k * w * 0.28, y - 0.05, 6.6), (0.16, 0.1, 8.4))
-        box(gold, (s * (W + 0.12), D / 2, 11.9), (0.24, D, 0.22))  # bandeau d'or des flancs
-        for y in [0.4 + 0.9 * i for i in range(11)]:  # denticules des flancs
-            box(pearl, (s * (W + 0.35), y, 12.45), (0.5, 0.45, 0.3))
-        for x in [9.4 + 0.9 * i for i in range(23)]:  # denticules des ailes
-            box(pearl, (s * x, -0.35, 12.45), (0.45, 0.5, 0.3))
-        for x in (12.5, 18.5, 24.5):  # rosaces de la frise
-            disc(gold, (s * x, -0.05, 12.3), (0, -1, 0), 0.22, 0.1, 8)
-    box(gold, (0, -0.12, 11.9), (2 * W, 0.24, 0.22))  # bandeau d'or
-    box(gold, (0, -1.12, 11.9), (17, 0.24, 0.22))
+                box(pearl, (k * w * 0.28, -0.05, 8.1), (0.16, 0.1, 11.5), m)
+        for k in range(28):  # denticules des ailes
+            box(pearl, (0, -0.35, TOP - 0.17), (0.5, 0.5, 0.34), at(s * (9.9 + 1.01 * k), RF))
+        for k in range(6):  # rosaces de la frise
+            disc(gold, pt(s * (F0 + BAY * (k + 0.5) / 2), RF - 0.05, 15.65), pt(0, 0, 0) - pt(s * (F0 + BAY * (k + 0.5) / 2), 1, 0),
+                 0.2, 0.1, 8)
+    box(gold, (0, -1.12, 15.22), (17, 0.24, 0.25))
     for x in [-8.55 + 0.9 * i for i in range(20)]:
-        box(pearl, (x, -1.35, 12.45), (0.45, 0.5, 0.3))
-    box(pearl, (0, (D - 0.8) / 2, 12.9), (2 * W + 1.2, D + 0.8, 0.6))  # corniche
-    box(pearl, (0, -1.4, 12.9), (18.2, 1.2, 0.6))
+        box(pearl, (x, -1.35, TOP - 0.17), (0.45, 0.5, 0.34))
 
-    # --- Vitrines ---
-    win = [(10, 2.2), (27, 2.2)] + list(reversed(arch_pts(10, 27, 9, 1.6)))  # ouverture vitrée
+    # --- Vitrines : une scène ouverte par aile ---
     for s in (-1, 1):
-        cx = s * 18.5
-        box(lilac, (cx, 3.25, 2.1), (17, 6.5, 0.2))  # sol
-        box(gold, (cx, 0.05, 2.15), (17, 0.3, 0.3))  # appui
-        box(pearl, (cx, 3.5, 2.35), (14, 4.6, 0.3))  # estrade des mannequins
-        box(gold, (cx, 1.2, 2.45), (14.1, 0.14, 0.14))
-        frame = [(10.15, 2.2)] + arch_pts(10.15, 26.85, 9, 1.6, 16) + [(26.85, 2.2)]
-        tine(gold, *[V((s * x, -0.12, z)) for x, z in frame], r0=0.2, r1=0.2)  # cadre doré
-        tine(pearl, *[V((s * x, -0.18, z)) for x, z in arch_pts(9.6, 27.4, 9, 2.1, 16)], r0=0.3, r1=0.3)  # archivolte
-        slab(gold, [(cx - 0.6, 10.3), (cx + 0.6, 10.3), (cx + 0.85, 11.75), (cx - 0.85, 11.75)], 0.6,
-             T((0, -0.15, 0)))  # clé
-        for x, z in arch_pts(10.15, 26.85, 9, 1.6, 8)[1:-1] + [(x, z) for x in (10.15, 26.85) for z in (4.0, 6.0, 8.0)]:
-            ball(glow, (s * x, -0.36, z), 0.15, segs=6, rings=4)  # ampoules
-        slab(pane, [(s * x, z) for x, z in win], 0.08, T((0, 0.25, 0)))  # vitre
-        cloth(fabric, 17, 7.8, 0.12, T((cx, 6.2, 10.0)), waves=7, amp=0.3, cols=28)  # rideau du fond
-        box(glow, (cx, 5.95, 8.8), (15, 0.15, 0.15))  # rampe lumineuse
-        rod(gold, (s * 10.3, 0.6, 9.0), (s * 26.7, 0.6, 9.0), 0.1, 0.1, 8)  # tringle
-        for x in (11.5, 25.5):  # drapés retenus par une embrasse
-            cloth(fabric, 2.6, 6.8, 0.1, T((s * x, 0.6, 8.9)), waves=1.5, amp=0.25, cols=8)
-            band(gold, 1.45, 0.35, 0.12, T((s * x, 0.6, 4.6)), segs=12, sides=4)
+        bar(lilac, RF, RW, 1.8, 2.0, s * F0, s * F1)  # sol
+        bar(gold, RF - 0.1, RF + 0.2, 1.95, 2.25, s * F0, s * F1)  # appui
+        curtain(velvet, s * F0, s * F1, RW - 0.05, 2.0, 14.2, 15, 0.5)
+        frame = [pt(s * (F0 + 0.15), RF - 0.12, 2.1)] + arc_pts(s * (F0 + 0.15), s * (F1 - 0.15), 10.4, 2.6, RF - 0.12) \
+            + [pt(s * (F1 - 0.15), RF - 0.12, 2.1)]
+        tine(gold, *frame, r0=0.2, r1=0.2)  # cadre doré
+        tine(pearl, *arc_pts(s * (F0 - 0.4), s * (F1 + 0.4), 10.4, 3.15, RF - 0.18), r0=0.3, r1=0.3)  # archivolte
+        slab(gold, [(-0.7, 12.7), (0.7, 12.7), (1.0, 14.6), (-1.0, 14.6)], 0.6, at(s * BAYS[1], RF - 0.15))  # clé
+        bulbs = [(f, z) for f, z in arch_pts(F0 + 0.15, F1 - 0.15, 10.4, 2.6, 14)[1:-1]]
+        for f, z in bulbs + [(f, z) for f in (F0 + 0.15, F1 - 0.15) for z in (4.0, 6.2, 8.4, 10.4)]:
+            ball(glow, pt(s * f, RF - 0.36, z), 0.16, segs=6, rings=4)  # ampoules
+        loft(pane, [[pt(s * f, RF + 0.25, 2.2), pt(s * f, RF + 0.33, 2.2), pt(s * f, RF + 0.33, z), pt(s * f, RF + 0.25, z)]
+                    for f, z in arch_pts(F0, F1, 10.4, 2.6, 16)])  # vitre
+        bar(glow, RW - 0.8, RW - 0.62, 13.3, 13.5, s * (F0 + 0.3), s * (F1 - 0.3))  # rampe lumineuse
+        for f, side in ((F0, 1), (F1, -1)):  # rideaux des murs de côté : rien devant les mannequins, même vus de biais
+            m, n = at(s * f), 36
+            folds = [(s * side * 0.45 * (0.5 + 0.5 * math.sin(2 * math.pi * k / 6)), RF + 1.3 + 10 * k / n) for k in range(n + 1)]
+            loft(velvet, [[m @ V((x, y, 2.0)), m @ V((x, y, 14.2)), m @ V((-s * side * 0.15, y, 14.2)),
+                           m @ V((-s * side * 0.15, y, 2.0))] for x, y in folds])
+        # Fond : une grande arche dorée par place, colonnettes entre les places
+        spans = [(BAYS[0], 0.5), (BAYS[1], 0.5), (BAYS[2], 0.5)] if s > 0 else [(BAYS[0], 0.5), ((BAYS[1] + BAYS[2]) / 2, 1.0)]
+        for f, half in spans:
+            a0, a1 = f - half * BAY + 0.75, f + half * BAY - 0.75
+            pts = [pt(s * a0, RW - 0.75, 2.0)] + arc_pts(s * a0, s * a1, 9.0, 2.6, RW - 0.75, 12) + [pt(s * a1, RW - 0.75, 2.0)]
+            tine(gold, *pts, r0=0.16, r1=0.16)
+            crystal(crys, pt(s * f, RW - 0.85, 11.5), pt(s * f, RW - 0.85, 13.0), 0.34)
+        for f in ([F0 + BAY, F0 + 2 * BAY] if s > 0 else [F0 + BAY]):
+            sub(p, lambda q: (lathe(q("Pearl"), [(2, 0), (2, 0.55), (2.5, 0.55), (2.7, 0.36), (11.6, 0.3), (11.9, 0.55), (12.2, 0.55),
+                                                 (12.2, 0)], segs=10),
+                              lathe(q("Gold"), [(2.68, 0.3), (2.68, 0.45), (2.86, 0.45), (2.86, 0.3)], segs=10),
+                              lathe(q("Gold"), [(11.4, 0.28), (11.4, 0.43), (11.6, 0.43), (11.6, 0.28)], segs=10),
+                              ball(q("Gold"), (0, 0, 12.55), 0.4, segs=10)), at(s * f, RW - 1.0))
+
+    def pedestal(q):
+        """Socle rond d'un mannequin : dessus en z = 2,5, anneau lumineux sous le bord doré."""
+        lathe(q("Pearl"), [(2.0, 0), (2.0, 3.5), (2.12, 3.5), (2.12, 3.15), (2.5, 3.15), (2.5, 0)], segs=28)
+        lathe(q("Lamp"), [(2.12, 3.1), (2.12, 3.24), (2.3, 3.24), (2.3, 3.1)], segs=28)
+        lathe(q("Gold"), [(2.34, 3.1), (2.34, 3.34), (2.53, 3.34), (2.53, 3.0), (2.45, 3.0)], segs=28)
+
+    for f in (BAYS[0], BAYS[1], BAYS[2], -BAYS[0]):
+        sub(p, pedestal, at(f, RM))
+    # Podium de dash : bande de 14,8 studs, bords dorés et lumineux, chevrons qui partent du milieu vers les bouts
+    mid, half, w = -(BAYS[1] + BAYS[2]) / 2, BAY - 0.8, 2.5
+    bar(pearl, RM - w, RM + w, 2.0, 2.5, mid - half, mid + half)
+    for side in (-1, 1):
+        bar(gold, RM + side * w - 0.1, RM + side * w + 0.1, 2.34, 2.53, mid - half, mid + half)
+        bar(glow, RM + side * w - 0.06, RM + side * w + 0.06, 2.1, 2.26, mid - half, mid + half)
+        bar(gold, RM - w - 0.1, RM + w + 0.1, 2.34, 2.53, mid + side * (half - 0.1), mid + side * (half + 0.1), 1)
+        for k in range(4):
+            m = at(mid + side * (2.2 + 1.5 * k), RM, 2.505)
+            for y in (-1.5, 1.5):
+                slab(violet, [(0, 0), (side * 0.55, 0), (side * -0.15, y), (side * -0.7, y)], 0.03, m @ rot("X", -90))
 
     # --- Porte : comptoir, éventail lumineux, lambrequin, étagères ---
     box(pearl, (0, 0.9, 1.7), (12, 3, 3.4))  # comptoir (devant à y = -0,6)
     box(gold, (0, 0.9, 3.6), (12.6, 3.6, 0.4))
     sub(p, counter_panel, T((0, -0.6, 0)))
-    sub(p, valance, T((0, -0.75, 8.0)))
-    door = [(-6.6, 1.35)] + arch_pts(-6.6, 6.6, 8, 3.1, 16) + [(6.6, 1.35)]
+    sub(p, valance, T((0, -0.75, 10.0)))
+    door = [(-6.6, 1.35)] + arch_pts(-6.6, 6.6, 10, 3.5, 16) + [(6.6, 1.35)]
     tine(gold, *[V((x, -1.12, z)) for x, z in door], r0=0.2, r1=0.2)
-    tine(pearl, *[V((x, -1.18, z)) for x, z in arch_pts(-7.2, 7.2, 8, 3.7, 16)], r0=0.3, r1=0.3)
-    slab(gold, [(-0.6, 10.7), (0.6, 10.7), (0.85, 12.1), (-0.85, 12.1)], 0.7, T((0, -1.2, 0)))  # clé
-    slab(glow, arch_pts(-6.5, 6.5, 8, 3), 0.1, T((0, 0.35, 0)))  # fond lumineux de l'imposte
-    slab(gold, arch_pts(-1.3, 1.3, 8, 1.0), 0.2, T((0, 0.15, 0)))
+    tine(pearl, *[V((x, -1.18, z)) for x, z in arch_pts(-7.2, 7.2, 10, 4.15, 16)], r0=0.3, r1=0.3)
+    slab(gold, [(-0.7, 13.1), (0.7, 13.1), (1.0, 14.9), (-1.0, 14.9)], 0.7, T((0, -1.2, 0)))  # clé
+    slab(glow, arch_pts(-6.5, 6.5, 10, 3.4), 0.1, T((0, 0.35, 0)))  # fond lumineux de l'imposte
+    slab(gold, arch_pts(-1.3, 1.3, 10, 1.0), 0.2, T((0, 0.15, 0)))
     for k in range(1, 9):  # rayons de l'imposte
         t = math.pi * k / 9
-        rod(gold, (1.35 * math.cos(t), 0.15, 8 + 1.05 * math.sin(t)), (6.3 * math.cos(t), 0.15, 8 + 2.9 * math.sin(t)),
+        rod(gold, (1.35 * math.cos(t), 0.15, 10 + 1.05 * math.sin(t)), (6.3 * math.cos(t), 0.15, 10 + 3.3 * math.sin(t)),
             0.09, 0.09, 6)
-    tine(gold, *[V((x, 0.15, z)) for x, z in arch_pts(-3.9, 3.9, 8, 1.95, 10)], r0=0.08, r1=0.08)
-    box(lilac, (0, 2.75, 0.04), (13, 7.5, 0.08))  # sol de la niche
+    tine(gold, *[V((x, 0.15, z)) for x, z in arch_pts(-3.9, 3.9, 10, 2.2, 10)], r0=0.08, r1=0.08)
+    box(lilac, (0, 2.75, 0.06), (13, 7.5, 0.12))  # sol de la niche
     for i in range(8):
         for j in range(5):
             if (i + j) % 2 == 0:
-                box(pearl, (-5.6875 + i * 1.625, -0.25 + j * 1.5, 0.05), (1.6, 1.48, 0.1))
-    box(lilac, (0, 6.45, 4.5), (12.6, 0.1, 6.5))  # lambris du fond
-    for z in (3.4, 5.6):  # étagères
+                box(pearl, (-5.6875 + i * 1.625, -0.25 + j * 1.5, 0.08), (1.6, 1.48, 0.12))
+    box(lilac, (0, 6.45, 5.5), (12.6, 0.1, 8.8))  # lambris du fond
+    for z in (3.4, 5.6, 7.8):  # étagères
         box(gold, (0, 6.05, z), (11, 0.8, 0.14))
         for x in (-5, 0, 5):
             box(gold, (x, 6.35, z - 0.25), (0.14, 0.3, 0.4))
-    for x in (-4, 4):  # cristaux en bas
-        for dx, h, r in ((-0.35, 1.1, 0.2), (0.1, 1.5, 0.24), (0.45, 0.9, 0.17)):
-            crystal(crys, (x + dx, 6.05, 3.47), (x + dx * 1.6, 5.95, 3.47 + h), r)
-    for x in (-3, 3):  # cadeaux en haut
+    for z, xs in ((3.47, (-4, 4)), (7.87, (-2.4, 2.4))):  # cristaux
+        for x in xs:
+            for dx, h, r in ((-0.35, 1.1, 0.2), (0.1, 1.5, 0.24), (0.45, 0.9, 0.17)):
+                crystal(crys, (x + dx, 6.05, z), (x + dx * 1.6, 5.95, z + h), r)
+    for x in (-3, 3):  # cadeaux
         box(violet, (x, 6.05, 6.17), (1.0, 0.8, 1.0))
         box(gold, (x, 6.05, 6.17), (1.04, 0.84, 0.14))
         box(gold, (x, 6.05, 6.17), (0.14, 0.84, 1.04))
@@ -2403,86 +2474,127 @@ def shop_house(p):
         for i in range(4):
             disc(gold, (x, 6.05, 5.71 + 0.09 * i), (0, 0, 1), 0.3, 0.08, 10)
 
-    # --- Toit en croupe : rangs de tuiles en gradins (bord de chaque rang en saillie), sans débord au dos ---
-    X0, Y0, ZE, RUN, RISE, LIP, N = W + 0.6, -0.8, 13.2, 5.4, 5.6, 0.18, 8  # avant-toit, pente, rangs
+    # --- Toit en croupe le long de l'arc : rangs de tuiles en gradins devant ; le dos descend sur la courbe du muret ---
+    R0, RR, RISE, LIP, N = RF - 0.8, 58.6, 7.0, 0.18, 9  # avant-toit, faîte, hauteur, saillie, rangs
+    RUN, RE, ZR = RR - R0, RB + 0.1, ZE + RISE
+
+    def edge(d):  # bout du toit (angle) quand la pente a avancé de d
+        return END + deg((0.6 - d) / RR)
 
     def ring(z, lip):
-        d = (z - ZE) * RUN / RISE  # retrait de la pente à la hauteur z
-        return [(-(X0 - d + lip), Y0 + d - lip, z), (X0 - d + lip, Y0 + d - lip, z), (X0 - d + lip, D - d, z),
-                (-(X0 - d + lip), D - d, z)]
+        t = max(0.0, (z - ZE) / RISE)
+        e = edge(t * RUN) + deg(lip / RR)
+        n = 28
+        front = [pt(-e + 2 * e * k / n, R0 + t * RUN - lip, z) for k in range(n + 1)]
+        back = [pt(e - 2 * e * k / n, RE + (RR + 0.05 - RE) * t, z) for k in range(n + 1)]
+        return front + back
     h = RISE / N
     loft(violet, [ring(ZE - 0.2, LIP)] + [r for k in range(N) for r in (ring(ZE + k * h, LIP), ring(ZE + (k + 1) * h, 0))])
-    zr, dr = ZE + RISE, RUN  # faîte : ligne de y = Y0 + RUN, de x -(X0 - RUN) à X0 - RUN
-    yr, xr = Y0 + dr, X0 - dr
-    slope = RISE / RUN
-    for x in [-(X0 - 0.7) + 1.4 * i for i in range(int(2 * (X0 - 0.7) / 1.4) + 1)]:  # tuiles canal de la pente avant
-        top = min(zr - 0.25, ZE + (X0 - abs(x)) * slope - 0.35)
-        if top > ZE + 0.4:
-            rod(violet, (x, Y0 - 0.12, ZE + 0.05), (x, Y0 + (top - ZE) / slope - 0.12, top), 0.17, 0.17, 6)
+    slope, e1 = RISE / RUN, edge(RUN)
+    for k in range(-25, 26):  # tuiles canal de la pente avant
+        f = k * 1.55
+        d = min(RUN, 0.6 - math.radians(abs(f) - END) * RR) - 0.3
+        if d > 0.5 and abs(f) > 6:  # au milieu : cachées par le fronton
+            rod(violet, pt(f, R0 - 0.12, ZE + 0.05), pt(f, R0 + d - 0.12, ZE + d * slope), 0.17, 0.17, 6)
     for s in (-1, 1):
-        for y in [Y0 + 0.8 + 1.4 * i for i in range(int((D - Y0 - 1.6) / 1.4) + 1)]:  # tuiles des croupes
-            top = min(zr - 0.25, ZE + min(y - Y0, D - y) * slope - 0.35)
-            if top > ZE + 0.4:
-                rod(violet, (s * (X0 + 0.12), y, ZE + 0.05), (s * (X0 - (top - ZE) / slope + 0.12), y, top), 0.17, 0.17, 6)
-        for y0 in (Y0 - LIP, D):  # arêtiers dorés
-            rod(gold, (s * (X0 + LIP), y0, ZE), (s * xr, yr, zr + 0.1), 0.22, 0.22, 8)
-            ball(gold, (s * (X0 + LIP), y0, ZE), 0.32)
-        ball(gold, (s * xr, yr, zr + 0.2), 0.45)  # bouts du faîte, épis en cristal
-        rod(gold, (s * xr, yr, zr + 0.5), (s * xr, yr, zr + 1.0), 0.18, 0.08, 6)
-        crystal(crys, (s * xr, yr, zr + 0.9), (s * xr, yr, zr + 2.6), 0.34)
-        for dx, h2, lean in ((-0.4, 1.1, -0.3), (0.0, 1.6, 0.0), (0.4, 1.0, 0.3)):  # touffes de cristaux sur le faîte
-            crystal(crys, (s * 14 + dx, yr, zr + 0.1), (s * 14 + dx + lean, yr, zr + h2), 0.22)
-    rod(gold, (-xr, yr, zr + 0.15), (xr, yr, zr + 0.15), 0.3, 0.3, 10)  # faîte
-    box(gold, (0, Y0 - LIP - 0.06, ZE - 0.1), (2 * (X0 + LIP) + 0.12, 0.12, 0.2))  # bordure d'avant-toit
-    for s in (-1, 1):
-        box(gold, (s * (X0 + LIP + 0.06), (Y0 - LIP + D) / 2, ZE - 0.1), (0.12, D - Y0 + LIP, 0.2))
+        for k in range(12):  # tuiles des croupes
+            r = R0 + 0.8 + 1.4 * k
+            d = min(r - R0, (RE - r) * RUN / (RE - RR)) - 0.3
+            if d > 0.5:
+                rod(violet, pt(s * (edge(0) + 0.12), r, ZE + 0.05), pt(s * (edge(d) + 0.12), r, ZE + d * slope), 0.17, 0.17, 6)
+        top = pt(s * e1, RR, ZR)
+        for r in (R0 - LIP, RE):  # arêtiers dorés
+            a = pt(s * (edge(0) + 0.15), r, ZE)
+            rod(gold, a, top + V((0, 0, 0.1)), 0.22, 0.22, 8)
+            ball(gold, a, 0.34)
+        ball(gold, top + V((0, 0, 0.2)), 0.5)  # bouts du faîte, épis en cristal
+        rod(gold, top + V((0, 0, 0.5)), top + V((0, 0, 1.1)), 0.2, 0.08, 6)
+        crystal(crys, top + V((0, 0, 1.0)), top + V((0, 0, 3.0)), 0.4)
+        bar(gold, R0 - LIP - 0.12, RE, ZE - 0.2, ZE, s * (edge(0) + 0.18), s * (edge(0) + 0.3), 1)
+        for f in (BAYS[0] + BAY / 2, BAYS[1] + BAY / 2):  # touffes de cristaux sur le faîte, entre les lucarnes
+            for dx, h2, lean in ((-0.4, 1.2, -0.3), (0.0, 1.8, 0.0), (0.4, 1.1, 0.3)):
+                crystal(crys, at(s * f, RR, ZR) @ V((dx, 0, 0.1)), at(s * f, RR, ZR) @ V((dx + lean, 0, h2)), 0.24)
+    tine(gold, *[pt(-e1 + 2 * e1 * k / 22, RR, ZR + 0.15) for k in range(23)], r0=0.3, r1=0.3, segs=8)  # faîte
+    bar(gold, R0 - LIP - 0.12, R0 - LIP, ZE - 0.2, ZE, -edge(0) - 0.2, edge(0) + 0.2)  # bordure d'avant-toit
 
-    # --- Lucarnes rondes au-dessus des vitrines ---
-    for s in (-1, 1):
-        x = s * 18.5
-        slab(pearl, [(x - 1.8, ZE - 0.2), (x + 1.8, ZE - 0.2)] + list(reversed(arch_pts(x - 1.8, x + 1.8, 15.2, 1.8))),
-             4.0, T((0, 0.9, 0)))
-        arcade(violet, 1.75, 2.2, 4.2, T((x, 0.8, 15.2)), segs=12)
-        band(gold, 0.95, 0.95, 0.16, T((x, -1.15, 15.0)) @ rot("X", 90), segs=16, sides=6)
-        disc(glow, (x, -1.12, 15.0), (0, -1, 0), 0.9, 0.06, 16)
-        box(gold, (x, -1.18, 15.0), (1.8, 0.08, 0.1))
-        box(gold, (x, -1.18, 15.0), (0.1, 0.08, 1.8))
-        ball(gold, (x, -1.2, 17.25), 0.22)
-        rod(gold, (x, -1.2, 17.4), (x, -1.2, 17.9), 0.08, 0.01, 6)
+    # --- Lucarnes rondes, une au-dessus de chaque place ---
+    def dormer(q):
+        slab(q("Pearl"), [(-1.8, ZE - 0.2), (1.8, ZE - 0.2)] + list(reversed(arch_pts(-1.8, 1.8, ZE + 2.0, 1.8))), 4.6,
+             T((0, 1.2, 0)))
+        arcade(q("Violet"), 1.75, 2.2, 4.8, T((0, 1.1, ZE + 2.0)), segs=12)
+        band(q("Gold"), 0.95, 0.95, 0.16, T((0, -1.15, ZE + 1.8)) @ rot("X", 90), segs=16, sides=6)
+        disc(q("Lamp"), (0, -1.12, ZE + 1.8), (0, -1, 0), 0.9, 0.06, 16)
+        box(q("Gold"), (0, -1.18, ZE + 1.8), (1.8, 0.08, 0.1))
+        box(q("Gold"), (0, -1.18, ZE + 1.8), (0.1, 0.08, 1.8))
+        ball(q("Gold"), (0, -1.2, ZE + 4.05), 0.22)
+        rod(q("Gold"), (0, -1.2, ZE + 4.2), (0, -1.2, ZE + 4.7), 0.08, 0.01, 6)
 
-    # --- Fronton de l'avant-corps : pignon couvert, plaque SHOP, étoile ---
-    slab(pearl, [(-8.5, ZE), (8.5, ZE), (0, 19.4)], 6.4, T((0, 1.4, 0)))
-    slab(violet, [(-9.2, 12.95), (-8.6, 12.95), (0, 19.25), (8.6, 12.95), (9.2, 12.95), (0, 19.85)], 6.9,
-         T((0, 1.25, 0)))
-    tine(gold, V((-8.7, -1.95, 13.1)), V((0, -1.95, 19.45)), V((8.7, -1.95, 13.1)), r0=0.2, r1=0.2)
+    for f in BAYS:
+        for s in (-1, 1):
+            sub(p, dormer, at(s * f, RF))
+
+    # --- Fronton de l'avant-corps : pignon couvert, plaque SHOP ---
+    zp = ZE + 6.6  # pointe
+    slab(pearl, [(-8.5, ZE), (8.5, ZE), (0, zp - 0.2)], 8.0, T((0, 2.2, 0)))
+    slab(violet, [(-9.2, ZE - 0.25), (-8.6, ZE - 0.25), (0, zp - 0.35), (8.6, ZE - 0.25), (9.2, ZE - 0.25), (0, zp + 0.25)],
+         8.5, T((0, 2.05, 0)))
+    tine(gold, V((-8.7, -1.95, ZE - 0.1)), V((0, -1.95, zp - 0.15)), V((8.7, -1.95, ZE - 0.1)), r0=0.2, r1=0.2)
     for sx in (-1, 1):  # tuiles canal du toit du fronton, dans le sens de la pente
         for y in [-1.7 + 0.85 * i for i in range(8)]:
-            rod(violet, (0, y, 19.95), (sx * 9.0, y, 13.1), 0.16, 0.16, 6)
-    rod(gold, (0, -2.25, 20.0), (0, 4.6, 20.0), 0.22, 0.22, 8)  # faîtage du fronton
-    box(violet, (0, -1.85, 15.0), (8.4, 0.12, 2.0))
-    tine(gold, *[V((x, -1.92, z)) for x, z in ((-4.2, 14.0), (4.2, 14.0), (4.2, 16.0), (-4.2, 16.0), (-4.2, 14.0))],
-         r0=0.12, r1=0.12)
-    text(gold, "SHOP", (0, -1.98, 15.0), 1.9, 0.2)
+            rod(violet, (0, y, zp + 0.35), (sx * 9.0, y, ZE - 0.1), 0.16, 0.16, 6)
+    rod(gold, (0, -2.25, zp + 0.4), (0, 6.2, zp + 0.4), 0.22, 0.22, 8)  # faîtage du fronton
+    zs = ZE + 2.05
+    box(violet, (0, -1.85, zs), (9.2, 0.12, 2.3))
+    tine(gold, *[V((x, -1.92, zs + z)) for x, z in ((-4.6, -1.15), (4.6, -1.15), (4.6, 1.15), (-4.6, 1.15), (-4.6, -1.15))],
+         r0=0.14, r1=0.14)
+    text(gold, "SHOP", (0, -1.98, zs), 2.3, 0.24, 0.03)
+    star(gold, (0, -1.95, ZE + 4.5), 0.75, 0.2)
     for s in (-1, 1):
-        disc(gold, (s * 6.0, -1.85, 13.75), (0, -1, 0), 0.45, 0.12, 16)
-        ball(gold, (s * 8.7, -1.9, 13.45), 0.3)
-        crystal(crys, (s * 8.7, -1.9, 13.6), (s * 8.7, -1.9, 14.7), 0.2)
-    rod(gold, (0, -1.75, 19.6), (0, -1.75, 20.2), 0.15, 0.15, 8)
-    star(gold, (0, -1.75, 21.0), 1.1, 0.3)
-    star(glow, (0, -1.55, 21.0), 1.35, 0.12)
+        ball(gold, (s * 8.7, -1.9, ZE + 0.25), 0.3)
+        crystal(crys, (s * 8.7, -1.9, ZE + 0.4), (s * 8.7, -1.9, ZE + 1.6), 0.22)
+    ball(gold, (0, -1.9, zp + 0.6), 0.4)
+    crystal(crys, (0, -1.9, zp + 0.8), (0, -1.9, zp + 2.6), 0.32)
 
-    # --- Flancs : panneau et œil-de-bœuf ; lanternes ; jardinières et caisses fondues dans la maison ---
+    # --- Coupole au-dessus de la porte : tambour à huit fenêtres, dôme violet à nervures d'or, étoile ---
+    m = T((0, RR - HUB + 0.4, 0))
+    lathe(pearl, [(ZR - 2.4, 0), (ZR - 2.4, 4.5), (ZR + 0.3, 4.5), (ZR + 0.3, 4.1), (ZR + 3.6, 4.1), (ZR + 3.6, 4.6),
+                  (ZR + 4.0, 4.6), (ZR + 4.0, 0)], m @ rot("Z", 22.5), 8)
+    for z, r in ((ZR + 0.4, 4.35), (ZR + 3.55, 4.4)):
+        lathe(gold, [(z - 0.12, r - 0.4), (z - 0.12, r), (z + 0.12, r), (z + 0.12, r - 0.4)], m @ rot("Z", 22.5), 8)
+    profile = [(ZR + 4.0, 4.7), (ZR + 4.25, 4.7), (ZR + 5.6, 4.35), (ZR + 6.9, 3.5), (ZR + 7.9, 2.2), (ZR + 8.5, 0.7)]
+    lathe(violet, [(ZR + 4.0, 0)] + profile + [(ZR + 8.5, 0)], m, 24)
+    for k in range(8):
+        turn = m @ rot("Z", 45 * k)
+        a = 3.79  # plat du tambour
+        slab(glow, [(-0.75, ZR + 0.8), (0.75, ZR + 0.8)] + list(reversed(arch_pts(-0.75, 0.75, ZR + 2.3, 0.75, 8))), 0.1,
+             turn @ T((0, -a - 0.02, 0)))
+        tine(gold, *[turn @ V((x, -a - 0.08, z)) for x, z in [(-0.8, ZR + 0.8)] + arch_pts(-0.8, 0.8, ZR + 2.3, 0.8, 6)
+                     + [(0.8, ZR + 0.8)]], r0=0.1, r1=0.1, segs=4)
+        tine(gold, *[turn @ V((0, -r - 0.02, z)) for z, r in profile[1:]], r0=0.14, r1=0.1)  # nervures
+    lathe(gold, [(ZR + 8.4, 0), (ZR + 8.4, 0.95), (ZR + 8.7, 0.95), (ZR + 9.1, 0.4), (ZR + 9.6, 0.25), (ZR + 9.6, 0)], m, 12)
+    star(gold, (0, RR - HUB + 0.4, ZR + 11.1), 1.7, 0.42)
+    star(glow, (0, RR - HUB + 0.4, ZR + 11.1), 2.0, 0.16)
+
+    # --- Bouts des ailes : panneau et œil-de-bœuf ; lanternes ; jardinières et caisses ---
     for s in (-1, 1):
-        box(lilac, (s * (W + 0.05), D / 2, 7.0), (0.1, 6, 7.5))
-        tine(gold, *[V((s * (W + 0.12), y, z)) for y, z in ((2, 3.25), (8, 3.25), (8, 10.75), (2, 10.75), (2, 3.25))],
-             r0=0.12, r1=0.12)
-        band(gold, 1.1, 1.1, 0.18, T((s * (W + 0.15), D / 2, 7.6)) @ rot("Y", 90), segs=16, sides=6)
-        disc(glow, (s * (W + 0.1), D / 2, 7.6), (1, 0, 0), 1.0, 0.06, 16)
-        wall_lantern(gold, glow, s * 7.5, -1.0, 6.8)
-        wall_lantern(gold, glow, s * 28.25, 0.0, 6.8)
-    for i, s in enumerate((-1, 1)):
-        sub(p, planter, T((s * 27.3, -2.4, 0)), salt=i)
-    sub(p, crates, T((23.0, -2.6, 0)) @ rot("Z", 8))
+        m, c = at(s * END), (RF + RB) / 2
+        box(pearl, (s * 0.15, c, 0.6), (0.3, RB - RF, 1.2), m)
+        box(gold, (s * 0.2, c, 1.26), (0.4, RB - RF, 0.12), m)
+        box(gold, (s * 0.12, c, 15.22), (0.24, RB - RF, 0.25), m)
+        for k in range(16):
+            box(pearl, (s * 0.35, RF + 0.6 + 1.02 * k, TOP - 0.17), (0.5, 0.5, 0.34), m)
+        box(lilac, (s * 0.05, c, 8.2), (0.1, 9, 9.4), m)
+        tine(gold, *[m @ V((s * 0.12, c + y, z)) for y, z in ((-4.5, 3.5), (4.5, 3.5), (4.5, 12.9), (-4.5, 12.9), (-4.5, 3.5))],
+             r0=0.14, r1=0.14)
+        band(gold, 1.6, 1.6, 0.22, m @ T((s * 0.15, c, 8.6)) @ rot("Y", 90), segs=20, sides=6)
+        disc(glow, m @ V((s * 0.1, c, 8.6)), m.to_3x3() @ V((1, 0, 0)), 1.5, 0.06, 20)
+        for turn in (0, 90):
+            box(gold, (s * 0.16, c, 8.6), (0.1, 0.14, 3.1), m, rot("X", turn))
+        wall_lantern(gold, glow, s * 7.5, -1.0, 7.4)
+        sub(p, lambda q: wall_lantern(q("Gold"), q("Lamp"), 0, 0, 7.4), at(s * 36.35, RF))
+        sub(p, planter, at(s * 10.9, RF - 2.6), salt=(s + 1) // 2)
+    sub(p, crates, at(36.4, RF - 2.3) @ rot("Z", 8))
+
 
 def garland(p):
     """Guirlande de fanions : corde dorée en chaînette entre deux boules d'attache (le haut de l'objet), écartées de
@@ -2731,10 +2843,11 @@ THEMES = {
     "Inferno": [("Chain", chain), ("Cage", cage), ("Gargoyle", gargoyle)],
     "Hub": [("Lamp", lamp), ("Fountain", fountain), ("PlayArch", play_arch),
             ("BoardFrame", board_frame), ("Island", island), ("Banner", banner), ("Bench", bench),
-            ("CrystalCluster", crystal_cluster), ("Islet", islet), ("Brazier", brazier), ("ShopHouse", shop_house),
+            ("CrystalCluster", crystal_cluster), ("Islet", islet), ("Brazier", brazier),
             ("SportArch", sport_arch), ("ForestArch", forest_arch), ("NeonArch", neon_arch),
             ("GladiatorArch", gladiator_arch), ("InfernoArch", inferno_arch), ("InfernoChains", inferno_chains),
             ("Garland", garland), ("FlowerBox", flower_box), ("InfoPanel", info_panel), ("MistLayer", mist_layer)],
+    "Boutique": [("ShopHouse", shop_house)],
     "Podium": [("Islet", podium_islet), ("Block", podium_block), ("Frame", podium_frame), ("Crown", podium_crown),
                ("One", podium_number("1")), ("Two", podium_number("2")), ("Three", podium_number("3"))],
 }
@@ -2776,7 +2889,7 @@ def build(theme: str):
             mat = bpy.data.materials.new(obj.name)
             mat.diffuse_color = srgb(COLORS[color])
             obj.data.materials.append(mat)
-            if theme == "Neon" and not bevel:  # sans biseau : arêtes nettes
+            if theme in ("Neon", "Boutique") and not bevel:  # sans biseau : arêtes nettes
                 obj.data.set_sharp_from_angle(angle=math.radians(40))
             objs.append(obj)
             count[color] = relief.tris(obj)
@@ -2785,7 +2898,7 @@ def build(theme: str):
         # origine : où tombe le (0, 0, 0) du dessin, depuis le milieu du bas de la boîte (pour les scripts de pose)
         origin = [round(-(lo[0] + hi[0]) / 2, 3), round(-(lo[1] + hi[1]) / 2, 3), round(-lo[2], 3)]
         print(f"{theme}_{name} taille {size} origine {origin} triangles {tris} {count}")
-        if tris > {"ShopHouse": 40000, "InfernoChains": 6000, "SportArch": 5500, "ForestArch": 5500, "NeonArch": 5500,
+        if tris > {"ShopHouse": 48000, "InfernoChains": 6000, "SportArch": 5500, "ForestArch": 5500, "NeonArch": 5500,
                     "GladiatorArch": 5500, "DJRobot": 12000, "DJDiva": 12000, "DJStage": 9000}.get(name, 4000):  # maison-boutique d'un seul tenant, arches et leurs accessoires
             heavy.append(f"{theme}_{name} ({tris})")
     assert not heavy, f"trop de triangles : {', '.join(heavy)}"
