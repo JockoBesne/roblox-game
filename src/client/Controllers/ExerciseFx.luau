@@ -42,6 +42,7 @@ local lifted = 0 -- studs : hauteur ajoutée au personnage (pendu à la barre, o
 local hung: { hands: Vector3, waist: Vector3 }? = nil -- mains et bassin bras tendus, vus du corps, à la taille 1
 local palms: number? = nil -- pompes : hauteur des mains au-dessus du sol, à la taille 1, à rattraper
 local decor: { { part: BasePart, at: Vector3, reach: number, hidden: number } } = {} -- ce qui peut cacher la pierre
+local cleared: Vector3? = nil -- d'où la vue est déjà dégagée : rien à refaire tant que la caméra n'a pas bougé
 local freed: { BallSocketConstraint } = {} -- articulations des jambes sans leurs limites, à rendre à la fin
 
 local function source(theme: string, tier: number): Model?
@@ -152,6 +153,16 @@ local function raise(character: Model, height: number, look: number)
 	lifted = height
 end
 
+-- Demi-dimensions d'une pièce dans le monde, même tournée.
+local function extent(part: BasePart): Vector3
+	local at, half = part.CFrame, part.Size / 2
+	return at.XVector:Abs() * half.X + at.YVector:Abs() * half.Y + at.ZVector:Abs() * half.Z
+end
+
+local function bottom(part: BasePart): number
+	return part.Position.Y - extent(part).Y
+end
+
 -- Pompes : la caméra recule plus loin que les premiers arbres et les gradins. Ceux qui passent entre elle et la pierre
 -- s'effacent, chez ce joueur seulement.
 local function survey(ground: Vector3)
@@ -159,9 +170,10 @@ local function survey(ground: Vector3)
 	for _, part in if arena then arena:GetDescendants() else {} do
 		if part:IsA("BasePart") and part.Transparency < 1 then
 			local at = (part.Position - ground) * Vector3.new(1, 0, 1)
-			local reach = math.max(part.Size.X, part.Size.Z) / 2
+			local half = extent(part)
+			local reach = math.max(half.X, half.Z)
 			-- Le sol et ce qui est à ses pieds restent.
-			if at.Magnitude > 45 and at.Magnitude > reach and part.Position.Y + part.Size.Y / 2 > ground.Y + 2 then
+			if at.Magnitude > 45 and at.Magnitude > reach and part.Position.Y + half.Y > ground.Y + 2 then
 				table.insert(decor, { part = part, at = part.Position, reach = reach, hidden = 0 })
 			end
 		end
@@ -173,10 +185,11 @@ local function clearView(center: Vector3, wide: number, dt: number)
 	local eye = workspace.CurrentCamera.CFrame.Position
 	local way = (center - eye) * Vector3.new(1, 0, 1)
 	local far = way.Magnitude
-	if far < 1 then
+	if far < 1 or (cleared and (cleared - eye).Magnitude < 0.2) then
 		return
 	end
 	way = way.Unit
+	local fading = false
 	for _, item in decor do
 		local to = (item.at - eye) * Vector3.new(1, 0, 1)
 		local depth = to:Dot(way)
@@ -188,8 +201,10 @@ local function clearView(center: Vector3, wide: number, dt: number)
 		if hidden ~= item.hidden then
 			item.hidden = hidden
 			item.part.LocalTransparencyModifier = hidden
+			fading = true
 		end
 	end
+	cleared = if fading then nil else eye
 end
 
 -- Fin de l'exercice : plus de matériel, pieds libres et au sol, taille normale.
@@ -210,6 +225,7 @@ function ExerciseFx.stop()
 		item.part.LocalTransparencyModifier = 0
 	end
 	table.clear(decor)
+	cleared = nil
 	for _, instance in planted do
 		instance:Destroy()
 	end
@@ -229,15 +245,10 @@ local function feet(character: Model): Vector3?
 	local root = character:FindFirstChild("HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if root and root:IsA("BasePart") and humanoid then
-		return root.Position - Vector3.new(0, humanoid.HipHeight + root.Size.Y / 2 - LIFT, 0)
+		local down = humanoid.HipHeight + root.Size.Y / 2 + (if palms then lifted else 0) -- pompes : le sol reste le vrai
+		return root.Position - Vector3.new(0, down - LIFT, 0)
 	end
 	return nil
-end
-
--- Point le plus bas d'une pièce.
-local function bottom(part: BasePart): number
-	local at, half = part.CFrame, part.Size / 2
-	return at.Y - math.abs(at.XVector.Y) * half.X - math.abs(at.YVector.Y) * half.Y - math.abs(at.ZVector.Y) * half.Z
 end
 
 -- Bras tendus, où sont ses mains et son bassin (tractions : milieu de la boucle) ou le dessous de ses mains (pompes : début).
@@ -255,6 +266,9 @@ function ExerciseFx.measure(character: Model, theme: string, track: AnimationTra
 	track.TimePosition = if onBack(theme) then 0 else track.Length / 2
 	RunService.RenderStepped:Wait()
 	RunService.RenderStepped:Wait()
+	if grown ~= character then
+		return -- arrêté pendant l'attente
+	end
 	local size = character:GetScale()
 	local ground = feet(character)
 	if onBack(theme) then
