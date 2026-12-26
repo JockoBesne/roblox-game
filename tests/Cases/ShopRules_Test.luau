@@ -6,8 +6,8 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 30 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 30)
+	t.test("catalogue : 37 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 37)
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
@@ -16,6 +16,26 @@ return function(t)
 			local price = if auraPrice and item.category == "Auras" then auraPrice else Catalog.prices[item.rarity]
 			expect.equal(item.price, price)
 			expect.truthy(table.find(Catalog.categories, item.category))
+		end
+	end)
+
+	t.test("styles de figures : 2 animations et un modèle d'effets, publiés ensemble ou pas du tout", function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local styles = require(ReplicatedStorage.Shared.Config).FigureStyles
+		for _, item in Catalog.items do
+			if item.category == "Figures" then
+				expect.truthy(styles[item.id])
+			end
+		end
+		for id, ids in styles do
+			local published = ids.JumpOverCourt ~= ""
+			expect.equal(ids.RoueSautee ~= "", published)
+			for _, effect in ReplicatedStorage.Assets.Cosmetics.Figures[id]:GetDescendants() do
+				if effect:IsA("ParticleEmitter") or effect:IsA("Trail") or effect:IsA("Beam") then
+					-- « vfx-preview » : aperçu d'une image pas encore publiée, visible sur le PC du graphiste seulement
+					expect.falsy(published and string.find(effect.Texture, "vfx-preview", 1, true))
+				end
+			end
 		end
 	end)
 

@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 
 export type Figure = "JumpOverCourt" | "RoueSautee" | "PasDAir"
 export type Name =
@@ -25,6 +26,7 @@ export type Name =
 	| Figure
 
 local FIGURES: { Name } = { "JumpOverCourt", "RoueSautee", "PasDAir" }
+local STYLED: { Name } = { "JumpOverCourt", "RoueSautee" } -- refaites par les styles de la boutique (Config.FigureStyles)
 
 local Animations = {}
 
@@ -37,6 +39,22 @@ local function animator(): Animator?
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	return humanoid and humanoid:FindFirstChildOfClass("Animator")
+end
+
+-- Style de figures équipé, ou nil.
+local function figureStyle(): string?
+	return Equipped.decode(player:GetAttribute("Equipped")).Figures
+end
+
+-- Studio seulement : une animation pas encore publiée, rangée dans ReplicatedStorage.AnimationsAPublier
+-- (copie locale de la place, hors git) sous le même nom, remplace celle de Config. Permet d'essayer une
+-- animation avant de la publier.
+local function source(name: string, published: string): string
+	local drafts = RunService:IsStudio() and ReplicatedStorage:FindFirstChild("AnimationsAPublier")
+	local draft = drafts and drafts:FindFirstChild(name)
+	return if draft and draft:IsA("KeyframeSequence")
+		then KeyframeSequenceProvider:RegisterKeyframeSequence(draft)
+		else published
 end
 
 local function track(name: Name): AnimationTrack?
@@ -53,15 +71,18 @@ local function track(name: Name): AnimationTrack?
 		return existing
 	end
 	local animation = Instance.new("Animation")
-	animation.AnimationId = Config.Animations[name].Id
-	-- Studio seulement : une animation pas encore publiée, rangée dans ReplicatedStorage.AnimationsAPublier
-	-- (copie locale de la place, hors git) sous le même nom, remplace celle de Config. Permet d'essayer une
-	-- animation avant de la publier.
-	local drafts = RunService:IsStudio() and ReplicatedStorage:FindFirstChild("AnimationsAPublier")
-	local draft = drafts and drafts:FindFirstChild(name)
-	if draft and draft:IsA("KeyframeSequence") then
-		animation.AnimationId = KeyframeSequenceProvider:RegisterKeyframeSequence(draft)
-	elseif animation.AnimationId == "" then
+	-- Figure : la version du style équipé, si elle est publiée. Le nom `<Style>_<Figure>` sert aussi à FigureFx.
+	local style = figureStyle()
+	local styled = style and Config.FigureStyles[style] and Config.FigureStyles[style][name]
+	if styled then
+		animation.Name = `{style}_{name}`
+		animation.AnimationId = source(animation.Name, styled)
+	end
+	if animation.AnimationId == "" then
+		animation.Name = name
+		animation.AnimationId = source(name, Config.Animations[name].Id)
+	end
+	if animation.AnimationId == "" then
 		return nil -- pas encore publiée : on garde l'animation de Roblox
 	end
 	local ok, result = pcall(current.LoadAnimation, current, animation)
@@ -187,6 +208,25 @@ function Animations.start()
 		task.spawn(useRun, player.Character)
 		task.spawn(preload, player.Character)
 	end
+
+	-- Autre style de figures équipé : on oublie les pistes de l'ancien et on charge tout de suite les nouvelles.
+	local worn = figureStyle()
+	player:GetAttributeChangedSignal("Equipped"):Connect(function()
+		local style = figureStyle()
+		if style == worn then
+			return
+		end
+		worn = style
+		for _, name: Name in STYLED do
+			local old = tracks[name]
+			if old then
+				old:Stop()
+				old:Destroy()
+				tracks[name] = nil
+			end
+			track(name)
+		end
+	end)
 
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (ou bouclier qui éclate).
 	player:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()

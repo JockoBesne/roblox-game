@@ -170,6 +170,16 @@ return {
 		GrazeRise = 0.02, -- vitesse en plus par point de combo…
 		GrazeRiseCap = 20, -- …jusqu'à ce combo
 		Figure = { Id = "rbxassetid://9126076030", Volume = 0.8, Speed = 1 }, -- esquive en figure (×2)
+		-- Le même moment avec un style rare ou plus : son propre son (art/sons/figures.py, à publier ; vide = celui du dessus).
+		FigureStyles = {
+			MartialSpirit = { Id = "", Volume = 0.8, Speed = 1 },
+			PrimaDonna = { Id = "", Volume = 0.8, Speed = 1 },
+			ZeroGravity = { Id = "", Volume = 0.8, Speed = 1 },
+			Showstopper = { Id = "", Volume = 0.8, Speed = 1 },
+			SkySurfer = { Id = "", Volume = 0.8, Speed = 1 },
+			TigerInstinct = { Id = "", Volume = 0.8, Speed = 1 },
+			TotalEclipse = { Id = "", Volume = 0.8, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
@@ -236,6 +246,24 @@ return {
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
+
+	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures, à publier).
+	-- Mêmes durées et mêmes repères que les figures de base : Figures.Airborne et le serveur ne changent pas.
+	-- Id vide = pas encore publiée : la figure de base est jouée.
+	FigureStyles = {
+		Shinobi = { JumpOverCourt = "", RoueSautee = "" },
+		FreeRunner = { JumpOverCourt = "", RoueSautee = "" },
+		BBoy = { JumpOverCourt = "", RoueSautee = "" },
+		PerfectTen = { JumpOverCourt = "", RoueSautee = "" },
+		CrashDummy = { JumpOverCourt = "", RoueSautee = "" },
+		MartialSpirit = { JumpOverCourt = "", RoueSautee = "" },
+		PrimaDonna = { JumpOverCourt = "", RoueSautee = "" },
+		ZeroGravity = { JumpOverCourt = "", RoueSautee = "" },
+		Showstopper = { JumpOverCourt = "", RoueSautee = "" },
+		SkySurfer = { JumpOverCourt = "", RoueSautee = "" },
+		TigerInstinct = { JumpOverCourt = "", RoueSautee = "" },
+		TotalEclipse = { JumpOverCourt = "", RoueSautee = "" },
+	} :: { [string]: { [string]: string } },
 
 	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
 	-- (Controllers/Figures). En l'air, la touche ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).

@@ -6,6 +6,8 @@
 -- - JumpOverCourt (avant) : images rémanentes serrées et lignes de vitesse en l'air, poussière et graviers.
 -- - RoueSautee (côté) : ruban aux pieds qui dessine l'arc, images rémanentes en l'air, « pouf » sous chaque pied.
 -- - PasDAir (dash en l'air) : onde de choc en anneaux de Beams au point de départ, traînées de vitesse pendant le dash.
+-- Styles de la boutique (#160) : couleur et effets du modèle ReplicatedStorage.Assets.Cosmetics.Figures.<Id>, écrit par
+-- art/figures/effets.py (le contrat est en tête de ce fichier). Sans modèle, les effets de base.
 -- Téléphone : les images rémanentes (copies du corps, l'effet le plus lourd) pour son propre personnage, et pour au plus
 -- MAX_OTHER_GHOSTS autres joueurs proches. Tout le reste est éphémère (Debris), sans collision ni requête.
 
@@ -25,6 +27,7 @@ local PEBBLE_COLOR = Color3.fromRGB(150, 135, 115)
 local GHOST_RANGE = 60 -- studs : au-delà, pas d'images rémanentes sur les autres joueurs
 local MAX_OTHER_GHOSTS = 2 -- autres joueurs avec images rémanentes en même temps
 local OTHER_GHOST_STEP = 1 / 8 -- secondes entre deux images rémanentes d'un autre joueur
+local STYLE_FADE = 1.5 -- secondes gardées après la figure pour les effets d'un style (le plus long dure 1,25 s)
 local GHOST_HOLD = 0.06 -- secondes où la silhouette reste figée avant de s'effacer
 local GHOST_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -34,7 +37,8 @@ local FigureFx = {}
 
 local player = Players.LocalPlayer
 local folder: Folder? = nil
-local figureById: { [string]: Figure } = {}
+type Look = { figure: Figure, style: string? }
+local lookById: { [string]: Look } = {} -- par numéro d'animation, et par nom pour celles pas encore publiées (Studio)
 local active: { [Model]: () -> () } = {} -- figure en cours par personnage : la fonction qui l'arrête
 local lastStart: { [Model]: { [string]: number } } = {}
 local otherGhosts = 0 -- autres joueurs qui ont des images rémanentes en ce moment
@@ -149,7 +153,7 @@ local function dustAt(groundY: number, position: Vector3, count: number)
 end
 
 -- Image rémanente : une silhouette blanc bleuté du corps, figée un instant puis effacée.
-local function ghostSnapshot(character: Model, root: BasePart, transparency: number)
+local function ghostSnapshot(character: Model, root: BasePart, transparency: number, color: Color3)
 	local copies: { BasePart } = {}
 	for _, child in character:GetChildren() do
 		if child:IsA("BasePart") and child ~= root then
@@ -162,7 +166,7 @@ local function ghostSnapshot(character: Model, root: BasePart, transparency: num
 				copy.CanQuery = false
 				copy.CastShadow = false
 				copy.Material = Enum.Material.SmoothPlastic
-				copy.Color = GHOST_COLOR
+				copy.Color = color
 				copy.Transparency = transparency
 				copy.CFrame = child.CFrame
 				copy.Parent = fxFolder()
@@ -384,7 +388,7 @@ local function airDash(torso: BasePart, root: BasePart, humanoid: Humanoid, own:
 end
 
 -- Ruban blanc bleuté le long du bas de chaque jambe : il dessine l'arc de la roue.
-local function legRibbons(character: Model, lifetime: number): { Trail }
+local function legRibbons(character: Model, lifetime: number, color: Color3): { Trail }
 	local ribbons: { Trail } = {}
 	for _, name in { "LeftLowerLeg", "RightLowerLeg" } do
 		local leg = bodyPart(character, name)
@@ -402,7 +406,7 @@ local function legRibbons(character: Model, lifetime: number): { Trail }
 			trail.Name = "FigureFxRibbon"
 			trail.Attachment0 = top
 			trail.Attachment1 = bottom
-			trail.Color = ColorSequence.new(COLOR)
+			trail.Color = ColorSequence.new(color)
 			trail.Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 0.15),
 				NumberSequenceKeypoint.new(0.5, 0.55),
@@ -434,7 +438,77 @@ local function groundHeight(character: Model, root: BasePart, humanoid: Humanoid
 	return root.Position.Y - (humanoid.HipHeight + root.Size.Y / 2)
 end
 
-local function play(character: Model, figure: Figure, track: AnimationTrack)
+-- Effets d'un style, posés sur le personnage le temps d'une figure.
+type Dressing = { burst: (moment: string) -> (), air: (on: boolean) -> (), finish: () -> (), hasTrail: boolean }
+
+local function dress(character: Model, root: BasePart, humanoid: Humanoid, model: Instance): Dressing
+	local copy = model:Clone()
+	-- Départ et réception : posés au sol, sur une ancre qui ne suit pas le joueur.
+	local anchor = fxPart(COLOR, 1)
+	anchor.Name = "FigureFxStyle"
+	anchor.Size = Vector3.one * 0.2
+	local points: { Attachment } = {}
+	local ribbons: { any } = {} -- Trail ou Beam
+	local hasTrail = false
+	for _, child in copy:GetChildren() do
+		if child:IsA("Attachment") then
+			local part = child:GetAttribute("Part")
+			local onBody = if typeof(part) == "string" then bodyPart(character, part) else nil
+			local grounded = child.Name == "Start" or child.Name == "Arrival" or child.Name == "Hero"
+			child.Parent = onBody or if grounded and not child:GetAttribute("Follow") then anchor else root
+			table.insert(points, child)
+		elseif child:IsA("Trail") or child:IsA("Beam") then
+			hasTrail = hasTrail or child:IsA("Trail")
+			table.insert(ribbons, child)
+		end
+	end
+	copy.Parent = fxFolder()
+
+	local function each(moment: string, callback: (ParticleEmitter) -> ())
+		for _, point in points do
+			if point.Name == moment then
+				for _, emitter in point:GetChildren() do
+					if emitter:IsA("ParticleEmitter") then
+						callback(emitter)
+					end
+				end
+			end
+		end
+	end
+
+	return {
+		hasTrail = hasTrail,
+		burst = function(moment)
+			if moment ~= "Dodge" then
+				local look = root.CFrame.LookVector
+				local ground =
+					Vector3.new(root.Position.X, groundHeight(character, root, humanoid) + 3, root.Position.Z)
+				anchor.CFrame = CFrame.lookAt(ground, ground + Vector3.new(look.X, 0, look.Z))
+			end
+			each(moment, function(emitter)
+				local count = emitter:GetAttribute("EmitCount")
+				emitter:Emit(if typeof(count) == "number" then count else 0)
+			end)
+		end,
+		air = function(on)
+			for _, ribbon in ribbons do
+				ribbon.Enabled = on
+			end
+			each("Along", function(emitter)
+				emitter.Enabled = on
+			end)
+		end,
+		finish = function() -- on laisse les dernières particules finir leur vie
+			Debris:AddItem(copy, STYLE_FADE)
+			Debris:AddItem(anchor, STYLE_FADE)
+			for _, point in points do
+				Debris:AddItem(point, STYLE_FADE)
+			end
+		end,
+	}
+end
+
+local function play(character: Model, figure: Figure, track: AnimationTrack, style: string?)
 	local root = bodyPart(character, "HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local leftFoot = bodyPart(character, "LeftFoot")
@@ -481,16 +555,29 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 	end
 
 	-- Réglages par figure (valeurs des essais validés).
-	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
-	local ghostTransparency = if figure == "JumpOverCourt" then 0.35 else 0.45
 	local footHigh, footLow = 2.5, 0.45 -- « pouf » : pied passé au-dessus de footHigh puis revenu sous footLow
 	if figure == "PasDAir" then
 		footHigh, footLow = 2, 0.5
 	end
 	local footPoufs = figure ~= "JumpOverCourt"
 
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local cosmetics = assets and assets:FindFirstChild("Cosmetics")
+	local styles = cosmetics and cosmetics:FindFirstChild("Figures")
+	local model = if styles and style then styles:FindFirstChild(style) else nil
+	local dressing = if model then dress(character, root, humanoid, model) else nil
+	local color: Color3 = (model and model:GetAttribute("Color") :: any) or COLOR
+	local ghostColor: Color3 = (model and model:GetAttribute("GhostColor") :: any) or GHOST_COLOR
+	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
+	local ghostTransparency = if figure == "JumpOverCourt" then 0.35 else 0.45
+	if model then -- figure de la boutique : c'est le geste qu'on doit voir, les images rémanentes passent devant la caméra
+		ghostStep, ghostTransparency = OTHER_GHOST_STEP, 0.72
+	end
+
 	local inAir = false
-	local ribbons: { Trail } = if figure == "RoueSautee" then legRibbons(character, 0.3) else {}
+	local ribbons: { Trail } = if figure == "RoueSautee" and not (dressing and dressing.hasTrail)
+		then legRibbons(character, 0.3, color)
+		else {}
 	local function setRibbons(on: boolean)
 		for _, trail in ribbons do
 			trail.Enabled = on
@@ -512,6 +599,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 		box.Size = Vector3.new(3, 3.5, 0.5)
 		box.CFrame = root.CFrame
 		local emitter = speedLinesEmitter()
+		emitter.Color = ColorSequence.new(if model then color else Color3.new(1, 1, 1))
 		emitter.Parent = box
 		zone, lines = box, emitter
 		lastCenter = bodyCenter()
@@ -554,6 +642,43 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 		airDash(upperTorso, root, humanoid, own)
 	end
 
+	if dressing then
+		-- Attributs du joueur (ou du mannequin, dans une démo) : combo et esquives en figure, écrits par le serveur.
+		local owner: Instance = Players:GetPlayerFromCharacter(character) or character
+		local function tens(): number
+			local combo = owner:GetAttribute("Combo")
+			return if typeof(combo) == "number" then combo // 10 else 0
+		end
+		-- `jumped` et non `inAir` : avec le délai du réseau, une esquive de fin de saut arrive juste après la réception.
+		local before, jumped, down = math.huge, false, false
+		local function hero() -- une dizaine de combo passée pendant la figure
+			if down and tens() > before then
+				before = math.huge
+				dressing.burst("Hero")
+			end
+		end
+		on("Saut", function()
+			before, jumped = tens(), true
+			dressing.burst("Start")
+			dressing.air(true)
+		end)
+		on("Impact", function()
+			dressing.air(false)
+			dressing.burst("Arrival")
+			down = true
+			hero()
+		end)
+		table.insert(connections, owner:GetAttributeChangedSignal("Combo"):Connect(hero))
+		table.insert(
+			connections,
+			owner:GetAttributeChangedSignal("LastTrickAt"):Connect(function()
+				if jumped then
+					dressing.burst("Dodge")
+				end
+			end)
+		)
+	end
+
 	local ghostClock = 0
 	local wasHigh, landed = { false, false }, { false, false }
 	local finished = false
@@ -573,6 +698,10 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 			connection:Disconnect()
 		end
 		setRibbons(false)
+		if dressing then
+			dressing.air(false)
+			dressing.finish()
+		end
 		for _, trail in ribbons do
 			-- On laisse le ruban s'effacer avant de le retirer.
 			local top, bottom = trail.Attachment0, trail.Attachment1
@@ -614,7 +743,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 				ghostClock += dt
 				if ghostClock >= ghostStep then
 					ghostClock -= ghostStep
-					ghostSnapshot(character, root, ghostTransparency)
+					ghostSnapshot(character, root, ghostTransparency, ghostColor)
 				end
 			else
 				ghostClock = 0
@@ -660,12 +789,15 @@ local function watchCharacter(character: Model)
 		if not animation then
 			return
 		end
-		local figure: Figure? = figureById[assetNumber(animation.AnimationId)]
-		if figure then
-			play(character, figure, track)
+		local look: Look? = lookById[assetNumber(animation.AnimationId)] or lookById[animation.Name]
+		if look then
+			play(character, look.figure, track, look.style)
 		end
 	end)
 end
+
+-- Aussi pour les mannequins de la boutique (#161) : attributs Combo et LastTrickAt posés sur le modèle.
+FigureFx.watch = watchCharacter
 
 local characterAdded: { [Player]: RBXScriptConnection } = {}
 
@@ -681,7 +813,16 @@ function FigureFx.start()
 	for _, figure: Figure in figures do
 		local entry = Config.Animations[figure]
 		if entry and entry.Id ~= "" then
-			figureById[assetNumber(entry.Id)] = figure
+			lookById[assetNumber(entry.Id)] = { figure = figure }
+		end
+	end
+	for style, ids in Config.FigureStyles do
+		for figure, id in ids do
+			local look: Look = { figure = figure :: Figure, style = style }
+			lookById[`{style}_{figure}`] = look
+			if id ~= "" then
+				lookById[assetNumber(id)] = look
+			end
 		end
 	end
 	for _, target in Players:GetPlayers() do
