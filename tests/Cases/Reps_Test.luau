@@ -11,15 +11,18 @@ return function(t)
 		end
 	end)
 
-	t.test("paliers : de plus en plus longs, et un nom pour chaque haltère", function()
+	t.test("paliers : de plus en plus longs, et un nom pour chaque haltère de chaque arène ouverte", function()
 		local Shared = game:GetService("ReplicatedStorage").Shared
-		local tiers = require(Shared.Config).Training.Free.Tiers
+		local Free = require(Shared.Config).Training.Free
+		local tiers = Free.Tiers
 		local before, gap = 0, 0
 		for _, at in tiers do
 			expect.equal(at - before >= gap, true)
 			before, gap = at, at - before
 		end
-		expect.equal(#require(Shared.Texts).Training.Gear, #tiers + 1)
+		for theme in Free.Arenas do
+			expect.equal(#(require(Shared.Texts).Training.Gear[theme] or {}), #tiers + 1)
+		end
 	end)
 
 	t.test("kilos : 40 au premier haltère, 5 000 au dernier, jamais moins qu'avant", function()

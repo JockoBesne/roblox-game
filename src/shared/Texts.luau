@@ -52,18 +52,31 @@ return {
 		GearKilos = "%s / %s KG", -- kilos levés pour remplir cet haltère
 		Kilos = "+%s KG", -- à chaque levée
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
-		-- Un par palier de Config.Training.Free.Tiers, plus le premier ; dessinés par Controllers/ExerciseGear.
+		-- Par arène ouverte (Config.Training.Free.Arenas) : un nom par palier de Free.Tiers, plus le premier.
+		-- Modèles : assets/Training/<Theme>.rbxm.
 		-- stylua: ignore
 		Gear = {
-			"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
-			"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
-			"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
-			"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
-			"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
-			"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
-			"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
-			"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
-		},
+			Sport = {
+				"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
+				"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
+				"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
+				"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
+				"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
+				"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
+				"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
+				"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
+			},
+			Neon = {
+				"ÉTEINT", "VEILLE", "CYAN", "MAGENTA", "ACIDE", "ULTRAVIOLET", "ÉLECTRIQUE", "SODIUM",
+				"DOUBLE TUBE", "CHROME", "45 TOURS", "33 TOURS", "HOUSE", "TECHNO", "ACID", "TRANCE",
+				"SYNTHWAVE", "HARDSTYLE", "DISQUE D'ARGENT", "DISQUE D'OR", "GRAPPE", "ESSAIM", "ALVÉOLES", "RUCHE DORÉE",
+				"JUKE-BOX", "DINER", "ROCK", "MILKSHAKE", "BORNE", "PIXEL", "HIGH SCORE", "BOSS FINAL",
+				"NOUILLES", "SUSHI", "THÉ AUX PERLES", "CANTINE DE MINUIT", "COUPÉ", "TAXI", "PATROUILLE", "PROTOTYPE",
+				"RÉCLAME", "DERNIÈRE HEURE", "CROISIÈRE", "ZEPPELIN D'OR", "PAVILLON", "MAISON BLEUE", "MAISON DE PLAGE", "MAISON HANTÉE",
+				"VILLA", "PAGODE", "PAGODE DE JADE", "PAGODE DE GLACE", "PAGODE CÉLESTE", "PAGODE D'OR", "RUELLE", "MARCHÉ DE NUIT",
+				"PORT SPATIAL", "CENTRE D'AFFAIRES", "VILLE HAUTE", "PLANÈTE NÉON",
+			},
+		} :: { [string]: { string } },
 		GearMax = "AU MAXIMUM !",
 		Fury = "MODE FURIE !",
 		Perfect = "PARFAIT !",

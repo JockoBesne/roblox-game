@@ -238,6 +238,7 @@ return {
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
+		Curl = { Id = "", Speed = 1 }, -- arène libre du Néon, pareil (art/animations/Curl.json) : à publier avant de fusionner
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
@@ -383,7 +384,9 @@ return {
 		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
 		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
 		Free = {
-			Arenas = { Sport = "Squat" } :: { [string]: string },
+			Arenas = { Sport = "Squat", Neon = "Curl" } :: { [string]: string },
+			-- Objets qui montent haut au-dessus des mains : recul de caméra en plus, par stud entre les mains et leur centre.
+			CameraRise = { Neon = 1.4 } :: { [string]: number },
 			RepSeconds = 2,
 			RepFastest = 1,
 			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
