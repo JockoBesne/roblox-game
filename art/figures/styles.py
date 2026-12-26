@@ -40,9 +40,9 @@ STYLES["Shinobi"] = {
         (0.14, dict(flip=-160, **BOULE)),
         (0.8, dict(flip=-955, **BOULE)),
         (0.91, dict(flip=-1060, wx=-28, nx=-5, af=25, as_=28, ae=40, lf=100, lk=115, lp=0, sol=0)),
-        (1, dict(y=-0.9, z=-0.1, flip=-1105, wx=-18, nx=25, raf=65, ras=12, rae=15, laf=-60, las=35, lae=10, rlf=100, llf=70, rls=25, lls=30, rlk=120, llk=95, sol=1, RH3=0, RF=(0.6, 0.26, -0.7, 0), LF=(-1.0, 0.3, 0.9, 0))),
-        (1.12, dict(y=-1.35, z=-0.1, flip=-1120, wx=-22, nx=45, laf=-75, las=30, RH=(0.75, 0.3, -1.6, 1), RF=(0.6, 0.26, -0.7, 1), LF=(-1.0, 0.3, 0.9, 1))),
-        (1.5, dict(y=-1.3, z=-0.15, flip=-1118, wx=-22, nx=48, laf=-80, las=28, RH=(0.75, 0.3, -1.6, 1), RF=(0.6, 0.26, -0.7, 1), LF=(-1.0, 0.3, 0.9, 1))),
+        (1, dict(y=-0.9, z=-0.1, flip=-1105, wx=-18, nx=25, raf=65, rae=15, laf=-60, lae=10, rlf=100, llf=70, rls=25, lls=30, rlk=120, llk=95, sol=1, RH3=0, RF=(0.6, 0.26, -0.7, 0), LF=(-1.0, 0.3, 0.9, 0))),
+        (1.12, dict(y=-1.35, z=-0.1, flip=-1120, wx=-22, nx=45, laf=-75, RH=(0.75, 0.3, -1.6, 1), RF=(0.6, 0.26, -0.7, 1), LF=(-1.0, 0.3, 0.9, 1))),
+        (1.5, dict(y=-1.3, z=-0.15, flip=-1118, wx=-22, nx=48, laf=-80, RH=(0.75, 0.3, -1.6, 1), RF=(0.6, 0.26, -0.7, 1), LF=(-1.0, 0.3, 0.9, 1))),
         (1.75, dict(y=-0.5, flip=-1095, wx=-8, nx=15, laf=-40, RH=(0.75, 0.6, -1.4, 0), RF=(0.55, 0.26, -0.4, 0.8), LF=(-0.7, 0.3, 0.5, 0.8))),
     ] + fin(-1080, 0, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0)),
     "RoueSautee": elan(flip=-45, af=-40) + [
@@ -51,8 +51,8 @@ STYLES["Shinobi"] = {
         (0.8, dict(flip=-58, wx=-20, nx=62, af=-38, as_=12, ae=0)),
         # il freine en travers, une main au sol
         (1, dict(y=-0.9, z=0.3, flip=-30, twist=20, wx=-15, nx=35, af=-45, as_=25, ae=5, sol=1, RF=(0.9, 0.26, 0.3, 0), LF=(-0.9, 0.26, -1.3, 0), LH=(-1.1, 0.3, 0.6, 0))),
-        (1.15, dict(y=-1.5, z=0.35, flip=-8, twist=40, wx=-25, nx=30, raf=-60, ras=45, rae=0, RF=(0.8, 0.26, 0.6, 1), LF=(-0.9, 0.26, -1.4, 1), LH=(-0.9, 0.3, -0.35, 1))),
-        (1.5, dict(y=-1.45, z=0.1, flip=-4, twist=30, wx=-25, nx=32, raf=-70, ras=50, rae=0, RF=(0.8, 0.26, 0.5, 1), LF=(-0.9, 0.26, -1.4, 1), LH=(-0.9, 0.3, -0.45, 1))),
+        (1.15, dict(y=-1.5, z=0.35, flip=-8, twist=40, wx=-25, nx=30, raf=-60, rae=0, RF=(0.8, 0.26, 0.6, 1), LF=(-0.9, 0.26, -1.4, 1), LH=(-0.9, 0.3, -0.35, 1))),
+        (1.5, dict(y=-1.45, z=0.1, flip=-4, twist=30, wx=-25, nx=32, raf=-70, rae=0, RF=(0.8, 0.26, 0.5, 1), LF=(-0.9, 0.26, -1.4, 1), LH=(-0.9, 0.3, -0.45, 1))),
     ] + alterne(0, 0.9, 6, dict(lf=112, lk=80, ls=3, lp=0), dict(lf=-8, lk=35, ls=3, lp=45)) + fin(0, 0, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0), LH=(-1, 1.2, 0, 0)),
 }
 
@@ -98,10 +98,10 @@ STYLES["BBoy"] = {
         (0.45, dict(flip=-176, twist=-250, wx=-8, rlf=35, llf=-35, ls=68, lk=2)),
         (0.75, dict(flip=-182, twist=-520, wx=-6, nx=25, af=174, as_=20, ae=4, rlf=45, llf=-30, ls=62, lk=2, lp=50)),
         # figé sur une main, l'autre bras ouvert
-        (1, dict(flip=-182, tilt=-14, twist=-720, wx=0, nx=20, raf=178, ras=14, rae=4, laf=20, las=75, lae=70, rlf=60, rls=18, rlk=95, llf=-25, lls=30, llk=70, lp=40, sol=1)),
-        (1.4, dict(flip=-184, tilt=-18, nx=25, raf=178, ras=16, rae=8, laf=15, las=80, lae=80, rlf=72, rlk=105, llf=-30, lls=34, llk=80, lp=40, sol=1)),
-        (1.6, dict(y=-0.9, z=0.2, flip=-262, tilt=-8, wx=20, nx=10, raf=165, rae=20, laf=70, las=40, lae=30, rlf=30, llf=0, ls=16, lk=70, lp=0)),
-        (1.8, dict(y=-0.7, z=0, flip=-345, tilt=0, twist=-720, wx=0, raf=60, ras=20, laf=30, las=25, ae=30, lf=50, ls=14, lk=75)),
+        (1, dict(flip=-182, tilt=-14, twist=-720, wx=0, nx=20, raf=178, rae=4, laf=20, lae=70, rlf=60, rls=18, rlk=95, llf=-25, lls=30, llk=70, lp=40, sol=1)),
+        (1.4, dict(flip=-184, tilt=-18, nx=25, raf=178, rae=8, laf=15, lae=80, rlf=72, rlk=105, llf=-30, lls=34, llk=80, lp=40, sol=1)),
+        (1.6, dict(y=-0.9, z=0.2, flip=-262, tilt=-8, wx=20, nx=10, raf=165, rae=20, laf=70, lae=30, rlf=30, llf=0, ls=16, lk=70, lp=0)),
+        (1.8, dict(y=-0.7, z=0, flip=-345, tilt=0, twist=-720, wx=0, raf=60, laf=30, ae=30, lf=50, ls=14, lk=75)),
     ] + fin(-360, -720),
 }
 
@@ -163,19 +163,19 @@ STYLES["CrashDummy"] = {
 # ------------------------------------------------------------------ RARES : + un son et un effet quand l'esquive est réussie
 
 # Arts martiaux : coup de pied sauté tenu, puis garde ; sur le côté, rafale de coups de pied à l'horizontale.
-GARDE = dict(raf=70, ras=12, rae=105, laf=85, las=-4, lae=70)
+GARDE = dict(raf=70, rae=105, laf=85, lae=70)
 STYLES["MartialSpirit"] = {
     "JumpOverCourt": elan(twist=20, af=30, ae=90) + [
-        (0, dict(flip=-10, twist=40, yaw=0, nx=0, ny=-30, raf=20, ras=20, rae=110, laf=60, las=0, lae=95, rlf=50, rls=10, rlk=95, llf=-20, llk=20, lp=20, sol=0)),
-        (0.18, dict(flip=52, twist=80, yaw=-26, tilt=0, ny=-70, raf=20, ras=25, rae=115, laf=60, las=5, lae=100, rlf=35, rls=60, rlk=80, llf=65, lls=5, llk=110, lp=-10)),
+        (0, dict(flip=-10, twist=40, yaw=0, nx=0, ny=-30, raf=20, rae=110, laf=60, lae=95, rlf=50, rls=10, rlk=95, llf=-20, llk=20, lp=20, sol=0)),
+        (0.18, dict(flip=52, twist=80, yaw=-26, tilt=0, ny=-70, raf=20, rae=115, laf=60, lae=100, rlf=35, rls=60, rlk=80, llf=65, lls=5, llk=110, lp=-10)),
         # la jambe part : talon vers l'avant, corps couché derrière elle
-        (0.3, dict(flip=74, twist=88, yaw=-32, ny=-75, raf=-10, ras=30, rae=60, laf=40, las=40, lae=80, rlf=4, rls=26, rlk=0, llf=75, lls=0, llk=125, lp=-25)),
-        (0.68, dict(flip=68, twist=88, yaw=-32, ny=-75, raf=-15, ras=32, rae=50, laf=35, las=45, lae=70, rlf=2, rls=28, rlk=0, llf=78, lls=0, llk=125, lp=-25)),
-        (0.86, dict(flip=16, twist=190, yaw=-10, ny=-20, raf=60, ras=20, rae=100, laf=70, las=5, lae=80, rlf=60, rls=15, rlk=80, llf=10, llk=40, lp=0)),
+        (0.3, dict(flip=74, twist=88, yaw=-32, ny=-75, raf=-10, rae=60, laf=40, lae=80, rlf=4, rls=26, rlk=0, llf=75, lls=0, llk=125, lp=-25)),
+        (0.68, dict(flip=68, twist=88, yaw=-32, ny=-75, raf=-15, rae=50, laf=35, lae=70, rlf=2, rls=28, rlk=0, llf=78, lls=0, llk=125, lp=-25)),
+        (0.86, dict(flip=16, twist=190, yaw=-10, ny=-20, raf=60, rae=100, laf=70, lae=80, rlf=60, rls=15, rlk=80, llf=10, llk=40, lp=0)),
         (1, dict(y=-0.7, z=-0.1, flip=-12, twist=320, yaw=0, ny=0, nx=8, rlf=20, rls=25, rlk=55, llf=45, lls=25, llk=55, sol=1, RF=(0.9, 0.3, 0.9, 0), LF=(-0.7, 0.26, -1.0, 0), **GARDE)),
         (1.15, dict(y=-1.0, z=0, flip=-10, twist=335, nx=10, ny=20, RF=(0.9, 0.3, 1.0, 1), LF=(-0.7, 0.26, -1.1, 1), **GARDE)),
         # un poing qui claque, retour en garde
-        (1.32, dict(y=-0.95, z=-0.2, flip=-16, twist=385, ny=-20, raf=88, ras=-4, rae=0, laf=20, las=15, lae=125)),
+        (1.32, dict(y=-0.95, z=-0.2, flip=-16, twist=385, ny=-20, raf=88, rae=0, laf=20, lae=125)),
         (1.55, dict(y=-0.9, z=0, flip=-8, twist=340, ny=18, RF=(0.9, 0.3, 1.0, 1), LF=(-0.7, 0.26, -1.1, 1), **GARDE)),
     ] + fin(0, 360, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0)),
     "RoueSautee": elan(af=30, ae=90) + [
@@ -184,7 +184,7 @@ STYLES["MartialSpirit"] = {
         (0.78, dict(flip=46, wx=-10, nx=-20, **GARDE)),
         (1, dict(y=-0.6, z=0.2, flip=-4, twist=0, wx=0, nx=0, sol=1, **GARDE)),
         # coup de pied retourné pour finir
-        (1.22, dict(y=-0.2, z=0.1, flip=0, tilt=-38, twist=-190, wz=-10, ny=-40, raf=20, ras=35, rae=60, laf=60, las=30, lae=60, rlf=5, rls=112, rlk=0, llf=0, lls=30, llk=8, lp=-20)),
+        (1.22, dict(y=-0.2, z=0.1, flip=0, tilt=-38, twist=-190, wz=-10, ny=-40, raf=20, rae=60, laf=60, lae=60, rlf=5, rls=112, rlk=0, llf=0, lls=30, llk=8, lp=-20)),
         (1.38, dict(y=-0.2, z=0, flip=0, tilt=-30, twist=-290, wz=-6, ny=-20, rlf=20, rls=95, rlk=20, llf=0, lls=26, llk=10, lp=-10)),
         (1.62, dict(y=-0.7, z=0, flip=-10, tilt=0, twist=-385, wz=0, ny=20, rlf=-25, rls=16, rlk=35, llf=48, lls=14, llk=50, lp=0, **GARDE)),
     ] + alterne(0.06, 0.86, 4, dict(lf=98, lk=120, ls=8, lp=-10), dict(lf=72, lk=0, ls=2, lp=-25)) + [(1, dict(rlf=70, rls=20, rlk=80, llf=5, lls=14, llk=25, lp=0))] + fin(0, -360),
@@ -194,29 +194,29 @@ STYLES["MartialSpirit"] = {
 COURONNE = dict(af=162, as_=22, at=-30, ae=42)
 STYLES["PrimaDonna"] = {
     "JumpOverCourt": elan(af=40, as_=40, ae=20) + [
-        (0, dict(y=0, z=-0.6, flip=-18, wx=4, nx=8, raf=80, ras=10, laf=60, las=70, ae=15, rlf=60, llf=-30, rlk=20, llk=5, lt=0, lp=60, sol=0)),
+        (0, dict(y=0, z=-0.6, flip=-18, wx=4, nx=8, raf=80, laf=60, ae=15, rlf=60, llf=-30, rlk=20, llk=5, lt=0, lp=60, sol=0)),
         # grand écart en l'air, dos cambré
-        (0.25, dict(y=1.0, z=-0.8, flip=-22, wx=14, nx=14, raf=105, ras=6, rae=8, laf=70, las=95, lae=10, rlf=104, llf=-68, ls=2, lk=0, lp=70)),
-        (0.48, dict(y=1.6, z=-0.8, flip=-30, wx=22, nx=20, raf=112, ras=6, rae=8, laf=60, las=100, lae=10, rlf=112, llf=-62, ls=2, lk=0, lp=70)),
+        (0.25, dict(y=1.0, z=-0.8, flip=-22, wx=14, nx=14, raf=105, rae=8, laf=70, lae=10, rlf=104, llf=-68, ls=2, lk=0, lp=70)),
+        (0.48, dict(y=1.6, z=-0.8, flip=-30, wx=22, nx=20, raf=112, rae=8, laf=60, lae=10, rlf=112, llf=-62, ls=2, lk=0, lp=70)),
         (0.68, dict(y=1.2, z=-0.6, flip=-14, wx=8, nx=6, twist=-40, rlf=70, llf=-35, rlk=10, llk=5, **COURONNE)),
         # pirouette, un pied au genou
         (0.84, dict(y=0.7, z=-0.3, flip=0, wx=0, nx=0, twist=-230, rlf=58, rls=38, rlt=40, rlk=118, llf=0, lls=0, llk=0, lp=70, **COURONNE)),
         (1, dict(y=0.1, z=0, flip=0, twist=-460, rlf=58, rls=38, rlt=40, rlk=118, llf=0, lls=0, llk=8, lp=50, sol=1, **COURONNE)),
         (1.3, dict(y=0.1, z=0, flip=0, twist=-720, wx=0, rlf=58, rls=38, rlt=40, rlk=118, llf=0, lls=0, llk=0, rlp=70, llp=62, **COURONNE)),
         # révérence
-        (1.5, dict(y=-0.5, z=0, flip=-6, wx=-4, nx=6, raf=60, ras=85, laf=60, las=85, at=0, ae=10, rlf=-42, rls=6, rlt=0, rlk=40, llf=40, lls=4, llk=62, lp=20)),
-        (1.72, dict(y=-0.7, z=0, flip=-10, wx=-28, nx=-12, raf=20, ras=70, laf=70, las=30, ae=20, rlf=-48, rlk=45, llf=45, llk=72, lp=20)),
+        (1.5, dict(y=-0.5, z=0, flip=-6, wx=-4, nx=6, raf=60, laf=60, at=0, ae=10, rlf=-42, rls=6, rlt=0, rlk=40, llf=40, lls=4, llk=62, lp=20)),
+        (1.72, dict(y=-0.7, z=0, flip=-10, wx=-28, nx=-12, raf=20, laf=70, ae=20, rlf=-48, rlk=45, llf=45, llk=72, lp=20)),
     ] + fin(0, -720),
     "RoueSautee": elan(af=40, as_=40, ae=20) + [
-        (0, dict(flip=-14, wx=4, nx=8, raf=90, ras=20, laf=40, las=60, ae=10, rlf=60, llf=-30, rlk=60, llk=5, ls=2, lp=60, sol=0)),
-        (0.24, dict(flip=-6, wx=22, nx=25, raf=150, ras=14, rae=16, laf=60, las=78, lae=10, rlf=98, llf=-58, rlk=0, llk=20, lp=70)),
+        (0, dict(flip=-14, wx=4, nx=8, raf=90, laf=40, ae=10, rlf=60, llf=-30, rlk=60, llk=5, ls=2, lp=60, sol=0)),
+        (0.24, dict(flip=-6, wx=22, nx=25, raf=150, rae=16, laf=60, lae=10, rlf=98, llf=-58, rlk=0, llk=20, lp=70)),
         # la jambe arrière se replie jusqu'à la tête
-        (0.46, dict(flip=-2, wx=34, nx=42, raf=168, ras=16, rae=24, laf=66, las=84, lae=8, rlf=104, llf=-66, rlk=0, llk=92, lp=70)),
-        (0.68, dict(flip=-6, wx=32, nx=38, raf=165, ras=16, rae=24, laf=62, las=84, lae=8, rlf=98, llf=-64, rlk=0, llk=80, lp=70)),
+        (0.46, dict(flip=-2, wx=34, nx=42, raf=168, rae=24, laf=66, lae=8, rlf=104, llf=-66, rlk=0, llk=92, lp=70)),
+        (0.68, dict(flip=-6, wx=32, nx=38, raf=165, rae=24, laf=62, lae=8, rlf=98, llf=-64, rlk=0, llk=80, lp=70)),
         # arabesque : une jambe levée derrière, bras ouverts
-        (1, dict(y=-0.3, z=0, flip=-12, wx=6, nx=16, raf=110, ras=12, rae=8, laf=40, las=80, lae=8, rlf=12, rls=0, rlk=18, llf=-52, lls=4, llk=5, rlp=0, llp=70, sol=1)),
-        (1.2, dict(y=-0.1, z=0, flip=-24, wx=24, nx=26, raf=118, ras=8, rae=0, laf=30, las=88, lae=0, rlf=24, rlk=0, llf=-78, lls=4, llk=0, rlp=0, llp=70)),
-        (1.6, dict(y=0, z=0, flip=-26, wx=26, nx=26, raf=122, ras=8, rae=0, laf=26, las=88, lae=0, rlf=26, rlk=0, llf=-82, lls=4, llk=0, rlp=0, llp=70)),
+        (1, dict(y=-0.3, z=0, flip=-12, wx=6, nx=16, raf=110, rae=8, laf=40, lae=8, rlf=12, rls=0, rlk=18, llf=-52, lls=4, llk=5, rlp=0, llp=70, sol=1)),
+        (1.2, dict(y=-0.1, z=0, flip=-24, wx=24, nx=26, raf=118, rae=0, laf=30, lae=0, rlf=24, rlk=0, llf=-78, lls=4, llk=0, rlp=0, llp=70)),
+        (1.6, dict(y=0, z=0, flip=-26, wx=26, nx=26, raf=122, rae=0, laf=26, lae=0, rlf=26, rlk=0, llf=-82, lls=4, llk=0, rlp=0, llp=70)),
     ] + fin(0),
 }
 
@@ -248,7 +248,7 @@ STYLES["ZeroGravity"] = {
 # ------------------------------------------------------------------ ÉPIQUES : + des effets au départ et à l'arrivée, et un final à combo x10
 
 # Vedette : double vrille bras croisés puis glissade à genoux, bras ouverts ; sur le côté, saut de rockeur, guitare en main.
-MANCHE = dict(laf=66, las=52, lat=20, lae=34)
+MANCHE = dict(laf=66, lat=20, lae=34)
 A_GENOUX = dict(RF=(0.55, 0.42, 1.7, 0), LF=(-0.55, 0.42, 1.7, 0))
 STYLES["Showstopper"] = {
     "JumpOverCourt": elan(twist=30, raf=40, laf=0) + [
@@ -272,9 +272,9 @@ STYLES["Showstopper"] = {
         (1, dict(y=-0.6, flip=-4, wx=-8, nx=-10, twist=-10, rlf=35, llf=10, ls=26, lk=50, lp=0, sol=1, **MANCHE)),
         (1.2, dict(y=-0.7, flip=4, wx=12, nx=-16, twist=-25, rlf=48, llf=4, ls=30, rlk=62, llk=30)),
         # un grand moulinet, le bras finit en l'air
-        (1.45, dict(y=-0.7, flip=8, wx=16, nx=28, twist=-25, raf=174 - 1080, ras=18, rae=0, rlf=48, llf=4, ls=30, rlk=62, llk=30, **MANCHE)),
-        (1.75, dict(y=-0.6, flip=6, wx=12, nx=24, raf=174 - 1080, ras=18, rae=0)),
-    ] + [(0, dict(raf=60, ras=8)), (0.9, dict(raf=60 - 1080, ras=14, rae=12)), (1.2, dict(raf=30 - 1080, ras=10, rae=60))] + fin(0, 0, raf=-1080),
+        (1.45, dict(y=-0.7, flip=8, wx=16, nx=28, twist=-25, raf=174 - 1080, rae=0, rlf=48, llf=4, ls=30, rlk=62, llk=30, **MANCHE)),
+        (1.75, dict(y=-0.6, flip=6, wx=12, nx=24, raf=174 - 1080, rae=0)),
+    ] + [(0, dict(raf=60)), (0.9, dict(raf=60 - 1080, rae=12)), (1.2, dict(raf=30 - 1080, rae=60))] + fin(0, 0, raf=-1080),
 }
 
 # Surf du ciel : une planche de lumière sous ses pieds ; salto en la tenant, ou vague surfée debout, bras écartés.
@@ -284,8 +284,8 @@ STYLES["SkySurfer"] = {
         (0, dict(y=-0.3, z=-0.6, flip=-22, twist=80, wx=-8, ny=-60, nx=5, raf=30, laf=40, as_=62, ae=20, sol=0, **SURF)),
         (0.22, dict(y=0.7, z=-0.8, flip=-62, twist=86, ny=-60, raf=20, laf=60, as_=85, ae=10, **SURF)),
         # attrape la planche, tête en bas
-        (0.5, dict(y=1.4, z=-0.8, flip=-138, twist=90, wx=-22, wz=-16, ny=-50, raf=30, ras=4, rae=12, laf=60, las=110, lae=5, rlf=66, llf=62, rls=24, lls=30, rlk=100, llk=88, rlp=-32, llp=-26)),
-        (0.74, dict(y=0.9, z=-0.6, flip=-225, twist=90, wx=-18, wz=-10, ny=-50, raf=30, ras=12, rae=14, laf=60, las=105, lae=5, rlf=62, llf=58, rls=26, lls=30, rlk=96, llk=86, rlp=-32, llp=-26)),
+        (0.5, dict(y=1.4, z=-0.8, flip=-138, twist=90, wx=-22, wz=-16, ny=-50, raf=30, rae=12, laf=60, lae=5, rlf=66, llf=62, rls=24, lls=30, rlk=100, llk=88, rlp=-32, llp=-26)),
+        (0.74, dict(y=0.9, z=-0.6, flip=-225, twist=90, wx=-18, wz=-10, ny=-50, raf=30, rae=14, laf=60, lae=5, rlf=62, llf=58, rls=26, lls=30, rlk=96, llk=86, rlp=-32, llp=-26)),
         (1, dict(y=-0.7, z=-0.1, flip=-352, twist=88, wx=-10, wz=0, ny=-60, raf=30, laf=40, as_=80, ae=15, sol=1, **SURF)),
         # glisse : très bas, bras ouverts, puis se redresse
         (1.16, dict(y=-1.2, z=0, flip=-360, tilt=8, twist=88, wx=-20, nx=8, ny=-62, raf=20, laf=60, as_=88, ae=10, rlf=62, llf=68, rls=32, lls=34, rlk=100, llk=108, rlp=-38, llp=-40)),
@@ -294,12 +294,12 @@ STYLES["SkySurfer"] = {
     "RoueSautee": elan(twist=60, as_=40) + [
         (0, dict(flip=12, twist=80, wx=-6, ny=-55, raf=20, laf=20, as_=70, ae=12, sol=0, **SURF)),
         # il monte sur la vague, passe la crête, redescend
-        (0.24, dict(flip=34, twist=90, wx=-10, wz=10, ny=-70, raf=10, laf=20, ras=95, las=70, ae=8, **SURF)),
+        (0.24, dict(flip=34, twist=90, wx=-10, wz=10, ny=-70, raf=10, laf=20, ae=8, **SURF)),
         (0.5, dict(flip=2, twist=90, wx=-24, wz=0, ny=-70, raf=25, laf=25, as_=92, ae=5, **SURF)),
-        (0.78, dict(flip=-30, twist=90, wx=-12, wz=-10, ny=-70, raf=20, laf=10, ras=70, las=98, ae=8, **SURF)),
+        (0.78, dict(flip=-30, twist=90, wx=-12, wz=-10, ny=-70, raf=20, laf=10, ae=8, **SURF)),
         (1, dict(y=-0.7, z=0.1, flip=8, twist=90, wx=-10, wz=0, ny=-60, raf=40, laf=30, as_=80, ae=15, sol=1, **SURF)),
         # virage appuyé, une main dans l'eau
-        (1.2, dict(y=-1.3, z=0, flip=0, tilt=-22, twist=100, wx=-34, nx=8, ny=-60, raf=70, laf=20, ras=70, las=100, ae=5, rlf=74, llf=66, rls=34, lls=32, rlk=112, llk=104, rlp=-40, llp=-38)),
+        (1.2, dict(y=-1.3, z=0, flip=0, tilt=-22, twist=100, wx=-34, nx=8, ny=-60, raf=70, laf=20, ae=5, rlf=74, llf=66, rls=34, lls=32, rlk=112, llk=104, rlp=-40, llp=-38)),
         (1.55, dict(y=-0.9, z=0, flip=0, tilt=-8, twist=90, wx=-12, nx=8, ny=-60, raf=50, laf=30, as_=80, ae=15, **SURF)),
     ] + fin(0),
 }
@@ -313,8 +313,8 @@ STYLES["TigerInstinct"] = {
         # pattes arrière repliées et écartées, griffes levées
         (0.22, dict(flip=-66, wx=14, nx=42, af=158, as_=52, at=20, ae=42, lf=58, ls=52, lk=112, lp=30)),
         # un coup de griffes de chaque patte
-        (0.42, dict(flip=-74, wy=-24, raf=70, ras=-6, rae=15, laf=172, las=52, lae=45)),
-        (0.62, dict(flip=-80, wy=24, raf=168, ras=52, rae=45, laf=70, las=-6, lae=15, lf=40, ls=50, lk=95)),
+        (0.42, dict(flip=-74, wy=-24, raf=70, rae=15, laf=172, lae=45)),
+        (0.62, dict(flip=-80, wy=24, raf=168, rae=45, laf=70, lae=15, lf=40, ls=50, lk=95)),
         (0.84, dict(flip=-122, wy=0, wx=8, nx=55, af=140, as_=24, at=0, ae=20, lf=36, ls=34, lk=80, lp=30, sol=0)),
         (1, dict(y=-0.3, z=0.3, flip=-112, wx=10, nx=62, af=120, as_=14, ae=20, lf=80, ls=22, lk=95, lp=30, sol=1, RH=(1.05, 0.25, -1.55, 0.6), LH=(-1.05, 0.25, -1.2, 0.6), RF=(0.85, 0.3, 1.0, 0), LF=(-0.85, 0.3, 1.6, 0))),
         # à quatre pattes, le dos creux, prêt à repartir
@@ -328,42 +328,49 @@ STYLES["TigerInstinct"] = {
         (0.44, dict(twist=-370, raf=140, laf=175, rlf=0, llf=-18, rlk=30, llk=12)),
         (0.72, dict(flip=-84, twist=-660, wx=8, nx=45, raf=172, laf=150, as_=26, ae=12, rlf=-18, llf=0, ls=14, rlk=12, llk=30, lp=50)),
         (0.86, dict(flip=-50, twist=-712, wx=-6, nx=40, af=130, as_=36, ae=30, rlf=50, llf=20, ls=22, lk=60, lp=10, sol=0)),
-        (1, dict(y=-0.9, z=0.3, flip=-14, twist=-720, wx=-14, nx=25, raf=150, ras=50, rae=50, laf=-40, las=50, lae=40, rlf=70, llf=10, ls=34, rlk=90, llk=30, lp=0, sol=1, RF=(1.0, 0.26, -0.6, 0), LF=(-1.4, 0.3, 1.0, 0), RH=(0.9, 0.3, -1.6, 0))),
+        (1, dict(y=-0.9, z=0.3, flip=-14, twist=-720, wx=-14, nx=25, raf=150, rae=50, laf=-40, lae=40, rlf=70, llf=10, ls=34, rlk=90, llk=30, lp=0, sol=1, RF=(1.0, 0.26, -0.6, 0), LF=(-1.4, 0.3, 1.0, 0), RH=(0.9, 0.3, -1.6, 0))),
         # fente basse, une patte laboure le sol, l'autre reste armée
-        (1.16, dict(y=-1.5, z=0.1, flip=-28, twist=-720, wx=-14, wy=12, nx=52, laf=-20, las=95, lae=70, RF=(1.0, 0.26, -0.75, 1), LF=(-1.4, 0.3, 1.1, 1), RH=(0.4, 0.25, -1.9, 1))),
-        (1.5, dict(y=-1.45, z=0.1, flip=-26, twist=-720, wx=-12, wy=-6, nx=52, laf=-20, las=98, lae=75, RF=(1.0, 0.26, -0.75, 1), LF=(-1.4, 0.3, 1.1, 1), RH=(1.5, 0.25, -1.4, 1))),
+        (1.16, dict(y=-1.5, z=0.1, flip=-28, twist=-720, wx=-14, wy=12, nx=52, laf=-20, lae=70, RF=(1.0, 0.26, -0.75, 1), LF=(-1.4, 0.3, 1.1, 1), RH=(0.4, 0.25, -1.9, 1))),
+        (1.5, dict(y=-1.45, z=0.1, flip=-26, twist=-720, wx=-12, wy=-6, nx=52, laf=-20, lae=75, RF=(1.0, 0.26, -0.75, 1), LF=(-1.4, 0.3, 1.1, 1), RH=(1.5, 0.25, -1.4, 1))),
     ] + fin(0, -720, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0), RH=(1, 1.4, 0, 0)),
 }
 
 # ------------------------------------------------------------------ MYTHIQUE : tout à la fois
 
-# Éclipse totale : il tombe à la renverse, bras en croix ; sur le côté, son corps se referme en anneau et roule autour du vide.
-ANNEAU = dict(wx=52, nx=50, af=196, as_=10, at=0, ae=22, lf=-52, ls=8, lk=88, lp=40)
+# Éclipse totale : il s'élève bras en croix, l'ombre au milieu de la couronne, puis plonge et frappe le sol du poing ;
+# sur le côté, un grand salto arrière, le corps cambré en croissant de lune, puis il se pose calmement et claque des doigts.
+CROIX = dict(af=6, at=0, ae=4, rlf=-16, rlk=6, llf=34, llk=84, ls=3, lp=62)
+CROISSANT = dict(wx=40, nx=42, raf=198, laf=184, as_=22, at=0, ae=6, rlf=-22, rlk=18, llf=-38, llk=40, ls=6, lp=62)
 STYLES["TotalEclipse"] = {
-    "JumpOverCourt": elan(af=-40, as_=30) + [
-        (0, dict(y=0, z=-0.6, flip=-38, twist=30, wx=8, nx=18, raf=40, laf=20, as_=50, ae=10, rlf=-10, llf=20, rlk=20, llk=45, lp=50, sol=0)),
-        # couché sur le vide, face au ciel, bras en croix
-        (0.25, dict(y=0.7, z=-0.85, flip=-84, twist=180, wx=18, nx=28, af=20, as_=92, at=40, ae=6, rlf=-6, llf=26, rlk=10, llk=62, ls=2, lp=60)),
-        (0.55, dict(y=1.35, z=-0.85, flip=-112, twist=180, wx=22, nx=34, af=10, as_=98, at=40, ae=4, rlf=-10, llf=30, rlk=8, llk=70, ls=2, lp=60)),
-        (0.78, dict(y=0.9, z=-0.55, flip=-160, twist=190, wx=14, nx=20, af=20, as_=80, at=30, ae=10, rlf=0, llf=40, rlk=14, llk=80, lp=50)),
-        (0.9, dict(y=0.5, z=-0.3, flip=-255, twist=300, wx=-16, nx=0, af=40, as_=45, at=0, ae=40, rlf=50, llf=65, rlk=70, llk=90, lp=30, sol=0)),
-        (1, dict(y=0, z=0, flip=-348, twist=355, wx=0, nx=0, raf=30, laf=0, as_=46, at=0, ae=14, rlf=28, llf=2, rlk=42, llk=6, ls=2, lp=20, sol=1)),
-        # debout, immobile ; la main se lève, paume ouverte, puis se ferme
-        (1.2, dict(y=0, z=0, flip=-358, twist=360, wx=2, nx=-14, raf=88, ras=10, rat=-20, rae=42, laf=-16, las=24, lae=10, rlf=14, rls=6, rlk=18, llf=-6, lls=5, llk=2, lp=0)),
-        (1.42, dict(y=0, z=0, flip=-356, twist=360, wx=4, nx=-4, raf=100, ras=6, rat=-20, rae=62, laf=-20, las=26, lae=10, rlf=14, rls=6, rlk=18, llf=-6, lls=5, llk=2)),
-        (1.6, dict(y=0, z=0, flip=-360, twist=360, wx=-6, nx=6, raf=70, ras=4, rat=0, rae=110, laf=-24, las=28, lae=12, rlf=14, rls=6, rlk=18, llf=-6, lls=5, llk=2)),
-    ] + fin(-360, 360),
-    "RoueSautee": elan(af=-40, as_=30) + [
-        (0, dict(flip=-30, wx=12, nx=20, af=130, as_=25, ae=10, lf=-15, ls=6, lk=25, lp=50, sol=0)),
-        (0.2, dict(flip=-95, **ANNEAU)),
-        (0.76, dict(flip=-480, **ANNEAU)),
-        (0.9, dict(flip=-625, wx=0, nx=0, af=60, as_=50, ae=10, lf=60, ls=10, lk=95, lp=20, sol=0)),
-        (1, dict(y=-0.8, z=0.1, flip=-726, wx=-14, nx=-10, raf=-40, laf=-40, as_=62, ae=6, rlf=60, llf=70, ls=12, lk=100, lp=0, sol=1, RF=(0.55, 0.45, 1.3, 0), LF=(-0.7, 0.26, -0.7, 0))),
-        # un genou à terre, bras rejetés en arrière comme deux ailes, tête baissée ; puis il lève les yeux
-        (1.14, dict(y=-1.3, z=0, flip=-740, wx=-22, nx=-24, raf=-62, laf=-62, as_=58, ae=0, RF=(0.55, 0.45, 1.35, 1), LF=(-0.7, 0.26, -0.75, 1))),
-        (1.42, dict(y=-1.3, z=0, flip=-740, wx=-22, nx=-26, raf=-66, laf=-66, as_=62, ae=0, RF=(0.55, 0.45, 1.35, 1), LF=(-0.7, 0.26, -0.75, 1))),
-        (1.62, dict(y=-1.2, z=0, flip=-734, wx=-14, nx=34, raf=-70, laf=-70, as_=66, ae=0, RF=(0.55, 0.45, 1.35, 1), LF=(-0.7, 0.26, -0.75, 1))),
-    ] + fin(-720, 0, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0)),
+    "JumpOverCourt": elan(y=-1.0, af=-60, as_=26) + [
+        (0, dict(flip=-26, wx=6, nx=20, af=-30, as_=44, ae=8, rlf=-20, llf=50, rlk=10, llk=80, lp=55, sol=0)),
+        # l'ascension : les bras s'ouvrent comme des ailes, poitrine offerte, un genou plié
+        (0.2, dict(flip=-54, wx=20, nx=36, as_=66, **CROIX)),
+        (0.58, dict(flip=-68, wx=30, nx=50, as_=128, **CROIX)),
+        # il se referme et bascule, le poing armé derrière l'épaule
+        (0.74, dict(flip=-132, wx=-14, nx=-10, raf=-50, ras_=40, rae=105, laf=60, las_=40, lae=50, rlf=70, llf=92, rlk=92, llk=112, ls=8, lp=30)),
+        (0.89, dict(flip=-268, wx=-18, nx=0, raf=-70, ras_=50, rae=110, laf=30, las_=70, lae=20, rlf=62, llf=84, rlk=84, llk=100, ls=12, lp=10, sol=0)),
+        (1, dict(y=-1.1, z=0.2, flip=-376, wx=-20, wy=14, nx=-6, raf=60, ras_=8, rae=20, laf=-50, las_=60, lae=6, rlf=30, llf=78, rlk=80, llk=90, ls=14, lp=0, sol=1, RH=(0.45, 0.4, -1.35, 0.7), RF=(0.7, 0.4, 1.35, 0.4), LF=(-0.85, 0.26, -0.7, 0.4))),
+        # le poing dans le sol, l'autre bras rejeté vers le ciel, tête baissée ; puis il lève les yeux
+        (1.07, dict(y=-1.62, z=0.1, flip=-392, wx=-30, wy=26, nx=-16, laf=-78, las_=62, lae=0, RH=(0.4, 0.16, -1.45, 1), RF=(0.7, 0.42, 1.45, 1), LF=(-0.9, 0.26, -0.8, 1))),
+        (1.46, dict(y=-1.56, z=0.1, flip=-390, wx=-28, wy=24, nx=-12, laf=-84, las_=66, lae=0, RH=(0.4, 0.16, -1.45, 1), RF=(0.7, 0.42, 1.45, 1), LF=(-0.9, 0.26, -0.8, 1))),
+        (1.64, dict(y=-1.5, z=0.1, flip=-386, wx=-22, wy=18, nx=52, laf=-80, las_=62, lae=4, RH=(0.4, 0.16, -1.45, 1), RF=(0.7, 0.42, 1.45, 1), LF=(-0.9, 0.26, -0.8, 1))),
+        (1.84, dict(y=-0.7, z=0, flip=-372, wx=-8, wy=4, nx=20, laf=-30, las_=30, lae=10, RH=(0.9, 1.0, -0.7, 0), RF=(0.6, 0.26, 0.6, 0.9), LF=(-0.6, 0.26, -0.4, 0.9))),
+    ] + fin(-360, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0), RH=(1, 1.4, 0, 0)),
+    "RoueSautee": elan(af=-50, as_=26) + [
+        (0, dict(flip=8, wx=10, nx=12, af=120, as_=24, ae=14, rlf=48, llf=-12, rlk=30, llk=12, ls=5, lp=50, sol=0)),
+        (0.2, dict(flip=62, **CROISSANT)),
+        (0.5, dict(flip=172, **CROISSANT)),
+        (0.74, dict(flip=270, **CROISSANT)),
+        (0.88, dict(flip=326, wx=4, nx=16, af=70, as_=60, ae=16, rlf=30, llf=14, rlk=40, llk=44, ls=4, lp=30, sol=0)),
+        # posé, droit, tête baissée, une main dans le dos, l'autre bras levé devant lui
+        (1, dict(y=-0.3, z=0, flip=360, wx=-6, nx=-14, raf=60, ras_=30, rae=80, laf=-10, las_=24, lae=50, rlf=20, llf=8, rlk=34, llk=22, ls=4, lp=0, sol=1)),
+        (1.12, dict(y=0, z=0, flip=360, wx=2, nx=-24, raf=70, ras_=30, rat=0, rae=78, laf=-30, las_=10, lat=-60, lae=74, rlf=3, llf=-3, rlk=4, llk=2, ls=4)),
+        # il claque des doigts : le bras se tend d'un coup
+        (1.18, dict(y=0, z=0, flip=362, wx=4, nx=-22, raf=88, ras_=34, rae=0, laf=-30, las_=10, lat=-60, lae=78)),
+        (1.5, dict(y=0, z=0, flip=362, wx=5, nx=-4, ny=0, raf=84, ras_=34, rae=2, laf=-30, las_=10, lat=-60, lae=78)),
+        (1.68, dict(y=0, z=0, flip=361, wx=3, nx=6, ny=-46, raf=52, ras_=26, rae=14, laf=-24, las_=10, lat=-40, lae=60)),
+    ] + fin(360),
 }
 
 RARETES = {"Common": ["Shinobi", "FreeRunner", "BBoy", "PerfectTen", "CrashDummy"], "Rare": ["MartialSpirit", "PrimaDonna", "ZeroGravity"],

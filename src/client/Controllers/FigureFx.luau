@@ -31,6 +31,7 @@ local MAX_OTHER_GHOSTS = 2 -- autres joueurs avec images rémanentes en même te
 local OTHER_GHOST_STEP = 1 / 8 -- secondes entre deux images rémanentes d'un autre joueur
 local STYLE_FADE = 1.5 -- secondes gardées après la figure pour les effets d'un style (le plus long dure 1,25 s)
 local OWN_HERO_OPACITY = 0.3 -- opacité du grand final sur son propre écran : on doit voir les balles à travers
+local SHADOW_FADE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local GHOST_HOLD = 0.06 -- secondes où la silhouette reste figée avant de s'effacer
 local GHOST_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -449,7 +450,12 @@ local function styleModel(style: string?): Instance?
 end
 
 -- Effets d'un style, posés sur le personnage le temps d'une figure.
-type Dressing = { burst: (moment: string) -> (), air: (on: boolean) -> (), finish: () -> (), hasTrail: boolean }
+type Dressing = {
+	burst: (moment: string, wait: number?) -> (),
+	air: (on: boolean) -> (),
+	finish: () -> (),
+	hasTrail: boolean,
+}
 
 -- Son propre grand final : ses grandes images (immobiles, face à la caméra) passent devant les balles qui arrivent de
 -- face. On les rend transparentes ; les autres joueurs les voient en entier.
@@ -469,17 +475,30 @@ local function fadeHero(point: Attachment)
 	end
 end
 
-local function dress(character: Model, root: BasePart, humanoid: Humanoid, model: Instance, own: boolean): Dressing
+local function dress(
+	character: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	model: Instance,
+	figure: Figure,
+	own: boolean
+): Dressing
 	local copy = model:Clone()
 	-- Départ et réception : posés au sol, sur une ancre qui ne suit pas le joueur.
 	local anchor = fxPart(COLOR, 1)
 	anchor.Name = "FigureFxStyle"
 	anchor.Size = Vector3.one * 0.2
 	local points: { Attachment } = {}
-	local ribbons: { any } = {} -- Trail ou Beam
+	local ribbons: { any } = {} -- Trail, Beam ou Highlight : allumés en l'air
 	local hasTrail = false
 	for _, child in copy:GetChildren() do
-		if child:IsA("Attachment") then
+		local only = child:GetAttribute("Figure")
+		if only and only ~= figure then
+			child:Destroy()
+		elseif child:IsA("Highlight") then
+			child.Adornee = character
+			table.insert(ribbons, child)
+		elseif child:IsA("Attachment") then
 			local part = child:GetAttribute("Part")
 			local onBody = if typeof(part) == "string" then bodyPart(character, part) else nil
 			local grounded = child.Name == "Start" or child.Name == "Arrival" or child.Name == "Hero"
@@ -509,7 +528,7 @@ local function dress(character: Model, root: BasePart, humanoid: Humanoid, model
 
 	return {
 		hasTrail = hasTrail,
-		burst = function(moment)
+		burst = function(moment, wait)
 			if moment ~= "Dodge" then
 				local look = root.CFrame.LookVector
 				local ground =
@@ -517,13 +536,22 @@ local function dress(character: Model, root: BasePart, humanoid: Humanoid, model
 				anchor.CFrame = CFrame.lookAt(ground, ground + Vector3.new(look.X, 0, look.Z))
 			end
 			each(moment, function(emitter)
-				local count = emitter:GetAttribute("EmitCount")
-				emitter:Emit(if typeof(count) == "number" then count else 0)
+				local count = (emitter:GetAttribute("EmitCount") :: any) or 0
+				local delay = ((emitter:GetAttribute("EmitDelay") :: any) or 0) + (wait or 0)
+				if delay > 0 then
+					task.delay(delay, emitter.Emit, emitter, count)
+				else
+					emitter:Emit(count)
+				end
 			end)
 		end,
 		air = function(on)
 			for _, ribbon in ribbons do
-				ribbon.Enabled = on
+				if on or not ribbon:IsA("Highlight") then
+					ribbon.Enabled = on
+				else -- la silhouette quitte le corps en douceur
+					TweenService:Create(ribbon, SHADOW_FADE, { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+				end
 			end
 			each("Along", function(emitter)
 				emitter.Enabled = on
@@ -593,7 +621,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local footPoufs = figure ~= "JumpOverCourt"
 
 	local model = styleModel(style)
-	local dressing = if model then dress(character, root, humanoid, model, own) else nil
+	local dressing = if model then dress(character, root, humanoid, model, figure, own) else nil
 	local color: Color3 = (model and model:GetAttribute("Color") :: any) or COLOR
 	local ghostColor: Color3 = (model and model:GetAttribute("GhostColor") :: any) or GHOST_COLOR
 	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
@@ -692,7 +720,8 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 		end)
 		on("Impact", function()
 			dressing.air(false)
-			dressing.burst("Arrival")
+			-- SnapDelay : après la roue, ce style ne réagit qu'à son claquement de doigts.
+			dressing.burst("Arrival", if figure == "RoueSautee" then (model :: any):GetAttribute("SnapDelay") else nil)
 			down = true
 			hero()
 		end)

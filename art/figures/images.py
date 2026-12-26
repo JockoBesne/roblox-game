@@ -241,7 +241,65 @@ def confetti():
     sauver(planche, "Confetti1")
 
 
-DESSINS = {"Griffe1": griffe, "GriffesSol1": griffes_sol, "TigreTete1": tigre, "PlancheLumiere1": planche_surf, "RubanSoie1": ruban, "RubanDanger1": danger, "Etoile1": etoile, "Confetti1": confetti}
+# --- CouronneOnyx1 : des lames d'onyx jaillissent du sol tout autour du poing, puis se brisent (planche 4x4), pied à 0,86 de la case.
+def couronne_onyx():
+    case, g = 256, np.random.default_rng(12)
+    S, planche = case * SUR, Image.new("RGBA", (1024, 1024))
+    lames = []  # x du pied, profondeur (0 = au fond), hauteur, penchée, largeur, retard
+    for i, x in enumerate(np.linspace(-0.26, 0.26, 11)):
+        bord = abs(x) / 0.26
+        lames.append((x + g.uniform(-0.012, 0.012), 0 if i % 2 else 1, (0.17 + 0.29 * bord ** 1.1) * (1 if i % 2 else 0.66) * g.uniform(0.86, 1.12), x * (0.75 + 0.55 * bord) + g.uniform(-0.03, 0.03), 0.021 + 0.011 * bord, g.uniform(0, 0.9)))
+    lames.sort(key=lambda l: (l[1], abs(l[0])))
+    grain = np.asarray(Image.fromarray((g.random((22, 22)) * 255).astype("uint8")).resize((case, case), Image.BICUBIC), float) / 255
+    for k in range(16):
+        corps, haut, liseres = Image.new("RGBA", (S, S)), Image.new("RGBA", (S, S)), Image.new("L", (S, S))
+        dc, dl = ImageDraw.Draw(corps), ImageDraw.Draw(liseres)
+        for x, prof, h, penche, w, retard in lames:
+            t = min(max((k + 1 - retard) / 2.6, 0), 1)
+            pousse = 1 + 1.9 * (t - 1) ** 3 + 0.9 * (t - 1) ** 2  # jaillit, dépasse un peu, se cale
+            if t <= 0:
+                continue
+            pied = np.array([0.5 + x, 0.80 + 0.055 * prof - 0.03 * (abs(x) / 0.26) ** 2 * (1 if prof else -1)])
+            pointe = pied + np.array([penche * h * 1.5, -h]) * pousse
+            axe = pointe - pied
+            cote = np.array([-axe[1], axe[0]]) / (np.linalg.norm(axe) + 1e-6) * w
+            m = pied + axe * 0.34
+            crete = pied + axe * 0.30 + cote * 0.25
+            P = lambda q: tuple(q * S)
+            gauche, droite = [P(pied - cote * 0.7), P(m - cote * 1.15), P(pointe), P(crete), P(pied)], [P(pied + cote * 0.7), P(m + cote * 1.15), P(pointe), P(crete), P(pied)]
+            clair, sombre = (74, 30, 44, 255), (12, 4, 9, 255)
+            dc.polygon(gauche, fill=clair if x < 0 else sombre), dc.polygon(droite, fill=sombre if x < 0 else clair)
+            dc.line([P(crete), P(pointe)], fill=(150, 60, 70, 255), width=3)
+            cotes = [P(pied + cote * 0.7), P(m + cote * 1.15), P(pointe)] if x >= 0 else [P(pied - cote * 0.7), P(m - cote * 1.15), P(pointe)]
+            dl.line(cotes, fill=255, width=7, joint="curve")
+        corps, lis = petit(corps, case), petit(liseres, case)
+        braise = 1 - 0.55 * k / 15
+        im = Image.new("RGBA", (case, case))
+        fond = corps.getchannel("A").filter(ImageFilter.MaxFilter(5))
+        im.alpha_composite(aplat(flou(fond, 5, 0.75 * braise), (190, 10, 12)))
+        im.alpha_composite(aplat(flou(fond, 0.7), (255, 52, 34)))
+        im.alpha_composite(corps)
+        im.alpha_composite(aplat(flou(lis, 0.6), (255, 92, 60)))
+        im.alpha_composite(aplat(petit(liseres.filter(ImageFilter.MinFilter(5)), case), (255, 226, 200)))
+        # la lueur du sol fendu, au pied des lames
+        y, x = np.mgrid[0:case, 0:case] / case
+        lueur = np.exp(-(((x - 0.5) / 0.24) ** 2 + ((y - 0.85) / 0.030) ** 2)) * 200 * braise * min(1, (k + 1) / 2)
+        bas = aplat(Image.fromarray(lueur.astype("uint8")), (255, 60, 36))
+        bas.alpha_composite(im)
+        a = np.asarray(bas).astype(float).copy()
+        part = max(0, (k - 8) / 7.2)  # elles se rongent par le haut, le bord en braise
+        if part:
+            seuil = grain * 0.55 + np.clip((0.86 - y) / 0.5, 0, 1) * 0.45
+            reste = (1 - part * 1.12) - seuil
+            a[..., 3] *= np.clip(reste / 0.03, 0, 1)
+            chaud = np.clip(1 - reste / 0.07, 0, 1)[..., None]
+            a[..., :3] = a[..., :3] * (1 - chaud) + np.array([255, 120, 70]) * chaud
+        a[..., 3] *= np.clip((0.93 - y) / 0.05, 0, 1)
+        planche.paste(Image.fromarray(np.clip(a, 0, 255).astype("uint8"), "RGBA"), (k % 4 * case, k // 4 * case))
+    sauver(planche, "CouronneOnyx1")
+
+
+DESSINS = {"CouronneOnyx1": couronne_onyx, "Griffe1": griffe, "GriffesSol1": griffes_sol, "TigreTete1": tigre, "PlancheLumiere1": planche_surf, "RubanSoie1": ruban, "RubanDanger1": danger, "Etoile1": etoile, "Confetti1": confetti}
 
 if __name__ == "__main__":  # un nom ou plusieurs = seulement ceux-là ; un dessin par processus
     from multiprocessing import Process

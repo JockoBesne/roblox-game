@@ -9,7 +9,7 @@ Réglages d'une pose (degrés ; tous facultatifs, chacun garde sa propre courbe)
   wx wy wz   taille (wx négatif = penché en avant) ; nx ny nz : tête
   bras       af = levé devant (180 = au-dessus de la tête), as_ = écarté, at = tourné, ae = coude plié
   jambes     lf = levée devant (négatif = derrière), ls = écartée, lt = tournée, lk = genou plié, lp = pointe tendue
-  Préfixe r ou l pour un seul côté (raf, llk...).
+  Préfixe r ou l pour un seul côté (raf, ras_, llk...).
   RF LF RH LH = (x, y, z, force) : cheville ou poignet posé sur ce point, y au-dessus du sol (force 0 à 1)
   sol        1 = le point le plus bas du corps est posé sur le sol
 Il faut numpy."""
@@ -77,12 +77,14 @@ def courbe(cles, u):
 DEFAUT = {"as_": 8, "ae": 12, "ls": 3}
 COMMUNS = ("af", "as_", "at", "ae", "lf", "ls", "lt", "lk", "lp")
 POINTS = ("RF", "LF", "RH", "LH")
+CONNUS = {"x", "y", "z", "flip", "tilt", "twist", "yaw", "wx", "wy", "wz", "nx", "ny", "nz", "sol", *COMMUNS, *POINTS, *(c + n for c in "rl" for n in COMMUNS), *(p + str(i) for p in POINTS for i in range(4))}
 
 
 def ranger(poses):
     """[(u, {réglage: valeur})] -> une courbe par réglage ; un réglage commun est donné aux deux côtés."""
     pistes = {}
     for u, pose in sorted(poses, key=lambda p: p[0]):
+        assert not set(pose) - CONNUS, f"réglage inconnu : {set(pose) - CONNUS}"
         plein = {}
         for nom, v in pose.items():
             if nom in COMMUNS:

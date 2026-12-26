@@ -6,6 +6,10 @@ Contrat lu par Controllers/FigureFx (repères de l'animation : Saut = le pied qu
     Start éclate au Saut, Along émet en l'air, Arrival éclate à l'Impact, Dodge éclate à chaque esquive en figure,
     Hero éclate en plus à l'Impact quand le combo vient de passer une dizaine ; Point = bout d'un ruban.
     Start, Arrival et Hero sont posés au sol, là où est le joueur ; avec l'attribut Follow, ils restent accrochés à lui ;
+    attribut Figure = seulement pour cette figure (JumpOverCourt ou RoueSautee) ;
+  ParticleEmitter, attributs EmitCount et EmitDelay (secondes après l'éclat) ;
+  Folder, attribut SnapDelay : à la fin de la roue, Arrival attend ce temps (il claque des doigts) ;
+  Highlight : silhouette du corps, allumée au Saut, qui s'efface à l'Impact ;
   Trail et Beam : allumés du Saut à l'Impact.
 Échelle : commun = ses rubans ; rare = + pendant le saut, réception et esquive ; épique = + départ et final ; légendaire et mythique = + le sol.
 Règle : le joueur doit toujours voir les balles. En l'air, rien de plein au milieu, moins de 0,4 s ; le grand final est derrière le corps,
@@ -36,21 +40,22 @@ def degrade(c, c2=None):
 
 
 def E(nom, img, n=0, rate=0, vie=(0.3, 0.4), taille=((0, 1), (1, 1)), transp=((0, 0), (1, 1)), c="ffffff", c2=None, br=1, le=0, z=0, rot=(0, 0), rs=(0, 0),
-      vit=(0.001, 0.001), etal=0, acc=0, drag=0, squash=0, grille=1, ips=None, fixe=False, file=False, plat=False, tunnel=False, suit=False, vers="Front"):
+      vit=(0.001, 0.001), etal=0, acc=0, drag=0, squash=0, grille=1, ips=None, fixe=False, file=False, plat=False, tunnel=False, suit=False, vers="Front", retard=0, debout=False):
     """Une couche (mêmes réglages que art/trainees/effets.py). n = éclate une fois ; rate = par seconde ; taille = demi-largeur ;
-    z négatif = derrière le corps ; plat = posé au sol ; file = couché dans le sens du vol ; ips = planche en boucle ; suit = reste sur le joueur."""
+    z négatif = derrière le corps ; plat = posé au sol ; file = couché dans le sens du vol ; ips = planche en boucle ; suit = reste sur le joueur ;
+    retard = secondes après l'éclat ; debout = face à la caméra mais toujours droit."""
     p = {
         "Enabled": False, "Rate": rate, "Texture": IMAGES[img], "Lifetime": plage(vie), "Size": suite(taille), "Transparency": suite(transp), "Color": degrade(c, c2),
         "Brightness": br, "LightEmission": le, "LightInfluence": 0, "ZOffset": z, "Rotation": plage(rot), "RotSpeed": plage(rs), "Speed": plage(vit),
         "SpreadAngle": list(etal) if isinstance(etal, tuple) else [etal, etal], "Drag": drag, "Squash": suite(((0, squash), (1, squash))), "Acceleration": [0, acc, 0], "LockedToPart": suit,
-        "EmissionDirection": "Top" if plat else vers, "Orientation": "VelocityPerpendicular" if plat or tunnel else "VelocityParallel" if file else "FacingCamera",
+        "EmissionDirection": "Top" if plat else vers, "Orientation": "VelocityPerpendicular" if plat or tunnel else "VelocityParallel" if file else "FacingCameraWorldUp" if debout else "FacingCamera",
     }
     if grille > 1:
         boucle = bool(ips) or fixe
         p.update(FlipbookLayout=f"Grid{grille}x{grille}", FlipbookMode="Loop" if boucle else "OneShot", FlipbookStartRandom=boucle, FlipbookBlendFrames=not boucle)
         if boucle:
             p["FlipbookFramerate"] = plage((ips or 0, ips or 0))
-    return {"name": nom, "className": "ParticleEmitter", "properties": p, **({"attributes": {"EmitCount": n}} if n else {})}
+    return {"name": nom, "className": "ParticleEmitter", "properties": p, **({"attributes": {"EmitCount": n, **({"EmitDelay": retard} if retard else {})}} if n else {})}
 
 
 numero = 0
@@ -59,13 +64,15 @@ numero = 0
 DROIT, COUCHE = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]]  # COUCHE : la largeur du Beam suit la profondeur du pied, pas sa hauteur
 
 
-def point(moment, xyz, couches=(), part=None, ident=None, sens=DROIT):
+def point(moment, xyz, couches=(), part=None, ident=None, sens=DROIT, figure=None):
     a = {"name": moment, "className": "Attachment", "properties": {"CFrame": {"CFrame": {"position": list(xyz), "orientation": sens}}}}
     marques = {}
     if part:
         marques["Part"] = part
     if ident:
         marques["Rojo_Id"] = ident  # Rojo y relie le ruban (Rojo_Target_Attachment0 et 1)
+    if figure:
+        marques["Figure"] = figure
     if moment == "Dodge" or any(e["properties"]["LockedToPart"] for e in couches):
         marques["Follow"] = True
     if marques:
@@ -255,33 +262,47 @@ def tigre():
 
 # ------------------------------------------------------------------ MYTHIQUE : va avec l'aura et la traînée Eclipse (onyx, rouge vif, jamais d'or)
 def eclipse():
-    SANG = "ff2622"
-    etinc = gouttes(c="ffb09a", c2=SANG, br=3, le=0.9, acc=6)
+    """Le vol est une éclipse entière : l'anneau de feu s'ouvre en croissant, le corps devient l'ombre au milieu, puis l'éclat de diamant.
+    À l'impact, le sol se fend et des lames d'onyx jaillissent autour du poing (ou au claquement de doigts, après la roue)."""
+    SANG, BLANC = "ff2622", "ffe6dc"
+    braise = gouttes(c="ffb09a", c2=SANG, br=3, le=0.9, acc=6)
     foudre = dict(img="FoudreEclipse1", grille=4, ips=18, rot=(-180, 180), br=2, le=0.3, transp=CLAQUE)
     onyx = dict(img="EclatOnyx1", grille=2, fixe=True, rot=(-180, 180), rs=(-260, 260), br=1.3, transp=((0, 0), (0.75, 0), (1, 1)))
+    eclair = lambda t, **q: dict(dict(img="EclatDiamant1", n=1, vie=(0.24, 0.24), taille=((0, t), (0.25, t * 0.8), (1, 0.05)), c=BLANC, br=4, le=0.8, z=1.2), **q)
     lames = [r for part, l in (("RightHand", 0.5), ("LeftHand", 0.5)) for r in ruban(part, (-l, -0.1, 0), (l, -0.1, 0), "12030a", "2a0610", vie=0.4, br=1, le=0, fin=0.6) + ruban(part, (-0.14, -0.2, 0), (0.14, -0.2, 0), "ff4a3c", "a00812", vie=0.46, br=3, le=0.6, fin=0.5)]
+    couronne = E("Couronne", "AnneauFeu1", suit=True, n=1, vie=(0.66, 0.66), taille=((0, 5.2), (0.2, 6.1), (1, 6.4)), transp=((0, 0), (1, 0)), grille=4, z=-1.4, br=1.5)
+    ombre = {"name": "Ombre", "className": "Highlight", "properties": {"Enabled": False, "FillColor": rgb("0a0206"), "FillTransparency": 0.06, "OutlineColor": rgb("ff4030"), "OutlineTransparency": 0, "DepthMode": "Occluded"}}
     return ("ff4438", "8a0d18", lames + pieds(SANG, "3a0410", large=0.3, vie=0.3, br=2) + [
-        point("Start", (0, -0.5, 0), [
-            E("Porte", "AnneauFeu1", n=1, vie=(0.4, 0.4), taille=((0, 3), (1, 3.3)), transp=((0, 0), (1, 0)), grille=4, z=-0.9, br=1.4), E("Foudre", n=3, vie=(0.16, 0.3), taille=((0, 1.6, 0.3), (1, 1.6, 0.3)), **foudre)]),
-        point("Start", (0, SOL, 0), [onde("OndeNoire", "0a0206", 4, 0.42, z=0.45, br=1, le=0), onde("Onde", SANG, 3.4, br=3)]),
+        ombre,
+        point("Start", (0, 0, 0), [couronne], part="LowerTorso", figure="JumpOverCourt"),
+        point("Start", (0, -0.2, 0), [couronne], figure="RoueSautee"),
+        point("Start", (0, SOL, 0), [onde("OndeNoire", "0a0206", 4.4, 0.42, z=0.45, br=1, le=0), onde("Onde", SANG, 3.8, br=3), onde("OndeFine", BLANC, 2.6, 0.24, z=0.7, br=2)]),
         point("Along", (0, -0.2, 0), [
-            E("Etincelles", rate=30, **dict(etinc, vit=(2, 7))), E("Onyx", rate=12, vie=(0.3, 0.42), vit=(2, 6), etal=180, drag=2, taille=((0, 0.36, 0.12), (1, 0.2, 0.08)), **onyx),
-            E("Foudre", rate=11, vie=(0.12, 0.24), taille=((0, 1.35, 0.3), (1, 1.35, 0.3)), z=-0.4, **foudre)]),
-        point("Arrival", (0, SOL, 0), [
-            E("Fissures", "FissureEclipse1", n=1, vie=(1.1, 1.1), taille=((0, 0.8), (0.07, 3.3), (1, 3.4)), plat=True, z=0.4, rot=(-180, 180), br=1.5, transp=((0, 0), (0.65, 0), (1, 1))),
-            onde("OndeNoire", "0a0206", 6.4, 0.48, z=0.45, br=1, le=0), onde("Onde", SANG, 5.6, 0.42, br=3, le=0.6)]),
-        point("Arrival", (0, -2.3, 0), [
-            E("Onyx", n=9, vie=(0.4, 0.65), vit=(11, 19), etal=(42, 180), vers="Top", acc=-50, taille=((0, 0.42, 0.14), (1, 0.26, 0.08)), **onyx), E("Etincelles", n=12, **dict(etinc, vit=(8, 16))),
-            E("Foudre", n=3, vie=(0.15, 0.32), taille=((0, 1.7, 0.4), (1, 1.7, 0.4)), vit=(4, 8), etal=(0, 180), drag=6, **foudre)]),
-        point("Dodge", (0, -0.4, 0), [
-            E("Anneau", "AnneauFeu1", suit=True, n=1, vie=(0.32, 0.32), taille=((0, 2.8), (1, 3.1)), transp=((0, 0), (1, 0)), grille=4, z=-0.9, br=1.5), E("Foudre", suit=True, n=4, vie=(0.12, 0.28), taille=((0, 1.8, 0.4), (1, 1.8, 0.4)), z=0.4, **foudre),
-            E("Etincelles", n=9, **dict(etinc, vit=(9, 17)))]),
-        point("Hero", (0, 0.9, 0.4), [  # l'éclipse totale se lève derrière lui
-            E("Couronne", "CouronneEclipse1", n=1, vie=(1.1, 1.1), taille=((0, 1.5), (0.14, 6), (1, 6.8)), br=2, le=0.3, z=-3.4, rs=(25, 25), transp=((0, 0.4), (0.12, 0), (0.6, 0.05), (1, 1)), suit=True),
-            E("Lune", "LuneNoire1", n=1, vie=(1.1, 1.1), taille=((0, 1), (0.14, 3.5), (1, 3.7)), br=1.3, z=-3, transp=((0, 0.4), (0.1, 0), (0.7, 0), (1, 1)), suit=True)]),
+            E("Braises", rate=16, **dict(braise, vit=(2, 6))),
+            E("Foudre", rate=6, vie=(0.12, 0.24), taille=((0, 1.5, 0.3), (1, 1.5, 0.3)), z=-0.4, **foudre)]),
+        # le poing touche : un éclat, net et court ; après la roue, l'étincelle au bout des doigts
+        point("Arrival", (0.4, -2.5, -1.4), [E("Choc", "MangaEclipse1", n=1, vie=(0.12, 0.12), taille=((0, 5), (1, 3.4)), c="ffffff", br=1.4, z=-1, rot=(-180, 180), transp=((0, 0), (1, 0))), E("Etoile", **eclair(3.4, retard=0.05))], figure="JumpOverCourt"),
+        point("Arrival", (0, -0.2, 0), [E("Etoile", suit=True, **eclair(3, vie=(0.3, 0.3)))], part="RightHand", figure="RoueSautee"),
+        point("Arrival", (0, SOL, -0.6), [
+            E("Fissures", "FissureEclipse1", n=1, retard=0.03, vie=(1.2, 1.2), taille=((0, 1.4), (0.06, 6.4), (1, 6.6)), plat=True, z=0.4, rot=(-180, 180), br=1.6, transp=((0, 0), (0.6, 0), (1, 1))),
+            E("Sceau", "SceauEclipse1", n=1, retard=0.03, vie=(0.95, 0.95), taille=((0, 0.8), (0.12, 3.3), (1, 3.6)), plat=True, z=0.55, br=2, rs=(110, 110), transp=((0, 0.2), (0.1, 0), (0.6, 0.1), (1, 1))),
+            onde("OndeNoire", "0a0206", 8, 0.5, z=0.45, br=1, le=0, retard=0.05), onde("Onde", SANG, 7, 0.44, br=3, le=0.6, retard=0.05), onde("OndeFine", BLANC, 5, 0.22, z=0.7, br=3)]),
+        point("Arrival", (0, SOL + 3.6, -0.6), [  # pied des lames : 0,86 de la case, soit 0,72 demi-taille sous le milieu
+            E("Lames", "CouronneOnyx1", n=1, retard=0.05, vie=(0.62, 0.62), taille=((0, 5.2), (1, 5.2)), transp=((0, 0), (1, 0)), grille=4, debout=True, z=-1.6, br=1.15)]),
+        point("Arrival", (0, -2.3, -0.6), [
+            E("Onyx", n=12, retard=0.05, vie=(0.45, 0.75), vit=(13, 24), etal=(48, 180), vers="Top", acc=-58, taille=((0, 0.46, 0.16), (1, 0.26, 0.08)), **onyx), E("Braises", n=16, retard=0.03, **dict(braise, vit=(10, 22), vie=(0.3, 0.6))),
+            E("Foudre", n=3, retard=0.1, vie=(0.15, 0.34), taille=((0, 1.9, 0.4), (1, 1.9, 0.4)), vit=(4, 9), etal=(0, 180), drag=6, **foudre)]),
+        point("Dodge", (0, -0.2, 0), [
+            E("Diamant", suit=True, **eclair(3.2, vie=(0.3, 0.3), rot=(-20, 20))), E("Foudre", suit=True, n=4, vie=(0.12, 0.28), taille=((0, 1.8, 0.4), (1, 1.8, 0.4)), z=0.4, **foudre),
+            E("Braises", n=12, **dict(braise, vit=(10, 19)))]),
+        point("Hero", (0, 1.4, 0.4), [  # l'éclipse totale se lève derrière lui
+            E("Impact", "MangaEclipse1", n=1, vie=(0.12, 0.12), taille=((0, 7), (1, 8.5)), c="ffffff", br=1.2, z=-3.6, transp=((0, 0), (1, 0)), rot=(-180, 180)),
+            E("Couronne", "CouronneEclipse1", n=1, vie=(1.2, 1.2), taille=((0, 2), (0.12, 8), (1, 9)), br=2.2, le=0.3, z=-3.4, rs=(25, 25), transp=((0, 0.4), (0.12, 0), (0.6, 0.05), (1, 1)), suit=True),
+            E("Lune", "LuneNoire1", n=1, vie=(1.2, 1.2), taille=((0, 1.4), (0.12, 4.7), (1, 5)), br=1.4, z=-3, transp=((0, 0.4), (0.1, 0), (0.7, 0), (1, 1)), suit=True),
+            E("Diamant", suit=True, **eclair(6, retard=0.12, vie=(0.4, 0.4)))]),
         point("Hero", (0, SOL, 0), [
-            E("Sceau", "SceauEclipse1", n=1, vie=(1.15, 1.15), taille=((0, 1.4), (0.15, 4.4), (1, 4.8)), plat=True, z=0.55, br=2, rs=(80, 80), transp=((0, 0.3), (0.1, 0), (0.7, 0.05), (1, 1))), onde("GrandeOnde", SANG, 9, 0.55, br=3)]),
-    ])
+            E("GrandSceau", "SceauEclipse1", n=1, vie=(1.25, 1.25), taille=((0, 2), (0.15, 6.4), (1, 7)), plat=True, z=0.5, br=2, rs=(-70, -70), transp=((0, 0.3), (0.1, 0), (0.7, 0.05), (1, 1))), onde("GrandeOnde", SANG, 12, 0.6, br=3)]),
+    ], {"SnapDelay": 0.08})
 
 
 STYLES = {"Shinobi": shinobi, "FreeRunner": free_runner, "BBoy": bboy, "PerfectTen": perfect_ten, "CrashDummy": crash_dummy,
@@ -291,8 +312,8 @@ if __name__ == "__main__":
     dossier = os.path.join(ICI, "..", "..", "assets", "Cosmetics", "Figures")
     os.makedirs(dossier, exist_ok=True)
     for nom, f in STYLES.items():
-        c, ombre, enfants = f()
-        modele = {"className": "Folder", "attributes": {"Color": {"Color3": rgb(c)}, "GhostColor": {"Color3": rgb(ombre)}}, "children": enfants}
+        c, ombre, enfants, *plus = f()
+        modele = {"className": "Folder", "attributes": {"Color": {"Color3": rgb(c)}, "GhostColor": {"Color3": rgb(ombre)}, **(plus[0] if plus else {})}, "children": enfants}
         json.dump(modele, open(os.path.join(dossier, nom + ".model.json"), "w", encoding="utf-8", newline="\n"), indent="\t")
         compte = {}
         for a in enfants:
