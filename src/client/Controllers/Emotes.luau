@@ -1,16 +1,26 @@
 --!strict
 -- Joue une emote de la boutique (#160) sur son propre personnage : Roblox la montre d'elle-même aux autres, sans remote.
+-- Lancée par la touche « Emote » (G, croix vers le bas à la manette, bouton rond sur téléphone ; menu Réglages) quand une
+-- emote est équipée, hors des manches. Rappuyer l'arrête.
 --   Emotes.play(id) : le personnage se tourne vers la caméra et joue l'emote ; rend false si ce n'est pas possible.
 --   Emotes.stop()   : l'arrête. Elle s'arrête aussi toute seule dès que le joueur bouge, saute, dashe ou entre dans l'arène.
 -- L'entrée (Intro) se joue une fois, puis la boucle (Loop) prend le relais pendant OVERLAP secondes où les deux ont les
 -- mêmes poses (art/emotes/exporter.py) : l'enchaînement ne se voit pas. Effets et sons : Controllers/EmoteFx.
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
+local Freeze = require(script.Parent.Freeze)
+local Settings = require(script.Parent.Settings)
+local TouchButtons = require(script.Parent.TouchButtons)
+
+local ACTION = "Emote"
 
 local COOLDOWN = 0.8 -- secondes entre deux lancements (Controllers/EmoteFx coupe les effets à 0,5 s)
 local OVERLAP = 0.3 -- MARGE de art/emotes/exporter.py
@@ -56,7 +66,10 @@ local function load(animator: Animator, name: string, assetId: string?, looped: 
 end
 
 local function allowed(humanoid: Humanoid): boolean
+	local root = humanoid.RootPart
 	return humanoid.Health > 0
+		and root ~= nil
+		and not root.Anchored -- exercice de l'arène libre, élimination : une autre animation joue
 		and humanoid.Parent == player.Character
 		and player:GetAttribute("Alive") ~= true -- jamais pendant une manche
 		and humanoid.MoveDirection.Magnitude < 0.1
@@ -130,8 +143,46 @@ local function step()
 	end
 end
 
+-- Relie la touche et le bouton tactile à l'emote équipée ; rien pendant une manche ou sans emote.
+local bound = ""
+local function bind()
+	local id: string? = Equipped.decode(player:GetAttribute("Equipped")).Emotes
+	if player:GetAttribute("Alive") == true then
+		id = nil
+	end
+	local settings = Settings.get()
+	local wanted = if id then `{id} {settings.Keys.Emote} {settings.Pad.Emote}` else ""
+	if wanted == bound then
+		return
+	end
+	bound = wanted
+	if not id then
+		ContextActionService:UnbindAction(ACTION)
+		return
+	end
+	ContextActionService:BindAction(ACTION, function(_, state)
+		-- Menu ouvert, ou bouton choisi avec la croix de la manette : la touche ne sert pas à l'emote.
+		if Freeze.held() or GuiService.SelectedObject then
+			return Enum.ContextActionResult.Pass
+		elseif state == Enum.UserInputState.Begin then
+			if current then
+				Emotes.stop()
+			else
+				Emotes.play(id)
+			end
+		end
+		return Enum.ContextActionResult.Sink
+	end, true, table.unpack(Settings.inputs("Emote")))
+	ContextActionService:SetTitle(ACTION, "Emote")
+	TouchButtons.place(ACTION, 0.3, -0.75, 0.6) -- au-dessus du saut, à droite de la figure
+end
+
 function Emotes.start()
 	RunService.Heartbeat:Connect(step)
+	bind()
+	Settings.changed.connect(bind)
+	player:GetAttributeChangedSignal("Equipped"):Connect(bind)
+	player:GetAttributeChangedSignal("Alive"):Connect(bind)
 end
 
 return Emotes

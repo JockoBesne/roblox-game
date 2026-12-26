@@ -1,6 +1,6 @@
 --!strict
 -- Rappel des touches, en petit à droite de l'écran (hub et partie) : se déplacer, sauter, double saut, dash, figure,
--- boutique (hub), réglages ; à la manette, aussi le curseur (clic du stick droit, R3), qui sert à cliquer sur les
+-- emote (si une est équipée), boutique (hub), réglages ; à la manette, aussi le curseur (clic du stick droit, R3), qui sert à cliquer sur les
 -- boutons à l'écran. Caché si le joueur l'a décoché dans le menu Réglages (Settings.shown("Controls")).
 -- Clavier ou manette : sur téléphone, les boutons à l'écran suffisent. Suit UserInputService.PreferredInput (un
 -- joueur qui passe du clavier à la manette ou au tactile voit le rappel changer ou disparaître).
@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -35,6 +36,9 @@ local function rows(gamepad: boolean): { { string } }
 		{ key(keys.Dash), t.Dash },
 		{ key(keys.Figure), t.Figure },
 	}
+	if Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped")).Emotes then
+		table.insert(list, { key(keys.Emote), t.Emote })
+	end
 	if Place == "Hub" then
 		table.insert(list, { key(keys.Interact), t.Shop })
 	end
@@ -97,6 +101,7 @@ function ControlsHint.start()
 	rebuild()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(rebuild)
 	Settings.changed.connect(rebuild)
+	Players.LocalPlayer:GetAttributeChangedSignal("Equipped"):Connect(rebuild)
 
 	-- Manette : clic du stick droit = curseur virtuel de Roblox (stick pour viser, A pour cliquer), et retour.
 	-- Priorité au-dessus du blocage de Controllers/Freeze, pour s'en servir dans les menus.
