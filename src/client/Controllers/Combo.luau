@@ -620,7 +620,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 				if milestone then
 					Sounds.play("Milestone")
 				elseif trick then
-					Sounds.play("Figure")
+					Sounds.figure()
 				else
 					Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
 				end
