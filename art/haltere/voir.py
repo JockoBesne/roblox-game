@@ -1,6 +1,7 @@
-"""Aperçu des effets des haltères sans Studio, vus de dos comme en jeu, pendant le squat.
-Usage : python art/haltere/voir.py fonds sortie.png 0-9,13 [film]    fonds = dossier de fonds.py ; film : 6 instants d'un seul haltère
-Lit effets_halteres.py : ce qu'on voit ici est ce qui est écrit dans Sport.rbxm. Le contour noir passe devant les particules, comme dans Roblox."""
+"""Aperçu des effets du matériel de l'arène libre sans Studio, vus de dos comme en jeu, pendant l'exercice.
+Usage : python art/haltere/voir.py [--pierres] fonds sortie.png 0-9,13 [film]
+fonds = dossier de fonds.py (celui de art/pierre avec --pierres) ; film : 6 instants d'un seul palier
+Lit effets_halteres.py ou effets_pierres.py : ce qu'on voit ici est ce qui est écrit dans Sport.rbxm ou Forest.rbxm. Le contour noir passe devant les particules, comme dans Roblox."""
 import json
 import math
 import os
@@ -9,11 +10,16 @@ import sys
 import tempfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, ICI)
-import effets_halteres as fx  # noqa: E402
+sys.path[:0] = [ICI, os.path.join(ICI, "..", "pierre")]
+PIERRES = ["--pierres"] if "--pierres" in sys.argv else []
+if PIERRES:
+    sys.argv.remove("--pierres")
+    import effets_pierres as fx  # noqa: E402
+else:
+    import effets_halteres as fx  # noqa: E402
 
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"  # il a numpy
-W, H, N = 720, 512, 1024
+N = 1024
 T0 = 7.3  # secondes : tout est bien lancé
 
 
@@ -25,12 +31,22 @@ def dessin(nom):
     raise FileNotFoundError(nom)
 
 
+def lire(chemin):
+    """Image calculée (.npy : numpy n'est que dans le Python de Blender)."""
+    from PIL import Image
+    brut = open(chemin, "rb").read()
+    fin = 10 + int.from_bytes(brut[8:10], "little")
+    h, w = eval(brut[10:fin].decode())["shape"][:2]
+    return Image.frombytes("RGB", (w, h), brut[fin:])
+
+
 def rendre(fonds, dossier, t, temps):
     import numpy as np
     F = np.load(f"{fonds}/T{t}.npz")
-    M, foc = np.linalg.inv(F["cam"]), W / 2 / math.tan(float(F["angle"]) / 2)
-    k, sol = float(F["taille"]), float(F["sol"])
     art, z = F["art"], F["z"]
+    H, W = z.shape
+    M, foc = np.linalg.inv(F["cam"]), max(W, H) / 2 / math.tan(float(F["angle"]) / 2)
+    bouge, sol = float(F["bouge"]), float(F["sol"])
     hx = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
     img = {}
 
@@ -39,26 +55,22 @@ def rendre(fonds, dossier, t, temps):
         return W / 2 + c[0] / -c[2] * foc, H / 2 - c[1] / -c[2] * foc, -c[2]
     v = np.arange(H)[:, None]
     horizon = ecran((0, sol, -400))[1]
-    pied = ecran((0, sol, 0))[1]
     f = np.clip((v - horizon) / max(H - horizon, 1), 0, 1)
     ciel = hx("8fb9e4") + (hx("d3e6f7") - hx("8fb9e4")) * np.clip(v / max(horizon, 1), 0, 1)
     im = np.where((v < horizon)[..., None], ciel[:, None], (hx("7fb871") + (hx("5a9c50") - hx("7fb871")) * f)[:, None]).astype(np.float32)
     im = np.broadcast_to(im, (H, W, 3)).copy()
     a = art[..., 3:]
     im = im * (1 - a) + art[..., :3] * a
-    # Ce qui déborde : la place du joueur (entre les deux poids) et le tour des poids, élargi de MARGE
-    x0, x1, y0, y1, _, _ = fx.cadre(t)
-    m = fx.MARGE * fx.taille(t)
-    bord = lambda x, y: ecran((x, y, 0))[:2]
-    joueur = np.zeros((H, W), bool)
-    joueur[:, int(bord(-x0, 0)[0]):int(bord(x0, 0)[0])] = True
-    poids = np.zeros((H, W), bool)
-    for a, b in ((x0, x1), (-x1, -x0)):
-        (g0, h0), (g1, h1) = bord(a - m, y1 + fx.HAUTEUR * fx.taille(t)), bord(b + m, y0 - m)
-        poids[max(0, int(h0)):int(h1), max(0, int(g0)):int(g1)] = True
+    # Ce qui déborde : la place du joueur et le tour du matériel, d'après les cadres (x0, x1, y0, y1) de fx.zones
+    cadres = {}
+    for nom, boites in fx.zones(t).items():
+        cadres[nom] = np.zeros((H, W), bool)
+        for x0, x1, y0, y1 in boites:
+            (g0, h0), (g1, h1) = ecran((x0, y1, 0))[:2], ecran((x1, y0, 0))[:2]
+            cadres[nom][max(0, int(h0)):max(0, int(h1)), max(0, int(g0)):max(0, int(g1))] = True
     voile = np.zeros((H, W), np.float32)
-    # squat : le poids monte et descend, les particules libres restent où elles sont nées
-    squat = lambda q: 0.6 * k * math.cos(2 * math.pi * q / 1.2)
+    # le matériel monte et descend, les particules libres restent où elles sont nées
+    squat = lambda q: bouge * math.cos(2 * math.pi * q / 1.2)
     alea, P = np.random.default_rng(t + 1), []
     for (px, py, pz), c in fx.couches(t):
         g = lambda n, d=(0, 0): alea.uniform(*c.get(n, d))
@@ -73,6 +85,8 @@ def rendre(fonds, dossier, t, temps):
             dr = c.get("drag", 0) * math.log(2)
             dist = vit * ((1 - math.exp(-dr * age)) / dr if dr else age)
             dirx, diry, dirz = math.sin(ax), math.cos(ax) * math.cos(ay), math.sin(ay)
+            if c.get("vers") == "Back":  # vers la caméra
+                diry, dirz = dirz, diry
             y = py + dist * diry + c.get("acc", 0) * age * age / 2 + (0 if c.get("suit") else squat(temps - age) - squat(temps))
             it = lambda s, j=1: float(np.interp(u, [p[0] for p in s], [p[j] if len(p) > j else 0 for p in s]))
             n = c.get("grille", 1) ** 2
@@ -107,14 +121,15 @@ def rendre(fonds, dossier, t, temps):
         voile[y0:y1, x0:x1] = np.maximum(voile[y0:y1, x0:x1], aa[..., 0])
         im[y0:y1, x0:x1] = np.clip(zone * (1 - aa * (1 - c.get("le", 0))) + col * aa, 0, 1)
     vu = max(float(voile.sum()), 1)
-    print(f"T{t} joueur {100 * voile[joueur].sum() / vu:.0f} % dehors {100 * voile[~poids].sum() / vu:.0f} %", flush=True)
+    part = lambda m: f"{100 * voile[m].sum() / vu:.0f} %"
+    print(f"T{t} joueur", part(cadres["joueur"]), "dehors", part(~cadres["poids"]), flush=True)
     m = F["masque"][..., 0] * F["masque"][..., 3]
     gros = m
     for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (-1, 1), (1, -1), (-1, -1)):
         gros = np.maximum(gros, np.roll(m, (dy, dx), (0, 1)))
     trait = (gros - m)[..., None]
     im = im * (1 - trait) + hx("1b1030") * trait
-    (im * 255).astype(np.uint8).tofile(f"{dossier}/r_{t}_{temps:.3f}.raw")
+    np.save(f"{dossier}/r_{t}_{temps:.3f}.npy", (im * 255).astype(np.uint8))
 
 
 if __name__ == "__main__":
@@ -137,13 +152,16 @@ if __name__ == "__main__":
             open(f"{d}/{nom}.raw", "wb").write(im.tobytes())
         jobs = [f"{t}@{s:.3f}" for t, s in vues]
         n = min(6, len(jobs))
-        assert not any([p.wait() for p in [subprocess.Popen([BLENDER, os.path.abspath(__file__), "--calcul", fonds, d, *jobs[i::n]]) for i in range(n)]])
-        cols, w, h = min(4 if len(vues) > 6 else 3, len(vues)), 500, 500 * H // W
+        assert not any([p.wait() for p in [subprocess.Popen([BLENDER, os.path.abspath(__file__), *PIERRES, "--calcul", fonds, d, *jobs[i::n]]) for i in range(n)]])
+        images = [lire(f"{d}/r_{t}_{s:.3f}.npy") for t, s in vues]
+        cols = min((5 if PIERRES else 4) if len(vues) > 6 else 3, len(vues))
+        w = 2000 // cols
+        h = w * images[0].height // images[0].width
         o = Image.new("RGB", (cols * (w + 8) + 8, -(-len(vues) // cols) * (h + 36) + 8), (28, 24, 44))
         dr, police = ImageDraw.Draw(o), ImageFont.truetype("C:/Windows/Fonts/ariblk.ttf", 20)
-        for i, (t, s) in enumerate(vues):
+        for i, ((t, _), im) in enumerate(zip(vues, images)):
             x, y = 8 + i % cols * (w + 8), 4 + i // cols * (h + 36)
             dr.text((x + 4, y + 2), f"{t + 1}. {noms[str(t)]}", font=police, fill=(255, 224, 102))
-            o.paste(Image.frombytes("RGB", (W, H), open(f"{d}/r_{t}_{s:.3f}.raw", "rb").read()).resize((w, h), Image.LANCZOS), (x, y + 30))
+            o.paste(im.resize((w, h), Image.LANCZOS), (x, y + 30))
         o.save(sortie)
     print(sortie)

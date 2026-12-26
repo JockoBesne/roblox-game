@@ -240,6 +240,7 @@ return {
 		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
 		Curl = { Id = "rbxassetid://91097615742113", Speed = 1 }, -- arène libre du Néon, pareil (art/animations/Curl.json)
 		Deadlift = { Id = "rbxassetid://110740552392089", Speed = 1 }, -- arène libre d'Inferno (art/animations/Deadlift.json)
+		PushUp = { Id = "rbxassetid://109872141823331", Speed = 1 }, -- arène libre de la Forest (art/animations/PushUp.json)
 		PullUp = { Id = "rbxassetid://86119122650622", Speed = 1 }, -- arène libre du Gladiateur (art/animations/PullUp.json)
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
@@ -406,9 +407,9 @@ return {
 		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
 		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
 		Free = {
-			Arenas = { Sport = "Squat", Neon = "Curl", Gladiator = "PullUp", Inferno = "Deadlift" } :: { [string]: string },
+			Arenas = { Sport = "Squat", Forest = "PushUp", Neon = "Curl", Gladiator = "PullUp", Inferno = "Deadlift" } :: { [string]: string },
 			-- Objets hauts (ou charges pendues bas) : recul de caméra en plus, par stud entre la prise et leur centre.
-			CameraRise = { Neon = 1.4, Gladiator = 1.3, Inferno = 1 } :: { [string]: number },
+			CameraRise = { Forest = 1.4, Neon = 1.4, Gladiator = 1.3, Inferno = 1 } :: { [string]: number },
 			-- Recul maximum, en studs, pour rester dans l'arène avec un objet plus large qu'elle (l'île du dernier palier).
 			CameraMax = { Inferno = 60 } :: { [string]: number },
 			RepSeconds = 2,
