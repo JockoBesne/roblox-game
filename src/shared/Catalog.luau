@@ -56,14 +56,23 @@ Catalog.items = {
 	item("MangaPanel", "Manga Panel", "Counters", "Common"),
 	item("NeonSign", "Neon Sign", "Counters", "Rare"),
 	item("HypeMeter", "Hype Meter", "Counters", "Epic"),
-	-- Emotes (7)
+	-- Emotes (16)
 	item("PeaceSign", "Peace Sign", "Emotes", "Common"),
 	item("Clap", "Clap", "Emotes", "Common"),
 	item("LetsGo", "Let's Go!", "Emotes", "Common"),
 	item("StadiumWave", "Stadium Wave", "Emotes", "Common"),
 	item("Facepalm", "Facepalm", "Emotes", "Common"),
+	item("Jawline", "Jawline", "Emotes", "Common"),
+	item("DustOff", "Dust Off", "Emotes", "Common"),
 	item("TooCool", "Too Cool", "Emotes", "Rare"),
 	item("HypeHorn", "Hype Horn", "Emotes", "Rare"),
+	item("VillainArc", "Villain Arc", "Emotes", "Rare"),
+	item("AboveYou", "Above You", "Emotes", "Rare"),
+	item("AuraFarmer", "Aura Farmer", "Emotes", "Rare"),
+	item("PowerUp", "Power Up", "Emotes", "Epic"),
+	item("DontLookBack", "Don't Look Back", "Emotes", "Epic"),
+	item("Untouchable", "Untouchable", "Emotes", "Epic"),
+	item("CleanCut", "Clean Cut", "Emotes", "Legendary"),
 } :: { Item }
 
 -- id → objet

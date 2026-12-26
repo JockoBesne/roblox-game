@@ -236,6 +236,26 @@ return {
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
+	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.
+	-- Faites par art/emotes/exporter.py ; numéros à remplir une fois publiées par le groupe.
+	Emotes = {
+		PeaceSign = { Loop = "" },
+		Clap = { Loop = "" },
+		LetsGo = { Loop = "" },
+		StadiumWave = { Loop = "" },
+		Facepalm = { Intro = "", Loop = "" },
+		Jawline = { Loop = "" },
+		DustOff = { Loop = "" },
+		TooCool = { Intro = "", Loop = "" },
+		HypeHorn = { Loop = "" },
+		VillainArc = { Intro = "", Loop = "" },
+		AboveYou = { Intro = "", Loop = "" },
+		AuraFarmer = { Loop = "" },
+		PowerUp = { Intro = "", Loop = "" },
+		DontLookBack = { Intro = "", Loop = "" },
+		Untouchable = { Intro = "", Loop = "" },
+		CleanCut = { Intro = "", Loop = "" },
+	} :: { [string]: { Intro: string?, Loop: string } },
 
 	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
 	-- (Controllers/Figures). En l'air, la touche ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
