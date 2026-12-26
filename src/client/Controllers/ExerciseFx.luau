@@ -58,11 +58,16 @@ function ExerciseFx.build(theme: string, tier: number): (Model, ((number) -> ())
 	return ExerciseGear.build(tier)
 end
 
--- Plus grande dimension du modèle de Chêne ; 0 pour un haltère du code, toujours petit.
-function ExerciseFx.reach(theme: string, tier: number): number
+-- Plus grande dimension du modèle de Chêne, et hauteur de son centre au-dessus des mains ; 0 pour un haltère du code,
+-- toujours petit.
+function ExerciseFx.reach(theme: string, tier: number): (number, number)
 	local made = source(theme, tier)
-	local size = if made then made:GetExtentsSize() else Vector3.zero
-	return math.max(size.X, size.Y, size.Z)
+	if not (made and made.PrimaryPart) then
+		return 0, 0
+	end
+	local size = made:GetExtentsSize()
+	local rise = made.PrimaryPart.CFrame:PointToObjectSpace(made:GetBoundingBox().Position).Y
+	return math.max(size.X, size.Y, size.Z), math.max(0, rise)
 end
 
 local function drop()

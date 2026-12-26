@@ -87,7 +87,8 @@ local function pace(factor: number?)
 end
 
 local function zoom(): number
-	return math.max(ZOOM * ExerciseGear.size(tier), ExerciseFx.reach(theme(), tier) / 2 + ROOM)
+	local reach, rise = ExerciseFx.reach(theme(), tier)
+	return math.max(ZOOM * ExerciseGear.size(tier), reach / 2 + ROOM + rise * (FREE.CameraRise[theme()] or 0))
 end
 
 -- La caméra recule jusqu'à voir le nouvel haltère ; déjà plus loin, elle ne bouge pas.
@@ -116,7 +117,7 @@ local function advance(character: Model, reps: number)
 		ExerciseFx.hold(character, theme(), tier)
 		recede()
 		ExerciseFx.party(character)
-		ExerciseGame.reveal(tier)
+		ExerciseGame.reveal(tier, T.Gear[theme()][tier + 1])
 	end
 	refresh()
 	pop()
@@ -538,7 +539,7 @@ local function build(): ScreenGui
 				fill.Size = UDim2.fromScale(0, 1)
 			end
 			draw(now)
-			name.Text = string.format(T.GearName, now + 1, T.Gear[now + 1])
+			name.Text = string.format(T.GearName, now + 1, T.Gear[theme()][now + 1])
 		end
 		local kilos = Reps.kilos(now)
 		goal.Text = if nextAt
