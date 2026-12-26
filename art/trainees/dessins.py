@@ -5,14 +5,17 @@ Planches 4 x 4 jouées une fois ; « le haut » = l'avant du dash pour ce qui se
   OndeChoc1      les ondes au sol, anneau qui se déchire, blanc à teinter
   CristalBrise1  Ice Breaker   couronne de cristaux qui jaillit puis se brise, en couleurs
   FoudreDieu1    Thunder God   grand éclair qui frappe, tremble, puis se casse, blanc à teinter
-  EclipseSoleil1 Eclipse       soleil noir et couronne rouge, en couleurs
-  Croissant1     Eclipse       lame en croissant noire à bord rouge, en couleurs
+  AnneauFeu1     Eclipse       anneau de feu qui entoure le joueur, en couleurs
+  AnneauDroit1   Eclipse       anneau très fin que le joueur traverse, moitié droite, en couleurs (AnneauGauche1 : l'autre moitié)
+  RubanSoleil1   Eclipse       ruban debout qui file à travers les anneaux, dégradé du soleil à la nuit (bande 256 x 1024)
+  SceauEclipse1  Eclipse       sceau gravé au sol (une seule case), en couleurs
 Usage : python art/trainees/dessins.py [nom ...]   (PIL seulement ; un processus par image)"""
 import math
 import os
 import random
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
@@ -271,68 +274,211 @@ def foudre(k):
     return teinte(ImageChops.lighter(net, lueur), BLANC)
 
 
-# --- Eclipse : la couronne s'embrase autour du disque noir, tourne, puis le disque se réduit à un mince anneau qui s'effile.
-def eclipse(k):
-    t0 = k / 15
-    R = 0.4 * (lisse(-0.15, 0.2, t0) * (1 - 0.55 * lisse(0.6, 1, t0)))
-    feu, vif = masque(), masque()
-    vigueur = lisse(-0.08, 0.18, t0) * (1 - lisse(0.55, 1.02, t0))
-    for i in range(64):
-        g = random.Random(f"couronne{i}")
-        a0 = (i + g.uniform(-0.5, 0.5)) * TAU / 64 + 0.55 * t0
-        long = (0.1 + 0.34 * g.random() ** 2.4) * (0.75 + 0.4 * math.sin(7 * t0 + g.uniform(0, TAU))) * (0.35 + 0.65 * vigueur) + (0.1 * t0 if g.random() < 0.4 else 0)
-        courbe, n = g.uniform(0.3, 0.75), 14
-        recul = R - 0.03 + 0.26 * lisse(0.6, 1, t0) * g.random()
-        pts = [((recul + long * j / n) * math.cos(a0 + courbe * (j / n) ** 1.6), (recul + long * j / n) * math.sin(a0 + courbe * (j / n) ** 1.6)) for j in range(n + 1)]
-        w = g.uniform(0.022, 0.045) * (0.25 + 0.75 * vigueur)
-        ruban(feu, pts, [w * (1 - j / n) ** 0.8 for j in range(n + 1)], [lisse(0, 0.2, vigueur + 0.05)] * (n + 1))
-        ruban(vif, pts[:9], [0.42 * w * (1 - j / 8) for j in range(9)], [lisse(0, 0.2, vigueur)] * 9)
-    disque, bord = masque(), masque()
+# --- Eclipse, à l'arrivée : anneau de feu autour du joueur, qui prend la place de la lune. Il se trace depuis le « diamant »,
+# la couronne s'ouvre, puis l'anneau se referme sur le diamant. Presque vide au milieu : on doit voir les balles à travers.
+DIAMANT = 0.93  # angle du point le plus vif
+
+
+def ecart(a):
+    """0 au diamant, 1 à l'opposé"""
+    return abs((a - DIAMANT + math.pi) % TAU - math.pi) / math.pi
+
+
+def anneau_feu(k):
+    t0, R = k / 15, 0.47
+    trace, fin = lisse(-0.16, 0.2, t0), lisse(0.5, 0.97, t0)
+    vu = lambda e: lisse(0, 0.12, trace * 1.15 - e) * lisse(0, 0.16, 1.16 - 1.16 * fin - e)
+    noirs, rouges, vifs = masque(), masque(), masque()
+    for i in range(150):
+        g = random.Random(f"feu{i}")
+        a0 = (i + g.uniform(-0.6, 0.6)) * TAU / 150 + 0.3 * t0
+        e = ecart(a0)
+        v = vu(min(1, e + 0.1 * g.random()))
+        if v < 0.03:
+            continue
+        pousse = lisse(0, 0.3, t0 - 0.1 * e + 0.06)
+        aile = 0.42 + 0.95 * abs(math.cos(a0 - DIAMANT - 0.75)) ** 3  # deux longues ailes opposées, comme une vraie couronne
+        noir = i % 3 == 0
+        long = (0.05 + 0.4 * g.random() ** 2.6) * aile * (0.25 + 0.75 * pousse) * (0.88 + 0.16 * math.sin(9 * t0 + g.uniform(0, TAU))) * (1.18 if noir else 1)
+        r0 = R - 0.012 + 0.16 * fin * g.random()
+        long = min(long, 0.95 - r0)
+        courbe, n = g.uniform(0.12, 0.42), 14
+        pts = [((r0 + long * j / n) * math.cos(a0 + courbe * (j / n) ** 1.7), (r0 + long * j / n) * math.sin(a0 + courbe * (j / n) ** 1.7)) for j in range(n + 1)]
+        w = g.uniform(0.01, 0.026) * (0.4 + 0.6 * v) * (1.25 if noir else 1)
+        ruban(noirs if noir else rouges, pts, [w * (1 - j / n) ** 0.75 for j in range(n + 1)], [v] * (n + 1))
+        if not noir:
+            ruban(vifs, pts[:8], [0.45 * w * (1 - j / 7) for j in range(8)], [v] * 8)
+    fil, orbite = masque(), masque()
+    tour = [j * TAU / 240 for j in range(241)]
+    ruban(fil, [(R * math.cos(a), R * math.sin(a)) for a in tour], [(0.0055 + 0.017 * (1 - ecart(a)) ** 3) * vu(ecart(a)) for a in tour], [vu(ecart(a)) for a in tour])
+    ruban(orbite, [((R - 0.05) * math.cos(a), (R - 0.05) * math.sin(a)) for a in tour], [0.0028] * 241, [0.8 * vu(ecart(a)) for a in tour])
+    voile = masque()
     r = R * S / 2
-    if r > 3:
-        ImageDraw.Draw(disque).ellipse([S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r], fill=int(255 * lisse(1.05, 0.8, t0)))
-    pts = [(R * math.cos(j * TAU / 180), R * math.sin(j * TAU / 180)) for j in range(181)]
-    fin = [0.004 + 0.016 * max(0, math.cos(j * TAU / 180 - 0.9)) ** 3 for j in range(181)]  # plus vif d'un côté : la « bague de diamant »
-    ruban(bord, pts, [f * lisse(1.02, 0.75, t0) for f in fin], [lisse(1, 0.8, t0)] * 181)
-    halo = fois(flou(feu, 0.06), 0.85)
-    return pile(teinte(halo, (150, 6, 18)), teinte(feu, (206, 14, 26)), teinte(vif, (255, 116, 66)), teinte(disque, (6, 2, 8)), teinte(fois(flou(bord, 0.012), 0.9), (255, 70, 50)), teinte(bord, (255, 232, 214)))
+    ImageDraw.Draw(voile).ellipse([S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r], fill=int(82 * lisse(0, 0.12, t0) * lisse(0.75, 0.35, t0)))
+    eclat = masque()
+    x, y = R * math.cos(DIAMANT), R * math.sin(DIAMANT)
+    force = max(lisse(0.45, 0.1, t0), 0.45, lisse(0.7, 0.88, t0)) * lisse(1.04, 0.92, t0)
+    for a, l in ((DIAMANT, 0.42), (DIAMANT + math.pi / 2, 0.3), (DIAMANT + math.pi / 4, 0.13), (DIAMANT - math.pi / 4, 0.13)):
+        l = min(l * force, 0.44)
+        ruban(eclat, [(x + l * u / 10 * math.cos(a), y + l * u / 10 * math.sin(a)) for u in range(-10, 11)], [0.017 * force * (1 - abs(u) / 10) ** 1.5 for u in range(-10, 11)], [1] * 21)
+    feu = ImageChops.lighter(rouges, fil)
+    return pile(teinte(voile, (8, 0, 6)), teinte(fois(flou(feu, 0.045), 0.75), (150, 6, 18)), teinte(noirs, (8, 1, 6)), teinte(rouges, (214, 14, 26)), teinte(vifs, (255, 116, 66)),
+                teinte(orbite, (255, 70, 50)), teinte(fois(flou(ImageChops.lighter(fil, eclat), 0.014), 1), (255, 70, 46)), teinte(ImageChops.lighter(fil, eclat), (255, 238, 222)))
 
 
-# --- Eclipse, le long du trajet : croissant très allongé, corps noir, tranchant rouge vif, qui s'use depuis la queue.
-def croissant(k):
+# --- Eclipse, le long du trajet : anneau très fin que le joueur traverse, plus vif d'un côté (croissant de soleil). Vide au milieu.
+def anneau_fin(k):
+    t0, R = k / 15, 0.78
+    trace, fin = lisse(-0.2, 0.12, t0), lisse(0.35, 1.0, t0)
+    vu = lambda e: lisse(0, 0.15, trace * 1.2 - e) * lisse(0, 0.2, 1.2 - 1.2 * fin - e)
+    fil, croissant_, rouges = masque(), masque(), masque()
+    tour = [j * TAU / 240 for j in range(241)]
+    ruban(fil, [(R * math.cos(a), R * math.sin(a)) for a in tour], [0.011 * vu(ecart(a)) for a in tour], [vu(ecart(a)) for a in tour])
+    epais = lambda a: 0.05 * math.cos(min(1, 1.7 * ecart(a)) * math.pi / 2) ** 1.5 * vu(ecart(a)) * (1 - 0.75 * fin)
+    ruban(croissant_, [((R - epais(a)) * math.cos(a), (R - epais(a)) * math.sin(a)) for a in tour], [epais(a) for a in tour], [min(1, epais(a) * 200) for a in tour])
+    for i in range(70):
+        g = random.Random(f"fin{i}")
+        a0 = (i + g.uniform(-0.6, 0.6)) * TAU / 70 + 0.25 * t0
+        v = vu(min(1, ecart(a0) + 0.1 * g.random()))
+        if v < 0.03:
+            continue
+        long, courbe = min(0.03 + 0.17 * g.random() ** 2.2, 0.95 - R) * (0.5 + 0.5 * lisse(0, 0.4, t0)), g.uniform(0.08, 0.22)
+        pts = [((R + long * j / 10) * math.cos(a0 + courbe * (j / 10) ** 1.7), (R + long * j / 10) * math.sin(a0 + courbe * (j / 10) ** 1.7)) for j in range(11)]
+        ruban(rouges, pts, [g.uniform(0.012, 0.024) * v * (1 - j / 10) ** 0.75 for j in range(11)], [v] * 11)
+    vif = ImageChops.lighter(fil, croissant_)
+    return pile(teinte(fois(flou(ImageChops.lighter(vif, rouges), 0.035), 0.9), (170, 8, 20)), teinte(rouges, (220, 18, 28)), teinte(fois(flou(vif, 0.012), 1), (255, 60, 42)),
+                teinte(fil, (255, 128, 92)), teinte(croissant_, (255, 232, 214)))
+
+
+# En deux moitiés posées de chaque côté du trajet : la plus proche de la caméra passe devant le ruban, l'autre derrière. Le quart de
+# tour et l'agrandissement sont dans le dessin (Roblox tournerait chaque moitié sur elle-même). Le centre de l'anneau est à -0,5 ou +0,5.
+def demi_anneau(k, cote):
     t0 = k / 15
-    corps, tranchant, meches = masque(), masque(), masque()
-    pose, use = lisse(-0.1, 0.25, t0), lisse(0.35, 1.05, t0)
-    trou = bruit1("croissant")
-    n = 120
-    pts, lar, fo, arete = [], [], [], []
-    for i in range(n + 1):
-        s = i / n  # 0 en tête, 1 en queue
-        a = math.pi * s
-        vis = lisse(0, 0.1, pose * 1.1 - s) * lisse(0, 0.16, 1.12 - s - 0.95 * use * (0.7 + 0.5 * trou(s * 9)))
-        e = math.sin(a) ** 0.85 * vis
-        pts.append((-0.1 + 0.3 * math.sin(a), 0.9 - 1.8 * s))
-        lar.append(0.085 * e * (1 - 0.5 * use))
-        fo.append(vis)
-        arete.append((pts[-1][0] + 0.085 * e * (1 - 0.5 * use), pts[-1][1]))
-    ruban(corps, pts, lar, fo)
-    ruban(tranchant, arete, [0.017 * f * math.sin(math.pi * i / n) ** 0.6 for i, f in enumerate(fo)], fo)
-    for f in range(9):  # mèches déchirées à l'intérieur du croissant
-        g = random.Random(f"meche{f}")
-        s0, l, ec = g.uniform(0.15, 0.55), g.uniform(0.2, 0.42), g.uniform(0.09, 0.26)
-        m = [(-0.1 + 0.3 * math.sin(math.pi * (s0 + l * j / 20)) - ec * (0.5 + 0.7 * j / 20), 0.9 - 1.8 * (s0 + l * j / 20)) for j in range(21)]
-        v = lisse(0, 0.2, pose - s0 + 0.1) * lisse(0, 0.25, g.uniform(0.6, 1.1) - t0)
-        ruban(meches if f % 3 else tranchant, m, [g.uniform(0.006, 0.016) * v * math.sin(math.pi * j / 20) for j in range(21)], [v] * 21)
-    noir = ImageChops.lighter(corps, meches)
-    return pile(teinte(fois(flou(ImageChops.lighter(noir, tranchant), 0.028), 0.95), (190, 8, 24)), teinte(noir, (10, 2, 8)), teinte(fois(flou(tranchant, 0.008), 1), (232, 22, 30)), teinte(fois(tranchant, 0.95), (255, 92, 60)))
+    im = anneau_fin(k).rotate(115 * t0, Image.BICUBIC).transpose(Image.FLIP_LEFT_RIGHT)
+    n = round(S * (0.72 + 0.28 * t0))
+    im, case = im.resize((n, n), Image.LANCZOS), Image.new("RGBA", (S, S))
+    centre = S // 2 - cote * S // 4
+    case.paste(im, (centre - n // 2, (S - n) // 2))
+    garde = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(garde).rectangle([centre - 6, 0, S, S] if cote > 0 else [0, 0, centre + 6, S], fill=255)  # 6 : pas de couture entre les deux
+    case.putalpha(ImageChops.multiply(case.getchannel("A"), garde))
+    return case
+
+
+# --- Eclipse, le long du trajet : ruban debout (12 studs sur 2) qui passe dans les anneaux, du soleil côté joueur à la nuit côté départ.
+# Vu de dos il est sur la tranche, donc invisible. Son milieu est un peu bas : les anneaux sont centrés à -0,4.
+def ruban_soleil():
+    W, H, M = 4096, 1024, 1024 * 0.68
+    nuit, soie, clairs, sombres, etoiles = (Image.new("L", (W, H), 0) for _ in range(5))
+    onde_, haut, bas = bruit1("onde"), bruit1("rhaut"), bruit1("rbas")
+    milieu = lambda x: M + H * 0.05 * (onde_(x * 5) - 0.5) + H * 0.035 * math.sin(x * 11)
+    demi = lambda x, b: H * 0.2 * lisse(0, 0.55, x) * (1 - 0.35 * lisse(0.6, 1, x)) * (1 + (0.4 * b(x * 14) - 0.2) * (1 - lisse(0.68, 0.85, x)))
+
+    def langue(im, x0, dy, long, large, v=255, monte=0):
+        """mèche qui suit le ruban vers l'arrière (long < 0 : vers l'avant)"""
+        pts = [(x0 - long * u / 24) for u in range(25)]
+        ys = [milieu(x) + dy * (demi(min(1, max(0, x)), haut) / max(1, demi(min(1, x0), haut))) ** 0.7 + monte * (u / 24) ** 1.6 for u, x in enumerate(pts)]
+        ep = [large * math.sin(math.pi * (0.22 + 0.78 * u / 24)) for u in range(25)]
+        ImageDraw.Draw(im).polygon([(x * W, y - e) for x, y, e in zip(pts, ys, ep)] + [(x * W, y + e) for x, y, e in reversed(list(zip(pts, ys, ep)))], fill=v)
+    xs = [j / 500 for j in range(501) if 0.04 < j / 500 < 0.88]
+    for im, g_ in ((nuit, 1.16), (soie, 1)):
+        ImageDraw.Draw(im).polygon([(x * W, milieu(x) - g_ * demi(x, haut)) for x in xs] + [(x * W, milieu(x) + g_ * demi(x, bas)) for x in reversed(xs)], fill=255)
+    for i in range(46):  # bords qui s'effilochent vers l'arrière, noirs puis de soie
+        g = random.Random(f"ruban{i}")
+        x, cote = 0.1 + 0.8 * (i // 2 + g.random()) / 23, 1 if i % 2 else -1
+        dy, long, monte = cote * demi(x, bas if cote > 0 else haut) * g.uniform(0.75, 0.95), min(g.uniform(0.07, 0.2), x - 0.03), cote * H * g.uniform(0.02, 0.1)
+        langue(nuit, x + 0.004, dy, long, H * g.uniform(0.02, 0.034), 255, monte)
+        if i % 3:
+            langue(soie, x, dy * 0.95, long * 0.85, H * g.uniform(0.01, 0.02), 255, monte * 0.85)
+    for i in range(11):  # pointes vers le joueur
+        g, y = random.Random(f"rtete{i}"), (i - 5) / 5
+        long = -(0.125 - 0.05 * abs(y)) * (1 if i % 2 == 0 else 0.6) * g.uniform(0.8, 1)
+        langue(nuit, 0.865, H * 0.13 * y, long, H * 0.028)
+        langue(soie, 0.86, H * 0.125 * y, long * 0.9, H * 0.02)
+    for i in range(44):  # mèches de soie, claires et sombres
+        g = random.Random(f"meche{i}")
+        x = g.uniform(0.3, 0.97)
+        langue(clairs if i % 5 < 3 else sombres, x, demi(min(x, 0.88), haut) * g.uniform(-0.85, 0.85), min(g.uniform(0.12, 0.42), x - 0.04), H * g.uniform(0.003, 0.011), g.randint(120, 255))
+    for i in range(60):  # étoiles, côté nuit
+        g = random.Random(f"retoile{i}")
+        x, r = 0.06 + 0.5 * g.random() ** 1.3, 4 + 10 * g.random() ** 4
+        cx, cy = x * W, milieu(x) + demi(x, haut) * g.uniform(-0.75, 0.75)
+        p = ImageDraw.Draw(etoiles)
+        p.ellipse([cx - r * 0.7, cy - r, cx + r * 0.7, cy + r], fill=g.randint(150, 255))
+        if r > 7:
+            p.polygon([(cx - r * 3.4, cy), (cx, cy - 1.8), (cx + r * 3.4, cy), (cx, cy + 1.8)], fill=230)
+            p.polygon([(cx, cy - r * 5), (cx - 1.4, cy), (cx, cy + r * 5), (cx + 1.4, cy)], fill=230)
+    clairs, sombres, etoiles = (ImageChops.multiply(m, soie) for m in (clairs, sombres, etoiles))
+    # du départ (nuit) au joueur (soleil)
+    teintes = ((0, (30, 10, 74)), (0.2, (74, 14, 128)), (0.4, (176, 14, 92)), (0.58, (242, 26, 32)), (0.76, (255, 122, 26)), (0.9, (255, 206, 92)), (1, (255, 246, 216)))
+
+    def couleur(x):
+        for (a, u), (b, v) in zip(teintes, teintes[1:]):
+            if x <= b:
+                q = (x - a) / (b - a)
+                return tuple(round(m * (1 - q) + n * q) for m, n in zip(u, v))
+    grad = Image.new("RGB", (512, 1))
+    grad.putdata([couleur(i / 511) for i in range(512)])
+    grad = grad.resize((W, H))
+    c = lambda alpha, rgb: (lambda im: (im.putalpha(alpha), im)[1])(rgb.convert("RGBA") if isinstance(rgb, Image.Image) else Image.new("RGBA", (W, H), rgb + (0,)))
+    vif = Image.blend(grad, Image.new("RGB", (W, H), (255, 240, 226)), 0.55)
+    lueur = nuit.filter(ImageFilter.GaussianBlur(26))
+    return pile(c(fois(lueur, 0.8), grad), c(nuit, (9, 1, 16)), c(soie, grad), c(fois(sombres, 0.5), (40, 0, 30)), c(clairs, vif), c(etoiles, (255, 232, 226)))
+
+
+# --- Eclipse, à l'arrivée, au sol : sceau gravé très fin (graduations, huit phases, rayons), sur un fond d'ombre.
+def sceau(_):
+    trait, plein, fond = masque(), masque(), masque()
+    cercle = lambda r, w, im=trait: ruban(im, [(r * math.cos(j * TAU / 360), r * math.sin(j * TAU / 360)) for j in range(361)], [w] * 361, [1] * 361)
+    rayon = lambda a, r1, r2, w1, w2, im=trait: ruban(im, [(r * math.cos(a), r * math.sin(a)) for r in (r1, (r1 + r2) / 2, r2)], [w1, (w1 + w2) / 2, w2], [1] * 3)
+    for r, w in ((0.93, 0.0085), (0.9, 0.0035), (0.845, 0.0035), (0.62, 0.0065), (0.597, 0.003), (0.36, 0.0055), (0.34, 0.0025)):
+        cercle(r, w)
+    for i in range(120):
+        rayon(i * TAU / 120, 0.9, 0.868 if i % 5 else 0.848, 0.0028, 0.0028)
+    for i in range(48):  # couronne : longues pointes et courtes en alternance
+        long = (0.225, 0.07, 0.13, 0.07)[i % 4]
+        a, w = i * TAU / 48, 0.009 if i % 4 == 0 else 0.006
+        rayon(a, 0.372, 0.372 + 0.2 * long, 0, w, plein)
+        rayon(a, 0.372 + 0.2 * long, 0.372 + long, w, 0, plein)
+    for i in range(8):  # les phases, de la lune neuve à l'éclipse totale puis retour
+        a = i * TAU / 8 + TAU / 16
+        x, y, q = 0.735 * math.cos(a), 0.735 * math.sin(a), 0.068
+        ruban(trait, [(x + (q + 0.017) * math.cos(j * TAU / 60), y + (q + 0.017) * math.sin(j * TAU / 60)) for j in range(61)], [0.0028] * 61, [1] * 61)
+        rond = lambda im, cx, cy, v: ImageDraw.Draw(im).ellipse([*px((cx - q, cy + q)), *px((cx + q, cy - q))], fill=v)
+        lune = masque()
+        rond(lune, x, y, 255)
+        glisse = (0.3, 0.7, 1.15, 1.6, 9, -1.6, -1.15, -0.7)[i] * q
+        rond(lune, x + glisse * math.cos(a + math.pi / 2), y + glisse * math.sin(a + math.pi / 2), 0)
+        plein = ImageChops.lighter(plein, lune)
+        for c in (-1, 1):  # petit losange entre deux phases
+            m = a + TAU / 16
+            rayon(m, 0.735, 0.735 + c * 0.05, 0.011, 0, plein)
+        ruban(trait, [(0.735 * math.cos(a + 0.155 + 0.17 * j / 8), 0.735 * math.sin(a + 0.155 + 0.17 * j / 8)) for j in range(9)], [0.0022] * 9, [1] * 9)
+        ruban(trait, [(0.735 * math.cos(a + 0.46 + 0.17 * j / 8), 0.735 * math.sin(a + 0.46 + 0.17 * j / 8)) for j in range(9)], [0.0022] * 9, [1] * 9)
+    r = 0.93 * S / 2
+    ImageDraw.Draw(fond).ellipse([S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r], fill=175)
+    ImageDraw.Draw(fond).ellipse([S / 2 - 0.34 * S / 2, S / 2 - 0.34 * S / 2, S / 2 + 0.34 * S / 2, S / 2 + 0.34 * S / 2], fill=60)
+    tout = ImageChops.lighter(trait, plein)
+    return pile(teinte(flou(fond, 0.012), (10, 0, 6)), teinte(fois(flou(tout, 0.012), 1.4), (214, 14, 26)), teinte(tout, (255, 92, 66)), teinte(fois(plein, 0.75), (255, 226, 204)))
 
 
 DESSINS = {"VentSpirale1": (vent_spirale, 4, 2048), "FissureSol1": (fissure, 1, 512), "OndeChoc1": (onde, 4, 1024), "CristalBrise1": (cristal, 4, 2048),
-           "FoudreDieu1": (foudre, 4, 2048), "EclipseSoleil1": (eclipse, 4, 1024), "Croissant1": (croissant, 4, 1024)}
+           "FoudreDieu1": (foudre, 4, 2048), "AnneauFeu1": (anneau_feu, 4, 2048), "AnneauDroit1": (partial(demi_anneau, cote=1), 4, 1024), "AnneauGauche1": (partial(demi_anneau, cote=-1), 4, 1024), "SceauEclipse1": (sceau, 1, 1024)}
+
+BANDES = {"RubanSoleil1": ruban_soleil}
 
 
 def dessiner(nom):
+    global C, S
+    if nom in BANDES:
+        # un Trail étire l'image de haut (joueur) en bas (départ) ; bord vide, sinon le noir du haut bave sur la queue
+        bande = Image.new("RGBA", (256, 1024), (7, 1, 12, 0))
+        bande.paste(BANDES[nom]().resize((1016, 256), Image.LANCZOS).transpose(Image.ROTATE_90), (0, 4))
+        bande.save(f"{ICI}/{nom}.png", optimize=True)
+        return nom
     f, grille, taille = DESSINS[nom]
+    C = max(512, taille // grille)
+    S = 2 * C
     planche = Image.new("RGBA", (grille * C, grille * C))
     for k in range(grille * grille):
         case = f(k).resize((C, C), Image.LANCZOS)
@@ -347,5 +493,5 @@ def dessiner(nom):
 
 if __name__ == "__main__":
     with ProcessPoolExecutor() as p:
-        for nom in p.map(dessiner, sys.argv[1:] or DESSINS):
+        for nom in p.map(dessiner, sys.argv[1:] or [*DESSINS, *BANDES]):
             print(nom)

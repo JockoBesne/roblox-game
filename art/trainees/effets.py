@@ -1,13 +1,14 @@
 """Écrit assets/Cosmetics/Trails/<Id>.model.json : les traînées de dash (#160), montées en couches comme les auras.
 Usage : python art/trainees/effets.py   (depuis la racine du dépôt)
 Une couche = (moment, points, image, réglages) avec les champs des fiches d'aura (blender/auras/poser_fiche.luau) :
-taille = demi-largeur à l'écran, z = ZOffset (négatif = derrière le corps), ips = planche en boucle, file = couchée dans le sens du dash (la droite de l'image vers l'avant), plat = posée au sol.
+suit = reste sur le joueur après le dash, taille = demi-largeur à l'écran, z = ZOffset (négatif = derrière le corps), ips = planche en boucle, file = couchée dans le sens du dash (la droite de l'image vers l'avant), plat = posée au sol, tunnel = debout, traversée par le joueur.
 Le sol est à -3 sous le point du joueur ; ce qui est à plat est remonté un peu (z) pour les petits personnages.
 Moments : Start et Arrival éclatent une fois (n particules) ; Along émet pendant le dash, sur le joueur, et laisse ses
 particules derrière lui (rate par seconde ; le dash dure 0,25 s, donc rate 40 = 10 particules). Ses points sont reculés
 (z > 0) de presque la longueur du dessin, sinon les traits dépassent devant le joueur à l'arrivée.
 Règle : le joueur doit toujours voir les balles (2 à 4 studs). Une traînée fait donc moins de 2 studs d'épaisseur, s'efface
 en moins de 0,4 s, et tout Along est repoussé de RECUL : une balle qui la traverse passe devant."""
+import copy
 import json
 import os
 
@@ -24,14 +25,14 @@ def plage(q):
 
 
 def emetteur(nom, img, n=0, rate=0, vie=(0.3, 0.5), taille=((0, 1), (1, 1)), transp=((0, 0), (1, 1)), c="ffffff", c2=None, br=1, le=0,
-             z=0, rot=(0, 0), rs=(0, 0), vit=(0.001, 0.001), etal=0, acc=0, drag=0, squash=0, grille=1, ips=None, fixe=False, file=False, plat=False, vers="Front"):
+             z=0, rot=(0, 0), rs=(0, 0), vit=(0.001, 0.001), etal=0, acc=0, drag=0, squash=0, grille=1, ips=None, fixe=False, file=False, plat=False, tunnel=False, suit=False, vers="Front"):
     couleur = lambda h: [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     p = {
         "Enabled": False, "Rate": rate, "Texture": IMAGES[img], "Lifetime": plage(vie), "Size": suite(taille), "Transparency": suite(transp),
         "Color": {"ColorSequence": {"keypoints": [{"time": 0, "color": couleur(c)}, {"time": 1, "color": couleur(c2 or c)}]}},
         "Brightness": br, "LightEmission": le, "LightInfluence": 0, "ZOffset": z, "Rotation": plage(rot), "RotSpeed": plage(rs),
-        "Speed": plage(vit), "SpreadAngle": list(etal) if isinstance(etal, tuple) else [etal, etal], "Drag": drag, "Squash": suite(((0, squash), (1, squash))), "Acceleration": [0, acc, 0], "LockedToPart": False,
-        "EmissionDirection": "Top" if plat else vers, "Orientation": "VelocityPerpendicular" if plat else "VelocityParallel" if file else "FacingCamera",
+        "Speed": plage(vit), "SpreadAngle": list(etal) if isinstance(etal, tuple) else [etal, etal], "Drag": drag, "Squash": suite(((0, squash), (1, squash))), "Acceleration": [0, acc, 0], "LockedToPart": suit,
+        "EmissionDirection": "Top" if plat else vers, "Orientation": "VelocityPerpendicular" if plat or tunnel else "VelocityParallel" if file else "FacingCamera",
     }
     if grille > 1:
         p["FlipbookLayout"] = f"Grid{grille}x{grille}"
@@ -336,35 +337,40 @@ def foudre():
 # --- Eclipse : un soleil noir s'embrase au départ, des croissants rouge et noir croisent le trajet, l'onde frappe le sol.
 def eclipse():
     SANG = "ff2622"
-    lame = dict(img="Croissant1", grille=4, file=True, vit=(0.4, 0.9))
-    cendre = dict(img="FumeeCendre1", grille=4, ips=12, rot=(-180, 180), rs=(-80, 80), transp=((0, 0.05), (0.5, 0.25), (1, 1)))
     trait = dict(img="RayonRoyal1", file=True, squash=0.75, vit=(0.5, 1), rot=(89, 91), vie=(0.18, 0.3), c=SANG, br=2, le=0.3, taille=((0, 2.3, 0.8), (1, 1.5, 0.5)), transp=((0, 0), (0.6, 0.1), (1, 1)))
     etinc = eclaboussures(c="ffb09a", c2=SANG, br=3, le=0.9, acc=6, vie=(0.3, 0.55), taille=((0, 0.2, 0.07), (1, 0.03)))
+    # chaque anneau est en deux moitiés, à gauche et à droite du trajet : la plus proche de la caméra passe devant le ruban debout, l'autre
+    # derrière. Leur centre est à une demi-taille, donc la taille ne change pas pendant la vie (l'anneau grandit dans le dessin).
+    moitie = lambda nom, img, taille, **q: emetteur(nom, img, taille=((0, taille), (1, taille)), grille=4, tunnel=True, vit=(0.3, 0.3), br=1.5, transp=((0, 0), (1, 0)), **q)
+    anneau = lambda nom, taille, loin, **q: [((cote * taille / 2, -0.4, loin), [moitie(nom, img, taille, **q)]) for cote, img in ((-1, "AnneauGauche1"), (1, "AnneauDroit1"))]
+    # vu de dos, tout ce qui est plein au milieu du trajet fait des boules : les flammes sont sur les bords, les anneaux creux
+    bord = [emetteur("Rouges", "FlammeRare1", grille=4, rate=22, vie=(0.3, 0.42), taille=((0, 0.6, 0.15), (1, 0.8, 0.15)), vit=(0.5, 1.5), vers="Top", rot=(-12, 12), transp=((0, 0), (0.8, 0), (1, 1)), c=SANG, br=2, le=0.4, z=-0.2)]
     return {
-        "Start": [((0, 0.2, 0), [
-            emetteur("Cendre", n=2, vie=(0.35, 0.45), taille=((0, 1.4), (1, 2.2)), z=-1.3, **cendre),
-            emetteur("Soleil", "EclipseSoleil1", n=1, vie=(0.5, 0.5), taille=((0, 2.05), (1, 2.35)), grille=4, z=-0.8, br=1.6),
-            emetteur("Etincelles", n=8, **etinc),
-        ])],
+        # ruban debout : on ne le voit que de profil, il est sur la tranche quand on est derrière
+        "Trail": {"Texture": "RubanSoleil1", "Lifetime": 0.4, "Brightness": 1.5},
+        "Start": [
+            *anneau("Porte", 2.8, 0, n=1, vie=(0.4, 0.4)),
+            ((0, -0.4, 0), [emetteur("Etincelles", n=8, **etinc)]),
+            ((0, SOL, 0), [emetteur("Onde", "OndeChoc1", n=1, vie=(0.36, 0.36), taille=((0, 0.6), (0.4, 2.4), (1, 3)), plat=True, grille=4, z=0.6, c=SANG, br=3, le=0.6, rot=(-180, 180))]),
+        ],
         "Along": [
-            ((0, -0.2, 1.5), [
-                emetteur("Cendre", rate=24, vie=(0.26, 0.38), taille=((0, 0.85), (1, 1.25)), z=-0.8, **cendre),
-                emetteur("Croissants", rate=18, vie=(0.3, 0.38), taille=((0, 1.7, 0.2), (1, 1.9, 0.2)), br=1.5, rot=(-98, -82), **lame),
-                emetteur("CroissantsRetournes", rate=14, vie=(0.3, 0.38), taille=((0, 1.5, 0.2), (1, 1.7, 0.2)), br=1.5, z=-0.3, rot=(82, 98), **lame),
-                emetteur("Etincelles", rate=34, **etinc),
-            ]),
-            ((0, 1, 1), [emetteur("Traits", rate=12, **trait)]),
-            ((0, -1.5, 1), [emetteur("Traits", rate=14, **trait)]),
+            *anneau("Anneaux", 2.5, 0.8, rate=20, vie=(0.36, 0.36), z=RECUL),  # sans recul : sinon les deux moitiés passent derrière le ruban
+            ((0, -0.4, 0.8), [emetteur("Etincelles", rate=28, **etinc)]),
+            ((-1.05, SOL + 0.45, 0.8), bord),
+            ((1.05, SOL + 0.45, 0.8), copy.deepcopy(bord)),
+            ((0, 1, 1), [emetteur("Traits", rate=10, **trait)]),
+            ((0, -1.5, 1), [emetteur("Traits", rate=10, **trait)]),
         ],
         "Arrival": [
             ((0, SOL, 0), [
-                emetteur("OndeNoire", "OndeChoc1", n=2, vie=(0.42, 0.46), taille=((0, 0.7), (0.4, 4), (1, 5.4)), plat=True, grille=4, z=0.4, c="0a0206", rot=(-180, 180)),
-                emetteur("Onde", "OndeChoc1", n=1, vie=(0.4, 0.4), taille=((0, 0.6), (0.4, 3.7), (1, 5)), plat=True, grille=4, z=0.6, c=SANG, br=3, le=0.6, rot=(-180, 180)),
+                emetteur("Sceau", "SceauEclipse1", n=1, vie=(0.6, 0.6), taille=((0, 1.4), (0.2, 3.3), (1, 3.6)), transp=((0, 0.3), (0.1, 0), (0.6, 0.05), (1, 1)), plat=True, suit=True, z=0.5, br=2, rot=(-180, 180), rs=(80, 80)),
+                emetteur("OndeNoire", "OndeChoc1", n=1, vie=(0.44, 0.44), taille=((0, 0.7), (0.4, 4.6), (1, 6)), plat=True, grille=4, z=0.4, c="0a0206", rot=(-180, 180)),
+                emetteur("Onde", "OndeChoc1", n=1, vie=(0.4, 0.4), taille=((0, 0.6), (0.4, 4.3), (1, 5.6)), plat=True, grille=4, z=0.6, c=SANG, br=3, le=0.6, rot=(-180, 180)),
             ]),
             ((0, -0.4, 0), [
-                emetteur("Griffes", "Croissant1", n=3, vie=(0.26, 0.36), taille=((0, 1.7), (1, 2.1)), grille=4, z=-0.9, br=1.5, rot=(-180, 180)),
-                emetteur("Eclair", "EclatDiamant1", n=1, vie=(0.16, 0.16), taille=((0, 3), (1, 0.4)), c="ff8a70", br=3, le=0.9, z=-0.6),
-                emetteur("Etincelles", n=12, **dict(etinc, vit=(8, 16))),
+                # le joueur est la lune : l'anneau passe derrière lui et reste vide au milieu
+                emetteur("Anneau", "AnneauFeu1", n=1, vie=(0.48, 0.48), taille=((0, 5), (1, 5.5)), transp=((0, 0), (1, 0)), grille=4, z=-0.9, br=1.4, suit=True),
+                emetteur("Etincelles", n=14, **dict(etinc, vit=(8, 16))),
             ]),
         ],
     }
@@ -377,13 +383,18 @@ ATTRIBUTS = {"PhantomStep": {"Ghosts": 3, "GhostColor": {"Color3": [0.36, 1, 0.6
 if __name__ == "__main__":
     for nom, f in TRAINEES.items():
         moments = f()
+        ruban = moments.pop("Trail", None)
         for (_, haut, _), couches in moments["Along"]:
             for e in couches if haut > -2 else ():  # au ras du sol, le recul les enterrerait
                 e["properties"]["ZOffset"] -= RECUL
         enfants = [
-            {"name": m, "className": "Attachment", "properties": {"CFrame": {"CFrame": {"position": list(p), "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}}, "children": e}
+            {"name": m, "className": "Attachment", **({"attributes": {"Follow": True}} if any(x["properties"]["LockedToPart"] for x in e) else {}), "properties": {"CFrame": {"CFrame": {"position": list(p), "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}}, "children": e}
             for m in ("Start", "Along", "Arrival") for p, e in moments[m]
         ]
+        if ruban:  # debout, 2 studs de haut, étiré du départ au joueur
+            enfants.insert(0, {"name": "Trail", "className": "Trail", "properties": {
+                "Texture": IMAGES[ruban["Texture"]], "TextureMode": "Stretch", "Lifetime": ruban["Lifetime"], "Brightness": ruban["Brightness"], "LightInfluence": 0, "LightEmission": 0,
+                "FaceCamera": False, "MinLength": 0.05, "Transparency": suite(((0, 0), (1, 0))), "Enabled": False}})
         chemin = f"assets/Cosmetics/Trails/{nom}.model.json"
         json.dump({"className": "Folder", **({"attributes": ATTRIBUTS[nom]} if nom in ATTRIBUTS else {}), "children": enfants}, open(chemin, "w", encoding="utf-8", newline="\n"), indent="\t")
         d = 0.25  # durée du dash

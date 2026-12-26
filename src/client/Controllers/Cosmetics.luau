@@ -5,7 +5,8 @@
 -- - Trails : Folder avec un Trail nommé Trail, accroché à TrailTop (0, 1, 0) et TrailBottom (0, -1, 0) sur le
 --   HumanoidRootPart, allumé seulement pendant le dash. Attachments optionnels Start et Arrival (un ou plusieurs) :
 --   leurs ParticleEmitter émettent une fois (attribut EmitCount) au départ et à l'arrivée du dash ; leur CFrame est leur
---   place par rapport au HumanoidRootPart (sol à -3).
+--   place par rapport au HumanoidRootPart (sol à -3). Avec l'attribut Follow, ils restent accrochés au joueur (ses
+--   ParticleEmitter en LockedToPart le suivent s'il court encore après le dash).
 --   Attachments optionnels Along (un ou plusieurs) : accrochés au HumanoidRootPart, ils émettent pendant le dash.
 --   Attributs optionnels du Folder : Ghosts (nombre de copies fantômes laissées pendant le dash) et GhostColor.
 --   Avec Along, le Trail est facultatif.
@@ -78,13 +79,14 @@ local function emit(bursts: { Burst }, cframe: CFrame)
 	end
 end
 
--- Attachments Start ou Arrival copiés sous le Terrain (position libre, en coordonnées du monde), réutilisés à chaque dash.
-local function burstPoints(folder: Instance, name: string, look: Look): { Burst }
+-- Attachments Start ou Arrival copiés sous le Terrain (position libre, en coordonnées du monde) ou sur le joueur (Follow),
+-- réutilisés à chaque dash.
+local function burstPoints(folder: Instance, name: string, root: BasePart, look: Look): { Burst }
 	local bursts = {}
 	for _, source in folder:GetChildren() do
 		if source.Name == name and source:IsA("Attachment") then
 			local copy = source:Clone()
-			copy.Parent = workspace.Terrain
+			copy.Parent = if source:GetAttribute("Follow") then root else workspace.Terrain
 			table.insert(look.created, copy)
 			table.insert(bursts, { point = copy, offset = source.CFrame })
 		end
@@ -104,6 +106,7 @@ local function addTrail(folder: Instance, root: BasePart, look: Look)
 		bottom.Position = Vector3.new(0, -1, 0)
 		bottom.Parent = root
 		local trail = source:Clone()
+		trail.Name = "DashPath" -- Controllers/Mogged ne rallume pas ce nom (« DashTrail » est la traînée blanche de CharacterFx)
 		trail.Enabled = false
 		trail.Attachment0 = top
 		trail.Attachment1 = bottom
@@ -113,8 +116,8 @@ local function addTrail(folder: Instance, root: BasePart, look: Look)
 		table.insert(look.created, trail)
 		look.trail = trail
 	end
-	look.start = burstPoints(folder, "Start", look)
-	look.arrival = burstPoints(folder, "Arrival", look)
+	look.start = burstPoints(folder, "Start", root, look)
+	look.arrival = burstPoints(folder, "Arrival", root, look)
 	local ghosts, ghostColor = folder:GetAttribute("Ghosts"), folder:GetAttribute("GhostColor")
 	if typeof(ghosts) == "number" and ghosts == ghosts then
 		look.ghosts = math.clamp(ghosts, 0, MAX_GHOSTS)
