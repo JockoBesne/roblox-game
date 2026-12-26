@@ -36,17 +36,33 @@ local grown: Model? = nil -- personnage agrandi
 local planted: { Instance } = {} -- appuis des pieds
 local freed: { BallSocketConstraint } = {} -- articulations des jambes sans leurs limites, à rendre à la fin
 
-local function build(theme: string, tier: number): (Model, ((number) -> ())?)
+local function source(theme: string, tier: number): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local training = assets and assets:FindFirstChild("Training")
 	local folder = training and training:FindFirstChild(theme)
 	for n = tier, 0, -1 do
 		local made = folder and folder:FindFirstChild(`T{n}`)
 		if made and made:IsA("Model") and made.PrimaryPart then
-			return made:Clone(), nil
+			return made
 		end
 	end
+	return nil
+end
+
+-- Matériel d'un palier, et la fonction qui l'anime à chaque image s'il en a une.
+function ExerciseFx.build(theme: string, tier: number): (Model, ((number) -> ())?)
+	local made = source(theme, tier)
+	if made then
+		return made:Clone(), nil
+	end
 	return ExerciseGear.build(tier)
+end
+
+-- Plus grande dimension du modèle de Chêne ; 0 pour un haltère du code, toujours petit.
+function ExerciseFx.reach(theme: string, tier: number): number
+	local made = source(theme, tier)
+	local size = if made then made:GetExtentsSize() else Vector3.zero
+	return math.max(size.X, size.Y, size.Z)
 end
 
 local function drop()
@@ -114,26 +130,26 @@ function ExerciseFx.stop()
 	table.clear(freed)
 end
 
--- Milieu des deux mains, axe de l'une à l'autre, tourné comme la main droite.
-local function between(left: BasePart, right: BasePart): CFrame
-	local x = (right.Position - left.Position).Unit
-	local z = x:Cross(right.CFrame.UpVector).Unit
-	return CFrame.fromMatrix((left.Position + right.Position) / 2, x, z:Cross(x), z)
+-- Milieu des deux mains, vu du corps.
+local function between(left: BasePart, right: BasePart, root: BasePart): CFrame
+	return CFrame.new(root.CFrame:PointToObjectSpace((left.Position + right.Position) / 2))
 end
 
--- Barre tenue à deux mains : soudée à la main droite (aucun retard), et l'autre bout recalé sur la gauche à chaque image.
+-- Barre tenue à deux mains : elle suit leur milieu à chaque image, mais reste droite comme le corps. Les poignets, eux,
+-- tournent : ils feraient basculer les plus grands poids (90 studs) jusque dans le sol.
 function ExerciseFx.hold(character: Model, theme: string, tier: number)
 	drop()
 	local left, right = character:FindFirstChild("LeftHand"), character:FindFirstChild("RightHand")
-	if not (left and left:IsA("BasePart") and right and right:IsA("BasePart")) then
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not (left and left:IsA("BasePart") and right and right:IsA("BasePart") and root and root:IsA("BasePart")) then
 		return -- pas un R15 complet : l'exercice continue sans matériel
 	end
-	local model, step = build(theme, tier)
+	local model, step = ExerciseFx.build(theme, tier)
 	local grip = model.PrimaryPart :: BasePart
-	model:PivotTo(between(left, right))
+	model:PivotTo(root.CFrame * between(left, right, root))
 	local held = Instance.new("Weld")
-	held.Part0, held.Part1 = right, grip
-	held.C0 = right.CFrame:ToObjectSpace(grip.CFrame)
+	held.Part0, held.Part1 = root, grip
+	held.C0 = between(left, right, root)
 	held.Parent = grip
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -160,7 +176,7 @@ function ExerciseFx.hold(character: Model, theme: string, tier: number)
 	model.Parent = workspace -- pas dans le personnage : sa teinte de bonus ne doit pas couvrir l'haltère
 	gear = model
 	animate = function(dt)
-		held.C0 = right.CFrame:ToObjectSpace(between(left, right))
+		held.C0 = between(left, right, root)
 		if step then
 			step(dt)
 		end
