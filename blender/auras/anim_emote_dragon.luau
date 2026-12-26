@@ -396,7 +396,29 @@ function Emote.appui(s: Scene): Vector3
 end
 
 Emote.TEMPS = { montee = MONTEE, pose = POSE }
-Emote.REPERES =
-	{ Porte = CENTRE_PORTE, Plongee = Vector3.new(plongee.X, SOL, plongee.Z), Bassin = Vector3.new(0, SOL, 0) }
+Emote.REPERES = {
+	Porte = CENTRE_PORTE,
+	Plongee = Vector3.new(plongee.X, SOL, plongee.Z),
+	Bassin = Vector3.new(0, SOL, 0),
+	Carpe = Vector3.zero,
+	Gueule = Vector3.zero,
+}
+
+-- Pour le contrôle (relever_emote.luau) : pièces visibles, supports suivis par les effets.
+function Emote.releve(s: Scene): ({ Instance }, { [string]: CFrame }, string?)
+	local pieces, suivis = s.dragon:GetChildren(), { Perle = s.perle.CFrame }
+	for _, p in s.koi:GetChildren() do
+		table.insert(pieces, p)
+	end
+	for nom, p in s.supports do
+		suivis[nom] = p.CFrame
+	end
+	for _, a in s.racine:GetChildren() do
+		if a:IsA("Attachment") and a:GetAttribute("Porte") == "Queue" then
+			suivis.Queue = a.WorldCFrame
+		end
+	end
+	return pieces, suivis, nil
+end
 
 return Emote

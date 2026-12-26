@@ -50,6 +50,18 @@ local function emetteur(c: Couche, image: string): ParticleEmitter
 	return p
 end
 
+-- Vrai si le point appartient au dossier d'une emote (EmoteRoi, EmoteDragon…) rangé sous `racine` : l'aura n'y touche pas.
+local function dansEmote(point: Instance, racine: Instance): boolean
+	local p = point.Parent
+	while p and p ~= racine do
+		if p.Name:find("^Emote") then
+			return true
+		end
+		p = p.Parent
+	end
+	return false
+end
+
 -- `ou(y)` donne la partie du corps et le décalage pour un point à la hauteur y (centre du corps = 0).
 return function(
 	json: string,
@@ -60,15 +72,7 @@ return function(
 	local fiche = game:GetService("HttpService"):JSONDecode(json)
 	for _, p in racine:GetDescendants() do
 		local a = p.Parent
-		if
-			p:IsA("ParticleEmitter")
-			and a
-			and a:IsA("Attachment")
-			and (
-				racine.Name:find("^Emote")
-				or not (a:FindFirstAncestor("EmoteRoi") or a:FindFirstAncestor("EmoteDragon"))
-			)
-		then
+		if p:IsA("ParticleEmitter") and a and a:IsA("Attachment") and not dansEmote(a, racine) then
 			p:Destroy()
 			if a.Name ~= "Fin" and #a:GetChildren() == 0 then -- Fin : bout d'un ruban de la cape, à garder
 				a:Destroy()

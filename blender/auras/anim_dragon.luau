@@ -11,7 +11,7 @@ local PATTES = { { 2.5, -1 }, { 2.5, 1 }, { 7.4, -1 }, { 7.4, 1 } } -- distance 
 local V = "rbxasset://textures/vfx-preview/" -- images et objets visibles sur ce PC seulement tant qu'ils ne sont pas publiés
 local TOUR = 720 -- points de la table du trajet
 
--- Rempli par poser_dragon.py : adresse de chaque fichier et centre de chaque pièce (le maillage est centré).
+-- Rempli par poser_animees.py : adresse de chaque fichier et centre de chaque pièce (le maillage est centré).
 local FICHIERS: { [string]: string } = {}
 local CENTRES: { [string]: { number } } = {}
 

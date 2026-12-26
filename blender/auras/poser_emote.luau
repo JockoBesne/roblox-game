@@ -1,11 +1,11 @@
 --!strict
--- Rangé par poser_dragon.py dans un fichier lu par Studio. Pose le mannequin de l'emote du Dragon de jade :
--- copie du mannequin de la King's Aura, sans son aura, avec celle du dragon, les supports et les effets de l'emote.
+-- Rangé par poser_animees.py dans un fichier lu par Studio. Pose le mannequin d'une emote (Dragon de jade, Éclipse) :
+-- copie du mannequin de la King's Aura, sans son aura, avec la nouvelle, les supports et les effets de l'emote.
 local params = game:GetService("HttpService"):JSONDecode(require(script.Parent.params) :: string)
 local poser = require(script.Parent.poser) :: any
 
 return function(): Model
-	local nom, place = "Mannequin_L2_Emote", Vector3.new(params.x, 0, params.z)
+	local nom, place = "Mannequin_" .. params.numero .. "_Emote", Vector3.new(params.x, 0, params.z)
 	local modele = workspace.NosMannequins.Mannequin_L1_Emote
 	local rig = workspace.NosMannequins:FindFirstChild(nom)
 	if not rig then
@@ -31,20 +31,21 @@ return function(): Model
 			end
 		end
 		rig:SetAttribute("Boucle", nil)
-		rig:PivotTo(modele:GetPivot() + Vector3.new(params.x - modele:GetPivot().Position.X, 0, 0))
+		local ecart = Vector3.new(params.x, 0, params.z) - modele:GetPivot().Position * Vector3.new(1, 0, 1)
+		rig:PivotTo(modele:GetPivot() + ecart)
 		rig.Parent = workspace.NosMannequins
 		local tableau = workspace.NosNumeros.Numero_L1_Emote:Clone()
-		tableau.Name = "Numero_L2_Emote"
-		tableau.Position += Vector3.new(params.x - modele:GetPivot().Position.X, 0, 0)
+		tableau.Name = "Numero_" .. params.numero .. "_Emote"
+		tableau.Position += ecart
 		for _, t in tableau:GetDescendants() do
 			if t:IsA("TextLabel") then
-				t.Text = "L2 emote"
+				t.Text = params.numero .. " emote"
 			end
 		end
 		tableau.Parent = workspace.NosNumeros
 	end
 	rig:SetAttribute("Boucle", nil) -- arrête l'aperçu en cours
-	local dossier = rig:FindFirstChild("EmoteDragon")
+	local dossier = rig:FindFirstChild(params.dossier)
 	if dossier then
 		dossier:Destroy()
 	end
@@ -60,14 +61,14 @@ return function(): Model
 				else Vector3.new(0, 3 - params.torse, 0)
 	end)
 	dossier = Instance.new("Folder")
-	dossier.Name = "EmoteDragon"
+	dossier.Name = params.dossier
 	dossier.Parent = rig
-	local reperes = (require(script.Parent.anim_emote_dragon) :: any).REPERES
-	for _, support in { "Bassin", "Porte", "Plongee", "Carpe", "Gueule" } do
+	local reperes = (require(script.Parent[params.module]) :: any).REPERES
+	for support, lieu in reperes do
 		local p = Instance.new("Part")
 		p.Name, p.Size, p.Transparency = support, Vector3.one * 0.2, 1
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-		p.CFrame = centre * CFrame.new(reperes[support] or Vector3.zero)
+		p.CFrame = centre * CFrame.new(lieu)
 		p.Parent = dossier
 	end
 	poser(require(script.Parent.fiche_emote), params.images, dossier, function(_, c: any)

@@ -13,8 +13,12 @@ from concurrent.futures import ThreadPoolExecutor
 ICI = os.path.dirname(os.path.abspath(__file__))
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
 W, H, COL = 340, 480, 7
-AURA, EMOTE = "L2_dragon_jade", "L2_emote"
-SORTE = lambda n: "Corps" if n.startswith("Corps") else {"Patte1": "PatteG", "Patte2": "PatteD", "Patte3": "PatteG", "Patte4": "PatteD"}.get(n, n)
+# par emote : fiches, objets, maillage de chaque pièce, instants où l'emote éteint certaines couches de l'aura
+SCENES = {
+    "anim_emote_dragon": dict(fiches=("L2_dragon_jade", "L2_emote"), objets="Dragon", eteint={},
+                              sorte=lambda n: "Corps" if n.startswith("Corps") else {"Patte1": "PatteG", "Patte2": "PatteD", "Patte3": "PatteG", "Patte4": "PatteD"}.get(n, n)),
+    "anim_emote_eclipse": dict(fiches=("M1_eclipse", "M1_emote"), objets="Eclipse", eteint={n: (.15, 12.6) for n in ("Lune", "Rayons", "Diamant", "Foudre", "SolFendu")}, sorte=lambda n: n.rstrip("0123456789")),
+}
 
 def calcul(d, k, haut, tour, zoom, milieu):
     import numpy as np
@@ -22,7 +26,7 @@ def calcul(d, k, haut, tour, zoom, milieu):
     from dragon import lire
     k, zoom, milieu = int(k), float(zoom), float(milieu)
     data = json.load(open(f"{d}/releve.json"))
-    vue, suite = data["vues"][k], data["suite"]
+    vue, suite, S = data["vues"][k], data["suite"], SCENES[data["emote"]]
     T = vue["e"]
     th, a = np.radians(float(haut)), np.radians(float(tour))
     s, c, ct, st = np.sin(th), np.cos(th), np.cos(a), np.sin(a)
@@ -60,7 +64,14 @@ def calcul(d, k, haut, tour, zoom, milieu):
                 q = np.empty((n * n, 3))
                 q[:, axe], q[:, (axe + 1) % 3], q[:, (axe + 2) % 3] = cote, A, B
                 no = M[:, axe] * cote * 2
-                points(q * t @ M.T + p, np.broadcast_to(hx("aab3c8") * (.55 + .5 * max(0, no @ jour)), (n * n, 3)))
+                points(q * t @ M.T + p, np.broadcast_to((hx(vue["style"]) if vue.get("style") else hx("aab3c8") * (.55 + .5 * max(0, no @ jour))), (n * n, 3)))
+    contour = np.zeros((H, W), bool)
+    if vue.get("style"):  # contour rouge d'un Highlight, tracé à la fin par-dessus les effets
+        m = np.isin(im @ [1, 256, 65536], [hx(vue["style"]) @ [1, 256, 65536]])
+        gros = m.copy()
+        for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            gros |= np.roll(m, (dy, dx), (0, 1))
+        contour = gros & ~m
     for nom, (cf, t) in dict(vue["pieces"]).items():  # aucune pièce visible : liste vide
         p, M = mat(cf)
         if nom == "Perle":
@@ -68,7 +79,7 @@ def calcul(d, k, haut, tour, zoom, milieu):
             b /= np.linalg.norm(b, axis=1, keepdims=True)
             points(p + b * t[0] / 2, np.broadcast_to(hx("ffa070"), (4000, 3)))
             continue
-        ve, tr = lire(f"{ICI}/objets/Dragon{SORTE(nom)}.mesh")
+        ve, tr = lire(f"{ICI}/objets/{S['objets']}{S['sorte'](nom)}.mesh")
         t = np.array(t)
         q = ve[:, :3] * t
         A, B, C = (q[tr[:, i]] for i in range(3))
@@ -85,19 +96,16 @@ def calcul(d, k, haut, tour, zoom, milieu):
         points(mix(q) @ M.T + p, np.clip(peau[y, x] * (.42 + .62 * np.clip(no @ jour, 0, 1) + 1.15 * lueur[y, x])[:, None], 0, 1))
 
     instant = lambda e: suite[max(0, min(len(suite) - 1, round((e + 1.5) * 30) - 1))]
-    FIXES = {"Bassin": (0, -3, 0), "Porte": (0, 6.2, -.9), "Plongee": tuple(data["plongee"])}
-    def support(nom, e):
-        if nom in FIXES:
-            return np.array(FIXES[nom], float), np.eye(3)
-        return mat(instant(e)[{"Carpe": 1, "Gueule": 2, "Perle": 3, "Queue": 4, "Torse": 5}[nom]])
+    support = lambda nom, e: mat(instant(e)[nom])
     it = lambda cl, t, j=1: np.interp(t, [q[0] for q in cl], [q[j] if len(q) > j else 0 for q in cl])
     images, P = {}, []
     R = np.random.default_rng(5)
-    for fiche in (AURA, EMOTE):
+    for fiche in S["fiches"]:
         for L in json.load(open(f"{ICI}/fiches/{fiche}.json", encoding="utf-8"))["couches"]:
             if L["img"] not in images:
                 images[L["img"]] = np.fromfile(f"{d}/{L['img']}.raw", np.uint8).reshape(1024, 1024, 4).astype(np.float32) / 255
             vmax = L["vie"][1]
+            e0, e1 = S["eteint"].get(L["nom"], (99, 99)) if fiche == S["fiches"][0] else (99, 99)
             for pt in L["points"]:
                 nes = []
                 if "quand" in L:
@@ -108,6 +116,10 @@ def calcul(d, k, haut, tour, zoom, milieu):
                 elif L["rate"]:
                     nes = list(np.arange(T - vmax + R.random() / L["rate"], T, 1 / L["rate"]))
                 pt = np.array(pt, float)
+                if e0 <= T < e1:
+                    nes = []
+                elif T >= e1:
+                    nes = [e1] + [q for q in nes if q > e1]
                 for ne in nes:
                     vie, rot, rs, vit = (R.uniform(*L.get(n, z)) for n, z in (("vie", (1, 1)), ("rot", (0, 0)), ("rs", (0, 0)), ("vit", (0, 0))))
                     env, q = R.uniform(-1, 1), R.integers(max(1, L.get("grille", 1) ** 2))
@@ -119,7 +131,7 @@ def calcul(d, k, haut, tour, zoom, milieu):
                     sp, sR = support(nom, ne if L.get("libre") else T) if nom else (np.zeros(3), np.eye(3))
                     if L.get("porte"):
                         sR = np.eye(3)
-                        if instant(ne)[{"Perle": 3, "Queue": 4}[L["porte"]]][1] < -3.2 or (L["porte"] == "Queue" and .8 < ne < 5):
+                        if instant(ne)[L["porte"]][1] < -3.2 or (L["porte"] == "Queue" and .8 < ne < 5):
                             continue
                     loc = pt - (0, .44, 0) if nom == "Torse" else pt
                     a1, a2 = R.uniform(0, 2 * np.pi), np.radians(L.get("etal", 0)) * np.sqrt(R.random())
@@ -159,6 +171,7 @@ def calcul(d, k, haut, tour, zoom, milieu):
         al = (tx[..., 3] * (1 - it(L["transp"], t)) * m)[..., None]
         col = np.clip(tx[..., :3] * (hx(L["c"][0]) + (hx(L["c"][1]) - hx(L["c"][0])) * t) * L["br"], 0, 1)
         im = np.clip(im * (1 - al * (1 - L["le"])) + col * al, 0, 1)
+    im[contour] = hx("ff2024")
     (im * 255).astype(np.uint8).tofile(f"{d}/rendu{k}.raw")
 
 def releve(marque):
@@ -183,11 +196,12 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as d:
             data = releve(marque)
             data["vues"] = [q for q in data["vues"] if de <= q["e"] <= a]
+            S = SCENES[data["emote"]]
             json.dump(data, open(f"{d}/releve.json", "w"))
-            for n in {c["img"] for f in (AURA, EMOTE) for c in json.load(open(f"{ICI}/fiches/{f}.json", encoding="utf-8"))["couches"]}:
+            for n in {c["img"] for f in S["fiches"] for c in json.load(open(f"{ICI}/fiches/{f}.json", encoding="utf-8"))["couches"]}:
                 open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ICI}/images/{n}.png").convert("RGBA").resize((1024, 1024), Image.LANCZOS).tobytes())
             for n, q, m in (("peau", "Peau", "RGB"), ("lueur", "Lueur", "L")):
-                open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ICI}/images/Dragon{q}1.png").convert(m).tobytes())
+                open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ICI}/images/{S['objets']}{q}1.png").convert(m).tobytes())
             n = len(data["vues"])
             with ThreadPoolExecutor(6) as ex:
                 list(ex.map(lambda k: subprocess.run([BLENDER, os.path.abspath(__file__), "--calcul", d, str(k), haut, tour, zoom, milieu], check=True), range(n)))
