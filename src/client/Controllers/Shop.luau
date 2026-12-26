@@ -32,8 +32,6 @@ local IMAGES: { [string]: string } = {
 	EmberDrift = "rbxassetid://72363043460441",
 	FrostAura = "rbxassetid://107800092684748",
 	BattleAura = "rbxassetid://127018911676742",
-	CrimsonRage = "rbxassetid://77610070283229",
-	DivineWrath = "rbxassetid://112814651571761",
 }
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
