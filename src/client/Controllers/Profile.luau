@@ -465,6 +465,10 @@ local function career(): { Stat }
 		return `x{XPBar.spaced(n)}`
 	end
 	local gold, red, blue, green, violet = Cartoon.YELLOW, Cartoon.RED, Cartoon.BLUE, Cartoon.GREEN, Cartoon.VIOLET
+	local cosmetics = 0 -- possédés et encore au catalogue : un objet retiré de la vente ne compte pas
+	for _, id in decode("Owned") do
+		cosmetics += if Catalog.byId[id] then 1 else 0
+	end
 	return {
 		{ id = "Wins", icon = "🏆", colors = gold, value = wins },
 		{ id = "Cups", icon = "🎮", colors = blue, value = cups },
@@ -516,7 +520,7 @@ local function career(): { Stat }
 			id = "Owned",
 			icon = "👕",
 			colors = green,
-			value = value("Owned"),
+			value = cosmetics,
 			format = function(n)
 				return `{math.round(n)} / {#Catalog.items}`
 			end,
@@ -678,8 +682,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 	plateTag.AnchorPoint = Vector2.new(0.5, 0)
 	place(plateTag, 0.5, 0.6, 0.4, 0.28)
 
-	-- On ouvre sur les auras : ce qui se voit le mieux sur le personnage.
-	local category: Catalog.Category = "Auras"
+	local category: Catalog.Category = Catalog.categories[1]
 	local worn: string? = nil -- équipé affiché dans cette catégorie, pour fêter un changement
 	local buttons: { [string]: TextButton } = {}
 
