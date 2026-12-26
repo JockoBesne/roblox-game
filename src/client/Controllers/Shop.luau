@@ -27,8 +27,6 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 -- Photos des vraies auras (capturées dans Studio, envoyées sur Roblox le 17/12/2026), par id d'objet.
 -- TEST BOUTIQUE : les photos « vfx-preview » ne se voient que sur le PC de BBCypher ; à publier avant une vraie sortie.
 local IMAGES: { [string]: string } = {
-	CrimsonRage = "rbxassetid://77610070283229",
-	DivineWrath = "rbxassetid://112814651571761",
 	SpiritGlow = "rbxasset://textures/vfx-preview/Photo_SpiritGlow.png",
 	EmberDrift = "rbxasset://textures/vfx-preview/Photo_EmberDrift.png",
 	GhostFog = "rbxasset://textures/vfx-preview/Photo_GhostFog.png",
