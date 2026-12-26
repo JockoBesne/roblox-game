@@ -208,6 +208,23 @@ return {
 			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
 			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Ouverture d'un coffre (#172, Controllers/ChestOpening) : sons maison, sources art/sons/coffres.py.
+		-- TODO(Paul) : publier les 13 fichiers d'art/sons/coffres au nom du groupe et mettre leurs numéros. Vide : silence.
+		Chest = {
+			ChestLand = { Id = "", Volume = 0.55, Speed = 1 }, -- il touche le sol
+			ChestKnock = { Id = "", Volume = 0.48, Speed = 1 }, -- chaque appui
+			ChestNote = { Id = "", Volume = 0.3, Speed = 1 }, -- la note de l'appui, plus haute à chaque fois et avec la rareté
+			ChestEvolve = { Id = "", Volume = 0.42, Speed = 1 }, -- il devient bleu ou violet
+			ChestDawn = { Id = "", Volume = 0.58, Speed = 1 }, -- violet → or
+			ChestEclipse = { Id = "", Volume = 0.62, Speed = 1 }, -- or → mythique
+			ChestHush = { Id = "", Volume = 0.35, Speed = 1 }, -- souffle retenu, à partir d'épique
+			ChestOpen1 = { Id = "", Volume = 0.5, Speed = 1 }, -- ouverture, du commun au mythique
+			ChestOpen2 = { Id = "", Volume = 0.56, Speed = 1 },
+			ChestOpen3 = { Id = "", Volume = 0.56, Speed = 1 },
+			ChestOpen4 = { Id = "", Volume = 0.48, Speed = 1 },
+			ChestOpen5 = { Id = "", Volume = 0.5, Speed = 1 },
+			ChestCard = { Id = "", Volume = 0.42, Speed = 1 }, -- la carte se pose
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.

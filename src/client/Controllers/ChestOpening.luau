@@ -16,6 +16,7 @@
 --   sa lumière ; figure : double salto ; compteur : les paliers défilent puis elle s'écrase ; emote : elle rebondit.
 -- Ensuite un appui pose la carte, le suivant ferme. Appuyer vite marche : les appuis en avance attendent leur tour.
 -- Tout est calculé à partir du temps (draw(t)) et de l'heure des appuis, sans Tween : passer une étape = avancer l'horloge.
+-- Sons (Config.Sounds.Chest) : notés à l'avance avec leur heure (cue), joués quand l'horloge y arrive.
 -- Images : art/coffres (coffres.py puis images.py). Lumiere_* est blanche, teintée ici à la couleur du moment.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -30,6 +31,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local Freeze = require(script.Parent.Freeze)
 local Shop = require(script.Parent.Shop)
+local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local ChestOpening = { Place = "Hub" }
@@ -101,6 +103,9 @@ local HOLD = { 0.1, 0.2, 0.35, 0.65, 0.75 } -- souffle retenu avant l'ouverture
 local FLASH = { 0.1, 0.2, 0.32, 0.5, 0.5 } -- force de l'éclair d'ouverture (un seul, jamais de clignotement)
 local BURST = { 10, 16, 24, 32, 36 } -- étincelles de l'ouverture
 local BEAMS = { 3, 5, 7, 9, 11 } -- rayons qui montent du coffre
+local OPENS: { Sounds.Name } = { "ChestOpen1", "ChestOpen2", "ChestOpen3", "ChestOpen4", "ChestOpen5" }
+local SCALE = { 0, 2, 4, 7, 9, 12, 14, 16, 19 } -- note de l'appui, en demi-tons : monte avec les appuis et la rareté
+local HUSH = 0.7 -- durée du son du souffle retenu, qui finit pile à l'ouverture
 local NEVER = 1e6 -- moment pas encore connu (il dépend du cinquième appui)
 local SHARDS = { -- éclats de l'ancien coffre quand il se transforme
 	{ Color3.fromHex("9a6233"), Color3.fromHex("5c3a1c"), Color3.fromHex("5a616c") },
@@ -255,10 +260,12 @@ end
 local current: ScreenGui? = nil -- ouverture à l'écran
 local line: { Opening } = {} -- celles qui attendent
 
-function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> number)?)
+type Cue = { at: number, name: Sounds.Name, speed: number }
+
+function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> number)?, { Cue }?)
 	if current and current.Parent then
 		table.insert(line, opening)
-		return nil, nil
+		return nil, nil, nil
 	end
 	local player = game:GetService("Players").LocalPlayer
 	local item = opening.item
@@ -272,6 +279,11 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	local taps: { number } = {} -- heure de chaque appui
 	-- Fixés au cinquième appui : souffle retenu, ouverture, carte qui jaillit, carte posée, plus rien à attendre.
 	local hold, openAt, cardAt, setAt, rest = NEVER, NEVER, NEVER, NEVER, NEVER
+	local cues: { Cue } = {} -- sons à venir
+	local function cue(at: number, name: Sounds.Name, speed: number?)
+		table.insert(cues, { at = at, name = name, speed = speed or 1 })
+	end
+	cue(LAND, "ChestLand")
 	local dawn, dusk = NEVER, NEVER -- appui qui fait lever le soleil (or), appui qui l'éclipse (mythique)
 	local function skinAt(tap: number): number -- rang du coffre après cet appui : jamais moins que celui acheté
 		return math.max(bought, levels[tap] or 0)
@@ -427,7 +439,10 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	-- Effets de l'ouverture, connus au cinquième appui.
 	local function burst()
 		local color = LIGHTS[rank]
+		cue(openAt, OPENS[rank])
+		cue(setAt, "ChestCard")
 		if rank >= 3 then -- la lumière est aspirée dans le coffre avant d'exploser
+			cue(openAt - HUSH, "ChestHush")
 			swarm(14, GLOW, 7, { color, WHITE }, hold - 0.1, HOLD[rank] + 0.1, false, function(g, u)
 				local angle, far =
 					g.a * math.pi * 2, 0.85 * (1 - ease(u, Enum.EasingStyle.Quad, Enum.EasingDirection.In))
@@ -477,11 +492,19 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		local level, changed = levels[k], skinAt(k) > skinAt(k - 1)
 		local swap = if changed then SWAP[level] else 0
 		local from, scene = at + swap, changed and level >= 4
+		cue(at, "ChestKnock")
 		if scene then
 			if level == 4 then
 				dawn = at
+				cue(at, "ChestDawn")
 			else
 				dusk = at
+				cue(at, "ChestEclipse")
+			end
+		else
+			cue(at, "ChestNote", 2 ^ (SCALE[k + level - 1] / 12))
+			if changed then
+				cue(at, "ChestEvolve")
 			end
 		end
 		wave(from, LIGHTS[level], 0.5 + 0.06 * k + 0.2 * level, 4 + 2 * level, MOUTH)
@@ -859,6 +882,12 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			ready = clock + hit(clock)
 		end
 		draw(clock)
+		for i = #cues, 1, -1 do
+			if clock >= cues[i].at then
+				Sounds.play(cues[i].name, cues[i].speed)
+				table.remove(cues, i)
+			end
+		end
 		if closing >= 0 then -- la carte file dans l'inventaire, le voile se lève
 			closing += dt
 			local u = part(closing, 0, 0.28)
@@ -869,7 +898,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			end
 		end
 	end)
-	return draw, hit -- pour contrôler l'animation image par image
+	return draw, hit, cues -- pour contrôler l'animation image par image, et ses sons
 end
 
 return ChestOpening

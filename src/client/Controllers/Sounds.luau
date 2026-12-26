@@ -1,7 +1,8 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
 -- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash), saut avec la carte Ressort
--- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
+-- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), ouverture
+-- d'un coffre (Controllers/ChestOpening), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 -- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
 -- Roblox ajoute à chaque personnage (saut, atterrissage, course, chute) : groupe « Effets ».
@@ -33,6 +34,19 @@ export type Name =
 	| "Level"
 	| "Music"
 	| "MusicHot"
+	| "ChestLand"
+	| "ChestKnock"
+	| "ChestNote"
+	| "ChestEvolve"
+	| "ChestDawn"
+	| "ChestEclipse"
+	| "ChestHush"
+	| "ChestOpen1"
+	| "ChestOpen2"
+	| "ChestOpen3"
+	| "ChestOpen4"
+	| "ChestOpen5"
+	| "ChestCard"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -161,8 +175,10 @@ function Sounds.init()
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
-	for name, setting in Config.Sounds.Exercise do
-		make(output, name :: any, setting)
+	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest } do
+		for name, setting in group do
+			make(output, name :: any, setting)
+		end
 	end
 end
 
