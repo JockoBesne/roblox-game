@@ -1,0 +1,7150 @@
+{
+ "name": "Deadlift",
+ "rig": "R15",
+ "loop": true,
+ "priority": "Action",
+ "easing": {
+  "style": "Linear"
+ },
+ "keyframes": [
+  {
+   "time": 0.0,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      0.02
+     ],
+     "rotation": [
+      2.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      33.0,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.847,
+      -3.69,
+      4.735
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      2.808,
+      -16.197,
+      6.899
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.511,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      0.522,
+      6.668,
+      -5.574
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      33.0,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.847,
+      3.69,
+      -4.735
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      2.808,
+      16.197,
+      -6.899
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.511,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      0.522,
+      -6.668,
+      5.574
+     ]
+    }
+   },
+   "name": "Haut"
+  },
+  {
+   "time": 0.0333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.0153,
+      0.0239
+     ],
+     "rotation": [
+      1.86,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      2.911,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -0.793,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      33.255,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.873,
+      -3.692,
+      4.733
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      4.949,
+      -15.957,
+      7.429
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -7.995,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      2.066,
+      6.668,
+      -5.55
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      33.255,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.873,
+      3.692,
+      -4.733
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      4.949,
+      15.957,
+      -7.429
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -7.995,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      2.066,
+      -6.668,
+      5.55
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.0667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.0248,
+      0.0353
+     ],
+     "rotation": [
+      1.45,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      2.651,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -0.185,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      34.001,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.949,
+      -3.698,
+      4.728
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      8.848,
+      -15.503,
+      8.305
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -13.822,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      4.495,
+      6.669,
+      -5.479
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      34.001,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.949,
+      3.698,
+      -4.728
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      8.848,
+      15.503,
+      -8.305
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -13.822,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      4.495,
+      -6.669,
+      5.479
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.1,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.0401,
+      0.0538
+     ],
+     "rotation": [
+      0.789,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      2.231,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      0.793,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      35.203,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -38.071,
+      -3.708,
+      4.72
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      13.315,
+      -14.962,
+      9.193
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -19.853,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      6.801,
+      6.67,
+      -5.363
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      35.203,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -38.071,
+      3.708,
+      -4.72
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      13.315,
+      14.962,
+      -9.193
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -19.853,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      6.801,
+      -6.67,
+      5.363
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.1333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.0609,
+      0.0787
+     ],
+     "rotation": [
+      -0.106,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      1.664,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      2.118,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      36.831,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -38.236,
+      -3.722,
+      4.71
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      18.174,
+      -14.355,
+      10.043
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -25.804,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      8.851,
+      6.672,
+      -5.203
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      36.831,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -38.236,
+      3.722,
+      -4.71
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      18.174,
+      14.355,
+      -10.043
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -25.804,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      8.851,
+      -6.672,
+      5.203
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.1667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.0868,
+      0.1098
+     ],
+     "rotation": [
+      -1.221,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      0.956,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      3.769,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      38.859,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -38.441,
+      -3.739,
+      4.696
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      23.375,
+      -13.694,
+      10.842
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -31.605,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      10.61,
+      6.674,
+      -4.998
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      38.859,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -38.441,
+      3.739,
+      -4.696
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      23.375,
+      13.694,
+      -10.842
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -31.605,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      10.61,
+      -6.674,
+      4.998
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.2,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.1173,
+      0.1464
+     ],
+     "rotation": [
+      -2.532,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      0.124,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      5.711,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      41.245,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -38.683,
+      -3.758,
+      4.68
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      28.844,
+      -12.992,
+      11.576
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -37.176,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      12.047,
+      6.676,
+      -4.75
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      41.245,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -38.683,
+      3.758,
+      -4.68
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      28.844,
+      12.992,
+      -11.576
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -37.176,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      12.047,
+      -6.676,
+      4.75
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.2333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.152,
+      0.188
+     ],
+     "rotation": [
+      -4.025,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -0.824,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      7.922,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      43.961,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -38.958,
+      -3.781,
+      4.662
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      34.567,
+      -12.261,
+      12.242
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -42.504,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      13.152,
+      6.679,
+      -4.456
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      43.961,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -38.958,
+      3.781,
+      -4.662
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      34.567,
+      12.261,
+      -12.242
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -42.504,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      13.152,
+      -6.679,
+      4.456
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.2667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.1906,
+      0.2344
+     ],
+     "rotation": [
+      -5.688,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -1.879,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      10.384,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      46.986,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -39.265,
+      -3.806,
+      4.642
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      40.53,
+      -11.508,
+      12.841
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -47.575,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      13.912,
+      6.682,
+      -4.115
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      46.986,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -39.265,
+      3.806,
+      -4.642
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      40.53,
+      11.508,
+      -12.841
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -47.575,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      13.912,
+      -6.682,
+      4.115
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.3,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.2325,
+      0.2847
+     ],
+     "rotation": [
+      -7.494,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -3.025,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      13.058,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      50.271,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -39.598,
+      -3.833,
+      4.62
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      46.669,
+      -10.752,
+      13.367
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -52.331,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      14.31,
+      6.685,
+      -3.727
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      50.271,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -39.598,
+      3.833,
+      -4.62
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      46.669,
+      10.752,
+      -13.367
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -52.331,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      14.31,
+      -6.685,
+      3.727
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.3333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.2775,
+      0.3387
+     ],
+     "rotation": [
+      -9.429,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -4.253,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      15.924,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      53.792,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -39.955,
+      -3.861,
+      4.596
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      52.973,
+      -10.005,
+      13.823
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -56.76,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      14.336,
+      6.688,
+      -3.288
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      53.792,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -39.955,
+      3.861,
+      -4.596
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      52.973,
+      10.005,
+      -13.823
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -56.76,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      14.336,
+      -6.688,
+      3.288
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.3667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.3252,
+      0.396
+     ],
+     "rotation": [
+      -11.484,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -5.557,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      18.966,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      57.53,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -40.334,
+      -3.892,
+      4.57
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      59.428,
+      -9.278,
+      14.215
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -60.848,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      13.981,
+      6.691,
+      -2.796
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      57.53,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -40.334,
+      3.892,
+      -4.57
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      59.428,
+      9.278,
+      -14.215
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -60.848,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      13.981,
+      -6.691,
+      2.796
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.4,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.375,
+      0.4558
+     ],
+     "rotation": [
+      -13.627,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -6.917,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      22.14,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      61.43,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -40.729,
+      -3.923,
+      4.543
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      65.961,
+      -8.592,
+      14.543
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -64.542,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      13.241,
+      6.694,
+      -2.249
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      61.43,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -40.729,
+      3.923,
+      -4.543
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      65.961,
+      8.592,
+      -14.543
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -64.542,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      13.241,
+      -6.694,
+      2.249
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.4333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.4266,
+      0.5177
+     ],
+     "rotation": [
+      -15.849,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -8.327,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      25.43,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      65.472,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -41.139,
+      -3.956,
+      4.515
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      72.55,
+      -7.961,
+      14.815
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -67.829,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      12.117,
+      6.697,
+      -1.643
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      65.472,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -41.139,
+      3.956,
+      -4.515
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      72.55,
+      7.961,
+      -14.815
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -67.829,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      12.117,
+      -6.697,
+      1.643
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.4667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.4798,
+      0.5816
+     ],
+     "rotation": [
+      -18.138,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -9.78,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      28.82,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      69.636,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -41.562,
+      -3.989,
+      4.486
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      79.172,
+      -7.4,
+      15.043
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -70.694,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      10.61,
+      6.698,
+      -0.974
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      69.636,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -41.562,
+      3.989,
+      -4.486
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      79.172,
+      7.4,
+      -15.043
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -70.694,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      10.61,
+      -6.698,
+      0.974
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.5,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.5339,
+      0.6464
+     ],
+     "rotation": [
+      -20.464,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -11.256,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      32.264,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      73.868,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -41.991,
+      -4.022,
+      4.456
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      85.737,
+      -6.929,
+      15.233
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -73.098,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      8.746,
+      6.699,
+      -0.241
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      73.868,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -41.991,
+      4.022,
+      -4.456
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      85.737,
+      6.929,
+      -15.233
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -73.098,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      8.746,
+      -6.699,
+      0.241
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.5333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.5885,
+      0.712
+     ],
+     "rotation": [
+      -22.816,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -12.749,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      35.747,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      78.146,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -42.425,
+      -4.056,
+      4.425
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      92.213,
+      -6.564,
+      15.399
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -75.036,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      6.543,
+      6.699,
+      0.56
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      78.146,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -42.425,
+      4.056,
+      -4.425
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      92.213,
+      6.564,
+      -15.399
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -75.036,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      6.543,
+      -6.699,
+      -0.56
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.5667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.6435,
+      0.778
+     ],
+     "rotation": [
+      -25.184,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -14.251,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      39.253,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      82.454,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -42.862,
+      -4.089,
+      4.394
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      98.564,
+      -6.317,
+      15.554
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -76.502,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      4.028,
+      6.697,
+      1.436
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      82.454,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -42.862,
+      4.089,
+      -4.394
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      98.564,
+      6.317,
+      -15.554
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -76.502,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      4.028,
+      -6.697,
+      -1.436
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.6,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.6981,
+      0.8436
+     ],
+     "rotation": [
+      -27.536,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -15.744,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      42.736,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      86.732,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -43.296,
+      -4.123,
+      4.363
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      104.694,
+      -6.205,
+      15.709
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -77.489,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.256,
+      6.694,
+      2.381
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      86.732,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -43.296,
+      4.123,
+      -4.363
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      104.694,
+      6.205,
+      -15.709
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -77.489,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.256,
+      -6.694,
+      -2.381
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.6333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.7522,
+      0.9084
+     ],
+     "rotation": [
+      -29.862,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -17.22,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      46.18,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      90.964,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -43.725,
+      -4.155,
+      4.332
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      110.57,
+      -6.236,
+      15.877
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -78.009,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -1.73,
+      6.688,
+      3.402
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      90.964,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -43.725,
+      4.155,
+      -4.332
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      110.57,
+      6.236,
+      -15.877
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -78.009,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -1.73,
+      -6.688,
+      -3.402
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.6667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.8054,
+      0.9723
+     ],
+     "rotation": [
+      -32.151,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -18.673,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      49.57,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      95.128,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -44.147,
+      -4.187,
+      4.301
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      116.156,
+      -6.418,
+      16.068
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -78.081,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -4.886,
+      6.679,
+      4.499
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      95.128,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -44.147,
+      4.187,
+      -4.301
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      116.156,
+      6.418,
+      -16.068
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -78.081,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -4.886,
+      -6.679,
+      -4.499
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.7,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.857,
+      1.0342
+     ],
+     "rotation": [
+      -34.373,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -20.083,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      52.86,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      99.17,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -44.558,
+      -4.218,
+      4.271
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      121.378,
+      -6.752,
+      16.287
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -77.734,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -8.137,
+      6.667,
+      5.665
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      99.17,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -44.558,
+      4.218,
+      -4.271
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      121.378,
+      6.752,
+      -16.287
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -77.734,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -8.137,
+      -6.667,
+      -5.665
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.7333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.9068,
+      1.094
+     ],
+     "rotation": [
+      -36.516,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -21.443,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      56.034,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      103.07,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -44.953,
+      -4.247,
+      4.242
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      126.215,
+      -7.237,
+      16.539
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -77.009,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -11.433,
+      6.651,
+      6.897
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      103.07,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -44.953,
+      4.247,
+      -4.242
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      126.215,
+      7.237,
+      -16.539
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -77.009,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -11.433,
+      -6.651,
+      -6.897
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.7667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.9545,
+      1.1513
+     ],
+     "rotation": [
+      -38.571,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -22.747,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      59.076,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      106.808,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -45.333,
+      -4.275,
+      4.214
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      130.656,
+      -7.867,
+      16.823
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -75.951,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -14.726,
+      6.632,
+      8.188
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      106.808,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -45.333,
+      4.275,
+      -4.214
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      130.656,
+      7.867,
+      -16.823
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -75.951,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -14.726,
+      -6.632,
+      -8.188
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.8,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.9995,
+      1.2053
+     ],
+     "rotation": [
+      -40.506,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -23.975,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      61.942,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      110.329,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -45.69,
+      -4.301,
+      4.187
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      134.657,
+      -8.624,
+      17.133
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -74.624,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -17.939,
+      6.608,
+      9.517
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      110.329,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -45.69,
+      4.301,
+      -4.187
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      134.657,
+      8.624,
+      -17.133
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -74.624,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -17.939,
+      -6.608,
+      -9.517
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.8333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.0414,
+      1.2556
+     ],
+     "rotation": [
+      -42.312,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -25.121,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      64.616,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      113.614,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -46.023,
+      -4.325,
+      4.162
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      138.223,
+      -9.487,
+      17.461
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -73.093,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -21.03,
+      6.58,
+      10.867
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      113.614,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -46.023,
+      4.325,
+      -4.162
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      138.223,
+      9.487,
+      -17.461
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -73.093,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -21.03,
+      -6.58,
+      -10.867
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.8667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.08,
+      1.302
+     ],
+     "rotation": [
+      -43.975,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -26.176,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      67.078,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      116.639,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -46.331,
+      -4.348,
+      4.139
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      141.362,
+      -10.43,
+      17.796
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -71.423,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -23.953,
+      6.549,
+      12.217
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      116.639,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -46.331,
+      4.348,
+      -4.139
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      141.362,
+      10.43,
+      -17.796
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -71.423,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -23.953,
+      -6.549,
+      -12.217
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.9,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.1147,
+      1.3436
+     ],
+     "rotation": [
+      -45.468,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -27.124,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      69.289,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      119.355,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -46.606,
+      -4.367,
+      4.118
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      144.057,
+      -11.41,
+      18.122
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -69.706,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -26.639,
+      6.515,
+      13.525
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      119.355,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -46.606,
+      4.367,
+      -4.118
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      144.057,
+      11.41,
+      -18.122
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -69.706,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -26.639,
+      -6.515,
+      -13.525
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.9333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.1452,
+      1.3802
+     ],
+     "rotation": [
+      -46.779,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -27.956,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      71.231,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      121.741,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -46.848,
+      -4.385,
+      4.1
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      146.326,
+      -12.383,
+      18.428
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -68.022,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -29.048,
+      6.48,
+      14.755
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      121.741,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -46.848,
+      4.385,
+      -4.1
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      146.326,
+      12.383,
+      -18.428
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -68.022,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -29.048,
+      -6.48,
+      -14.755
+     ]
+    }
+   }
+  },
+  {
+   "time": 0.9667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.1711,
+      1.4113
+     ],
+     "rotation": [
+      -47.894,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -28.664,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      72.882,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      123.769,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.054,
+      -4.399,
+      4.084
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      148.182,
+      -13.302,
+      18.7
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -66.454,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -31.134,
+      6.446,
+      15.868
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      123.769,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.054,
+      4.399,
+      -4.084
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      148.182,
+      13.302,
+      -18.7
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -66.454,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -31.134,
+      -6.446,
+      -15.868
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.0,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.1919,
+      1.4362
+     ],
+     "rotation": [
+      -48.789,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -29.231,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      74.207,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      125.397,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.22,
+      -4.411,
+      4.071
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      149.621,
+      -14.103,
+      18.925
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -65.101,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -32.833,
+      6.416,
+      16.807
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      125.397,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.22,
+      4.411,
+      -4.071
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      149.621,
+      14.103,
+      -18.925
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -65.101,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -32.833,
+      -6.416,
+      -16.807
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.0333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.2072,
+      1.4547
+     ],
+     "rotation": [
+      -49.45,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -29.651,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      75.185,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      126.599,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.342,
+      -4.42,
+      4.062
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      150.654,
+      -14.734,
+      19.093
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -64.046,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -34.105,
+      6.391,
+      17.529
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      126.599,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.342,
+      4.42,
+      -4.062
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      150.654,
+      14.734,
+      -19.093
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -64.046,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -34.105,
+      -6.391,
+      -17.529
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.0667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.2167,
+      1.4661
+     ],
+     "rotation": [
+      -49.86,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -29.911,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      75.793,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.345,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.417,
+      -4.425,
+      4.056
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.283,
+      -15.143,
+      19.199
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.367,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -34.901,
+      6.374,
+      17.99
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.345,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.417,
+      4.425,
+      -4.056
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.283,
+      15.143,
+      -19.199
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.367,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -34.901,
+      -6.374,
+      -17.99
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.1,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.22,
+      1.47
+     ],
+     "rotation": [
+      -50.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -30.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      76.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.6,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.443,
+      -4.427,
+      4.054
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.496,
+      -15.286,
+      19.235
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.13,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -35.174,
+      6.369,
+      18.15
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.6,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.443,
+      4.427,
+      -4.054
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.496,
+      15.286,
+      -19.235
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.13,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -35.174,
+      -6.369,
+      -18.15
+     ]
+    }
+   },
+   "name": "Bas"
+  },
+  {
+   "time": 1.1333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.22,
+      1.47
+     ],
+     "rotation": [
+      -50.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -30.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      76.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.6,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.443,
+      -4.427,
+      4.054
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.496,
+      -15.286,
+      19.235
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.13,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -35.174,
+      6.369,
+      18.15
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.6,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.443,
+      4.427,
+      -4.054
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.496,
+      15.286,
+      -19.235
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.13,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -35.174,
+      -6.369,
+      -18.15
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.1667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.22,
+      1.47
+     ],
+     "rotation": [
+      -50.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -30.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      76.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.6,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.443,
+      -4.427,
+      4.054
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.496,
+      -15.286,
+      19.235
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.13,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -35.174,
+      6.369,
+      18.15
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.6,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.443,
+      4.427,
+      -4.054
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.496,
+      15.286,
+      -19.235
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.13,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -35.174,
+      -6.369,
+      -18.15
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.2,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.22,
+      1.47
+     ],
+     "rotation": [
+      -50.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -30.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      76.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.6,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.443,
+      -4.427,
+      4.054
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.496,
+      -15.286,
+      19.235
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.13,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -35.174,
+      6.369,
+      18.15
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.6,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.443,
+      4.427,
+      -4.054
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.496,
+      15.286,
+      -19.235
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.13,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -35.174,
+      -6.369,
+      -18.15
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.2333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.22,
+      1.47
+     ],
+     "rotation": [
+      -50.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -30.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      76.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.6,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.443,
+      -4.427,
+      4.054
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.496,
+      -15.286,
+      19.235
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.13,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -35.174,
+      6.369,
+      18.15
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.6,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.443,
+      4.427,
+      -4.054
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.496,
+      15.286,
+      -19.235
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.13,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -35.174,
+      -6.369,
+      -18.15
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.25,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.22,
+      1.47
+     ],
+     "rotation": [
+      -50.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -30.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      76.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.6,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.443,
+      -4.427,
+      4.054
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.496,
+      -15.286,
+      19.235
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.13,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -35.174,
+      6.369,
+      18.15
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.6,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.443,
+      4.427,
+      -4.054
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.496,
+      15.286,
+      -19.235
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.13,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -35.174,
+      -6.369,
+      -18.15
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.2667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.215,
+      1.464
+     ],
+     "rotation": [
+      -49.784,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -29.863,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      75.68,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      127.207,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.403,
+      -4.424,
+      4.057
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      151.168,
+      -15.067,
+      19.18
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.494,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -34.754,
+      6.378,
+      17.904
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      127.207,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.403,
+      4.424,
+      -4.057
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      151.168,
+      15.067,
+      -19.18
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.494,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -34.754,
+      -6.378,
+      -17.904
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.3,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.1773,
+      1.4188
+     ],
+     "rotation": [
+      -48.163,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -28.834,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      73.28,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      124.259,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -47.104,
+      -4.403,
+      4.08
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      148.619,
+      -13.536,
+      18.767
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -66.056,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -31.642,
+      6.437,
+      16.145
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      124.259,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -47.104,
+      4.403,
+      -4.08
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      148.619,
+      13.536,
+      -18.767
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -66.056,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -31.642,
+      -6.437,
+      -16.145
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.3333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.1079,
+      1.3354
+     ],
+     "rotation": [
+      -45.174,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -26.937,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      68.853,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      118.82,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -46.552,
+      -4.364,
+      4.122
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      143.535,
+      -11.206,
+      18.056
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -70.062,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -26.105,
+      6.522,
+      13.259
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      118.82,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -46.552,
+      4.364,
+      -4.122
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      143.535,
+      11.206,
+      -18.056
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -70.062,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -26.105,
+      -6.522,
+      -13.259
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.3667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.0124,
+      1.2208
+     ],
+     "rotation": [
+      -41.062,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -24.328,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      62.765,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      111.34,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -45.793,
+      -4.309,
+      4.18
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      135.772,
+      -8.872,
+      17.23
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -74.184,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -18.881,
+      6.6,
+      9.92
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      111.34,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -45.793,
+      4.309,
+      -4.18
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      135.772,
+      8.872,
+      -17.23
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -74.184,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -18.881,
+      -6.6,
+      -9.92
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.4,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.8974,
+      1.0828
+     ],
+     "rotation": [
+      -36.114,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -21.188,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      55.438,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      102.338,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -44.879,
+      -4.241,
+      4.248
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      125.323,
+      -7.133,
+      16.488
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -77.174,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -10.803,
+      6.654,
+      6.657
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      102.338,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -44.879,
+      4.241,
+      -4.248
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      125.323,
+      7.133,
+      -16.488
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -77.174,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -10.803,
+      -6.654,
+      -6.657
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.4333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.7688,
+      0.9285
+     ],
+     "rotation": [
+      -30.58,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -17.676,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      47.243,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      92.27,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -43.857,
+      -4.165,
+      4.323
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      112.344,
+      -6.276,
+      15.933
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -78.078,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      -2.698,
+      6.685,
+      3.736
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      92.27,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -43.857,
+      4.165,
+      -4.323
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      112.344,
+      6.276,
+      -15.933
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -78.078,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      -2.698,
+      -6.685,
+      -3.736
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.4667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.6323,
+      0.7646
+     ],
+     "rotation": [
+      -24.701,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -13.945,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      38.538,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      81.576,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -42.773,
+      -4.083,
+      4.401
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      97.283,
+      -6.357,
+      15.522
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -76.242,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      4.564,
+      6.698,
+      1.251
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      81.576,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -42.773,
+      4.083,
+      -4.401
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      97.283,
+      6.357,
+      -15.522
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -76.242,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      4.564,
+      -6.698,
+      -1.251
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.5,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.4946,
+      0.5993
+     ],
+     "rotation": [
+      -18.775,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -10.184,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      29.763,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      70.795,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -41.679,
+      -3.998,
+      4.478
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      80.985,
+      -7.261,
+      15.098
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -71.401,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      10.133,
+      6.699,
+      -0.778
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      70.795,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -41.679,
+      3.998,
+      -4.478
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      80.985,
+      7.261,
+      -15.098
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -71.401,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      10.133,
+      -6.699,
+      0.778
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.5333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.3615,
+      0.4395
+     ],
+     "rotation": [
+      -13.044,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -6.547,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      21.277,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      60.369,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -40.622,
+      -3.915,
+      4.551
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      64.203,
+      -8.771,
+      14.46
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -63.591,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      13.477,
+      6.693,
+      -2.401
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      60.369,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -40.622,
+      3.915,
+      -4.551
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      64.203,
+      8.771,
+      -14.46
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -63.591,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      13.477,
+      -6.693,
+      2.401
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.5667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.2386,
+      0.292
+     ],
+     "rotation": [
+      -7.755,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -3.191,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      13.445,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      50.746,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -39.646,
+      -3.837,
+      4.617
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      47.535,
+      -10.648,
+      13.434
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -52.966,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      14.336,
+      6.686,
+      -3.669
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      50.746,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -39.646,
+      3.837,
+      -4.617
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      47.535,
+      10.648,
+      -13.434
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -52.966,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      14.336,
+      -6.686,
+      3.669
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.6,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.1328,
+      0.165
+     ],
+     "rotation": [
+      -3.199,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -0.3,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      6.699,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      42.459,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -38.806,
+      -3.768,
+      4.672
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      31.455,
+      -12.658,
+      11.892
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -39.666,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      12.599,
+      6.678,
+      -4.62
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      42.459,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -38.806,
+      3.768,
+      -4.672
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      31.455,
+      12.658,
+      -11.892
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -39.666,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      12.599,
+      -6.678,
+      4.62
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.6333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.0497,
+      0.0652
+     ],
+     "rotation": [
+      0.379,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      1.971,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      1.401,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      35.949,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -38.146,
+      -3.714,
+      4.715
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      15.652,
+      -14.672,
+      9.615
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -22.786,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      7.84,
+      6.671,
+      -5.29
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      35.949,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -38.146,
+      3.714,
+      -4.715
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      15.652,
+      14.672,
+      -9.615
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -22.786,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      7.84,
+      -6.671,
+      5.29
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.6667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      -0.0002
+     ],
+     "rotation": [
+      2.724,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.459,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -2.071,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      31.684,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.714,
+      -3.679,
+      4.743
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      1.572,
+      -16.243,
+      6.926
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.666,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.191,
+      6.666,
+      -5.747
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      31.684,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.714,
+      3.679,
+      -4.743
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      1.572,
+      16.243,
+      -6.926
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.666,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.191,
+      -6.666,
+      5.747
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.7,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      -0.0235
+     ],
+     "rotation": [
+      3.56,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.99,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -3.31,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      30.162,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.56,
+      -3.666,
+      4.753
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      -0.069,
+      -16.324,
+      6.899
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.451,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.776,
+      6.664,
+      -5.947
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      30.162,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.56,
+      3.666,
+      -4.753
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      -0.069,
+      16.324,
+      -6.899
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.451,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.776,
+      -6.664,
+      5.947
+     ]
+    }
+   },
+   "name": "Rep",
+   "markers": [
+    {
+     "name": "Rep",
+     "value": ""
+    }
+   ]
+  },
+  {
+   "time": 1.7333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      -0.022
+     ],
+     "rotation": [
+      3.507,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.956,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -3.231,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      30.259,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.57,
+      -3.667,
+      4.752
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      0.042,
+      -16.318,
+      6.903
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.478,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.745,
+      6.664,
+      -5.934
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      30.259,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.57,
+      3.667,
+      -4.752
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      0.042,
+      16.318,
+      -6.903
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.478,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.745,
+      -6.664,
+      5.934
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.7667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      -0.018
+     ],
+     "rotation": [
+      3.363,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.865,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -3.018,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      30.52,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.596,
+      -3.669,
+      4.751
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      0.338,
+      -16.302,
+      6.911
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.541,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.657,
+      6.664,
+      -5.9
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      30.52,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.596,
+      3.669,
+      -4.751
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      0.338,
+      16.302,
+      -6.911
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.541,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.657,
+      -6.664,
+      5.9
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.8,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      -0.0122
+     ],
+     "rotation": [
+      3.156,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.733,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -2.711,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      30.898,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.634,
+      -3.672,
+      4.748
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      0.753,
+      -16.281,
+      6.92
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.609,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.519,
+      6.665,
+      -5.85
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      30.898,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.634,
+      3.672,
+      -4.748
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      0.753,
+      16.281,
+      -6.92
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.609,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.519,
+      -6.665,
+      5.85
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.8333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      -0.0054
+     ],
+     "rotation": [
+      2.91,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.577,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -2.347,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      31.345,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.68,
+      -3.676,
+      4.745
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      1.226,
+      -16.258,
+      6.926
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.655,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.339,
+      6.665,
+      -5.792
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      31.345,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.68,
+      3.676,
+      -4.745
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      1.226,
+      16.258,
+      -6.926
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.655,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.339,
+      -6.665,
+      5.792
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.8667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      0.0019
+     ],
+     "rotation": [
+      2.65,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.413,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -1.963,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      31.817,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.728,
+      -3.68,
+      4.742
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      1.705,
+      -16.237,
+      6.926
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.664,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      1.13,
+      6.666,
+      -5.73
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      31.817,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.728,
+      3.68,
+      -4.742
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      1.705,
+      16.237,
+      -6.926
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.664,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      1.13,
+      -6.666,
+      5.73
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.9,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      0.0087
+     ],
+     "rotation": [
+      2.404,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.257,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -1.599,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      32.264,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.773,
+      -3.684,
+      4.739
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      2.138,
+      -16.22,
+      6.92
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.637,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      0.915,
+      6.667,
+      -5.671
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      32.264,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.773,
+      3.684,
+      -4.739
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      2.138,
+      16.22,
+      -6.92
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.637,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      0.915,
+      -6.667,
+      5.671
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.9333,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      0.0145
+     ],
+     "rotation": [
+      2.197,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.125,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -1.292,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      32.642,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.811,
+      -3.687,
+      4.737
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      2.488,
+      -16.207,
+      6.911
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.585,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      0.72,
+      6.667,
+      -5.621
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      32.642,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.811,
+      3.687,
+      -4.737
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      2.488,
+      16.207,
+      -6.911
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.585,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      0.72,
+      -6.667,
+      5.621
+     ]
+    }
+   }
+  },
+  {
+   "time": 1.9667,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      0.0185
+     ],
+     "rotation": [
+      2.053,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.034,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -1.079,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      32.903,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.838,
+      -3.689,
+      4.735
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      2.722,
+      -16.199,
+      6.902
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.534,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      0.577,
+      6.668,
+      -5.587
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      32.903,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.838,
+      3.689,
+      -4.735
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      2.722,
+      16.199,
+      -6.902
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.534,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      0.577,
+      -6.668,
+      5.587
+     ]
+    }
+   }
+  },
+  {
+   "time": 2,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.012,
+      0.02
+     ],
+     "rotation": [
+      2.0,
+      0.0,
+      0.0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      3.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      33.0,
+      0.0,
+      -6.0
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    },
+    "RightWrist": {
+     "rotation": [
+      -37.847,
+      -3.69,
+      4.735
+     ]
+    },
+    "RightHip": {
+     "rotation": [
+      2.808,
+      -16.197,
+      6.899
+     ]
+    },
+    "RightKnee": {
+     "rotation": [
+      -4.511,
+      0.0,
+      0.0
+     ]
+    },
+    "RightAnkle": {
+     "rotation": [
+      0.522,
+      6.668,
+      -5.574
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      33.0,
+      -0.0,
+      6.0
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      0.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftWrist": {
+     "rotation": [
+      -37.847,
+      3.69,
+      -4.735
+     ]
+    },
+    "LeftHip": {
+     "rotation": [
+      2.808,
+      16.197,
+      -6.899
+     ]
+    },
+    "LeftKnee": {
+     "rotation": [
+      -4.511,
+      -0.0,
+      -0.0
+     ]
+    },
+    "LeftAnkle": {
+     "rotation": [
+      0.522,
+      -6.668,
+      5.574
+     ]
+    }
+   }
+  }
+ ]
+}
