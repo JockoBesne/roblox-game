@@ -27,6 +27,8 @@ local XPBar = require(script.Parent.XPBar)
 local T = Texts.Training
 local FREE = Config.Training.Free
 local ZOOM = 13 -- studs : pendant l'exercice, la caméra peut venir plus près que d'habitude
+local ROOM = 10 -- studs entre la caméra et le bout d'un grand haltère : elle tourne autour sans jamais entrer dedans
+local RECEDE = TweenInfo.new(0.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out) -- recul à un nouvel haltère
 local GRACE = 0.4 -- s après le départ : la touche encore enfoncée n'arrête pas l'exercice
 local LOAD = 10 -- s : au-delà, l'exercice continue sans attendre l'animation
 local RESYNC = 16 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie est comptée d'avance)
@@ -49,6 +51,8 @@ local boost = 0 -- numéro du bonus en cours, 0 : aucun
 local boosts = 0
 local pending, share = 0, 0 -- répétitions gagnées pas encore montrées, et part versée à chaque levée
 local boosted = 0 -- répétitions des pubs déjà montrées
+local far: number? = nil -- zoom le plus loin du joueur, à lui rendre après l'exercice
+local receding: Tween? = nil
 local refresh: () -> () = function() end
 local pop: () -> () = function() end
 
@@ -82,6 +86,19 @@ local function pace(factor: number?)
 	end
 end
 
+local function zoom(): number
+	return math.max(ZOOM * ExerciseGear.size(tier), ExerciseFx.reach(theme(), tier) / 2 + ROOM)
+end
+
+-- La caméra recule jusqu'à voir le nouvel haltère ; déjà plus loin, elle ne bouge pas.
+local function recede()
+	local goal = zoom()
+	player.CameraMaxZoomDistance = math.max(far or goal, goal)
+	local tween = TweenService:Create(player, RECEDE, { CameraMinZoomDistance = goal })
+	tween:Play()
+	receding = tween
+end
+
 -- Le compteur avance ; s'il franchit un palier, nouvel haltère.
 local function advance(character: Model, reps: number)
 	shown += reps
@@ -97,6 +114,7 @@ local function advance(character: Model, reps: number)
 		pace()
 		ExerciseFx.grow(character, tier)
 		ExerciseFx.hold(character, theme(), tier)
+		recede()
 		ExerciseFx.party(character)
 		ExerciseGame.reveal(tier)
 	end
@@ -225,12 +243,14 @@ local function frame(root: BasePart)
 		root.CFrame = CFrame.lookAlong(root.Position, ahead.Unit)
 	end
 	-- Le zoom appartient aux scripts de caméra de Roblox : on le force un instant par ses bornes.
-	local far = player.CameraMaxZoomDistance
-	local zoom = ZOOM * ExerciseGear.size(tier)
-	player.CameraMinZoomDistance = zoom
-	player.CameraMaxZoomDistance = zoom
+	local widest, near = far or player.CameraMaxZoomDistance, zoom()
+	far = widest
+	player.CameraMaxZoomDistance = near
+	player.CameraMinZoomDistance = near
 	task.delay(0.1, function()
-		player.CameraMaxZoomDistance = far
+		if far then
+			player.CameraMaxZoomDistance = math.max(widest, near)
+		end
 	end)
 end
 
@@ -280,6 +300,7 @@ local function begin()
 			ExerciseFx.grow(character, tier)
 			ExerciseFx.plant(character)
 			ExerciseFx.hold(character, theme(), tier)
+			recede() -- un palier a pu être franchi pendant l'attente
 			ExerciseGame.setTier(tier)
 			ExerciseGame.open(onHit)
 			ExerciseAd.open()
@@ -305,7 +326,15 @@ local function finish()
 	ExerciseAd.close()
 	Sounds.music(false)
 	ExerciseFx.stop()
+	if receding then
+		receding:Cancel()
+		receding = nil
+	end
 	player.CameraMinZoomDistance = Config.Camera.MinZoom
+	if far then
+		player.CameraMaxZoomDistance = far
+		far = nil
+	end
 	shown = counted()
 end
 
@@ -429,9 +458,11 @@ local function build(): ScreenGui
 			old:Destroy()
 		end
 		local last = at >= #FREE.Tiers
-		local model = ExerciseGear.build(if last then at else at + 1)
-		local width = (model.PrimaryPart :: BasePart).Size.X
-		eye.CFrame = CFrame.lookAt(Vector3.new(0.45, 0.3, 1).Unit * width * 1.55, Vector3.zero)
+		local model = ExerciseFx.build(theme(), if last then at else at + 1)
+		model:PivotTo(CFrame.identity)
+		local box, size = model:GetBoundingBox()
+		local back = Vector3.new(0.45, 0.3, 1).Unit * math.max(size.X, size.Y) * 1.9
+		eye.CFrame = CFrame.lookAt(box.Position + back, box.Position)
 		view.ImageColor3 = if last then Color3.new(1, 1, 1) else Color3.fromRGB(26, 18, 52)
 		model.Parent = view
 	end
