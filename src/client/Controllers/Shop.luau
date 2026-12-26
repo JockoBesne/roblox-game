@@ -26,13 +26,8 @@ local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
--- Photos des vraies auras (capturées dans Studio, envoyées sur Roblox le 17/12/2026), par id d'objet.
-local IMAGES: { [string]: string } = {
-	SpiritGlow = "rbxassetid://85506286794665",
-	EmberDrift = "rbxassetid://72363043460441",
-	FrostAura = "rbxassetid://107800092684748",
-	BattleAura = "rbxassetid://127018911676742",
-}
+-- Photos des objets (capturées dans Studio, envoyées sur Roblox), par id d'objet.
+local IMAGES: { [string]: string } = {}
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
 	Common = Cartoon.GREEN,

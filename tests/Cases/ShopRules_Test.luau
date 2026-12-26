@@ -6,8 +6,8 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 44 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 44)
+	t.test("catalogue : 37 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 37)
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
@@ -17,6 +17,7 @@ return function(t)
 			expect.equal(item.price, price)
 			expect.truthy(table.find(Catalog.categories, item.category))
 		end
+		expect.deepEqual(Catalog.categories, { "Trails", "Figures", "Emotes" }) -- pas d'onglet vide
 	end)
 
 	t.test("styles de figures : 2 animations et un modèle d'effets, publiés ensemble ou pas du tout", function()
@@ -75,11 +76,13 @@ return function(t)
 	t.test("sauvegarde : équipé inconnu, mauvaise catégorie ou pas possédé est retiré", function()
 		local data = PlayerDataRules.template()
 		data.Owned.InkStroke = true
+		data.Owned.Static = true
 		data.Owned.SpiritGlow = true
-		data.Equipped = { Trails = "InkStroke", Auras = "Ancien", Emotes = "SpiritGlow", Figures = "Shinobi" }
+		data.Equipped = { Trails = "InkStroke", Auras = "SpiritGlow", Emotes = "Static", Figures = "Shinobi" }
 		PlayerDataRules.sanitize(data)
 		expect.equal(data.Equipped.Trails, "InkStroke")
-		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue
+		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue…
+		expect.truthy(data.Owned.SpiritGlow) -- … mais l'achat reste noté
 		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
 	end)
