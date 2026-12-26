@@ -24,7 +24,7 @@ return function(t)
 		local styles = require(ReplicatedStorage.Shared.Config).FigureStyles
 		for _, item in Catalog.items do
 			if item.category == "Figures" then
-				expect.truthy(styles[item.id])
+				expect.truthy(styles[item.id] and styles[item.id].JumpOverCourt ~= "") -- en vente = animation publiée
 			end
 		end
 		for id, ids in styles do

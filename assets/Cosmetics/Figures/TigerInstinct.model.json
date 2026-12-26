@@ -97,7 +97,7 @@
 				"Rojo_Target_Attachment1": "point22b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.34,
 				"Color": {
@@ -247,7 +247,7 @@
 				"Rojo_Target_Attachment1": "point23b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.34,
 				"Color": {
@@ -397,7 +397,7 @@
 				"Rojo_Target_Attachment1": "point24b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.34,
 				"Color": {
@@ -547,7 +547,7 @@
 				"Rojo_Target_Attachment1": "point25b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.34,
 				"Color": {
@@ -655,7 +655,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/dfb87a69-GriffesSol1.png",
+						"Texture": "rbxassetid://137069606977453",
 						"Lifetime": {
 							"NumberRange": [
 								1.25,
@@ -1411,7 +1411,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 5,
-						"Texture": "rbxasset://textures/vfx-preview/c562d200-Griffe1.png",
+						"Texture": "rbxassetid://116803999174883",
 						"Lifetime": {
 							"NumberRange": [
 								0.26,
@@ -1572,7 +1572,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 5,
-						"Texture": "rbxasset://textures/vfx-preview/c562d200-Griffe1.png",
+						"Texture": "rbxassetid://116803999174883",
 						"Lifetime": {
 							"NumberRange": [
 								0.26,
@@ -1730,7 +1730,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/dfb87a69-GriffesSol1.png",
+						"Texture": "rbxassetid://137069606977453",
 						"Lifetime": {
 							"NumberRange": [
 								1.25,
@@ -1897,7 +1897,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/dfb87a69-GriffesSol1.png",
+						"Texture": "rbxassetid://137069606977453",
 						"Lifetime": {
 							"NumberRange": [
 								1.25,
@@ -2665,7 +2665,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/c562d200-Griffe1.png",
+						"Texture": "rbxassetid://116803999174883",
 						"Lifetime": {
 							"NumberRange": [
 								0.26,
@@ -2792,7 +2792,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/c562d200-Griffe1.png",
+						"Texture": "rbxassetid://116803999174883",
 						"Lifetime": {
 							"NumberRange": [
 								0.34,
@@ -3084,7 +3084,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/0782ae06-TigreTete1.png",
+						"Texture": "rbxassetid://92858406070657",
 						"Lifetime": {
 							"NumberRange": [
 								1,
