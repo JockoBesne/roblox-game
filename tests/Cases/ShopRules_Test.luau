@@ -6,8 +6,8 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 37 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 37)
+	t.test("catalogue : 35 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 35)
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])

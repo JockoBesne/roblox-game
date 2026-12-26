@@ -40,13 +40,11 @@ Catalog.items = {
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
 	item("Eclipse", "Eclipse", "Trails", "Legendary"),
-	-- Auras (6)
+	-- Auras (4)
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("EmberDrift", "Ember Drift", "Auras", "Common"),
 	item("BattleAura", "Battle Aura", "Auras", "Rare"),
 	item("FrostAura", "Frost Aura", "Auras", "Rare"),
-	item("CrimsonRage", "Crimson Rage", "Auras", "Epic"),
-	item("DivineWrath", "Divine Wrath", "Auras", "Legendary"),
 	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
