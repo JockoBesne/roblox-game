@@ -300,7 +300,15 @@ local function begin()
 			pace()
 			refresh()
 			ExerciseFx.grow(character, tier)
-			ExerciseFx.plant(character)
+			if ExerciseFx.hangs(theme(), tier) then
+				ExerciseFx.hang(character, track)
+				if run ~= mine then
+					return
+				end
+				pace()
+			else
+				ExerciseFx.plant(character)
+			end
 			ExerciseFx.hold(character, theme(), tier)
 			recede() -- un palier a pu être franchi pendant l'attente
 			ExerciseGame.setTier(tier)
@@ -461,6 +469,7 @@ local function build(): ScreenGui
 		end
 		local last = at >= #FREE.Tiers
 		local model = ExerciseFx.build(theme(), if last then at else at + 1)
+		model = ExerciseFx.load(model) or model -- les chaînes de la barre montent trop haut pour la vignette
 		model:PivotTo(CFrame.identity)
 		local box, size = model:GetBoundingBox()
 		local back = Vector3.new(0.45, 0.3, 1).Unit * math.max(size.X, size.Y) * 1.9
