@@ -13,6 +13,7 @@ local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(script.Parent.Cosmetics)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
+local Emotes = require(script.Parent.Emotes)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Settings = require(script.Parent.Settings)
@@ -162,6 +163,7 @@ local function dash()
 	local direction = flat.Unit
 	lastDashAt = os.clock()
 	Figures.cancel()
+	Emotes.stop()
 
 	local push = Instance.new("LinearVelocity")
 	push.Attachment0 = attachment
