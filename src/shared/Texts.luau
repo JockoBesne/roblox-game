@@ -184,6 +184,7 @@ return {
 	-- Style repris de la maquette Figma « Cosmic Store ».
 	ShopTitle = "SHOP", -- bouton du hub, vendeur et titre de la fenêtre (« SHOP ! »)
 	ShopAll = "ALL",
+	ShopEmpty = "COMING SOON", -- onglet sans objet pour l'instant
 	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
 	ShopBuy = "BUY",
 	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
