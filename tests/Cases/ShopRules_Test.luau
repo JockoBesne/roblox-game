@@ -17,7 +17,6 @@ return function(t)
 			expect.equal(item.price, price)
 			expect.truthy(table.find(Catalog.categories, item.category))
 		end
-		expect.deepEqual(Catalog.categories, { "Trails", "Figures", "Emotes" }) -- pas d'onglet vide
 	end)
 
 	t.test("styles de figures : 2 animations et un modèle d'effets, publiés ensemble ou pas du tout", function()

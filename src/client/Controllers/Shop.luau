@@ -316,6 +316,9 @@ function Shop.start()
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(actionCoin, 0.07, 0.44, 0.44, 0.44)
 
+	local soon = Cartoon.label(catalog, "Soon", Texts.ShopEmpty, 34, Cartoon.MUTED, 0)
+	place(soon, 0.1, 0.4, 0.8, 0.15)
+
 	local currentCategory: Catalog.Category = Catalog.categories[1]
 	local currentRarity: Catalog.Rarity? = nil -- nil : toutes
 	local selected: Catalog.Item? = nil
@@ -328,8 +331,12 @@ function Shop.start()
 
 	local function showPreview()
 		local item = selected
-		preview.Visible = item ~= nil
-		if not item then
+		for _, part in { itemName, tagHolder, description, action } :: { GuiObject } do
+			part.Visible = item ~= nil -- le personnage reste : son cadre bouche le trou de la fenêtre
+		end
+		if not item then -- onglet vide : plus rien à l'essai
+			Cosmetics.tryOn(nil, nil)
+			Emotes.stop()
 			return
 		end
 		local coins = wallet(player)
@@ -581,6 +588,7 @@ function Shop.start()
 			setActive(tab, name == currentCategory)
 		end
 		local list = visibleItems()
+		soon.Visible = #list == 0
 		drawFilters()
 		for _, child in grid:GetChildren() do
 			if child:IsA("GuiButton") then
