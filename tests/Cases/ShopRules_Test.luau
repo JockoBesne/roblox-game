@@ -6,8 +6,8 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 35 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 35)
+	t.test("catalogue : 44 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 44)
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
@@ -82,5 +82,35 @@ return function(t)
 		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue
 		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
+	end)
+
+	t.test("emotes : gestes, effets et sons publiés ensemble ou pas du tout", function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local emotes = require(ReplicatedStorage.Shared.Config).Emotes
+		for _, item in Catalog.items do
+			if item.category == "Emotes" then
+				expect.truthy(emotes[item.id])
+			end
+		end
+		for id, parts in emotes do
+			local published = parts.Loop ~= ""
+			if parts.Intro then
+				expect.equal(parts.Intro ~= "", published)
+			end
+			local model = ReplicatedStorage.Assets.Cosmetics.Emotes:FindFirstChild(id)
+			expect.equal(model ~= nil, Catalog.byId[id].rarity ~= "Common") -- une commune n'est qu'un geste
+			if model then
+				expect.equal(typeof(model:GetAttribute("Boucle")), "number") -- lu par Controllers/EmoteFx
+			end
+			for _, piece in if model then model:GetDescendants() else {} do
+				for _, property in { "Texture", "SoundId", "MeshId", "TextureId" } do
+					local ok, address = pcall(function()
+						return (piece :: any)[property]
+					end)
+					-- « vfx-preview » : aperçu pas encore publié, visible sur le PC du graphiste seulement
+					expect.falsy(ok and published and string.find(address, "vfx-preview", 1, true))
+				end
+			end
+		end
 	end)
 end
