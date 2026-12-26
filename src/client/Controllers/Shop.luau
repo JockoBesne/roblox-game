@@ -10,6 +10,7 @@
 -- (Cosmetics.tryOn, vu par le joueur seulement).
 
 local HttpService = game:GetService("HttpService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -18,6 +19,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
 local Cosmetics = require(script.Parent.Cosmetics)
+local Emotes = require(script.Parent.Emotes)
 local Freeze = require(script.Parent.Freeze)
 local Settings = require(script.Parent.Settings)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
@@ -342,6 +344,17 @@ function Shop.start()
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if window.Visible then
 			Cosmetics.tryOn(item.category, item.id)
+			-- Une emote se joue sur l'aperçu, en boucle tant qu'elle est choisie.
+			if item.category ~= "Emotes" then
+				Emotes.stop()
+			elseif Emotes.playing() ~= item.id and not Emotes.play(item.id) then
+				Emotes.stop()
+				task.delay(0.85, function() -- refusée (clics rapides, joueur encore en marche) : un seul autre essai
+					if window.Visible and selected == item and Emotes.playing() ~= item.id then
+						Emotes.play(item.id)
+					end
+				end)
+			end
 		end
 		itemName.Text = item.name
 		tagHolder:ClearAllChildren()
@@ -646,6 +659,11 @@ function Shop.start()
 		else
 			character.stop()
 			Cosmetics.tryOn(nil, nil)
+			Emotes.stop()
+			local chosen = GuiService.SelectedObject -- manette : ne pas rester sur un bouton invisible
+			if chosen and chosen:IsDescendantOf(window) then
+				GuiService.SelectedObject = nil
+			end
 			if removing then
 				removing:Disconnect()
 				removing = nil
