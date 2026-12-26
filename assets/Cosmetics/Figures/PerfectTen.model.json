@@ -1,0 +1,321 @@
+{
+	"className": "Folder",
+	"attributes": {
+		"Color": {
+			"Color3": [
+				1.0,
+				0.886,
+				0.588
+			]
+		},
+		"GhostColor": {
+			"Color3": [
+				1.0,
+				0.941,
+				0.804
+			]
+		}
+	},
+	"children": [
+		{
+			"name": "Point",
+			"className": "Attachment",
+			"properties": {
+				"CFrame": {
+					"CFrame": {
+						"position": [
+							-0.24,
+							-0.1,
+							0
+						],
+						"orientation": [
+							[
+								1,
+								0,
+								0
+							],
+							[
+								0,
+								1,
+								0
+							],
+							[
+								0,
+								0,
+								1
+							]
+						]
+					}
+				}
+			},
+			"attributes": {
+				"Part": "RightHand",
+				"Rojo_Id": "point7a"
+			}
+		},
+		{
+			"name": "Point",
+			"className": "Attachment",
+			"properties": {
+				"CFrame": {
+					"CFrame": {
+						"position": [
+							0.24,
+							-0.1,
+							0
+						],
+						"orientation": [
+							[
+								1,
+								0,
+								0
+							],
+							[
+								0,
+								1,
+								0
+							],
+							[
+								0,
+								0,
+								1
+							]
+						]
+					}
+				}
+			},
+			"attributes": {
+				"Part": "RightHand",
+				"Rojo_Id": "point7b"
+			}
+		},
+		{
+			"name": "Trail",
+			"className": "Trail",
+			"attributes": {
+				"Rojo_Target_Attachment0": "point7a",
+				"Rojo_Target_Attachment1": "point7b"
+			},
+			"properties": {
+				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"TextureMode": "Stretch",
+				"Lifetime": 0.55,
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"color": [
+									1.0,
+									0.788,
+									0.235
+								]
+							},
+							{
+								"time": 1,
+								"color": [
+									1.0,
+									0.945,
+									0.722
+								]
+							}
+						]
+					}
+				},
+				"Brightness": 1.4,
+				"LightEmission": 0.25,
+				"FaceCamera": false,
+				"MinLength": 0.05,
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.6,
+								"value": 0.1,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"WidthScale": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 0.9,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"Enabled": false,
+				"LightInfluence": 0
+			}
+		},
+		{
+			"name": "Point",
+			"className": "Attachment",
+			"properties": {
+				"CFrame": {
+					"CFrame": {
+						"position": [
+							-0.24,
+							-0.1,
+							0
+						],
+						"orientation": [
+							[
+								1,
+								0,
+								0
+							],
+							[
+								0,
+								1,
+								0
+							],
+							[
+								0,
+								0,
+								1
+							]
+						]
+					}
+				}
+			},
+			"attributes": {
+				"Part": "LeftHand",
+				"Rojo_Id": "point8a"
+			}
+		},
+		{
+			"name": "Point",
+			"className": "Attachment",
+			"properties": {
+				"CFrame": {
+					"CFrame": {
+						"position": [
+							0.24,
+							-0.1,
+							0
+						],
+						"orientation": [
+							[
+								1,
+								0,
+								0
+							],
+							[
+								0,
+								1,
+								0
+							],
+							[
+								0,
+								0,
+								1
+							]
+						]
+					}
+				}
+			},
+			"attributes": {
+				"Part": "LeftHand",
+				"Rojo_Id": "point8b"
+			}
+		},
+		{
+			"name": "Trail",
+			"className": "Trail",
+			"attributes": {
+				"Rojo_Target_Attachment0": "point8a",
+				"Rojo_Target_Attachment1": "point8b"
+			},
+			"properties": {
+				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"TextureMode": "Stretch",
+				"Lifetime": 0.55,
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"color": [
+									1.0,
+									1.0,
+									1.0
+								]
+							},
+							{
+								"time": 1,
+								"color": [
+									1.0,
+									0.914,
+									0.69
+								]
+							}
+						]
+					}
+				},
+				"Brightness": 1.4,
+				"LightEmission": 0.25,
+				"FaceCamera": false,
+				"MinLength": 0.05,
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.6,
+								"value": 0.1,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"WidthScale": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 0.9,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"Enabled": false,
+				"LightInfluence": 0
+			}
+		}
+	]
+}
