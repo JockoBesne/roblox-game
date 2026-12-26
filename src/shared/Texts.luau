@@ -161,6 +161,10 @@ return {
 		Counters = "A new look for your combo counter.",
 		Emotes = "An emote to show off in the hub and between rounds.",
 	},
+	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
+	ChestTap = "TAP !",
+	ChestMythic = "MYTHIC", -- le coffre au-dessus du légendaire (nom provisoire)
+	ChestContinue = "TAP TO CONTINUE",
 
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
 	LeaderboardTitles = { BestScore = "Meilleur score", Wins = "Victoires" },
