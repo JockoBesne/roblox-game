@@ -475,7 +475,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 22,
-						"Texture": "rbxasset://textures/vfx-preview/75b8f70a-EclatDiamant1.png",
+						"Texture": "rbxassetid://100341450208477",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -634,7 +634,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -928,7 +928,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ec95e6dc-GemmeRoyale1.png",
+						"Texture": "rbxassetid://105494030509502",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -1056,7 +1056,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75b8f70a-EclatDiamant1.png",
+						"Texture": "rbxassetid://100341450208477",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -1344,7 +1344,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75b8f70a-EclatDiamant1.png",
+						"Texture": "rbxassetid://100341450208477",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,

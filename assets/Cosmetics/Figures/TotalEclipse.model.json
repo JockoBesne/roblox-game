@@ -955,7 +955,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75208a92-AnneauFeu1.png",
+						"Texture": "rbxassetid://96739663327889",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -1254,7 +1254,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -1386,7 +1386,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.36,
@@ -1552,7 +1552,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 30,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -2114,7 +2114,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.48,
@@ -2246,7 +2246,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -2550,7 +2550,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -2853,7 +2853,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75208a92-AnneauFeu1.png",
+						"Texture": "rbxassetid://96739663327889",
 						"Lifetime": {
 							"NumberRange": [
 								0.32,
@@ -3118,7 +3118,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -3593,7 +3593,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ba5d0706-SceauEclipse1.png",
+						"Texture": "rbxassetid://134128189653620",
 						"Lifetime": {
 							"NumberRange": [
 								1.15,
@@ -3731,7 +3731,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.55,

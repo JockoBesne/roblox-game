@@ -783,7 +783,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.36,
@@ -949,7 +949,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -1087,7 +1087,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -1249,7 +1249,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 30,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -2064,7 +2064,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.46,
@@ -2196,7 +2196,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.36,
@@ -2362,7 +2362,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -2500,7 +2500,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ec95e6dc-GemmeRoyale1.png",
+						"Texture": "rbxassetid://105494030509502",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -2919,7 +2919,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -3232,7 +3232,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -3393,7 +3393,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.55,

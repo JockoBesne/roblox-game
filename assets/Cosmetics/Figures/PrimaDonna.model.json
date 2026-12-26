@@ -355,7 +355,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 18,
-						"Texture": "rbxasset://textures/vfx-preview/8aff1d68-PetaleRare1.png",
+						"Texture": "rbxassetid://139957058917378",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -652,7 +652,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/f6ac2494-VentCorps1.png",
+						"Texture": "rbxassetid://101704439358361",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -813,7 +813,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/8aff1d68-PetaleRare1.png",
+						"Texture": "rbxassetid://139957058917378",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,
@@ -993,7 +993,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75b8f70a-EclatDiamant1.png",
+						"Texture": "rbxassetid://100341450208477",
 						"Lifetime": {
 							"NumberRange": [
 								0.26,
@@ -1121,7 +1121,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/8aff1d68-PetaleRare1.png",
+						"Texture": "rbxassetid://139957058917378",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,

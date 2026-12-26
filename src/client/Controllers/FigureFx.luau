@@ -11,6 +11,7 @@
 -- Téléphone : les images rémanentes (copies du corps, l'effet le plus lourd) pour son propre personnage, et pour au plus
 -- MAX_OTHER_GHOSTS autres joueurs proches. Tout le reste est éphémère (Debris), sans collision ni requête.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 
 local Animations = require(script.Parent.Animations)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 
 -- Réglages visuels.
 local COLOR = Color3.fromRGB(220, 235, 255) -- blanc bleuté : rubans, anneaux, lignes
@@ -439,6 +441,13 @@ local function groundHeight(character: Model, root: BasePart, humanoid: Humanoid
 	return root.Position.Y - (humanoid.HipHeight + root.Size.Y / 2)
 end
 
+local function styleModel(style: string?): Instance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local cosmetics = assets and assets:FindFirstChild("Cosmetics")
+	local styles = cosmetics and cosmetics:FindFirstChild("Figures")
+	return if styles and style then styles:FindFirstChild(style) else nil
+end
+
 -- Effets d'un style, posés sur le personnage le temps d'une figure.
 type Dressing = { burst: (moment: string) -> (), air: (on: boolean) -> (), finish: () -> (), hasTrail: boolean }
 
@@ -583,10 +592,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	end
 	local footPoufs = figure ~= "JumpOverCourt"
 
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local cosmetics = assets and assets:FindFirstChild("Cosmetics")
-	local styles = cosmetics and cosmetics:FindFirstChild("Figures")
-	local model = if styles and style then styles:FindFirstChild(style) else nil
+	local model = styleModel(style)
 	local dressing = if model then dress(character, root, humanoid, model, own) else nil
 	local color: Color3 = (model and model:GetAttribute("Color") :: any) or COLOR
 	local ghostColor: Color3 = (model and model:GetAttribute("GhostColor") :: any) or GHOST_COLOR
@@ -821,13 +827,27 @@ end
 -- Aussi pour les mannequins de la boutique (#161) : attributs Combo et LastTrickAt posés sur le modèle.
 FigureFx.watch = watchCharacter
 
-local characterAdded: { [Player]: RBXScriptConnection } = {}
+local watched: { [Player]: { RBXScriptConnection } } = {}
+
+-- Une particule vit moins d'une seconde : sans ça, la première figure finit avant l'arrivée de ses images.
+local function preload(target: Player)
+	local model = styleModel(Equipped.decode(target:GetAttribute("Equipped")).Figures)
+	if model then
+		ContentProvider:PreloadAsync({ model })
+	end
+end
 
 local function watchPlayer(target: Player)
+	task.spawn(preload, target)
 	if target.Character then
 		task.spawn(watchCharacter, target.Character)
 	end
-	characterAdded[target] = target.CharacterAdded:Connect(watchCharacter)
+	watched[target] = {
+		target.CharacterAdded:Connect(watchCharacter),
+		target:GetAttributeChangedSignal("Equipped"):Connect(function()
+			preload(target)
+		end),
+	}
 end
 
 function FigureFx.start()
@@ -852,10 +872,12 @@ function FigureFx.start()
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(target)
-		local connection = characterAdded[target]
-		if connection then
-			connection:Disconnect()
-			characterAdded[target] = nil
+		local connections = watched[target]
+		if connections then
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			watched[target] = nil
 		end
 	end)
 end
