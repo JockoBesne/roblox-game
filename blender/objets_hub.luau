@@ -2,7 +2,7 @@
 -- À coller dans la barre de commande de Studio (View › Command Bar), dans la place du hub.
 -- 1. File › Import 3D de blender/objets_Hub.fbx, sans rien changer aux options.
 -- 2. Coller tout le script, Entrée. Relançable : il refait tout ce qu'il pose à chaque fois.
--- Les maillages remplacent l'habillage simple de hub.luau (lampadaires, fontaine, arches, boutique, grand panneau des
+-- Les maillages remplacent l'habillage simple de hub.luau (lampadaires, fontaine, arches, grand panneau des
 -- classements, roche sous la place). Les anciennes pièces solides restent, invisibles, pour qu'on s'y cogne comme avant ; les
 -- maillages ne font que se voir. Aucun nom du contrat (#129) ne change.
 local ServerStorage = game:GetService("ServerStorage")
@@ -198,15 +198,7 @@ local screen = boards.BestScore.Screen
 local mid = (screen.Position + boards.Wins.Screen.Position) / 2 - Vector3.new(0, screen.Size.Y / 2 + 5, 0)
 place("BoardFrame", screen.CFrame.Rotation + mid, root, "Classements")
 
--- Boutique : la maison d'un seul tenant (jardinières, caisses, lanternes comprises), posée par le dos. Les blocs de
--- hub.luau restent, invisibles, pour la collision ; le vendeur et les mannequins n'ont pas bougé.
-local shop = hub.Shop
-for _, c in shop:GetChildren() do
-	if c:IsA("BasePart") then
-		hide(c)
-	end
-end
-place("ShopHouse", shop.Body.CFrame * CFrame.new(0, -6.6, 5), shop, "House", true)
+-- Boutique : blender/boutique_hub.luau, à lancer après ce script (il remplace la forme simple de hub.luau).
 
 -- Bannières à l'arrivée, de part et d'autre de l'allée, tournées vers le Spawn.
 local spawn = hub.Spawn.Position
