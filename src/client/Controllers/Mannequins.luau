@@ -3,7 +3,7 @@
 -- Effets posés par Controllers/Cosmetics (contrat de #160) :
 -- - MannequinGolden, MannequinFire, MannequinElectric : une aura différente chacun (AURAS), en continu ; ils ne tournent
 --   pas (la rotation donnait le tournis dans l'aperçu, #206) ;
--- - Trails : la traînée la plus rare, dash aller-retour le long de l'estrade, allumée pendant le dash (sans ses éclats
+-- - Trails : la traînée TRAIL, dash aller-retour le long de l'estrade, allumée pendant le dash (sans ses éclats
 --   Start et Arrival).
 -- Counters reste immobile : son contrat d'effets n'existe pas encore (#160).
 -- Téléphone : rien n'est créé ni calculé tant que le joueur est à plus de NEAR studs.
@@ -13,7 +13,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(script.Parent.Cosmetics)
 
@@ -23,6 +22,7 @@ local AURAS: { [string]: string } = {
 	MannequinFire = "Wildfire", -- fond orange-rouge, flammes jaunes
 	MannequinElectric = "BattleAura", -- fumée violette, éclairs rouges
 }
+local TRAIL = "ThunderGod" -- id dans assets/Cosmetics/Trails : foudre dorée et violette
 local NEAR = 40 -- studs
 local MARGIN = 5 -- studs de plus pour éteindre : pas de clignotement quand un joueur reste à la limite
 local CHECK = 0.25 -- secondes entre deux mesures de distance
@@ -35,18 +35,6 @@ local Mannequins = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 type Show = (model: Model, base: CFrame) -> () -> () -- anime le mannequin, renvoie de quoi tout arrêter
 
--- Objet le plus rare de la catégorie. Par rareté et pas par prix : les prix d'essai sont tous égaux.
-local function best(category: Catalog.Category): string?
-	local id: string?, top = nil, 0
-	for _, item in Catalog.items do
-		local rank = table.find(Catalog.rarities, item.rarity) or 0
-		if item.category == category and rank > top then
-			id, top = item.id, rank
-		end
-	end
-	return id
-end
-
 local function showAura(id: string): Show
 	return function(model)
 		local look = Cosmetics.dress(model, { Auras = id })
@@ -57,7 +45,7 @@ local function showAura(id: string): Show
 end
 
 local function showTrail(model: Model, base: CFrame): () -> ()
-	local look = Cosmetics.dress(model, { Trails = best("Trails") })
+	local look = Cosmetics.dress(model, { Trails = TRAIL })
 	local duration = Config.Dash.Duration
 	local began = os.clock()
 	local connection = RunService.Heartbeat:Connect(function()
