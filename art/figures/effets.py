@@ -8,7 +8,8 @@ Contrat lu par Controllers/FigureFx (repères de l'animation : Saut = le pied qu
     Start, Arrival et Hero sont posés au sol, là où est le joueur ; avec l'attribut Follow, ils restent accrochés à lui ;
   Trail et Beam : allumés du Saut à l'Impact.
 Échelle : commun = ses rubans ; rare = + pendant le saut, réception et esquive ; épique = + départ et final ; légendaire et mythique = + le sol.
-Règle : le joueur doit toujours voir les balles. En l'air, rien de plein au milieu, moins de 0,4 s ; le grand final est derrière le corps."""
+Règle : le joueur doit toujours voir les balles. En l'air, rien de plein au milieu, moins de 0,4 s ; le grand final est derrière le corps,
+et FigureFx rend ses grandes images (immobiles, face à la caméra) transparentes sur l'écran de celui qui fait la figure."""
 import json
 import os
 

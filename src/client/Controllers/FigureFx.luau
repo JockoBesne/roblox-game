@@ -28,6 +28,7 @@ local GHOST_RANGE = 60 -- studs : au-delà, pas d'images rémanentes sur les aut
 local MAX_OTHER_GHOSTS = 2 -- autres joueurs avec images rémanentes en même temps
 local OTHER_GHOST_STEP = 1 / 8 -- secondes entre deux images rémanentes d'un autre joueur
 local STYLE_FADE = 1.5 -- secondes gardées après la figure pour les effets d'un style (le plus long dure 1,25 s)
+local OWN_HERO_OPACITY = 0.3 -- opacité du grand final sur son propre écran : on doit voir les balles à travers
 local GHOST_HOLD = 0.06 -- secondes où la silhouette reste figée avant de s'effacer
 local GHOST_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -441,7 +442,25 @@ end
 -- Effets d'un style, posés sur le personnage le temps d'une figure.
 type Dressing = { burst: (moment: string) -> (), air: (on: boolean) -> (), finish: () -> (), hasTrail: boolean }
 
-local function dress(character: Model, root: BasePart, humanoid: Humanoid, model: Instance): Dressing
+-- Son propre grand final : ses grandes images (immobiles, face à la caméra) passent devant les balles qui arrivent de
+-- face. On les rend transparentes ; les autres joueurs les voient en entier.
+local function fadeHero(point: Attachment)
+	for _, emitter in point:GetChildren() do
+		if
+			emitter:IsA("ParticleEmitter")
+			and emitter.Orientation == Enum.ParticleOrientation.FacingCamera
+			and emitter.Speed.Max < 0.1
+		then
+			local keys = {}
+			for _, key in emitter.Transparency.Keypoints do
+				table.insert(keys, NumberSequenceKeypoint.new(key.Time, 1 - (1 - key.Value) * OWN_HERO_OPACITY))
+			end
+			emitter.Transparency = NumberSequence.new(keys)
+		end
+	end
+end
+
+local function dress(character: Model, root: BasePart, humanoid: Humanoid, model: Instance, own: boolean): Dressing
 	local copy = model:Clone()
 	-- Départ et réception : posés au sol, sur une ancre qui ne suit pas le joueur.
 	local anchor = fxPart(COLOR, 1)
@@ -457,6 +476,9 @@ local function dress(character: Model, root: BasePart, humanoid: Humanoid, model
 			local grounded = child.Name == "Start" or child.Name == "Arrival" or child.Name == "Hero"
 			child.Parent = onBody or if grounded and not child:GetAttribute("Follow") then anchor else root
 			table.insert(points, child)
+			if own and child.Name == "Hero" then
+				fadeHero(child)
+			end
 		elseif child:IsA("Trail") or child:IsA("Beam") then
 			hasTrail = hasTrail or child:IsA("Trail")
 			table.insert(ribbons, child)
@@ -565,7 +587,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local cosmetics = assets and assets:FindFirstChild("Cosmetics")
 	local styles = cosmetics and cosmetics:FindFirstChild("Figures")
 	local model = if styles and style then styles:FindFirstChild(style) else nil
-	local dressing = if model then dress(character, root, humanoid, model) else nil
+	local dressing = if model then dress(character, root, humanoid, model, own) else nil
 	local color: Color3 = (model and model:GetAttribute("Color") :: any) or COLOR
 	local ghostColor: Color3 = (model and model:GetAttribute("GhostColor") :: any) or GHOST_COLOR
 	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
