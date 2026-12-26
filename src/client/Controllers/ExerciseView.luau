@@ -88,7 +88,8 @@ end
 
 local function zoom(): number
 	local reach, rise = ExerciseFx.reach(theme(), tier)
-	return math.max(ZOOM * ExerciseGear.size(tier), reach / 2 + ROOM + rise * (FREE.CameraRise[theme()] or 0))
+	local back = math.max(ZOOM * ExerciseGear.size(tier), reach / 2 + ROOM + rise * (FREE.CameraRise[theme()] or 0))
+	return math.min(back, FREE.CameraMax[theme()] or back)
 end
 
 -- La caméra recule jusqu'à voir le nouvel haltère ; déjà plus loin, elle ne bouge pas.
