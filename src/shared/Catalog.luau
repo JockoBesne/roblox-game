@@ -79,17 +79,6 @@ for _, entry in Catalog.items do
 	Catalog.byId[entry.id] = entry
 end
 
--- Une catégorie sans objet n'a pas d'onglet (boutique, vestiaire) : il revient avec son premier objet.
-for i = #Catalog.categories, 1, -1 do
-	local filled = false
-	for _, entry in Catalog.items do
-		filled = filled or entry.category == Catalog.categories[i]
-	end
-	if not filled then
-		table.remove(Catalog.categories, i)
-	end
-end
-
 local auraPrice = Catalog.testAuraPrice
 if auraPrice then
 	for _, entry in Catalog.items do
