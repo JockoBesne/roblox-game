@@ -40,13 +40,7 @@ Catalog.items = {
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
 	item("Eclipse", "Eclipse", "Trails", "Legendary"),
-	-- Auras (6)
-	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
-	item("EmberDrift", "Ember Drift", "Auras", "Common"),
-	item("BattleAura", "Battle Aura", "Auras", "Rare"),
-	item("FrostAura", "Frost Aura", "Auras", "Rare"),
-	item("CrimsonRage", "Crimson Rage", "Auras", "Epic"),
-	item("DivineWrath", "Divine Wrath", "Auras", "Legendary"),
+	-- Auras (0) : les nôtres arrivent avec la PR #201
 	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
@@ -59,18 +53,24 @@ Catalog.items = {
 	item("Showstopper", "Showstopper", "Figures", "Epic"),
 	item("SkySurfer", "Sky Surfer", "Figures", "Epic"),
 	item("TigerInstinct", "Tiger Instinct", "Figures", "Legendary"),
-	-- Compteurs de combo (3)
-	item("MangaPanel", "Manga Panel", "Counters", "Common"),
-	item("NeonSign", "Neon Sign", "Counters", "Rare"),
-	item("HypeMeter", "Hype Meter", "Counters", "Epic"),
-	-- Emotes (7)
+	-- Compteurs de combo (0) : pas encore dessinés (#160)
+	-- Emotes (16)
 	item("PeaceSign", "Peace Sign", "Emotes", "Common"),
 	item("Clap", "Clap", "Emotes", "Common"),
 	item("LetsGo", "Let's Go!", "Emotes", "Common"),
 	item("StadiumWave", "Stadium Wave", "Emotes", "Common"),
 	item("Facepalm", "Facepalm", "Emotes", "Common"),
+	item("Jawline", "Jawline", "Emotes", "Common"),
+	item("DustOff", "Dust Off", "Emotes", "Common"),
 	item("TooCool", "Too Cool", "Emotes", "Rare"),
 	item("HypeHorn", "Hype Horn", "Emotes", "Rare"),
+	item("VillainArc", "Villain Arc", "Emotes", "Rare"),
+	item("AboveYou", "Above You", "Emotes", "Rare"),
+	item("AuraFarmer", "Aura Farmer", "Emotes", "Rare"),
+	item("PowerUp", "Power Up", "Emotes", "Epic"),
+	item("DontLookBack", "Don't Look Back", "Emotes", "Epic"),
+	item("Untouchable", "Untouchable", "Emotes", "Epic"),
+	item("CleanCut", "Clean Cut", "Emotes", "Legendary"),
 } :: { Item }
 
 -- id → objet

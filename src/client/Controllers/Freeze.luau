@@ -4,6 +4,7 @@
 -- sont avalées (priorité au-dessus de Controllers/Dash).
 -- Les boutons tactiles (saut, dash, figure) sont cachés : sinon on les voit dans le trou de la boutique et du vestiaire.
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
+--   Freeze.held() : un menu est ouvert.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -46,6 +47,10 @@ local function touchButtons(visible: boolean)
 			gui.Enabled = visible
 		end
 	end
+end
+
+function Freeze.held(): boolean
+	return holds > 0
 end
 
 function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()

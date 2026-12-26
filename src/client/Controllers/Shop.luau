@@ -10,6 +10,7 @@
 -- (Cosmetics.tryOn, vu par le joueur seulement).
 
 local HttpService = game:GetService("HttpService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -18,21 +19,15 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
 local Cosmetics = require(script.Parent.Cosmetics)
+local Emotes = require(script.Parent.Emotes)
 local Freeze = require(script.Parent.Freeze)
 local Settings = require(script.Parent.Settings)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
--- Photos des vraies auras (capturées dans Studio, envoyées sur Roblox le 17/12/2026), par id d'objet.
-local IMAGES: { [string]: string } = {
-	SpiritGlow = "rbxassetid://85506286794665",
-	EmberDrift = "rbxassetid://72363043460441",
-	FrostAura = "rbxassetid://107800092684748",
-	BattleAura = "rbxassetid://127018911676742",
-	CrimsonRage = "rbxassetid://77610070283229",
-	DivineWrath = "rbxassetid://112814651571761",
-}
+-- Photos des objets (capturées dans Studio, envoyées sur Roblox), par id d'objet.
+local IMAGES: { [string]: string } = {}
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
 	Common = Cartoon.GREEN,
@@ -321,6 +316,9 @@ function Shop.start()
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(actionCoin, 0.07, 0.44, 0.44, 0.44)
 
+	local soon = Cartoon.label(catalog, "Soon", Texts.ShopEmpty, 34, Cartoon.MUTED, 0)
+	place(soon, 0.1, 0.4, 0.8, 0.15)
+
 	local currentCategory: Catalog.Category = Catalog.categories[1]
 	local currentRarity: Catalog.Rarity? = nil -- nil : toutes
 	local selected: Catalog.Item? = nil
@@ -333,8 +331,12 @@ function Shop.start()
 
 	local function showPreview()
 		local item = selected
-		preview.Visible = item ~= nil
-		if not item then
+		for _, part in { itemName, tagHolder, description, action } :: { GuiObject } do
+			part.Visible = item ~= nil -- le personnage reste : son cadre bouche le trou de la fenêtre
+		end
+		if not item then -- onglet vide : plus rien à l'essai
+			Cosmetics.tryOn(nil, nil)
+			Emotes.stop()
 			return
 		end
 		local coins = wallet(player)
@@ -342,6 +344,17 @@ function Shop.start()
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if window.Visible then
 			Cosmetics.tryOn(item.category, item.id)
+			-- Une emote se joue sur l'aperçu, en boucle tant qu'elle est choisie.
+			if item.category ~= "Emotes" then
+				Emotes.stop()
+			elseif Emotes.playing() ~= item.id and not Emotes.play(item.id) then
+				Emotes.stop()
+				task.delay(0.85, function() -- refusée (clics rapides, joueur encore en marche) : un seul autre essai
+					if window.Visible and selected == item and Emotes.playing() ~= item.id then
+						Emotes.play(item.id)
+					end
+				end)
+			end
 		end
 		itemName.Text = item.name
 		tagHolder:ClearAllChildren()
@@ -575,6 +588,7 @@ function Shop.start()
 			setActive(tab, name == currentCategory)
 		end
 		local list = visibleItems()
+		soon.Visible = #list == 0
 		drawFilters()
 		for _, child in grid:GetChildren() do
 			if child:IsA("GuiButton") then
@@ -646,6 +660,11 @@ function Shop.start()
 		else
 			character.stop()
 			Cosmetics.tryOn(nil, nil)
+			Emotes.stop()
+			local chosen = GuiService.SelectedObject -- manette : ne pas rester sur un bouton invisible
+			if chosen and chosen:IsDescendantOf(window) then
+				GuiService.SelectedObject = nil
+			end
 			if removing then
 				removing:Disconnect()
 				removing = nil

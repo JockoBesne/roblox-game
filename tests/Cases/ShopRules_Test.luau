@@ -75,12 +75,44 @@ return function(t)
 	t.test("sauvegarde : équipé inconnu, mauvaise catégorie ou pas possédé est retiré", function()
 		local data = PlayerDataRules.template()
 		data.Owned.InkStroke = true
+		data.Owned.Static = true
 		data.Owned.SpiritGlow = true
-		data.Equipped = { Trails = "InkStroke", Auras = "Ancien", Emotes = "SpiritGlow", Figures = "Shinobi" }
+		data.Equipped = { Trails = "InkStroke", Auras = "SpiritGlow", Emotes = "Static", Figures = "Shinobi" }
 		PlayerDataRules.sanitize(data)
 		expect.equal(data.Equipped.Trails, "InkStroke")
-		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue
+		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue…
+		expect.truthy(data.Owned.SpiritGlow) -- … mais l'achat reste noté
 		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
+	end)
+
+	t.test("emotes : gestes, effets et sons publiés ensemble ou pas du tout", function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local emotes = require(ReplicatedStorage.Shared.Config).Emotes
+		for _, item in Catalog.items do
+			if item.category == "Emotes" then
+				expect.truthy(emotes[item.id])
+			end
+		end
+		for id, parts in emotes do
+			local published = parts.Loop ~= ""
+			if parts.Intro then
+				expect.equal(parts.Intro ~= "", published)
+			end
+			local model = ReplicatedStorage.Assets.Cosmetics.Emotes:FindFirstChild(id)
+			expect.equal(model ~= nil, Catalog.byId[id].rarity ~= "Common") -- une commune n'est qu'un geste
+			if model then
+				expect.equal(typeof(model:GetAttribute("Boucle")), "number") -- lu par Controllers/EmoteFx
+			end
+			for _, piece in if model then model:GetDescendants() else {} do
+				for _, property in { "Texture", "SoundId", "MeshId", "TextureId" } do
+					local ok, address = pcall(function()
+						return (piece :: any)[property]
+					end)
+					-- « vfx-preview » : aperçu pas encore publié, visible sur le PC du graphiste seulement
+					expect.falsy(ok and published and string.find(address, "vfx-preview", 1, true))
+				end
+			end
+		end
 	end)
 end

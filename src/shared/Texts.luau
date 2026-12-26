@@ -52,18 +52,65 @@ return {
 		GearKilos = "%s / %s KG", -- kilos levés pour remplir cet haltère
 		Kilos = "+%s KG", -- à chaque levée
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
-		-- Un par palier de Config.Training.Free.Tiers, plus le premier ; dessinés par Controllers/ExerciseGear.
+		-- Par arène ouverte (Config.Training.Free.Arenas) : un nom par palier de Free.Tiers, plus le premier.
+		-- Modèles : assets/Training/<Theme>.rbxm.
 		-- stylua: ignore
 		Gear = {
-			"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
-			"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
-			"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
-			"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
-			"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
-			"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
-			"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
-			"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
-		},
+			Sport = {
+				"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
+				"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
+				"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
+				"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
+				"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
+				"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
+				"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
+				"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
+			},
+			Neon = {
+				"ÉTEINT", "VEILLE", "CYAN", "MAGENTA", "ACIDE", "ULTRAVIOLET", "ÉLECTRIQUE", "SODIUM",
+				"DOUBLE TUBE", "CHROME", "45 TOURS", "33 TOURS", "HOUSE", "TECHNO", "ACID", "TRANCE",
+				"SYNTHWAVE", "HARDSTYLE", "DISQUE D'ARGENT", "DISQUE D'OR", "GRAPPE", "ESSAIM", "ALVÉOLES", "RUCHE DORÉE",
+				"JUKE-BOX", "DINER", "ROCK", "MILKSHAKE", "BORNE", "PIXEL", "HIGH SCORE", "BOSS FINAL",
+				"NOUILLES", "SUSHI", "THÉ AUX PERLES", "CANTINE DE MINUIT", "COUPÉ", "TAXI", "PATROUILLE", "PROTOTYPE",
+				"RÉCLAME", "DERNIÈRE HEURE", "CROISIÈRE", "ZEPPELIN D'OR", "PAVILLON", "MAISON BLEUE", "MAISON DE PLAGE", "MAISON HANTÉE",
+				"VILLA", "PAGODE", "PAGODE DE JADE", "PAGODE DE GLACE", "PAGODE CÉLESTE", "PAGODE D'OR", "RUELLE", "MARCHÉ DE NUIT",
+				"PORT SPATIAL", "CENTRE D'AFFAIRES", "VILLE HAUTE", "PLANÈTE NÉON",
+			},
+			Gladiator = {
+				"AMPHORE", "LYRE DE NÉRON", "BOUCLIER ET GLAIVES", "CASQUE DE GLADIATEUR",
+				"TONNEAU DE VIN", "CUIRASSE DE CENTURION", "MOULIN À GRAIN", "COR DE GUERRE",
+				"COFFRE AU BUTIN", "ANCRE DE GALÈRE", "TRÉPIED DE L'ORACLE", "MANNEQUIN D'ENTRAÎNEMENT",
+				"TRÔNE DE CÉSAR", "ENSEIGNE DE LA LÉGION", "TABLE DU BANQUET", "TAMBOUR DES RAMEURS",
+				"BALISTE", "CAGE AU LION", "STATUE DU CHAMPION", "CHARIOT DE BLÉ",
+				"CATAPULTE", "TAUREAU DE BRONZE", "CHAR DE COURSE", "TENTE DU GÉNÉRAL",
+				"TRIDENT DE NEPTUNE", "CADRAN SOLAIRE", "FOUR À PAIN", "ÉLÉPHANT DE GUERRE",
+				"ROUE À EAU", "GRUE DES BÂTISSEURS", "PORTE DE L'ARÈNE", "BÉLIER DE SIÈGE",
+				"OBÉLISQUE", "FONTAINE AUX DAUPHINS", "TOUR DE SIÈGE", "RHINOCÉROS DE L'ARÈNE",
+				"PYRAMIDE DE CESTIUS", "TAVERNE ROMAINE", "GALÈRE DE COMBAT", "COLLINE DE VIGNES",
+				"CHEVAL DE TROIE", "IMMEUBLE ROMAIN", "AQUEDUC", "COLONNE TRAJANE",
+				"TEMPLE DE MARS", "PHARE D'ALEXANDRIE", "THÉÂTRE ANTIQUE", "ARC DE TRIOMPHE",
+				"CAMP DE LA LÉGION", "THERMES", "COLOSSE DE NÉRON", "CIRCUS MAXIMUS",
+				"PANTHÉON", "PORT D'OSTIE", "PALAIS DE CÉSAR", "FORUM ROMAIN",
+				"JARDINS SUSPENDUS", "COLISÉE", "MONT OLYMPE", "ROME ÉTERNELLE",
+			},
+			Inferno = {
+				"CHAUDRON DE SORCIÈRE", "BOULE DE CRISTAL", "GRIMOIRE INTERDIT", "ENCLUME DU DIABLE",
+				"ŒUF DE DRAGON", "GRAMOPHONE HANTÉ", "SABLIER DU DESTIN", "BARBECUE DU DIABLE",
+				"ÉPÉE MAUDITE", "CERCUEIL DU COMTE", "CANON À LAVE", "BALANCE DES ÂMES",
+				"MIROIR MAUDIT", "CAGE AUX ÂMES", "PLANTE CARNIVORE", "TRÔNE DES ENFERS",
+				"CRÂNE DE DRAGON", "MOTO D'ENFER", "CLOCHE MAUDITE", "LIT DU VAMPIRE",
+				"FORGE INFERNALE", "SCORPION DE FEU", "FONTAINE DE LAVE", "NICHE DE CERBÈRE",
+				"BARQUE DU PASSEUR", "ARAIGNÉE GÉANTE", "CORBILLARD", "GRAND ORGUE",
+				"LABO DU SAVANT FOU", "MAIN DU DIABLE", "CHAMPIGNONS VÉNÉNEUX", "MONSTER TRUCK",
+				"MAUSOLÉE", "ARBRE MAUDIT", "CARROUSEL HANTÉ", "TRAIN INFERNAL",
+				"KRAKEN DES LAVES", "MOULIN HANTÉ", "CIMETIÈRE", "FOREUSE DES ABYSSES",
+				"CERCLE DES SORCIÈRES", "PHARE DES NAUFRAGÉS", "CHAPITEAU MAUDIT", "BATEAU FANTÔME",
+				"VER DES LAVES", "MANOIR HANTÉ", "PONT DU DIABLE", "PAGODE DES ONIS",
+				"TOUR DE L'HORLOGE", "PORTE DES ENFERS", "DIRIGEABLE FANTÔME", "GRANDE ROUE INFERNALE",
+				"USINE À LAVE", "TOUR DU NÉCROMANCIEN", "DRAGON D'OS", "CATHÉDRALE MAUDITE",
+				"MINE DES DAMNÉS", "CHÂTEAU DU VAMPIRE", "VOLCAN", "L'ENFER ENTIER",
+			},
+		} :: { [string]: { string } },
 		GearMax = "AU MAXIMUM !",
 		Fury = "MODE FURIE !",
 		Perfect = "PARFAIT !",
@@ -137,6 +184,7 @@ return {
 	-- Style repris de la maquette Figma « Cosmic Store ».
 	ShopTitle = "SHOP", -- bouton du hub, vendeur et titre de la fenêtre (« SHOP ! »)
 	ShopAll = "ALL",
+	ShopEmpty = "COMING SOON", -- onglet sans objet pour l'instant
 	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
 	ShopBuy = "BUY",
 	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
@@ -231,6 +279,7 @@ return {
 		DoubleJump = "Double saut",
 		Dash = "Dash",
 		Figure = "Figure",
+		Emote = "Emote",
 		Shop = "Boutique",
 		Menu = "Réglages",
 		Stick = "Stick G",
@@ -260,6 +309,7 @@ return {
 			Jump = "Sauter",
 			Dash = "Dash",
 			Figure = "Figure",
+			Emote = "Emote",
 			Interact = "Parler (boutique)",
 			Menu = "Ouvrir les réglages",
 		},

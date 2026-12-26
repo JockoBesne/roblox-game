@@ -87,7 +87,9 @@ local function pace(factor: number?)
 end
 
 local function zoom(): number
-	return math.max(ZOOM * ExerciseGear.size(tier), ExerciseFx.reach(theme(), tier) / 2 + ROOM)
+	local reach, rise = ExerciseFx.reach(theme(), tier)
+	local back = math.max(ZOOM * ExerciseGear.size(tier), reach / 2 + ROOM + rise * (FREE.CameraRise[theme()] or 0))
+	return math.min(back, FREE.CameraMax[theme()] or back)
 end
 
 -- La caméra recule jusqu'à voir le nouvel haltère ; déjà plus loin, elle ne bouge pas.
@@ -116,7 +118,7 @@ local function advance(character: Model, reps: number)
 		ExerciseFx.hold(character, theme(), tier)
 		recede()
 		ExerciseFx.party(character)
-		ExerciseGame.reveal(tier)
+		ExerciseGame.reveal(tier, T.Gear[theme()][tier + 1])
 	end
 	refresh()
 	pop()
@@ -286,8 +288,10 @@ local function begin()
 	)
 	task.spawn(function()
 		-- La première fois, l'animation se télécharge : sans elle, les mains ne sont pas en place.
+		-- Pendu, on l'attend toujours : la barre fixe se place d'après elle.
+		local hanging = ExerciseFx.hangs(theme(), tier)
 		local limit = os.clock() + LOAD
-		while track.Length == 0 and run == mine and os.clock() < limit do
+		while track.Length == 0 and run == mine and (hanging or os.clock() < limit) do
 			task.wait()
 		end
 		task.wait(0.35) -- les bras sont en place
@@ -298,7 +302,15 @@ local function begin()
 			pace()
 			refresh()
 			ExerciseFx.grow(character, tier)
-			ExerciseFx.plant(character)
+			if hanging then
+				ExerciseFx.hang(character, track)
+				if run ~= mine then
+					return
+				end
+				pace()
+			else
+				ExerciseFx.plant(character)
+			end
 			ExerciseFx.hold(character, theme(), tier)
 			recede() -- un palier a pu être franchi pendant l'attente
 			ExerciseGame.setTier(tier)
@@ -459,6 +471,7 @@ local function build(): ScreenGui
 		end
 		local last = at >= #FREE.Tiers
 		local model = ExerciseFx.build(theme(), if last then at else at + 1)
+		model = ExerciseFx.load(model) or model -- les chaînes de la barre montent trop haut pour la vignette
 		model:PivotTo(CFrame.identity)
 		local box, size = model:GetBoundingBox()
 		local back = Vector3.new(0.45, 0.3, 1).Unit * math.max(size.X, size.Y) * 1.9
@@ -538,7 +551,7 @@ local function build(): ScreenGui
 				fill.Size = UDim2.fromScale(0, 1)
 			end
 			draw(now)
-			name.Text = string.format(T.GearName, now + 1, T.Gear[now + 1])
+			name.Text = string.format(T.GearName, now + 1, T.Gear[theme()][now + 1])
 		end
 		local kilos = Reps.kilos(now)
 		goal.Text = if nextAt

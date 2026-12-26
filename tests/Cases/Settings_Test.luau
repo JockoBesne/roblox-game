@@ -18,11 +18,11 @@ return function(t)
 	t.test("touches changées, permises et toutes différentes : gardées", function()
 		local data = with(function(d)
 			d.Keys.Forward = "Z"
-			d.Keys.Jump = "G"
+			d.Keys.Jump = "T"
 			d.Pad.Dash = "ButtonR1"
 		end)
 		expect.equal(data.Keys.Forward, "Z")
-		expect.equal(data.Keys.Jump, "G")
+		expect.equal(data.Keys.Jump, "T")
 		expect.equal(data.Pad.Dash, "ButtonR1")
 	end)
 
@@ -146,6 +146,18 @@ return function(t)
 		expect.equal(moved.Keys.Menu, "LeftShift")
 	end)
 
+	t.test("sauvegarde d'avant les emotes : touches du joueur gardées, l'emote prend une touche libre", function()
+		local data = with(function(d)
+			d.Keys.Emote, d.Pad.Emote = nil, nil
+			d.Keys.Jump = "G"
+			d.Pad.Interact = "DPadDown"
+		end)
+		expect.equal(data.Keys.Jump, "G")
+		expect.equal(data.Keys.Emote, "H")
+		expect.equal(data.Pad.Interact, "DPadDown")
+		expect.equal(data.Pad.Emote, "DPadLeft")
+	end)
+
 	t.test("souris : clic gauche et molette permis, sauf pour parler ; clic droit (caméra) refusé", function()
 		expect.equal(Settings.allowed("Keys", "Figure", "MouseLeftButton"), true)
 		expect.equal(Settings.allowed("Keys", "Jump", "MouseMiddleButton"), true)
@@ -155,7 +167,7 @@ return function(t)
 		expect.equal(Settings.allowed("Keys", "Dash", "Escape"), false)
 	end)
 
-	t.test("croix de la manette : seulement pour parler et ouvrir les réglages", function()
+	t.test("croix de la manette : seulement pour parler, les réglages et l'emote", function()
 		expect.equal(Settings.allowed("Pad", "Dash", "DPadLeft"), false)
 		expect.equal(Settings.allowed("Pad", "Interact", "DPadLeft"), true)
 		local pad = Settings.default().Pad

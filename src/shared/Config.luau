@@ -238,6 +238,9 @@ return {
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
+		Curl = { Id = "rbxassetid://91097615742113", Speed = 1 }, -- arène libre du Néon, pareil (art/animations/Curl.json)
+		Deadlift = { Id = "rbxassetid://110740552392089", Speed = 1 }, -- arène libre d'Inferno (art/animations/Deadlift.json)
+		PullUp = { Id = "rbxassetid://86119122650622", Speed = 1 }, -- arène libre du Gladiateur (art/animations/PullUp.json)
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
@@ -246,6 +249,26 @@ return {
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
+	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.
+	-- Faites par art/emotes/exporter.py, publiées par le groupe.
+	Emotes = {
+		PeaceSign = { Loop = "rbxassetid://80995982838727" },
+		Clap = { Loop = "rbxassetid://114705536164542" },
+		LetsGo = { Loop = "rbxassetid://138351466543234" },
+		StadiumWave = { Loop = "rbxassetid://109669608798173" },
+		Facepalm = { Intro = "rbxassetid://77465615555434", Loop = "rbxassetid://94557328050495" },
+		Jawline = { Loop = "rbxassetid://83140791734058" },
+		DustOff = { Loop = "rbxassetid://96001046958501" },
+		TooCool = { Intro = "rbxassetid://72882985379016", Loop = "rbxassetid://85112324991833" },
+		HypeHorn = { Loop = "rbxassetid://132815175564266" },
+		VillainArc = { Intro = "rbxassetid://78360787411888", Loop = "rbxassetid://90764201263628" },
+		AboveYou = { Intro = "rbxassetid://75571950734544", Loop = "rbxassetid://80876082171599" },
+		AuraFarmer = { Loop = "rbxassetid://122685491856689" },
+		PowerUp = { Intro = "rbxassetid://116250195965548", Loop = "rbxassetid://95554514597204" },
+		DontLookBack = { Intro = "rbxassetid://112977073453434", Loop = "rbxassetid://73137685000702" },
+		Untouchable = { Intro = "rbxassetid://139180132261326", Loop = "rbxassetid://75805092869962" },
+		CleanCut = { Intro = "rbxassetid://102120555390719", Loop = "rbxassetid://86550421847801" },
+	} :: { [string]: { Intro: string?, Loop: string } },
 
 	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).
 	-- Mêmes durées et mêmes repères que les figures de base : Figures.Airborne et le serveur ne changent pas.
@@ -383,7 +406,11 @@ return {
 		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
 		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
 		Free = {
-			Arenas = { Sport = "Squat" } :: { [string]: string },
+			Arenas = { Sport = "Squat", Neon = "Curl", Gladiator = "PullUp", Inferno = "Deadlift" } :: { [string]: string },
+			-- Objets hauts (ou charges pendues bas) : recul de caméra en plus, par stud entre la prise et leur centre.
+			CameraRise = { Neon = 1.4, Gladiator = 1.3, Inferno = 1 } :: { [string]: number },
+			-- Recul maximum, en studs, pour rester dans l'arène avec un objet plus large qu'elle (l'île du dernier palier).
+			CameraMax = { Inferno = 60 } :: { [string]: number },
 			RepSeconds = 2,
 			RepFastest = 1,
 			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)

@@ -4,7 +4,8 @@
 -- - Au repos : l'haltère cerné de noir, une petite secousse et des éclats à chaque levée.
 -- - Bonus (orbe touché) et furie : le personnage prend la couleur, une gerbe de peinture monte derrière lui.
 -- Matériel : ReplicatedStorage.Assets.Training.<Theme>.T0 à T59 (contrat de Chêne, un Model dont le PrimaryPart est
--- « Grip »). S'il manque un palier, le dernier modèle en dessous ; sans aucun modèle, Controllers/ExerciseGear.
+-- « Grip »). Tractions : T<n>.Load (PrimaryPart « Waist »), la charge pendue au bassin ; Grip est alors une barre fixe
+-- et le personnage quitte le sol. S'il manque un palier, le dernier modèle en dessous ; sans aucun modèle, Controllers/ExerciseGear.
 
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,7 @@ local ExerciseGear = require(script.Parent.ExerciseGear)
 local Sounds = require(script.Parent.Sounds)
 
 local LIFT = 0.06 -- studs : les effets au sol, juste au-dessus
+local LOOK = 0.35 -- pendu : la caméra vise plus bas que lui, à cette part de sa hauteur, pour voir la charge entière
 local FULL = UDim2.fromScale(1, 1)
 local WHITE = Color3.new(1, 1, 1)
 local BONUS, FURY = Color3.fromHex("a33bff"), Color3.fromHex("ff7a1f") -- teinte du personnage et de la peinture
@@ -34,6 +36,8 @@ local paint: { Instance } = {} -- émetteurs du bonus et leurs points d'attache
 local turning: RBXScriptConnection? = nil
 local grown: Model? = nil -- personnage agrandi
 local planted: { Instance } = {} -- appuis des pieds
+local lifted = 0 -- studs : hauteur du personnage au-dessus du sol, pendu à la barre
+local hung: { hands: Vector3, waist: Vector3 }? = nil -- mains et bassin bras tendus, vus du corps, à la taille 1
 local freed: { BallSocketConstraint } = {} -- articulations des jambes sans leurs limites, à rendre à la fin
 
 local function source(theme: string, tier: number): Model?
@@ -58,11 +62,29 @@ function ExerciseFx.build(theme: string, tier: number): (Model, ((number) -> ())
 	return ExerciseGear.build(tier)
 end
 
--- Plus grande dimension du modèle de Chêne ; 0 pour un haltère du code, toujours petit.
-function ExerciseFx.reach(theme: string, tier: number): number
+-- Charge pendue au bassin (tractions) ; nil pour une barre tenue.
+function ExerciseFx.load(model: Model?): Model?
+	local load = model and model:FindFirstChild("Load")
+	return if load and load:IsA("Model") and load.PrimaryPart then load else nil
+end
+
+-- L'exercice de cette arène se fait-il pendu à une barre ?
+function ExerciseFx.hangs(theme: string, tier: number): boolean
+	return ExerciseFx.load(source(theme, tier)) ~= nil
+end
+
+-- Plus grande dimension du modèle de Chêne (de la charge seule, pour des tractions), et distance de son centre au-dessus
+-- des mains ou sous le bassin ; 0 pour un haltère du code, toujours petit.
+function ExerciseFx.reach(theme: string, tier: number): (number, number)
 	local made = source(theme, tier)
-	local size = if made then made:GetExtentsSize() else Vector3.zero
-	return math.max(size.X, size.Y, size.Z)
+	local load = ExerciseFx.load(made)
+	local seen = load or made
+	if not (seen and seen.PrimaryPart) then
+		return 0, 0
+	end
+	local size = seen:GetExtentsSize()
+	local rise = seen.PrimaryPart.CFrame:PointToObjectSpace(seen:GetBoundingBox().Position).Y
+	return math.max(size.X, size.Y, size.Z), math.max(0, if load then -rise else rise)
 end
 
 local function drop()
@@ -108,11 +130,26 @@ function ExerciseFx.calm()
 	table.clear(paint)
 end
 
--- Fin de l'exercice : plus de matériel, pieds libres, taille normale.
+-- Personnage à `height` studs du sol (affichage seulement, comme sa taille).
+local function raise(character: Model, height: number)
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		root.CFrame += Vector3.new(0, height - lifted, 0)
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.CameraOffset = Vector3.new(0, -height * LOOK, 0)
+	end
+	lifted = height
+end
+
+-- Fin de l'exercice : plus de matériel, pieds libres et au sol, taille normale.
 function ExerciseFx.stop()
 	drop()
 	ExerciseFx.calm()
+	hung = nil
 	if grown then
+		raise(grown, 0)
 		resize(grown, 1)
 		grown = nil
 	end
@@ -135,8 +172,38 @@ local function between(left: BasePart, right: BasePart, root: BasePart): CFrame
 	return CFrame.new(root.CFrame:PointToObjectSpace((left.Position + right.Position) / 2))
 end
 
+-- Tractions : où sont ses mains et son bassin, bras tendus (milieu de la boucle). Mesuré sur lui : la longueur des bras
+-- change d'un avatar à l'autre. À appeler avant hold ; attend deux images.
+function ExerciseFx.hang(character: Model, track: AnimationTrack)
+	local left, right = character:FindFirstChild("LeftHand"), character:FindFirstChild("RightHand")
+	local root, waist = character:FindFirstChild("HumanoidRootPart"), character:FindFirstChild("LowerTorso")
+	if
+		not (left and left:IsA("BasePart") and right and right:IsA("BasePart"))
+		or not (root and root:IsA("BasePart") and waist and waist:IsA("BasePart"))
+	then
+		return
+	end
+	track:AdjustSpeed(0)
+	track.TimePosition = track.Length / 2
+	RunService.RenderStepped:Wait()
+	RunService.RenderStepped:Wait()
+	local size = character:GetScale()
+	hung = {
+		hands = between(left, right, root).Position / size,
+		waist = root.CFrame:PointToObjectSpace(waist.Position) / size,
+	}
+end
+
+-- Hauteur des pieds pour que la charge pendue touche tout juste le sol, bras tendus.
+local function clearance(load: Model, waist: Vector3, root: BasePart, humanoid: Humanoid): number
+	local box, size = load:GetBoundingBox()
+	local below = size.Y / 2 - (load.PrimaryPart :: BasePart).CFrame:PointToObjectSpace(box.Position).Y
+	return math.max(0, below - waist.Y - humanoid.HipHeight - root.Size.Y / 2)
+end
+
 -- Barre tenue à deux mains : elle suit leur milieu à chaque image, mais reste droite comme le corps. Les poignets, eux,
 -- tournent : ils feraient basculer les plus grands poids (90 studs) jusque dans le sol.
+-- Tractions (après hang) : la barre ne bouge pas, c'est la charge qui suit le bassin.
 function ExerciseFx.hold(character: Model, theme: string, tier: number)
 	drop()
 	local left, right = character:FindFirstChild("LeftHand"), character:FindFirstChild("RightHand")
@@ -146,11 +213,27 @@ function ExerciseFx.hold(character: Model, theme: string, tier: number)
 	end
 	local model, step = ExerciseFx.build(theme, tier)
 	local grip = model.PrimaryPart :: BasePart
-	model:PivotTo(root.CFrame * between(left, right, root))
+	local rest, size = hung, character:GetScale()
+	local humanoid, torso = character:FindFirstChildOfClass("Humanoid"), character:FindFirstChild("LowerTorso")
+	local load, belt = ExerciseFx.load(model), nil :: Weld?
+	local at = between(left, right, root)
+	if load and rest and humanoid then
+		at = CFrame.new(rest.hands * size)
+		raise(character, clearance(load, rest.waist * size, root, humanoid))
+	end
+	model:PivotTo(root.CFrame * at)
 	local held = Instance.new("Weld")
 	held.Part0, held.Part1 = root, grip
-	held.C0 = between(left, right, root)
+	held.C0 = at
 	held.Parent = grip
+	if load and rest and humanoid then
+		local slung = Instance.new("Weld")
+		slung.Part0, slung.Part1 = root, load.PrimaryPart
+		slung.C0 = CFrame.new(rest.waist * size)
+		load:PivotTo(root.CFrame * slung.C0)
+		slung.Parent = load.PrimaryPart
+		belt = slung
+	end
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored = false
@@ -158,9 +241,10 @@ function ExerciseFx.hold(character: Model, theme: string, tier: number)
 			p.CanCollide = false
 			p.CanTouch = false
 			p.CanQuery = false
-			if p ~= grip then
+			local base = if load and belt and p:IsDescendantOf(load) then load.PrimaryPart :: BasePart else grip
+			if p ~= base then
 				local weld = Instance.new("WeldConstraint")
-				weld.Part0, weld.Part1 = grip, p
+				weld.Part0, weld.Part1 = base, p
 				weld.Parent = p
 			end
 		end
@@ -176,7 +260,11 @@ function ExerciseFx.hold(character: Model, theme: string, tier: number)
 	model.Parent = workspace -- pas dans le personnage : sa teinte de bonus ne doit pas couvrir l'haltère
 	gear = model
 	animate = function(dt)
-		held.C0 = between(left, right, root)
+		if belt and torso and torso:IsA("BasePart") then
+			belt.C0 = CFrame.new(root.CFrame:PointToObjectSpace(torso.Position))
+		else
+			held.C0 = between(left, right, root)
+		end
 		if step then
 			step(dt)
 		end
@@ -436,6 +524,9 @@ function ExerciseFx.rep(character: Model, tier: number, boosted: boolean)
 	TweenService:Create(line, TweenInfo.new(0.22), { FillTransparency = 1 }):Play()
 	local size = root.Size.Y / 2
 	for _, way in { -1, 1 } do
+		if lifted > 0 then
+			break -- pendu : pas de poussière sous ses pieds
+		end
 		local out = root.CFrame.RightVector * way + Vector3.new(0, 0.15, 0)
 		local color = if boosted then WHITE else Color3.fromHex("fff3dc")
 		dust(at + out * 1.6 * size + Vector3.new(0, 0.4, 0), if boosted then 2 else 1, color, 1.5 * size, 11, out)
