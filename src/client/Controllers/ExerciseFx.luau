@@ -43,6 +43,9 @@ local hung: { hands: Vector3, waist: Vector3 }? = nil -- mains et bassin bras te
 local palms: number? = nil -- pompes : hauteur des mains au-dessus du sol, à la taille 1, à rattraper
 local decor: { { part: BasePart, at: Vector3, reach: number, hidden: number } } = {} -- ce qui peut cacher la pierre
 local cleared: Vector3? = nil -- d'où la vue est déjà dégagée : rien à refaire tant que la caméra n'a pas bougé
+local rock: MeshPart? = nil -- sous ses pieds, pour un objet plus grand que l'arène (Config.Training.Free.Giant)
+local away: { Instance } = {} -- décor retiré le temps de cet objet, et d'où il vient
+local home: Instance? = nil
 local freed: { BallSocketConstraint } = {} -- articulations des jambes sans leurs limites, à rendre à la fin
 
 local function source(theme: string, tier: number): Model?
@@ -98,6 +101,14 @@ function ExerciseFx.reach(theme: string, tier: number): (number, number)
 end
 
 local function drop()
+	if rock then
+		rock:Destroy()
+		rock = nil
+	end
+	for _, item in away do
+		item.Parent = home
+	end
+	table.clear(away)
 	if gear then
 		gear:Destroy()
 		gear, contour = nil, nil
@@ -291,6 +302,44 @@ local function clearance(load: Model, waist: Vector3, root: BasePart, humanoid: 
 	return math.max(0, below - waist.Y - humanoid.HipHeight - root.Size.Y / 2)
 end
 
+-- Objet plus grand que l'arène : le personnage monte sur un rocher, et ce que l'objet traverserait disparaît du décor.
+local function tower(character: Model, theme: string, tier: number)
+	local giant = Config.Training.Free.Giant[theme]
+	if not giant or tier < giant.Tier then
+		raise(character, 0, 0)
+		return
+	end
+	raise(character, giant.Height, 0)
+	local top = feet(character)
+	local stone = source("Forest", 9) -- pierre nue à la base plate : retournée, son dessus est plat
+	local mesh = stone and stone:FindFirstChildWhichIsA("MeshPart")
+	if top and mesh then
+		local made = mesh:Clone()
+		made.Name = "Rocher"
+		made.Size = Vector3.new(40, 34, 38) -- une butte : la moitié du bas est sous le sol
+		made.CFrame = CFrame.new(top - Vector3.new(0, LIFT + made.Size.Y / 2, 0)) * CFrame.Angles(math.pi, 0, 0)
+		made.Material = Enum.Material.Basalt
+		made.Color = Color3.fromHex("6b5054")
+		made.Anchored = true
+		made.CanCollide, made.CanTouch, made.CanQuery = false, false, false
+		made.Parent = workspace
+		rock = made
+	end
+	local arena = workspace:FindFirstChild("Arena")
+	home = arena and arena:FindFirstChild("Decor")
+	for _, item in (if home then home:GetChildren() else {}) :: { Instance } do
+		-- Ses boules (feu et médaillon) n'ont pas de nom.
+		local hide = item:IsA("Part") and item.Shape == Enum.PartType.Ball and item.Size.X < 9
+		for _, name in giant.Hide do
+			hide = hide or item.Name:sub(1, #name) == name
+		end
+		if hide then
+			table.insert(away, item)
+			item.Parent = nil
+		end
+	end
+end
+
 -- Pompes : où poser la pierre, vu du corps ; au milieu du dos, à sa surface.
 local function back(torso: BasePart, root: BasePart, size: number): CFrame
 	return CFrame.new(root.CFrame:PointToObjectSpace(torso.CFrame * Vector3.new(0, -0.3 * size, torso.Size.Z / 2)))
@@ -330,6 +379,8 @@ function ExerciseFx.hold(character: Model, theme: string, tier: number)
 		at = CFrame.new(rest.hands * size)
 		local height = clearance(load, rest.waist * size, root, humanoid)
 		raise(character, height, -height * LOOK)
+	elseif not spine then
+		tower(character, theme, tier)
 	end
 	model:PivotTo(root.CFrame * at)
 	local held = Instance.new("Weld")

@@ -412,6 +412,11 @@ return {
 			CameraRise = { Forest = 1.4, Neon = 1.4, Gladiator = 1.3, Inferno = 1 } :: { [string]: number },
 			-- Recul maximum, en studs, pour rester dans l'arène avec un objet plus large qu'elle (l'île du dernier palier).
 			CameraMax = { Inferno = 60 } :: { [string]: number },
+			-- Objet plus grand que l'arène : dès ce Tier (0 = premier), le joueur s'entraîne sur un rocher de Height studs, et
+			-- son objet passe au-dessus des tribunes. Le géant et ce qui vole (Hide : début de leur nom) disparaissent, chez lui seulement.
+			Giant = {
+				Inferno = { Tier = 59, Height = 16, Hide = { "Inferno_Vampire", "Inferno_Bat" } },
+			} :: { [string]: { Tier: number, Height: number, Hide: { string } } },
 			RepSeconds = 2,
 			RepFastest = 1,
 			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
