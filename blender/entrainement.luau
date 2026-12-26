@@ -4,7 +4,8 @@
 -- couleurs, soudé à « Grip » (PrimaryPart, le point posé sur le dos ; l'avant du joueur regarde -Z, et le beau côté de la
 -- pierre +Z : la caméra est derrière lui). Des bonshommes orange (Workspace.TrainingApercu, à ne pas exporter) donnent
 -- l'échelle. Ensuite : clic droit sur le dossier <THEME> ›
--- Save to File › assets/Training/<THEME>.rbxm. Relançable. À lancer dans une copie locale, jamais dans « Partie » : les
+-- Save to File › assets/Training/<THEME>.rbxm, puis, pour Forest, python art/pierre/effets_pierres.py : le fichier neuf n'a plus
+-- ses effets. Relançable. À lancer dans une copie locale, jamais dans « Partie » : les
 -- modèles (108 studs) arrivent au milieu de Workspace ; TrainingExport et TrainingApercu n'ont rien à faire dans la carte.
 local ServerStorage = game:GetService("ServerStorage")
 local ONLY: { number }? = nil -- { 0, 24, 59 } : ces paliers seulement ; nil : les 60
