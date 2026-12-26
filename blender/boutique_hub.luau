@@ -51,7 +51,12 @@ local sources = ServerStorage:FindFirstChild("DecorSources") or Instance.new("Fo
 sources.Name = "DecorSources"
 sources.Parent = ServerStorage
 for _, d in workspace:GetDescendants() do
-	if d:IsA("MeshPart") and d.Name:match("^Boutique_") and not d:IsDescendantOf(hub) then
+	if
+		d:IsA("MeshPart")
+		and d.Name:match("^Boutique_")
+		and not d:IsDescendantOf(hub)
+		and not d:FindFirstAncestor("House")
+	then
 		local old = sources:FindFirstChild(d.Name)
 		if old then
 			old:Destroy()
@@ -67,6 +72,7 @@ local meshes = {}
 local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
 for _, s in sources:GetChildren() do
 	if s:IsA("MeshPart") and s.Name:match("^Boutique_") then
+		assert(LOOK[s.Name:match("(%u%l+)$")], `maillage en trop dans DecorSources : {s.Name}`)
 		table.insert(meshes, s)
 		lo, hi = lo:Min(s.Position - s.Size / 2), hi:Max(s.Position + s.Size / 2)
 	end
@@ -79,14 +85,23 @@ for color in LOOK do
 	)
 end
 
--- L'ancienne boutique : tout sauf le vendeur, rangé la première fois, effacé si c'est déjà la nouvelle.
+local paving = decor:FindFirstChild("Pavage")
+for _, name in { "Sport", "Forest", "Neon", "Gladiator" } do
+	assert(hub.ArenaPortals:FindFirstChild(name), "portail absent : " .. name)
+	for _, suffix in { "", "Bord" } do
+		assert(
+			not paving or paving:FindFirstChild("Portail" .. name .. suffix),
+			`pavage absent : Portail{name}{suffix}`
+		)
+	end
+end
+
+-- L'ancienne boutique : tout sauf le vendeur, rangé. Seules les pièces posées par ce script (EnArc) sont effacées.
 local archive = ServerStorage:FindFirstChild("AncienneBoutique")
 local function retire(d: Instance?)
-	if not d then
-		return
-	elseif shop:GetAttribute("EnArc") then
+	if d and d:GetAttribute("EnArc") then
 		d:Destroy()
-	else
+	elseif d then
 		d.Parent = archive
 	end
 end
@@ -100,18 +115,17 @@ for _, c in shop:GetChildren() do
 		retire(c)
 	end
 end
-local paving = decor:FindFirstChild("Pavage")
 if paving then -- le nouveau parvis fait partie de la maison
 	retire(paving:FindFirstChild("Boutique"))
 	retire(paving:FindFirstChild("BoutiqueBord"))
 end
-shop:SetAttribute("EnArc", true)
 
 -- La maison.
 local k = WIDTH / (hi.X - lo.X)
 local base = Vector3.new((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
 local house = Instance.new("Model")
 house.Name = "House"
+house:SetAttribute("EnArc", true)
 for _, s in meshes do
 	local m = s:Clone()
 	m:ClearAllChildren()
@@ -137,6 +151,7 @@ local function solid(name: string, shape: Enum.PartType, size: Vector3, cf: CFra
 	p.CastShadow = false
 	p.Anchored = true
 	p.CanTouch = false
+	p:SetAttribute("EnArc", true)
 	p.Parent = shop
 end
 local function block(name: string, f: number, x0: number, x1: number, r0: number, r1: number, y0: number, y1: number)
@@ -185,9 +200,8 @@ for name, angle in { Sport = -146, Forest = -118, Neon = -62, Gladiator = -34 } 
 	local delta = angle - math.deg(math.atan2(p.Z, p.X))
 	turn(portal, delta)
 	for _, suffix in { "", "Bord" } do
-		local slab = paving and paving:FindFirstChild("Portail" .. name .. suffix)
-		if slab then
-			turn(slab, delta)
+		if paving then
+			turn(paving["Portail" .. name .. suffix], delta)
 		end
 	end
 end
