@@ -12,6 +12,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Settings = require(script.Parent.Settings)
 
 export type Name =
@@ -72,6 +73,13 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player.TimePosition = starts[name]
 	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
 	player:Play()
+end
+
+-- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon celui de base.
+function Sounds.figure()
+	local style = Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped")).Figures
+	local name = `Figure{style or ""}`
+	Sounds.play((if players[name :: any] then name else "Figure") :: any)
 end
 
 local function fade(name: Name, gain: number, seconds: number)
@@ -163,6 +171,9 @@ function Sounds.init()
 	make(output, "Glug", Config.Sounds.Glug)
 	for name, setting in Config.Sounds.Exercise do
 		make(output, name :: any, setting)
+	end
+	for style, setting in Config.Sounds.FigureStyles do
+		make(output, `Figure{style}` :: any, setting)
 	end
 end
 

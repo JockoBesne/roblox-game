@@ -170,6 +170,16 @@ return {
 		GrazeRise = 0.02, -- vitesse en plus par point de combo…
 		GrazeRiseCap = 20, -- …jusqu'à ce combo
 		Figure = { Id = "rbxassetid://9126076030", Volume = 0.8, Speed = 1 }, -- esquive en figure (×2)
+		-- Le même moment avec un style rare ou plus : son propre son (art/sons/figures.py ; vide = celui du dessus).
+		FigureStyles = {
+			MartialSpirit = { Id = "rbxassetid://103131201786323", Volume = 0.8, Speed = 1 },
+			PrimaDonna = { Id = "rbxassetid://76898937260596", Volume = 0.8, Speed = 1 },
+			ZeroGravity = { Id = "rbxassetid://140041167544895", Volume = 0.8, Speed = 1 },
+			Showstopper = { Id = "rbxassetid://124395582903107", Volume = 0.8, Speed = 1 },
+			SkySurfer = { Id = "rbxassetid://128869008470135", Volume = 0.8, Speed = 1 },
+			TigerInstinct = { Id = "rbxassetid://90769109958196", Volume = 0.8, Speed = 1 },
+			TotalEclipse = { Id = "rbxassetid://83582096453096", Volume = 0.8, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
@@ -256,6 +266,24 @@ return {
 		Untouchable = { Intro = "", Loop = "" },
 		CleanCut = { Intro = "", Loop = "" },
 	} :: { [string]: { Intro: string?, Loop: string } },
+
+	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).
+	-- Mêmes durées et mêmes repères que les figures de base : Figures.Airborne et le serveur ne changent pas.
+	-- Id vide = pas encore publiée : la figure de base est jouée.
+	FigureStyles = {
+		Shinobi = { JumpOverCourt = "rbxassetid://136398673711614", RoueSautee = "rbxassetid://128197593770063" },
+		FreeRunner = { JumpOverCourt = "rbxassetid://120444244310768", RoueSautee = "rbxassetid://132771225150777" },
+		BBoy = { JumpOverCourt = "rbxassetid://138216572761075", RoueSautee = "rbxassetid://133924723155691" },
+		PerfectTen = { JumpOverCourt = "rbxassetid://137741845945662", RoueSautee = "rbxassetid://113111739206047" },
+		CrashDummy = { JumpOverCourt = "rbxassetid://107313201650447", RoueSautee = "rbxassetid://127973877860730" },
+		MartialSpirit = { JumpOverCourt = "rbxassetid://89171832970420", RoueSautee = "rbxassetid://127816655783945" },
+		PrimaDonna = { JumpOverCourt = "rbxassetid://133491709772440", RoueSautee = "rbxassetid://119315277358216" },
+		ZeroGravity = { JumpOverCourt = "rbxassetid://118729911248712", RoueSautee = "rbxassetid://111013558844056" },
+		Showstopper = { JumpOverCourt = "rbxassetid://127396004358781", RoueSautee = "rbxassetid://74573805004025" },
+		SkySurfer = { JumpOverCourt = "rbxassetid://112566702383737", RoueSautee = "rbxassetid://135723106458763" },
+		TigerInstinct = { JumpOverCourt = "rbxassetid://122931069960956", RoueSautee = "rbxassetid://80376344673429" },
+		TotalEclipse = { JumpOverCourt = "", RoueSautee = "" }, -- gestes refaits le 26/12 : à publier de nouveau
+	} :: { [string]: { [string]: string } },
 
 	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
 	-- (Controllers/Figures). En l'air, la touche ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
