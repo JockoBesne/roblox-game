@@ -10,7 +10,7 @@
 			"properties": {
 				"Enabled": false,
 				"Rate": 0,
-				"Texture": "rbxasset://textures/vfx-preview/petale01-PetaleRare1.png",
+				"Texture": "rbxassetid://139957058917378",
 				"Color": {
 					"ColorSequence": {
 						"keypoints": [
