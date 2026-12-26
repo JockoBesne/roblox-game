@@ -97,7 +97,7 @@
 				"Rojo_Target_Attachment1": "point17b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.42,
 				"Color": {
@@ -247,7 +247,7 @@
 				"Rojo_Target_Attachment1": "point18b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.42,
 				"Color": {
@@ -521,7 +521,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/6164305c-Etoile1.png",
+						"Texture": "rbxassetid://123116025028696",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -941,7 +941,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 11,
-						"Texture": "rbxasset://textures/vfx-preview/6164305c-Etoile1.png",
+						"Texture": "rbxassetid://123116025028696",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -1536,7 +1536,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/beff7ac5-Confetti1.png",
+						"Texture": "rbxassetid://110896519181737",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -1674,7 +1674,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/beff7ac5-Confetti1.png",
+						"Texture": "rbxassetid://110896519181737",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -1812,7 +1812,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/beff7ac5-Confetti1.png",
+						"Texture": "rbxassetid://110896519181737",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -2115,7 +2115,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/6164305c-Etoile1.png",
+						"Texture": "rbxassetid://123116025028696",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -2282,7 +2282,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/3811abfc-SoleilRoyal1.png",
+						"Texture": "rbxassetid://113873030015977",
 						"Lifetime": {
 							"NumberRange": [
 								0.75,
@@ -2415,7 +2415,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/d744d000-MangaEclipse1.png",
+						"Texture": "rbxassetid://106652743220507",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -2582,7 +2582,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/beff7ac5-Confetti1.png",
+						"Texture": "rbxassetid://110896519181737",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -2720,7 +2720,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/beff7ac5-Confetti1.png",
+						"Texture": "rbxassetid://110896519181737",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -2858,7 +2858,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/beff7ac5-Confetti1.png",
+						"Texture": "rbxassetid://110896519181737",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,

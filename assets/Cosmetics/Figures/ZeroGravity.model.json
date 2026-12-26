@@ -97,7 +97,7 @@
 				"Rojo_Target_Attachment1": "point15b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.36,
 				"Color": {
@@ -247,7 +247,7 @@
 				"Rojo_Target_Attachment1": "point16b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.36,
 				"Color": {
@@ -355,7 +355,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 9,
-						"Texture": "rbxasset://textures/vfx-preview/b372922b-OndeJade1.png",
+						"Texture": "rbxassetid://111210823682586",
 						"Lifetime": {
 							"NumberRange": [
 								0.32,
@@ -761,7 +761,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/e32ce44f-CercleAnneau1.png",
+						"Texture": "rbxassetid://83328198644918",
 						"Lifetime": {
 							"NumberRange": [
 								0.55,
@@ -1221,7 +1221,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/b372922b-OndeJade1.png",
+						"Texture": "rbxassetid://111210823682586",
 						"Lifetime": {
 							"NumberRange": [
 								0.32,

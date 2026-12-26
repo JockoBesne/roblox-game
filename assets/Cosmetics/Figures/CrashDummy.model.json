@@ -97,7 +97,7 @@
 				"Rojo_Target_Attachment1": "point9b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/7fcc6db8-RubanDanger1.png",
+				"Texture": "rbxassetid://119377245036738",
 				"TextureMode": "Wrap",
 				"Lifetime": 0.26,
 				"Color": {
@@ -248,7 +248,7 @@
 				"Rojo_Target_Attachment1": "point10b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/7fcc6db8-RubanDanger1.png",
+				"Texture": "rbxassetid://119377245036738",
 				"TextureMode": "Wrap",
 				"Lifetime": 0.26,
 				"Color": {

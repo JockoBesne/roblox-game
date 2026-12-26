@@ -98,7 +98,7 @@
 				"Rojo_Target_Attachment1": "point26b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.4,
 				"Color": {
@@ -248,7 +248,7 @@
 				"Rojo_Target_Attachment1": "point27b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.46,
 				"Color": {
@@ -398,7 +398,7 @@
 				"Rojo_Target_Attachment1": "point28b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.4,
 				"Color": {
@@ -548,7 +548,7 @@
 				"Rojo_Target_Attachment1": "point29b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.46,
 				"Color": {
@@ -698,7 +698,7 @@
 				"Rojo_Target_Attachment1": "point30b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.3,
 				"Color": {
@@ -848,7 +848,7 @@
 				"Rojo_Target_Attachment1": "point31b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.3,
 				"Color": {
@@ -1872,7 +1872,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 6,
-						"Texture": "rbxasset://textures/vfx-preview/de722c6d-FoudreEclipse1.png",
+						"Texture": "rbxassetid://127366789058842",
 						"Lifetime": {
 							"NumberRange": [
 								0.12,
@@ -2044,7 +2044,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/d744d000-MangaEclipse1.png",
+						"Texture": "rbxassetid://106652743220507",
 						"Lifetime": {
 							"NumberRange": [
 								0.12,
@@ -2497,7 +2497,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/6bb47dec-FissureEclipse1.png",
+						"Texture": "rbxassetid://76991296222974",
 						"Lifetime": {
 							"NumberRange": [
 								1.2,
@@ -3364,7 +3364,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/78680ee9-EclatOnyx1.png",
+						"Texture": "rbxassetid://76787568795843",
 						"Lifetime": {
 							"NumberRange": [
 								0.45,
@@ -3632,7 +3632,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/de722c6d-FoudreEclipse1.png",
+						"Texture": "rbxassetid://127366789058842",
 						"Lifetime": {
 							"NumberRange": [
 								0.15,
@@ -3936,7 +3936,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/de722c6d-FoudreEclipse1.png",
+						"Texture": "rbxassetid://127366789058842",
 						"Lifetime": {
 							"NumberRange": [
 								0.12,
@@ -4239,7 +4239,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/d744d000-MangaEclipse1.png",
+						"Texture": "rbxassetid://106652743220507",
 						"Lifetime": {
 							"NumberRange": [
 								0.12,
@@ -4362,7 +4362,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/c9f36453-CouronneEclipse1.png",
+						"Texture": "rbxassetid://88580658638016",
 						"Lifetime": {
 							"NumberRange": [
 								1.2,
@@ -4500,7 +4500,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/106890c0-LuneNoire1.png",
+						"Texture": "rbxassetid://89839617931892",
 						"Lifetime": {
 							"NumberRange": [
 								1.2,

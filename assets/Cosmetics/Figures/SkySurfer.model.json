@@ -97,7 +97,7 @@
 				"Rojo_Target_Attachment1": "point19b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/8d9b169e-PlancheLumiere1.png",
+				"Texture": "rbxassetid://81096349767273",
 				"TextureMode": "Stretch",
 				"TextureLength": 1,
 				"Width0": 1.9,
@@ -207,7 +207,7 @@
 				"Rojo_Target_Attachment1": "point20b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.4,
 				"Color": {
@@ -357,7 +357,7 @@
 				"Rojo_Target_Attachment1": "point21b"
 			},
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1014e094-RubanSoie1.png",
+				"Texture": "rbxassetid://90420433338119",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.32,
 				"Color": {
@@ -1863,7 +1863,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/422c7a61-EmbrunCommun1.png",
+						"Texture": "rbxassetid://84108344856979",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -2032,7 +2032,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/422c7a61-EmbrunCommun1.png",
+						"Texture": "rbxassetid://84108344856979",
 						"Lifetime": {
 							"NumberRange": [
 								0.32,
@@ -2326,7 +2326,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/3811abfc-SoleilRoyal1.png",
+						"Texture": "rbxassetid://113873030015977",
 						"Lifetime": {
 							"NumberRange": [
 								0.8,
@@ -2493,7 +2493,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/422c7a61-EmbrunCommun1.png",
+						"Texture": "rbxassetid://84108344856979",
 						"Lifetime": {
 							"NumberRange": [
 								0.62,
