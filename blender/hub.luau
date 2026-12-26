@@ -1,6 +1,7 @@
 -- Carte du hub (#129) : arrivée, portail « PLAY NOW », boutique et mannequins, classements, galerie des 5 arènes.
 -- Noms cherchés par le code (contrat de l'issue #129), sous Workspace.Hub :
---   Spawn, PlayNow.Zone, Shop.Seller, Mannequins.{Trails, Auras, Figures, Counters, Emotes},
+--   Spawn, PlayNow.Zone, Shop.Seller, Mannequins.{Trails, Counters, MannequinGolden, MannequinFire,
+--   MannequinElectric} (#161),
 --   Leaderboards.{BestScore, Wins}.Screen, ArenaPortals.<Arène>.Glow.
 -- En plus, pour le code à venir : ArenaPortals.Inferno.Chains (les chaînes, à cacher une fois l'Inferno atteint).
 -- À coller dans la barre de commande de Studio (View › Command Bar), dans la place du hub. Relançable : refait
@@ -40,10 +41,16 @@ local ARENAS = {
 	{ "Gladiator", "C9A15A", -26 },
 }
 local INFERNO = { "Inferno", "FF5A14" }
--- Boutique à droite de l'arrivée : une maison, un mannequin par catégorie dans ses vitrines (x depuis le milieu du dos,
+-- Boutique à droite de l'arrivée : une maison, cinq mannequins dans ses vitrines (x depuis le milieu du dos,
 -- +x = à gauche vu de face).
 local SHOP_ANGLE = 24
-local MANNEQUINS = { { "Trails", 21.5 }, { "Auras", 14 }, { "Figures", -14 }, { "Counters", -18.5 }, { "Emotes", -23 } }
+local MANNEQUINS = {
+	{ "Trails", 21.5 },
+	{ "Counters", 14 },
+	{ "MannequinGolden", -14 },
+	{ "MannequinFire", -18.5 },
+	{ "MannequinElectric", -23 },
+}
 local LAMPS = { 68, 112, 140, -138, -42, -8 }
 
 -- Point de la place à l'angle a (degrés) et au rayon r, à la hauteur y, tourné vers le centre.
@@ -434,8 +441,8 @@ stand(
 	0.1
 )
 
--- Mannequins de vitrine, un par catégorie : traînée et aura dans la vitrine de gauche (vue de face), la traînée au
--- bout pour avoir la place du dash ; figure, compteur et emote dans celle de droite.
+-- Mannequins de vitrine : traînée et compteur dans la vitrine de gauche (vue de face), la traînée au bout pour avoir
+-- la place du dash ; les trois auras dans celle de droite.
 local mannequins = container(hub, "Folder", "Mannequins")
 for _, m in MANNEQUINS do
 	stand(mannequin(m[1]), mannequins, house * CFrame.new(m[2], 0, -6.5), 2.5)
