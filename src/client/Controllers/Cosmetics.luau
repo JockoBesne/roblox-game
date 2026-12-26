@@ -3,28 +3,41 @@
 -- serveur publie l'attribut Equipped de chaque joueur (Shared/Util/Equipped le lit). Contrat des effets (issue #160,
 -- « Contrat des effets pour BBCypher »), dans ReplicatedStorage.Assets.Cosmetics.<Catégorie>.<Id> :
 -- - Trails : Folder avec un Trail nommé Trail, accroché à TrailTop (0, 1, 0) et TrailBottom (0, -1, 0) sur le
---   HumanoidRootPart, allumé seulement pendant le dash. Attachments optionnels Start et Arrival : leurs
---   ParticleEmitter émettent une fois (attribut EmitCount) au départ et à l'arrivée du dash.
+--   HumanoidRootPart, allumé seulement pendant le dash. Attachments optionnels Start et Arrival (un ou plusieurs) :
+--   leurs ParticleEmitter émettent une fois (attribut EmitCount) au départ et à l'arrivée du dash ; leur CFrame est leur
+--   place par rapport au HumanoidRootPart (sol à -3). Avec l'attribut Follow, ils restent accrochés au joueur (ses
+--   ParticleEmitter en LockedToPart le suivent s'il court encore après le dash).
+--   Attachments optionnels Along (un ou plusieurs) : accrochés au HumanoidRootPart, ils émettent pendant le dash.
+--   Attributs optionnels du Folder : Ghosts (nombre de copies fantômes laissées pendant le dash) et GhostColor.
+--   Avec Along, le Trail est facultatif.
 -- - Auras : Folder d'Attachments, chacun accroché à la partie R15 de son attribut Part (UpperTorso par défaut),
 --   ses ParticleEmitter émettent en continu.
 -- Effet absent des Assets (pas encore fait) : rien ne s'affiche, sans erreur.
 -- Le dash des autres suit l'attribut DashingUntil (serveur) ; le sien part à l'appui (Controllers/Dash).
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
+local Ghosts = require(script.Parent.Ghosts)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
+local MAX_GHOSTS = 5
 local WAIT_PART = 10 -- secondes d'attente des parties du personnage
+
+type Burst = { point: Attachment, offset: CFrame }
 
 type Look = {
 	created: { Instance }, -- tout ce qu'on a créé, détruit au changement, à la réapparition ou au départ
 	root: BasePart?,
 	trail: Trail?,
-	start: Attachment?,
-	arrival: Attachment?,
+	start: { Burst },
+	arrival: { Burst },
+	ghosts: number,
+	ghostColor: Color3,
+	along: { ParticleEmitter }, -- allumés seulement pendant le dash
 	dashes: number, -- numéro du dernier dash : un dash plus récent garde la traînée allumée
 }
 
@@ -53,29 +66,33 @@ local function clear(target: Player)
 	end
 end
 
-local function emit(attachment: Attachment?, position: Vector3)
-	if not attachment then
-		return
-	end
-	attachment.WorldPosition = position
-	for _, child in attachment:GetChildren() do
-		if child:IsA("ParticleEmitter") then
-			local count = child:GetAttribute("EmitCount")
-			child:Emit(if typeof(count) == "number" and count == count then math.clamp(count, 0, 100) else DEFAULT_EMIT)
+local function emit(bursts: { Burst }, cframe: CFrame)
+	for _, burst in bursts do
+		burst.point.WorldCFrame = cframe * burst.offset
+		for _, child in burst.point:GetChildren() do
+			if child:IsA("ParticleEmitter") then
+				local count = child:GetAttribute("EmitCount")
+				child:Emit(
+					if typeof(count) == "number" and count == count then math.clamp(count, 0, 100) else DEFAULT_EMIT
+				)
+			end
 		end
 	end
 end
 
--- Attachment Start ou Arrival copié sous le Terrain (position libre, en coordonnées du monde), réutilisé à chaque dash.
-local function burstPoint(folder: Instance, name: string, look: Look): Attachment?
-	local source = folder:FindFirstChild(name)
-	if not (source and source:IsA("Attachment")) then
-		return nil
+-- Attachments Start ou Arrival copiés sous le Terrain (position libre, en coordonnées du monde) ou sur le joueur (Follow),
+-- réutilisés à chaque dash.
+local function burstPoints(folder: Instance, name: string, root: BasePart, look: Look): { Burst }
+	local bursts = {}
+	for _, source in folder:GetChildren() do
+		if source.Name == name and source:IsA("Attachment") then
+			local copy = source:Clone()
+			copy.Parent = if source:GetAttribute("Follow") then root else workspace.Terrain
+			table.insert(look.created, copy)
+			table.insert(bursts, { point = copy, offset = source.CFrame })
+		end
 	end
-	local copy = source:Clone()
-	copy.Parent = workspace.Terrain
-	table.insert(look.created, copy)
-	return copy
+	return bursts
 end
 
 local function addTrail(folder: Instance, root: BasePart, look: Look)
@@ -90,6 +107,7 @@ local function addTrail(folder: Instance, root: BasePart, look: Look)
 		bottom.Position = Vector3.new(0, -1, 0)
 		bottom.Parent = root
 		local trail = source:Clone()
+		trail.Name = "DashPath" -- Controllers/Mogged ne rallume pas ce nom (« DashTrail » est la traînée blanche de CharacterFx)
 		trail.Enabled = false
 		trail.Attachment0 = top
 		trail.Attachment1 = bottom
@@ -99,8 +117,38 @@ local function addTrail(folder: Instance, root: BasePart, look: Look)
 		table.insert(look.created, trail)
 		look.trail = trail
 	end
-	look.start = burstPoint(folder, "Start", look)
-	look.arrival = burstPoint(folder, "Arrival", look)
+	look.start = burstPoints(folder, "Start", root, look)
+	look.arrival = burstPoints(folder, "Arrival", root, look)
+	local ghosts, ghostColor = folder:GetAttribute("Ghosts"), folder:GetAttribute("GhostColor")
+	if typeof(ghosts) == "number" and ghosts == ghosts then
+		look.ghosts = math.clamp(ghosts, 0, MAX_GHOSTS)
+	end
+	if typeof(ghostColor) == "Color3" then
+		look.ghostColor = ghostColor
+	end
+	for _, child in folder:GetChildren() do
+		if child.Name == "Along" and child:IsA("Attachment") then
+			local copy = child:Clone()
+			for _, emitter in copy:GetChildren() do
+				if emitter:IsA("ParticleEmitter") then
+					emitter.Enabled = false
+					emitter.Name = "DashTrail" -- Controllers/Mogged ne rallume pas ce nom : un dash peut finir pendant sa scène
+					table.insert(look.along, emitter)
+				end
+			end
+			copy.Parent = root
+			table.insert(look.created, copy)
+		end
+	end
+end
+
+local function setTrail(look: Look, on: boolean)
+	if look.trail then
+		look.trail.Enabled = on
+	end
+	for _, emitter in look.along do
+		emitter.Enabled = on
+	end
 end
 
 local function partName(attachment: Instance): string
@@ -139,10 +187,21 @@ local function refresh(target: Player)
 		if versions[target] ~= version or not character.Parent then
 			return -- changé, réapparu ou parti pendant l'attente
 		end
-		local look: Look = { created = {}, root = nil, dashes = 0 }
+		local look: Look = {
+			created = {},
+			root = nil,
+			along = {},
+			start = {},
+			arrival = {},
+			ghosts = 0,
+			ghostColor = Color3.new(1, 1, 1),
+			dashes = 0,
+		}
 		if trailFolder and root and root:IsA("BasePart") then
 			look.root = root
 			addTrail(trailFolder, root, look)
+			-- Une particule vit moins d'une seconde : sans ça, le premier dash finit avant l'arrivée de ses images.
+			task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
 		end
 		for source, part in auraParts do
 			if part and part:IsA("BasePart") then
@@ -183,17 +242,19 @@ function Cosmetics.dash(target: Player, duration: number)
 	end
 	look.dashes += 1
 	local id = look.dashes
-	if look.trail then
-		look.trail.Enabled = true
+	setTrail(look, true)
+	emit(look.start, root.CFrame)
+	local character = target.Character
+	if look.ghosts > 0 and character then
+		Ghosts.play(character, root, look.ghostColor, look.ghosts, duration)
 	end
-	emit(look.start, root.Position)
 	task.delay(duration, function()
 		if looks[target] ~= look then
 			return -- effets retirés entre-temps
 		end
-		emit(look.arrival, root.Position)
-		if look.trail and look.dashes == id then
-			look.trail.Enabled = false
+		emit(look.arrival, root.CFrame)
+		if look.dashes == id then
+			setTrail(look, false)
 		end
 	end)
 end
