@@ -43,7 +43,7 @@
 						"Quand": "{\"salves\":[[0,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/2e2984a9-AuraFarmer.ogg",
+						"SoundId": "rbxassetid://100287840986974",
 						"Volume": 0.55,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
@@ -90,7 +90,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/260ccf72-AuraTextes1.png",
+						"Texture": "rbxassetid://125787144169414",
 						"Lifetime": {
 							"NumberRange": [
 								0.9,
@@ -405,7 +405,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/260ccf72-AuraTextes1.png",
+						"Texture": "rbxassetid://125787144169414",
 						"Lifetime": {
 							"NumberRange": [
 								0.9,
@@ -720,7 +720,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/260ccf72-AuraTextes1.png",
+						"Texture": "rbxassetid://125787144169414",
 						"Lifetime": {
 							"NumberRange": [
 								0.9,

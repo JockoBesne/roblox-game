@@ -43,7 +43,7 @@
 						"Quand": "{\"salves\":[[0,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/3c37cf27-TooCool.ogg",
+						"SoundId": "rbxassetid://128055739059105",
 						"Volume": 0.7,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,

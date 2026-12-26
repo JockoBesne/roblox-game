@@ -2551,7 +2551,7 @@
 						"Quand": "{\"salves\":[[0.65,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/1ed6dd73-Untouchable.ogg",
+						"SoundId": "rbxassetid://104230659677640",
 						"Volume": 0.8,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,

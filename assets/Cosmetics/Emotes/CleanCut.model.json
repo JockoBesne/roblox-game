@@ -43,7 +43,7 @@
 						"Quand": "{\"salves\":[[0,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/652a1f7b-CleanCut.ogg",
+						"SoundId": "rbxassetid://107333961984628",
 						"Volume": 1,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
@@ -1023,7 +1023,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/4e295e09-TraitCoupe1.png",
+						"Texture": "rbxassetid://91469037835853",
 						"Lifetime": {
 							"NumberRange": [
 								1.5,
@@ -1323,7 +1323,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/4e295e09-TraitCoupe1.png",
+						"Texture": "rbxassetid://91469037835853",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,
@@ -1490,7 +1490,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/d2e957c9-CoupeArc1.png",
+						"Texture": "rbxassetid://127076768605893",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -4992,8 +4992,13 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "rbxasset://textures/vfx-preview/aa6e44ae-TemariHaut.mesh",
-						"TextureId": "rbxasset://textures/vfx-preview/3af374a1-TemariPeau1.png"
+						"MeshId": "rbxassetid://136616253402893",
+						"TextureId": "rbxassetid://116771484250645",
+						"Offset": [
+							0,
+							2.75,
+							0
+						]
 					}
 				}
 			]
@@ -5020,8 +5025,13 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "rbxasset://textures/vfx-preview/44882596-TemariBas.mesh",
-						"TextureId": "rbxasset://textures/vfx-preview/3af374a1-TemariPeau1.png"
+						"MeshId": "rbxassetid://127329942584335",
+						"TextureId": "rbxassetid://116771484250645",
+						"Offset": [
+							0,
+							-2.75,
+							0
+						]
 					}
 				}
 			]
@@ -5048,8 +5058,13 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "rbxasset://textures/vfx-preview/17b93a03-Katana.mesh",
-						"TextureId": "rbxasset://textures/vfx-preview/3af374a1-TemariPeau1.png"
+						"MeshId": "rbxassetid://73506884633165",
+						"TextureId": "rbxassetid://116771484250645",
+						"Offset": [
+							-0.0184,
+							0.825,
+							0
+						]
 					}
 				}
 			]
@@ -5076,8 +5091,13 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "rbxasset://textures/vfx-preview/5771532d-Fourreau.mesh",
-						"TextureId": "rbxasset://textures/vfx-preview/3af374a1-TemariPeau1.png"
+						"MeshId": "rbxassetid://88472625230001",
+						"TextureId": "rbxassetid://116771484250645",
+						"Offset": [
+							-0.1004,
+							1.42,
+							0
+						]
 					}
 				}
 			]

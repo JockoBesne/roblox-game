@@ -43,7 +43,7 @@
 						"Quand": "{\"salves\":[[0,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/6df467c8-HypeHorn.ogg",
+						"SoundId": "rbxassetid://104354240257163",
 						"Volume": 0.45,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
@@ -90,7 +90,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/b4993063-OndeBasse1.png",
+						"Texture": "rbxassetid://77511842449072",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,
@@ -228,7 +228,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 7,
-						"Texture": "rbxasset://textures/vfx-preview/b4993063-OndeBasse1.png",
+						"Texture": "rbxassetid://77511842449072",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,

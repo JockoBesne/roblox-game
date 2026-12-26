@@ -43,7 +43,7 @@
 						"Quand": "{\"salves\":[[0.8,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/983a1f3a-VillainArc.ogg",
+						"SoundId": "rbxassetid://91728826071461",
 						"Volume": 0.7,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
@@ -383,7 +383,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/39ea1217-YeuxCorbeau1.png",
+						"Texture": "rbxassetid://94089520020471",
 						"Lifetime": {
 							"NumberRange": [
 								3.4,
@@ -549,7 +549,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 3,
-						"Texture": "rbxasset://textures/vfx-preview/c9994eac-FumeeCendre1.png",
+						"Texture": "rbxassetid://125602413565417",
 						"Lifetime": {
 							"NumberRange": [
 								1.4,

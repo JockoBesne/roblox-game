@@ -7,6 +7,7 @@
 -- L'entrée (Intro) se joue une fois, puis la boucle (Loop) prend le relais pendant OVERLAP secondes où les deux ont les
 -- mêmes poses (art/emotes/exporter.py) : l'enchaînement ne se voit pas. Effets et sons : Controllers/EmoteFx.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
@@ -143,6 +144,21 @@ local function step()
 	end
 end
 
+-- Télécharge l'emote équipée d'avance : sinon, au premier lancement, le personnage reste figé le temps du chargement.
+local function preload(id: string)
+	local entry = Config.Emotes[id]
+	if not entry then
+		return
+	end
+	local list = {}
+	for _, assetId in { entry.Loop, entry.Intro or entry.Loop } do
+		local animation = Instance.new("Animation")
+		animation.AnimationId = assetId
+		table.insert(list, animation)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, list)
+end
+
 -- Relie la touche et le bouton tactile à l'emote équipée ; rien pendant une manche ou sans emote.
 local bound = ""
 local function bind()
@@ -160,6 +176,7 @@ local function bind()
 		ContextActionService:UnbindAction(ACTION)
 		return
 	end
+	preload(id)
 	ContextActionService:BindAction(ACTION, function(_, state)
 		-- Menu ouvert, ou bouton choisi avec la croix de la manette : la touche ne sert pas à l'emote.
 		if Freeze.held() or GuiService.SelectedObject then

@@ -71,9 +71,13 @@ def lumiere(c, marches, force=2.5, portee=16):
     return {"name": "Lumiere", "className": "PointLight", "attributes": quand(marches=marches), "properties": {"Color": rgb(c), "Brightness": force, "Range": portee, "Enabled": False, "Shadows": False}}
 
 
+# Roblox recentre un objet publié : `Offset` lui rend sa place (le centre de art/emotes/objets/<Nom>.obj).
+CENTRES = {"TemariHaut": (0, 2.75, 0), "TemariBas": (0, -2.75, 0), "Katana": (-0.0184, 0.825, 0), "Fourreau": (-0.1004, 1.42, 0)}
+
+
 def objet(nom, taille, maille, image="TemariPeau1"):
     return {"name": nom, "className": "Part", "properties": {"Size": list(taille), "Anchored": True, "CanCollide": False, "CanTouch": False, "CanQuery": False, "Transparency": 1, "Material": "SmoothPlastic"},
-            "children": [{"name": "Forme", "className": "SpecialMesh", "properties": {"MeshType": "FileMesh", "MeshId": IMAGES[maille], "TextureId": IMAGES[image]}}]}
+            "children": [{"name": "Forme", "className": "SpecialMesh", "properties": {"MeshType": "FileMesh", "MeshId": IMAGES[maille], "TextureId": IMAGES[image], "Offset": list(CENTRES[maille])}}]}
 
 
 def gouttes(**plus):

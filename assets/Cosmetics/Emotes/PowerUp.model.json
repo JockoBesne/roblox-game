@@ -43,7 +43,7 @@
 						"Quand": "{\"salves\":[[0,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/f30666ac-PowerUp.ogg",
+						"SoundId": "rbxassetid://103078872349399",
 						"Volume": 0.8,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
@@ -91,7 +91,7 @@
 						"Quand": "{\"salves\":[[6.5,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/defaef58-PowerUpBoucle.ogg",
+						"SoundId": "rbxassetid://88094791650794",
 						"Volume": 0.6,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
@@ -1237,7 +1237,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 9,
-						"Texture": "rbxasset://textures/vfx-preview/7988dacb-Caillou1.png",
+						"Texture": "rbxassetid://71934691473912",
 						"Lifetime": {
 							"NumberRange": [
 								0.8,
@@ -2210,7 +2210,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 3.4,
-						"Texture": "rbxasset://textures/vfx-preview/c9994eac-FumeeCendre1.png",
+						"Texture": "rbxassetid://125602413565417",
 						"Lifetime": {
 							"NumberRange": [
 								1.4,
@@ -2352,7 +2352,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 4,
-						"Texture": "rbxasset://textures/vfx-preview/c9994eac-FumeeCendre1.png",
+						"Texture": "rbxassetid://125602413565417",
 						"Lifetime": {
 							"NumberRange": [
 								0.9,

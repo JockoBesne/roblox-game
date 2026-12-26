@@ -43,7 +43,7 @@
 						"Quand": "{\"salves\":[[0,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxasset://sounds/vfx-preview/debe32d4-AboveYou.ogg",
+						"SoundId": "rbxassetid://118782169598135",
 						"Volume": 0.7,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
@@ -527,7 +527,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 2.6,
-						"Texture": "rbxasset://textures/vfx-preview/7988dacb-Caillou1.png",
+						"Texture": "rbxassetid://71934691473912",
 						"Lifetime": {
 							"NumberRange": [
 								1.6,
