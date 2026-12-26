@@ -47,11 +47,18 @@ Catalog.items = {
 	item("FrostAura", "Frost Aura", "Auras", "Rare"),
 	item("CrimsonRage", "Crimson Rage", "Auras", "Epic"),
 	item("DivineWrath", "Divine Wrath", "Auras", "Legendary"),
-	-- Styles de figures (4)
+	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
+	item("BBoy", "B-Boy", "Figures", "Common"),
+	item("PerfectTen", "Perfect Ten", "Figures", "Common"),
+	item("CrashDummy", "Crash Dummy", "Figures", "Common"),
 	item("MartialSpirit", "Martial Spirit", "Figures", "Rare"),
+	item("PrimaDonna", "Prima Donna", "Figures", "Rare"),
+	item("ZeroGravity", "Zero Gravity", "Figures", "Rare"),
 	item("Showstopper", "Showstopper", "Figures", "Epic"),
+	item("SkySurfer", "Sky Surfer", "Figures", "Epic"),
+	item("TigerInstinct", "Tiger Instinct", "Figures", "Legendary"),
 	-- Compteurs de combo (3)
 	item("MangaPanel", "Manga Panel", "Counters", "Common"),
 	item("NeonSign", "Neon Sign", "Counters", "Rare"),
