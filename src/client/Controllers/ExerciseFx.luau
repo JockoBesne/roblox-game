@@ -18,6 +18,7 @@ local ExerciseGear = require(script.Parent.ExerciseGear)
 local Sounds = require(script.Parent.Sounds)
 
 local LIFT = 0.06 -- studs : les effets au sol, juste au-dessus
+local LOOK = 0.35 -- pendu : la caméra vise plus bas que lui, à cette part de sa hauteur, pour voir la charge entière
 local FULL = UDim2.fromScale(1, 1)
 local WHITE = Color3.new(1, 1, 1)
 local BONUS, FURY = Color3.fromHex("a33bff"), Color3.fromHex("ff7a1f") -- teinte du personnage et de la peinture
@@ -134,6 +135,10 @@ local function raise(character: Model, height: number)
 	local root = character:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
 		root.CFrame += Vector3.new(0, height - lifted, 0)
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		humanoid.CameraOffset = Vector3.new(0, -height * LOOK, 0)
 	end
 	lifted = height
 end

@@ -288,8 +288,10 @@ local function begin()
 	)
 	task.spawn(function()
 		-- La première fois, l'animation se télécharge : sans elle, les mains ne sont pas en place.
+		-- Pendu, on l'attend toujours : la barre fixe se place d'après elle.
+		local hanging = ExerciseFx.hangs(theme(), tier)
 		local limit = os.clock() + LOAD
-		while track.Length == 0 and run == mine and os.clock() < limit do
+		while track.Length == 0 and run == mine and (hanging or os.clock() < limit) do
 			task.wait()
 		end
 		task.wait(0.35) -- les bras sont en place
@@ -300,7 +302,7 @@ local function begin()
 			pace()
 			refresh()
 			ExerciseFx.grow(character, tier)
-			if ExerciseFx.hangs(theme(), tier) then
+			if hanging then
 				ExerciseFx.hang(character, track)
 				if run ~= mine then
 					return
