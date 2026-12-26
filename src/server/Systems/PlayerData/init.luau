@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local ProfileStore = require(ServerStorage.Packages.ProfileStore)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Analytics = require(script.Parent.Parent.Analytics)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -40,6 +41,8 @@ local PlayerData = {
 -- Seulement ce qu'on utilise de ProfileStore (ses propres types génériques gênent le vérificateur).
 type Profile = {
 	Data: PlayerDataRules.Data,
+	LastSavedData: PlayerDataRules.Data,
+	Save: (Profile) -> (),
 	OnSessionEnd: RBXScriptSignal,
 	AddUserId: (Profile, number) -> (),
 	Reconcile: (Profile) -> (),
@@ -47,6 +50,10 @@ type Profile = {
 }
 
 local store = (ProfileStore :: any).New("PlayerData", PlayerDataRules.template())
+-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces offertes et
+-- les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
+local saves = if Catalog.studioTest then store.Mock else store
+local SAVE_WAIT = 30 -- secondes
 local profiles: { [Player]: Profile } = {}
 local waveReached: { [Player]: number } = {} -- joueurs de la manche en cours → vague atteinte
 local newArena: { [Player]: true } = {} -- joueurs qui ont atteint une arène nouvelle pour eux pendant la Coupe
@@ -66,6 +73,13 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
 	player:SetAttribute("BestScore", profile.Data.BestScore)
+	player:SetAttribute("CardBorder", profile.Data.CardBorder)
+	player:SetAttribute("BarBorder", profile.Data.BarBorder)
+	if Place == "Hub" then
+		player:SetAttribute("Crown", profile.Data.Crown) -- en partie : Systems/Crown
+		player:SetAttribute("WaveBest", HttpService:JSONEncode(profile.Data.Training.Best))
+		player:SetAttribute("Totals", HttpService:JSONEncode(profile.Data.Totals))
+	end
 	player:SetAttribute("Settings", HttpService:JSONEncode(profile.Data.Settings))
 
 	local stats = player:FindFirstChild("leaderstats")
@@ -97,10 +111,7 @@ local function onPlayerAdded(player: Player)
 	if Place == "Hub" then
 		Analytics.onboarding(player, "ArriveeHub")
 	end
-	-- Essais de la boutique en Studio (Shared/Catalog) : sauvegarde en mémoire seulement, pour que les pièces
-	-- offertes et les objets à 10 pièces ne restent jamais dans les vraies sauvegardes.
-	local source = if Catalog.studioTest then store.Mock else store
-	local profile: Profile? = source:StartSessionAsync(`Player_{player.UserId}`, {
+	local profile: Profile? = saves:StartSessionAsync(`Player_{player.UserId}`, {
 		Cancel = function()
 			return player.Parent ~= Players
 		end,
@@ -181,6 +192,7 @@ local function finishCup(player: Player, wave: number, won: boolean)
 			coins = coins,
 			newArena = newArena[player] == true,
 			stats = stats,
+			crown = player:GetAttribute("Crown") == true,
 		}
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
@@ -191,6 +203,9 @@ local function finishCup(player: Player, wave: number, won: boolean)
 end
 
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
+	if state.training then
+		return -- entraînement : ni Coupe finie, ni arène débloquée (Systems/Training verse l'XP)
+	end
 	if state.phase == "Starting" then
 		table.clear(waveReached)
 		table.clear(newArena)
@@ -273,7 +288,44 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	end
 end
 
+-- Écrit la sauvegarde tout de suite et attend que `test` soit vrai dans ce qui est vraiment enregistré (reçus Roblox).
+-- Faux si le joueur part ou si l'écriture tarde trop.
+function PlayerData.waitSaved(player: Player, test: (PlayerDataRules.Data) -> boolean): boolean
+	local profile = profiles[player]
+	if not profile or not test(profile.Data) then
+		return false
+	end
+	if not test(profile.LastSavedData) then
+		profile:Save()
+	end
+	local limit = os.clock() + SAVE_WAIT
+	while not test(profile.LastSavedData) do
+		if profiles[player] ~= profile or os.clock() > limit then
+			return false
+		end
+		task.wait(0.5)
+	end
+	return true
+end
+
+-- Carte publique d'un joueur pour le podium du hub, même s'il n'est pas là : lecture seule de sa sauvegarde, sans
+-- prendre le verrou. nil : jamais sauvegardé. Peut attendre (appel réseau).
+local function publicCard(userId: number): Leaderboard.Card?
+	local player = Players:GetPlayerByUserId(userId)
+	local online: Profile? = if player then profiles[player] else nil
+	if online then
+		return PlayerDataRules.card(online.Data)
+	end
+	local saved = saves:GetAsync(`Player_{userId}`)
+	if not saved then
+		return nil
+	end
+	PlayerDataRules.sanitize(saved.Data) -- une copie : rien n'est réécrit
+	return PlayerDataRules.card(saved.Data)
+end
+
 function PlayerData.init()
+	Leaderboards.setCardReader(publicCard)
 	Players.PlayerRemoving:Connect(function(player)
 		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
 		local wave = waveReached[player]

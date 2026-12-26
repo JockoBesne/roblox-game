@@ -136,6 +136,54 @@ local function shockwave(position: Vector3, color: Color3, size: number, duratio
 	):Play()
 end
 
+-- Anneau de lumière à plat au sol, qui s'ouvre jusqu'à `size` studs de diamètre (`closing` : qui se referme). Ne cache
+-- pas les balles, contrairement à l'onde de choc : à préférer pour les grandes tailles.
+local function ring(position: Vector3, colors: ColorSequence, size: number, duration: number, closing: boolean?)
+	local width = size / 0.9 -- marge pour l'épaisseur du trait
+	local plate = holder(position, duration + 0.1)
+	plate.Size = Vector3.new(width, 0.05, width)
+	plate.Position = position
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = math.min(20, 800 / width) -- grand anneau : image plus grossière, même mémoire
+	gui.LightInfluence = 0
+	local shape = Instance.new("Frame")
+	shape.BackgroundTransparency = 1
+	shape.AnchorPoint = Vector2.new(0.5, 0.5)
+	shape.Position = UDim2.fromScale(0.5, 0.5)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = shape
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(1, 1, 1)
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = colors
+	gradient.Parent = stroke
+	stroke.Parent = shape
+	shape.Parent = gui
+	gui.Parent = plate
+
+	local thick = 0.04 * width * gui.PixelsPerStud
+	local grow = TweenInfo.new(
+		duration,
+		Enum.EasingStyle.Quart,
+		if closing then Enum.EasingDirection.In else Enum.EasingDirection.Out
+	)
+	local fade = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.In) -- encore visible à sa taille finale
+	shape.Size = if closing then UDim2.fromScale(0.9, 0.9) else UDim2.fromScale(0.05, 0.05)
+	stroke.Thickness = if closing then thick / 4 else thick
+	stroke.Transparency = if closing then 0.6 else 0
+	TweenService
+		:Create(shape, grow, { Size = if closing then UDim2.fromScale(0.05, 0.05) else UDim2.fromScale(0.9, 0.9) })
+		:Play()
+	TweenService:Create(
+		stroke,
+		fade,
+		if closing then { Thickness = thick, Transparency = 0 } else { Thickness = thick / 8, Transparency = 1 }
+	):Play()
+end
+
 -- Traînées créées une fois par personnage, allumées pendant le dash.
 local function trails(character: Model): { Trail }
 	local found: { Trail } = {}
@@ -356,7 +404,8 @@ local function watch(target: Player): { RBXScriptConnection }
 			if target:GetAttribute("Phoenix") == true then
 				announceLegendary(target, "Phoenix", "Phoenix")
 			elseif
-				target:GetAttribute("Joker") == "Phoenix" -- sinon : Phénix remplacé par une autre carte joker
+				-- sinon : Phénix remplacé par une autre carte joker
+				(target:GetAttribute("Joker") == "Phoenix" or target:GetAttribute("Joker2") == "Phoenix")
 				and target:GetAttribute("Lives") == 1
 				and target:GetAttribute("Alive") == true
 			then
@@ -431,5 +480,6 @@ end
 
 CharacterFx.sparks = sparks -- réutilisés par Controllers/BonusFx
 CharacterFx.shockwave = shockwave
+CharacterFx.ring = ring -- aussi par Controllers/ComboFx
 
 return CharacterFx

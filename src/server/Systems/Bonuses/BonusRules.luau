@@ -10,7 +10,7 @@ local BonusRules = {}
 export type Owned = { [string]: number } -- id → nombre de fois pris pendant la manche
 
 -- Le joueur peut-il encore recevoir ce bonus ? (cumul max, Vie en plus inutile à 5 cœurs, légendaires seulement à
--- partir de la vague LegendaryFromWave). Une carte joker reste proposée quand on en a déjà une : elle la remplacerait.
+-- partir de la vague LegendaryFromWave). Les cartes joker restent proposées quand les deux cases sont pleines : on en remplace une, ou on jette.
 function BonusRules.eligible(bonus: BonusData.Bonus, owned: Owned, lives: number, wave: number): boolean
 	if bonus.max and (owned[bonus.id] or 0) >= bonus.max then
 		return false
@@ -27,13 +27,14 @@ function BonusRules.eligible(bonus: BonusData.Bonus, owned: Owned, lives: number
 	return true
 end
 
--- Joker remplacé quand on prend `id` alors qu'on tient le joker `current` ("" = aucun) ; nil si rien à remplacer.
-function BonusRules.replacedJoker(current: string, id: string): string?
-	local bonus = BonusData.byId[id]
-	if bonus and BonusData.isJoker(bonus) and current ~= "" and current ~= id then
-		return current
+-- Case (1 ou 2) où va une nouvelle carte joker : une case libre d'abord, sinon celle choisie par le joueur.
+-- nil : les deux sont pleines et le choix ne désigne aucune case. `held` : BonusData.heldJokers.
+function BonusRules.jokerSlot(held: { string }, chosen: number): number?
+	local free = table.find(held, "")
+	if free then
+		return free
 	end
-	return nil
+	return if held[chosen] then chosen else nil
 end
 
 -- Poids d'une rareté au tirage : Trèfle et le niveau du joueur rendent les cartes joker plus fréquentes.
@@ -66,22 +67,27 @@ function BonusRules.crossed(previous: number, combo: number, every: number): boo
 	return combo // every > previous // every
 end
 
+-- Cartes qui ne rapportent que des pièces : inutiles en entraînement.
+local COINS_ONLY = { PiggyBank = true, ArenaKing = true, Grazer = true, Flawless = true }
+
 -- Tire jusqu'à `count` cartes différentes : d'abord la rareté (60/28/10/2, parmi les raretés qui ont encore un bonus
 -- possible), puis un bonus de cette rareté.
 -- `wave` : vague qui vient de se terminer (0 si inconnue : pas de légendaire). `levelBoost` : Util/Level.boost.
+-- `noCoins` : entraînement, sans pièces ; les cartes qui n'en font gagner que là ne sont pas proposées.
 function BonusRules.draw(
 	owned: Owned,
 	lives: number,
 	count: number,
 	rng: Random,
 	wave: number?,
-	levelBoost: number?
+	levelBoost: number?,
+	noCoins: boolean?
 ): { string }
 	local boost = levelBoost or 0
 	local clovers = owned.Clover or 0
 	local pool: { [BonusData.Rarity]: { string } } = {}
 	for _, bonus in BonusData.list do
-		if BonusRules.eligible(bonus, owned, lives, wave or 0) then
+		if not (noCoins and COINS_ONLY[bonus.id]) and BonusRules.eligible(bonus, owned, lives, wave or 0) then
 			local ids = pool[bonus.rarity] or {}
 			table.insert(ids, bonus.id)
 			pool[bonus.rarity] = ids

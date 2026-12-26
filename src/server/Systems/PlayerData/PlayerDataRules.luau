@@ -9,9 +9,15 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
+local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
+local TrainingRules = require(script.Parent.Parent.Training.TrainingRules)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Pass = require(ReplicatedStorage.Shared.Pass)
 local Settings = require(ReplicatedStorage.Shared.Util.Settings)
+
+local RECEIPTS = 100 -- reçus gardés
 
 local PlayerDataRules = {}
 
@@ -37,6 +43,7 @@ export type Cup = {
 	coins: number,
 	newArena: boolean,
 	stats: RunStatsRules.Counts?,
+	crown: boolean?, -- dernier survivant ou vainqueur (Systems/Crown)
 }
 
 export type Data = {
@@ -54,9 +61,17 @@ export type Data = {
 	Settings: Settings.Data, -- menu Réglages : touches et volume (Systems/Settings)
 	Achievements: { [string]: number }, -- succès débloqués : id → date (os.time), Systems/Achievements
 	Progress: { [string]: number }, -- compteurs des succès (AchievementRules)
+	Crown: boolean, -- a gagné sa dernière Coupe : couronne au hub
 	Title: string, -- id du succès dont le titre est porté, "" = aucun
+	Showcase: { string }, -- ids des succès en vitrine sur la carte du joueur (AchievementRules.SHOWCASE)
+	CardBorder: number, -- cadre choisi pour sa carte : un niveau de Level.borders, 0 = suit son niveau
+	BarBorder: number, -- pareil pour la barre d'XP
+	Totals: RunStatsRules.Counts, -- cumul de toutes les Coupes finies depuis le 22/12/2026 (onglet STATS)
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
+	Pass: Pass.State, -- passe de saison (Systems/Pass)
+	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
+	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/ExerciseAd)
 }
 
 local function emptyRun(): Run
@@ -90,9 +105,17 @@ function PlayerDataRules.template(): Data
 		Settings = Settings.default(),
 		Achievements = {},
 		Progress = {},
+		Crown = false,
 		Title = "",
+		Showcase = { "", "", "" },
+		CardBorder = 0,
+		BarBorder = 0,
+		Totals = RunStatsRules.empty(),
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
+		Pass = PassRules.empty(),
+		Training = TrainingRules.empty(),
+		Receipts = {},
 	}
 end
 
@@ -119,9 +142,24 @@ function PlayerDataRules.sanitize(data: Data)
 		raw.XP = math.floor(Level.xpAt(level) + (old - level) * (Level.xpAt(level + 1) - Level.xpAt(level)))
 		raw.XPVersion = 1
 	end
+	for _, field in { "CardBorder", "BarBorder" } do
+		if not Level.canWear(raw[field], Level.of(raw.XP)) then
+			raw[field] = 0
+		end
+	end
 	raw.Settings = Settings.clean(raw.Settings)
+	raw.Totals = RunStatsRules.clean(raw.Totals)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
+	PassRules.sanitize(raw)
+	TrainingRules.sanitize(raw)
+	local receipts = {}
+	for _, id in raw.Receipts do
+		if typeof(id) == "string" then
+			table.insert(receipts, id)
+		end
+	end
+	raw.Receipts = receipts
 	-- Statistiques nettoyées à part : abîmées, elles repartent de zéro sans faire perdre un récap pas encore vu.
 	raw.LastRun.Stats = RunStatsRules.clean(raw.LastRun.Stats)
 	for key, value in emptyRun() :: any do
@@ -146,6 +184,46 @@ function PlayerDataRules.sanitize(data: Data)
 			raw.Equipped[category] = nil
 		end
 	end
+end
+
+-- Carte publique du joueur (podium du hub), d'après une sauvegarde déjà nettoyée.
+function PlayerDataRules.card(data: Data): Leaderboard.Card
+	return {
+		l = Level.of(data.XP),
+		b = data.CardBorder,
+		t = data.Title,
+		s = table.clone(data.Showcase),
+		k = {
+			AchievementRules.stat(data, "Wins"),
+			AchievementRules.stat(data, "BestCombo"),
+			AchievementRules.stat(data, "Wave"),
+		},
+	}
+end
+
+-- Bordure choisie pour la carte ou la barre d'XP (0 = suivre le niveau). Vrai si ça change quelque chose.
+function PlayerDataRules.setBorder(data: Data, field: string, border: number): boolean
+	if (field ~= "CardBorder" and field ~= "BarBorder") or not Level.canWear(border, Level.of(data.XP)) then
+		return false
+	end
+	local saved = data :: any
+	if saved[field] == border then
+		return false
+	end
+	saved[field] = border
+	return true
+end
+
+-- Reçu Roblox `id` (achat ou pub) : vrai la première fois seulement, pour ne jamais donner deux fois la même chose.
+function PlayerDataRules.receive(data: Data, id: string): boolean
+	if table.find(data.Receipts, id) then
+		return false
+	end
+	table.insert(data.Receipts, id)
+	if #data.Receipts > RECEIPTS then
+		table.remove(data.Receipts, 1)
+	end
+	return true
 end
 
 -- Pièces gagnées : seulement un entier positif (jamais de retrait par cette voie).
@@ -192,8 +270,14 @@ end
 -- retour au hub. `now` (os.time) et `rng` (tirage des défis) : à remplacer dans les tests.
 function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Random?)
 	PlayerDataRules.recordRound(data, cup.wave, cup.won)
-	AchievementRules.finishCup(data, cup.won)
-	DailyRules.addCup(data, cup, Daily.day(now or os.time()), rng or Random.new())
+	data.Crown = cup.crown == true
+	local today = Daily.day(now or os.time())
+	-- Éliminé dès la vague 1 : ne compte pas pour Marathon, comme pour les défis (sinon mourir exprès suffirait).
+	AchievementRules.finishCup(data, cup.won, if cup.won or cup.wave > 1 then today else nil)
+	DailyRules.addCup(data, cup, today, rng or Random.new())
+	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
+	local stats = RunStatsRules.clean(cup.stats)
+	RunStatsRules.addTo(data.Totals, stats)
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
 	local record = cup.score > data.BestScore
 	data.XP += xp
@@ -207,7 +291,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 		XP = xp,
 		NewRecord = record,
 		NewArena = cup.newArena,
-		Stats = RunStatsRules.clean(cup.stats),
+		Stats = stats,
 		Seen = false,
 	}
 end

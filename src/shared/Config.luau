@@ -12,10 +12,12 @@ return {
 		StartingDuration = 3, -- « Prêt… Partez ! »
 		IntroDuration = 2, -- annonce « Vague N »
 		WaveDuration = 30,
-		PauseDuration = 8, -- choix du bonus
+		PauseDuration = 10, -- choix du bonus (et de la carte joker à remplacer)
 		PauseAfterChoice = 1.5, -- tout le monde a choisi : la vague suivante arrive après ce délai
 		EndDuration = 8, -- récap de fin de manche
-		RecapDelay = 2.5, -- le récap attend : on voit d'abord la victoire ou l'élimination
+		VictoryEndDuration = 11, -- vague 25 survécue : la scène contre le vampire, puis le temps de lire le récap
+		RecapDelay = 2.5, -- le récap attend : on voit d'abord l'élimination
+		VictoryRecapDelay = 5.2, -- vague 25 survécue : la scène contre le vampire d'abord (Controllers/Mogged)
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
 		WavesPerArena = 5, -- vagues dans une arène avant le trou noir vers la suivante (5 arènes × 5 = FinalWave)
@@ -23,6 +25,41 @@ return {
 		-- Découverte de la nouvelle arène : survol (Controllers/Cinematic), pas de tirs. Plus long pour certaines
 		-- arènes : voir Arena.RevealDuration.
 		RevealDuration = 5,
+	},
+
+	-- Lancers depuis la tribune (issue #248) : un tirage par arène. Deux hasards indépendants : la balle (son effet)
+	-- et la rareté (le nombre de lancers). Chances en %.
+	Tribune = {
+		Order = { "Slow", "Ice", "Frag", "Fire" }, -- de la plus fréquente à la moins fréquente
+		Balls = {
+			Slow = { Chance = 40, Color = Color3.fromRGB(80, 190, 255) },
+			Ice = { Chance = 30, Color = Color3.fromRGB(150, 245, 255) },
+			Frag = { Chance = 20, Color = Color3.fromRGB(190, 110, 255) },
+			Fire = { Chance = 10, Color = Color3.fromRGB(255, 130, 40) },
+		},
+		RarityOrder = { "Common", "Rare", "Epic", "Legendary", "Mythic" }, -- paliers montés un par un au tirage
+		Rarities = {
+			Common = { Chance = 50, Throws = 2 },
+			Rare = { Chance = 28, Throws = 3 },
+			Epic = { Chance = 14, Throws = 4 },
+			Legendary = { Chance = 7, Throws = 5 },
+			Mythic = { Chance = 1, Throws = 6 },
+		},
+		DrawTime = 6.2, -- secondes de tirage à l'écran pour une commune : pas de lancer avant
+		ClimbTime = 0.6, -- secondes en plus par palier de rareté monté (TribuneRules.drawTime)
+		Cooldown = 1, -- secondes entre deux lancers
+		FlightTime = 1, -- secondes de vol, de la tribune au point visé
+		ArcHeight = 14, -- hauteur de la courbe au milieu du vol, en studs
+		ZoneRadius = 8,
+		ZoneGap = 10, -- studs libres entre les bords de deux zones
+		MaxZones = 3,
+		ZoneTime = 6, -- secondes d'une zone après l'arrivée
+		SlowFactor = 0.6,
+		IceGrip = 1.5, -- plus petit : ça glisse plus
+		FireIgnite = 1.5, -- le feu s'allume : on a le temps de sortir
+		FragWarn = 0.8, -- avertissement avant l'éclatement
+		FragCount = 8,
+		FragSpeed = 35,
 	},
 
 	-- Vies (GAME.md, section 5).
@@ -145,6 +182,32 @@ return {
 		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
 		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
 		Spring = { Id = "rbxassetid://12222124", Volume = 0.6, Speed = 1, Start = 0.1 },
+		-- Fin de l'Inferno (Controllers/Mogged) : grognement du vampire, explosion de l'aura, « pouêt » de ses boules de feu
+		-- qui s'éteignent, glouglou quand il coule.
+		Growl = { Id = "rbxassetid://9114628321", Volume = 0.8, Speed = 0.8 },
+		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
+		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
+		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
+		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
+		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
+		Exercise = {
+			Orb1 = { Id = "rbxassetid://131043880662258", Volume = 0.4, Speed = 1 }, -- clic « Bien »
+			Orb2 = { Id = "rbxassetid://89132966403617", Volume = 0.45, Speed = 1 },
+			Orb3 = { Id = "rbxassetid://85161044621251", Volume = 0.5, Speed = 1 },
+			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
+			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1 },
+			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1 },
+			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1 },
+			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
+			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
+			-- Style dessin animé (art/haltere, sources sons.py) : une seule force, publiés au nom du groupe.
+			Lift = { Id = "rbxassetid://117238660397774", Volume = 0.45, Speed = 1 }, -- chaque squat
+			Pop = { Id = "rbxassetid://121378552225988", Volume = 0.5, Speed = 1 }, -- le bouton surgit
+			Blast = { Id = "rbxassetid://107116983725753", Volume = 0.7, Speed = 1 }, -- bouton touché
+			Level = { Id = "rbxassetid://98777044427029", Volume = 0.7, Speed = 1 }, -- nouvel haltère
+			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
+			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -164,6 +227,7 @@ return {
 		SaltoAvant = { Id = "rbxassetid://87755517899125", Speed = 1 },
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
+		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
@@ -254,7 +318,8 @@ return {
 	-- Classements mondiaux du hub (GAME.md, sections 4 et 7), Server.Systems.Leaderboards et Controllers/Leaderboards.
 	Leaderboards = {
 		RefreshSeconds = 60, -- hub : relecture des classements Roblox, partagée par tout le serveur
-		SwapSeconds = 6, -- panneau : alterne semaine / tous les temps
+		WaveSeconds = 30, -- vagues infinies : une arène relue à chaque fois (Roblox limite les lectures par minute)
+		SwapSeconds = 10, -- panneau : alterne semaine / tous les temps
 		Shown = 10, -- lignes affichées sur un panneau
 		Ranked = 100, -- au-delà, « pas encore dans le top 100 »
 	},
@@ -272,16 +337,57 @@ return {
 		MaxBoost = 0.15,
 	},
 
-	-- Entraînement dans les arènes (#224) : XP par minute, en jouant (Play) et en restant AFK (Afk). Affichage seulement
-	-- pour l'instant. 0 = pas encore choisi, montré « +00 XP/min ».
+	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
+	-- (Afk) : chiffres de Gwendal et Chêne. Seulement de l'XP, jamais de pièces ni de succès.
 	Training = {
 		XPPerMinute = {
-			Sport = { Play = 0, Afk = 0 },
-			Forest = { Play = 0, Afk = 0 },
-			Neon = { Play = 0, Afk = 0 },
-			Gladiator = { Play = 0, Afk = 0 },
-			Inferno = { Play = 0, Afk = 0 },
+			Sport = { Play = 200, Afk = 50 },
+			Forest = { Play = 600, Afk = 150 },
+			Neon = { Play = 1000, Afk = 250 },
+			Gladiator = { Play = 1400, Afk = 350 },
+			Inferno = { Play = 1800, Afk = 450 },
 		} :: { [string]: { Play: number, Afk: number } },
+		EndDuration = 20, -- après une défaite, sans clic sur REJOUER : retour au hub
+		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
+		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
+		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
+		-- Arène libre : une répétition toutes les RepSeconds s avec le premier haltère, de plus en plus
+		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
+		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
+		Free = {
+			Arenas = { Sport = "Squat" } :: { [string]: string },
+			RepSeconds = 2,
+			RepFastest = 1,
+			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
+			-- À l'écran, les squats suivent la musique (art/haltere/sons.py) : un tous les SquatBeats temps de Beat s, et
+			-- deux fois plus vite en bonus. Elle accélère avec les haltères, jusqu'à TempoMax.
+			Beat = 0.6,
+			SquatBeats = 2,
+			TempoMax = 1.2,
+			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, près
+			-- d'une heure à la fin. Environ 20 h sans cliquer, 10 h en touchant tout. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- stylua: ignore
+			Tiers = {
+				10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450,
+				520, 595, 675, 760, 850, 945, 1050, 1200, 1400, 1650, 1950, 2300,
+				2700, 3150, 3650, 4200, 4800, 5450, 6150, 6900, 7700, 8550, 9450, 10400,
+				11400, 12500, 13700, 15000, 16400, 17900, 19500, 21200, 23000, 24900, 26900, 29000,
+				31200, 33500, 35900, 38400, 41000, 43700, 46500, 49400, 52400, 55500, 58700,
+			},
+			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
+			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
+			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
+			HitReps = 3,
+			StreakMax = 5, -- « Parfait » d'affilée : une répétition de plus à chaque fois, jusqu'à 5 de plus
+			FuryHits = 5,
+			FurySeconds = 10,
+			FurySpeed = 2,
+			-- Pub facultative contre une part (Share) de l'haltère en cours (Systems/ExerciseAd). Product : id du produit
+			-- à créer sur le Creator Hub ; 0 = pas de pub. Secondes : avant la 1re proposition, entre deux, à l'écran.
+			Ad = { Product = 0, Share = 0.15, First = 180, Every = 420, Stay = 30 },
+			IdleWarning = 900, -- s sans toucher à rien : message (Roblox déconnecte à 1 200)
+		},
+		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },
 	},
 
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
@@ -316,8 +422,20 @@ return {
 		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,8 compté) : décalage réseau, et un jeu
 		-- d'esquive plutôt indulgent pour de jeunes joueurs (décision de Paul). À ne pas pousser plus : ça se verrait.
 		HitTolerance = 0.7,
-		-- Couleurs par défaut, tant que Assets.BallNormal / BallRolling n'existent pas.
-		Colors = { Normal = Color3.fromRGB(255, 85, 85), Rolling = Color3.fromRGB(255, 200, 40) },
+		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
+		Kinds = {
+			Fast = { Radius = 1, Speed = 1.3 },
+			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
+		} :: { [string]: { Radius: number, Speed: number } },
+		SalvoAngle = 15, -- degrés entre deux balles d'une salve
+		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
+		Colors = {
+			Normal = Color3.fromRGB(255, 85, 85),
+			Rolling = Color3.fromRGB(255, 200, 40),
+			Fast = Color3.fromRGB(80, 230, 255),
+			Big = Color3.fromRGB(170, 80, 255),
+			Bounce = Color3.fromRGB(90, 230, 90),
+		},
 	},
 
 	-- Difficulté des vagues (GAME.md, section 6). Utilisé par Shared.Util.Difficulty.
@@ -334,5 +452,17 @@ return {
 		DoubleShotChance = 0.2,
 		DoubleShotStepAfterCap = 0.02, -- par vague au-delà de CapWave
 		DoubleShotMaxChance = 0.5,
+		-- Une nouveauté par arène (public dès 6 ans) : rapide en arène 2, grosse en 3, rebond en 4, salve en 5.
+		FastFromWave = 6,
+		FastChance = 0.2,
+		BigFromWave = 11,
+		BigChance = 0.15,
+		BounceFromWave = 16,
+		BounceChance = 0.15,
+		-- Inferno : la seule arène vraiment dure.
+		InfernoFromWave = 21,
+		SalvoChance = 0.2, -- salve de 3 balles en éventail (remplace un tir simple)
+		InfernoInterval = 0.85, -- temps entre deux tirs × ça
+		InfernoSpeed = 4, -- studs/s en plus
 	},
 }

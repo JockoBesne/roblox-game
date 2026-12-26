@@ -4,7 +4,7 @@
 -- - MannequinGolden, MannequinFire, MannequinElectric : une aura différente chacun (AURAS), en continu ; ils ne tournent
 --   pas (la rotation donnait le tournis dans l'aperçu, #206) ;
 -- - Trails : la traînée la plus rare, dash aller-retour le long de l'estrade, allumée pendant le dash (sans ses éclats
---   Start et Arrival). Tant qu'aucune traînée n'existe dans assets/Cosmetics/Trails, il dashe sans effet.
+--   Start et Arrival).
 -- Counters reste immobile : son contrat d'effets n'existe pas encore (#160).
 -- Téléphone : rien n'est créé ni calculé tant que le joueur est à plus de NEAR studs.
 
@@ -71,8 +71,8 @@ local function showTrail(model: Model, base: CFrame): () -> ()
 		-- De profil pendant le dash, face à la vitre pendant la pause.
 		local turn = if along < 1 then math.sign(from - to) * math.pi / 2 else 0
 		model:PivotTo(base * CFrame.new(from + (to - from) * along, 0, 0) * CFrame.Angles(0, turn, 0))
-		if look and look.trail then
-			look.trail.Enabled = along < 1
+		if look then
+			Cosmetics.setTrail(look, along < 1)
 		end
 	end)
 	return function()

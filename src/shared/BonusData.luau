@@ -205,13 +205,30 @@ for _, bonus in list do
 end
 
 -- Règle des cumuls (décidée par Paul et Gwendal) : commune 2 fois (3 pour Dash long et Ressort, #65), rare 1 fois. Épiques et légendaires sont des
--- cartes « joker » : un seul emplacement, une nouvelle carte joker remplace l'ancienne (qui ne revient pas de la manche).
+-- cartes « joker » : deux cases. Quand les deux sont pleines, le joueur choisit laquelle remplacer (l'ancienne ne
+-- revient pas de la manche) ou jette la nouvelle.
 -- Une nouvelle carte joker doit avoir max = 1 et un attribut booléen à son id (écrit et retiré par Systems/Bonuses).
 local function isJoker(bonus: Bonus): boolean
 	return bonus.rarity == "Epic" or bonus.rarity == "Legendary"
 end
 
+-- Attributs du joueur, un par case joker : id de la carte tenue ("" = vide).
+local jokerSlots = { "Joker", "Joker2" }
+
+-- Carte active de chaque case, "" si libre. Une carte consommée (Phénix après renaissance : attribut à son id remis
+-- à false) libère sa case.
+local function heldJokers(player: Instance): { string }
+	local held = {}
+	for index, attribute in jokerSlots do
+		local id = player:GetAttribute(attribute)
+		held[index] = if typeof(id) == "string" and id ~= "" and player:GetAttribute(id) ~= false then id else ""
+	end
+	return held
+end
+
 return {
+	jokerSlots = jokerSlots,
+	heldJokers = heldJokers,
 	list = list,
 	isJoker = isJoker,
 	byId = byId,

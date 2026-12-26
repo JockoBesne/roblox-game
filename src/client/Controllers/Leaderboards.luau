@@ -1,61 +1,33 @@
 --!strict
 -- Hub : classements mondiaux sur les 2 panneaux (GAME.md, section 4, #162). Workspace.Hub.Leaderboards.BestScore.Screen
 -- et .Wins.Screen (Parts, face avant vers la place) : titre, période (alterne semaine / tous les temps toutes les
--- Config.Leaderboards.SwapSeconds), top 10, et en bas le rang du joueur qui regarde.
+-- Config.Leaderboards.SwapSeconds), top 10, et en bas le rang du joueur qui regarde. Dessin : LeaderboardScreen.
 -- Données : attributs Leaderboards (ReplicatedStorage) et Ranks (Player), écrits par Systems/Leaderboards.
 -- Un panneau absent de la carte est ignoré ; un classement indisponible (Studio sans API) affiche des tirets.
 
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
+local LeaderboardScreen = require(script.Parent.LeaderboardScreen)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local Leaderboards = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
-local GOLD = Color3.fromRGB(255, 210, 70)
-local WHITE = Color3.new(1, 1, 1)
-
-type Panel = { gui: SurfaceGui, period: TextLabel, rows: { { name: TextLabel, value: TextLabel } }, you: TextLabel }
-
-local function label(parent: Instance, y: number, height: number, x: number, width: number, color: Color3): TextLabel
-	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1
-	l.Position = UDim2.fromScale(x, y)
-	l.Size = UDim2.fromScale(width, height)
-	l.Font = Enum.Font.FredokaOne
-	l.TextScaled = true
-	l.TextColor3 = color
-	l.Text = Texts.LeaderboardEmpty
-	l.Parent = parent
-	return l
-end
-
-local function build(board: Leaderboard.Board, playerGui: Instance): Panel
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = `Leaderboard{board}`
-	gui.ResetOnSpawn = false
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.LightInfluence = 0
-	gui.Parent = playerGui
-
-	label(gui, 0.02, 0.12, 0.05, 0.9, GOLD).Text = Texts.LeaderboardTitles[board]
-	local period = label(gui, 0.14, 0.07, 0.05, 0.9, WHITE)
-	local rows = {}
-	for i = 1, Config.Leaderboards.Shown do
-		local y = 0.23 + (i - 1) * 0.063
-		local name = label(gui, y, 0.055, 0.05, 0.6, WHITE)
-		name.TextXAlignment = Enum.TextXAlignment.Left
-		local value = label(gui, y, 0.055, 0.65, 0.3, GOLD)
-		value.TextXAlignment = Enum.TextXAlignment.Right
-		rows[i] = { name = name, value = value }
+-- Ligne reçue du serveur → ce que l'écran affiche ; nil si elle est mal formée.
+local function entryOf(row: any): LeaderboardScreen.Entry?
+	if typeof(row) ~= "table" or typeof(row.n) ~= "string" or typeof(row.v) ~= "number" then
+		return nil
 	end
-	local you = label(gui, 0.88, 0.09, 0.05, 0.9, GOLD)
-	return { gui = gui, period = period, rows = rows, you = you }
+	return {
+		name = row.n,
+		userId = if typeof(row.u) == "number" then row.u else nil,
+		value = row.v,
+	}
 end
 
 local function decode(value: any): any
@@ -66,46 +38,85 @@ local function decode(value: any): any
 	return if ok and typeof(result) == "table" then result else nil
 end
 
+-- Face avant du panneau tournée vers la caméra, assez près et à l'écran.
+local function seen(gui: SurfaceGui): boolean
+	local part, camera = gui.Adornee, Workspace.CurrentCamera
+	if not part or not part:IsA("BasePart") or not camera then
+		return false
+	end
+	local eye = part.CFrame:PointToObjectSpace(camera.CFrame.Position)
+	if eye.Z > 0 or eye.Magnitude > LeaderboardScreen.FAR + part.Size.Y then
+		return false
+	end
+	-- Un coin suffit : de près, le centre peut être hors de l'écran.
+	if eye.Magnitude < part.Size.Y * 1.5 then
+		return true
+	end
+	for _, x in { -0.5, 0, 0.5 } do
+		for _, y in { -0.5, 0, 0.5 } do
+			local corner = part.CFrame * Vector3.new(x * part.Size.X, y * part.Size.Y, 0)
+			local _, onScreen = camera:WorldToViewportPoint(corner)
+			if onScreen then
+				return true
+			end
+		end
+	end
+	return false
+end
+
 function Leaderboards.start()
 	task.spawn(function()
 		local player = Players.LocalPlayer
 		local playerGui = player:WaitForChild("PlayerGui")
-		local panels: { [Leaderboard.Board]: Panel } = {}
+		local screens: { [Leaderboard.Board]: LeaderboardScreen.Screen } = {}
 		for _, board: Leaderboard.Board in Leaderboard.boards do
-			panels[board] = build(board, playerGui)
+			screens[board] = LeaderboardScreen.new(board, playerGui)
 		end
 		local periodIndex = 1
 
-		local function render()
+		local function render(replay: boolean)
 			local tops = decode(ReplicatedStorage:GetAttribute("Leaderboards")) or {}
 			local ranks = decode(player:GetAttribute("Ranks")) or {}
 			local period = Leaderboard.periods[periodIndex]
-			for board, panel in panels do
+			for board, view in screens do
 				-- Retrouvé à chaque fois : le panneau peut arriver tard, sortir puis revenir (streaming) ou manquer.
 				local hub = Workspace:FindFirstChild("Hub")
 				local boards = hub and hub:FindFirstChild("Leaderboards")
 				local holder = boards and boards:FindFirstChild(board)
-				local screen = holder and holder:FindFirstChild("Screen")
-				panel.gui.Adornee = if screen and screen:IsA("BasePart") then screen else nil
-				panel.period.Text = Texts.LeaderboardPeriods[period]
+				local part = holder and holder:FindFirstChild("Screen")
+				view.gui.Adornee = if part and part:IsA("BasePart") then part else nil
 				local rows = tops[board] and tops[board][period]
-				for i, row in panel.rows do
-					local entry = typeof(rows) == "table" and rows[i]
-					local ok = typeof(entry) == "table" and typeof(entry.n) == "string" and typeof(entry.v) == "number"
-					row.name.Text = if ok
-						then string.format(Texts.LeaderboardRow, i, entry.n)
-						else Texts.LeaderboardEmpty
-					row.value.Text = if ok then tostring(math.floor(entry.v)) else ""
+				local entries: { LeaderboardScreen.Entry }? = nil
+				if typeof(rows) == "table" then
+					local list = {}
+					for _, row in rows do
+						local entry = entryOf(row)
+						if entry then
+							table.insert(list, entry)
+						end
+					end
+					entries = list
 				end
 				local rank = ranks[board] and ranks[board][period]
-				panel.you.Text = Leaderboard.rankText(if typeof(rank) == "number" then rank else nil)
+				local you = Leaderboard.rankText(if typeof(rank) == "number" then rank else nil)
+				LeaderboardScreen.show(view, Texts.LeaderboardPeriods[period], entries, you, replay)
 			end
 		end
+		local function refresh()
+			render(false)
+		end
 
-		ReplicatedStorage:GetAttributeChangedSignal("Leaderboards"):Connect(render)
-		player:GetAttributeChangedSignal("Ranks"):Connect(render)
+		ReplicatedStorage:GetAttributeChangedSignal("Leaderboards"):Connect(refresh)
+		player:GetAttributeChangedSignal("Ranks"):Connect(refresh)
+		RunService.RenderStepped:Connect(function()
+			for _, view in screens do
+				if seen(view.gui) then
+					LeaderboardScreen.update(view)
+				end
+			end
+		end)
 		while true do
-			render()
+			render(true)
 			task.wait(Config.Leaderboards.SwapSeconds)
 			periodIndex = periodIndex % #Leaderboard.periods + 1
 		end

@@ -1,7 +1,7 @@
 --!strict
 -- Interface pendant la manche (GAME.md, sections 2, 4 et 5) : cœurs, vague, minuteur, pièces, jauge du dash, case Joker.
--- Affichage seulement : RoundView branche ces fonctions sur l'état publié par le serveur ; la case Joker lit elle-même
--- les attributs Joker et Ghost / Phoenix / ArenaKing du joueur.
+-- Affichage seulement : RoundView branche ces fonctions sur l'état publié par le serveur ; les cases Joker lisent elles-mêmes
+-- les attributs Joker, Joker2 et ceux des cartes (Ghost, Phoenix…) du joueur.
 -- Tout en haut sauf la jauge du dash (centre bas) : les coins du bas sont au joystick et aux boutons mobiles.
 -- Style « retransmission sportive » premium : panneaux en verre sombre dégradé, chiffres Montserrat, cœurs et pièce
 -- dessinés en formes (pas d'image à publier), petites particules d'interface aux gains et aux pertes.
@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Settings = require(script.Parent.Settings)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Cartoon = require(script.Parent.Cartoon)
 local CardArt = require(ReplicatedStorage.Shared.CardArt)
@@ -21,7 +22,6 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local MAX_HEARTS = Config.Lives.Max
 local LOW_TIME = 5 -- secondes : le minuteur passe en rouge et bat
-local DASH_KEY = "SHIFT" -- rappel affiché sous la jauge sur PC (touche du Controller Dash)
 -- « Vague %d » → « VAGUE » : l'étiquette du badge, le numéro est écrit en dessous.
 local WAVE_TAG = string.upper((string.gsub(Texts.Wave, "%s*%%d%s*", "")))
 local JOKER_TAG = "JOKER"
@@ -73,6 +73,15 @@ type Heart = {
 	shines: { Frame },
 }
 
+type JokerSlot = {
+	frame: Frame,
+	scale: UIScale,
+	art: ImageLabel,
+	rim: UIStroke,
+	name: TextLabel,
+	empty: TextLabel,
+}
+
 type Gui = {
 	screen: ScreenGui,
 	livesPanel: Frame,
@@ -101,12 +110,7 @@ type Gui = {
 	dashScale: UIScale,
 	dashIcon: TextLabel,
 	dashHalo: UIStroke,
-	joker: Frame,
-	jokerScale: UIScale,
-	jokerArt: ImageLabel,
-	jokerRim: UIStroke,
-	jokerName: TextLabel,
-	jokerEmpty: TextLabel,
+	jokers: { JokerSlot },
 }
 
 local HUD = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -124,7 +128,7 @@ local shownDash = -1
 local timerMax: number? = nil -- durée de l'étape en cours, pour la barre du temps restant
 local shownLeft = -1 -- secondes affichées par le minuteur
 local shownWave = -1
-local shownJoker = "" -- id de la carte joker affichée ("" = case vide)
+local shownJokers = { "", "" } -- id de la carte affichée dans chaque case joker ("" = case vide)
 local visible = false
 
 -- Petit grossissement puis retour : un changement se remarque sans gêner.
@@ -419,20 +423,15 @@ local function makeCoin(parent: Instance): Frame
 	return coin
 end
 
--- Case Joker : la carte épique ou légendaire tenue (son dessin, liseré de sa rareté). Vide : case en pointillé clair.
-local function makeJoker(
-	screen: ScreenGui,
-	top: number,
-	height: number
-): (Frame, UIScale, ImageLabel, UIStroke, TextLabel, TextLabel)
+-- Case Joker : une carte épique ou légendaire tenue (son dessin, liseré de sa rareté). Vide : case en pointillé clair.
+local function makeJoker(row: Frame, order: number): JokerSlot
 	local slot = Instance.new("Frame")
-	slot.Name = "Joker"
-	slot.AnchorPoint = Vector2.new(0, 0)
-	slot.Position = UDim2.fromScale(0.02, top)
-	slot.Size = UDim2.fromScale(1, height)
+	slot.Name = "Joker" .. order
+	slot.LayoutOrder = order
+	slot.Size = UDim2.fromScale(1, 1)
 	slot.BackgroundColor3 = WHITE
 	slot.BackgroundTransparency = PANEL_TRANSPARENCY
-	slot.Parent = screen
+	slot.Parent = row
 	keepRatio(slot, 1.5) -- dessins 600×400
 	addVerticalGradient(slot, PANEL_GLASS)
 	addCorner(slot, 0.14)
@@ -470,7 +469,7 @@ local function makeJoker(
 	tag.Size = UDim2.fromScale(0.5, 0.2)
 	tag.TextXAlignment = Enum.TextXAlignment.Left
 	tag.ZIndex = 3
-	return slot, scale, art, rim, name, empty
+	return { frame = slot, scale = scale, art = art, rim = rim, name = name, empty = empty }
 end
 
 local function build(screen: ScreenGui): Gui
@@ -610,13 +609,23 @@ local function build(screen: ScreenGui): Gui
 	coins.TextColor3 = Color3.fromRGB(255, 244, 205)
 	local coinScale = addScale(coins)
 
-	-- Case Joker sous les cœurs (le joystick est en bas à gauche : le haut de l'écran est libre).
-	local joker, jokerScale, jokerArt, jokerRim, jokerName, jokerEmpty =
-		makeJoker(screen, 0.015 + panelHeight + 0.03, if smallScreen then 0.13 else 0.1)
+	-- Les deux cases Joker sous les cœurs, côte à côte (le joystick est en bas à gauche : le haut est libre).
+	local jokerRow = Instance.new("Frame")
+	jokerRow.Name = "Jokers"
+	jokerRow.BackgroundTransparency = 1
+	jokerRow.Position = UDim2.fromScale(0.02, 0.015 + panelHeight + 0.03)
+	jokerRow.Size = UDim2.fromScale(0.5, if smallScreen then 0.13 else 0.1)
+	jokerRow.Parent = screen
+	local jokerLayout = Instance.new("UIListLayout")
+	jokerLayout.FillDirection = Enum.FillDirection.Horizontal
+	jokerLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	jokerLayout.Padding = UDim.new(0, 6)
+	jokerLayout.Parent = jokerRow
+	local jokers = { makeJoker(jokerRow, 1), makeJoker(jokerRow, 2) }
 
 	-- Jauge ronde du dash, centre bas (au-dessus de la barre d'accueil des téléphones).
-	-- Sur PC sans écran tactile, la touche est rappelée en dessous.
-	local showKey = UserInputService.KeyboardEnabled and not UserInputService.TouchEnabled
+	-- Au clavier ou à la manette, la touche est rappelée en dessous.
+	local showKey = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 	local dash = makeCircle(screen, "Dash", DASH_TRACK) -- fond de l'anneau : la partie encore vide
 	dash.BackgroundTransparency = 0.15
 	dash.AnchorPoint = Vector2.new(0.5, 1)
@@ -644,8 +653,10 @@ local function build(screen: ScreenGui): Gui
 	dashIcon.ZIndex = 3
 	centered(dashIcon, 0.8)
 
+	local dashKey: Frame? = nil
 	if showKey then
 		local key = Instance.new("Frame")
+		dashKey = key
 		key.Name = "DashKey"
 		key.AnchorPoint = Vector2.new(0.5, 0)
 		key.Position = UDim2.fromScale(0.5, 0.93)
@@ -655,11 +666,34 @@ local function build(screen: ScreenGui): Gui
 		key.Parent = screen
 		addCorner(key, 0.3)
 		local keyLabel = makeLabel(key, "Label", 16, TAG_FONT, false)
-		keyLabel.Text = DASH_KEY
+		-- Touche du clavier ou bouton de la manette choisis dans les réglages.
+		local function refreshKey()
+			local input = UserInputService.PreferredInput
+			local settings = Settings.get()
+			local map = if input == Enum.PreferredInput.Gamepad then settings.Pad else settings.Keys
+			keyLabel.Text = Settings.label(map.Dash)
+			keyLabel.Visible = input ~= Enum.PreferredInput.Touch
+			key.BackgroundTransparency = if keyLabel.Visible then 0.08 else 1
+		end
+		refreshKey()
+		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refreshKey)
+		Settings.changed.connect(refreshKey)
 		keyLabel.TextColor3 = PANEL
 		centered(keyLabel, 0.8)
 		keyLabel.Size = UDim2.fromScale(0.85, 0.8)
 	end
+
+	-- Éliminé : plus de dash, et la place revient aux boutons des Tribunes (Controllers/TribuneView).
+	local me = Players.LocalPlayer
+	local function showDash()
+		local playing = me:GetAttribute("Alive") ~= false
+		dash.Visible = playing
+		if dashKey then
+			dashKey.Visible = playing
+		end
+	end
+	me:GetAttributeChangedSignal("Alive"):Connect(showDash)
+	showDash()
 
 	return {
 		screen = screen,
@@ -689,12 +723,7 @@ local function build(screen: ScreenGui): Gui
 		dashScale = dashScale,
 		dashIcon = dashIcon,
 		dashHalo = dashHalo,
-		joker = joker,
-		jokerScale = jokerScale,
-		jokerArt = jokerArt,
-		jokerRim = jokerRim,
-		jokerName = jokerName,
-		jokerEmpty = jokerEmpty,
+		jokers = jokers,
 	}
 end
 
@@ -886,6 +915,11 @@ function HUD.setTimer(seconds: number?)
 	ui.timerColumn.Visible = true
 end
 
+-- Entraînement : pas de pièces à gagner, pas de compteur.
+function HUD.showCoins(shown: boolean)
+	ensureGui().coinsPanel.Visible = shown
+end
+
 function HUD.setCoins(coins: number)
 	local ui = ensureGui()
 	local amount = math.max(0, math.floor(clean(coins)))
@@ -981,61 +1015,54 @@ function HUD.setRecovery(fraction: number?)
 	bar.Visible = true
 end
 
--- Case Joker : la carte tenue tant que son effet est actif. Phénix utilisé (renaissance) : la carte s'en va et la case
--- reste vide. Une nouvelle carte joker remplace l'ancienne.
-local function jokerHeld(): string
-	local player = Players.LocalPlayer
-	local id = player:GetAttribute("Joker")
-	if typeof(id) ~= "string" or id == "" or player:GetAttribute(id) == false then
-		return ""
-	end
-	return id
-end
-
-local function updateJoker()
+-- Cases Joker : les cartes tenues tant que leur effet est actif. Phénix utilisé (renaissance) : la carte s'en va et
+-- sa case reste vide.
+local function updateJoker(index: number, id: string)
 	local ui = ensureGui()
-	local id = jokerHeld()
-	if id == shownJoker then
+	local box = ui.jokers[index]
+	if id == shownJokers[index] then
 		return
 	end
 	local bonus = BonusData.byId[id]
 	if id ~= "" and bonus then
 		local color = BonusData.rarityColors[bonus.rarity]
-		ui.jokerArt.Image = CardArt[id] or ""
-		ui.jokerArt.Visible = true
-		ui.jokerName.Text = Cartoon.upper(bonus.name)
-		ui.jokerName.Visible = true
-		ui.jokerEmpty.Visible = false
-		ui.jokerRim.Color = color
-		ui.jokerRim.Transparency = 0
-		ui.jokerRim.Thickness = 3
+		box.art.Image = CardArt[id] or ""
+		box.art.Visible = true
+		box.name.Text = Cartoon.upper(bonus.name)
+		box.name.Visible = true
+		box.empty.Visible = false
+		box.rim.Color = color
+		box.rim.Transparency = 0
+		box.rim.Thickness = 3
 		if visible then
 			-- Arrivée : la carte tombe en grossissant, éclats de sa rareté.
-			ui.jokerScale.Scale = 1.8
+			box.scale.Scale = 1.8
 			TweenService
-				:Create(
-					ui.jokerScale,
-					TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-					{ Scale = 1 }
-				)
+				:Create(box.scale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 				:Play()
-			task.delay(0.2, burst, ui.screen, ui.joker, color, 12, 1, false)
+			task.delay(0.2, burst, ui.screen, box.frame, color, 12, 1, false)
 		end
 	else
-		if shownJoker ~= "" and visible then
+		if shownJokers[index] ~= "" and visible then
 			-- Utilisée : elle éclate et la case redevient vide.
-			local color = ui.jokerRim.Color
-			burst(ui.screen, ui.joker, color, 14, 1.2, false)
-			pop(ui.jokerScale, 1.25)
+			local color = box.rim.Color
+			burst(ui.screen, box.frame, color, 14, 1.2, false)
+			pop(box.scale, 1.25)
 		end
-		ui.jokerArt.Visible = false
-		ui.jokerName.Visible = false
-		ui.jokerEmpty.Visible = true
-		ui.jokerRim.Color = WHITE
-		ui.jokerRim.Transparency = 0.75
-		ui.jokerRim.Thickness = 2
+		box.art.Visible = false
+		box.name.Visible = false
+		box.empty.Visible = true
+		box.rim.Color = WHITE
+		box.rim.Transparency = 0.75
+		box.rim.Thickness = 2
 	end
-	shownJoker = id
+	shownJokers[index] = id
+end
+
+local function updateJokers()
+	for index, id in BonusData.heldJokers(Players.LocalPlayer) do
+		updateJoker(index, id)
+	end
 end
 
 function HUD.setVisible(isVisible: boolean)
@@ -1048,20 +1075,16 @@ end
 
 function HUD.start()
 	local player = Players.LocalPlayer
-	local watched: RBXScriptConnection? = nil
-	local function watchJoker()
-		if watched then
-			watched:Disconnect()
-			watched = nil
-		end
-		local id = player:GetAttribute("Joker")
-		if typeof(id) == "string" and id ~= "" then
-			watched = player:GetAttributeChangedSignal(id):Connect(updateJoker)
-		end
-		updateJoker()
+	for _, attribute in BonusData.jokerSlots do
+		player:GetAttributeChangedSignal(attribute):Connect(updateJokers)
 	end
-	player:GetAttributeChangedSignal("Joker"):Connect(watchJoker)
-	watchJoker()
+	-- L'effet d'une carte peut s'éteindre sans que sa case change (Phénix consommé).
+	for _, bonus in BonusData.list do
+		if BonusData.isJoker(bonus) then
+			player:GetAttributeChangedSignal(bonus.id):Connect(updateJokers)
+		end
+	end
+	updateJokers()
 end
 
 return HUD

@@ -6,6 +6,7 @@
 #   Gladiator  : statue de gladiateur en marbre, enseigne romaine à l'aigle d'or ;
 #                sur le terrain et les murs (#135) : glaive dans le sable, impact de balle.
 #   Inferno    : chaîne géante, cage pendue avec son squelette, gargouille aux yeux de braise.
+#   Podium     : île, socle, cadre de carte, couronne ailée et chiffres du podium du hub (#261).
 #   Hub        : lampadaire-lanterne, fontaine à vasque, arches des portails, cadre des classements, dessous rocheux de
 #                l'île, bannière, banc, vase taillé, cristaux, îlot volant, brasero, caisses, lambrequin, façade du
 #                comptoir (posés par blender/hub.luau).
@@ -47,7 +48,7 @@ COLORS = {
     "Pearl": "F3F0F8", "Lilac": "DCD2F5", "Violet": "7B4DFF", "Aura": "B48CFF", "Rock": "6E6390", "Leaf": "5E9E4A",
     "Cloth": "7B4DFF", "Lamp": "FFF1D6", "Crystal": "9B6BFF", "Water": "9B8CFF", "Pane": "E6F0FF", "Turf": "2E9E4F",
     "Mist": "E9E4FF", "Carbon": "14161D", "Gun": "3A4150", "Chrome": "8791A3", "Cabinet": "1B1D26", "Cone": "2E3240",
-    "Flash": "39FF8A", "Amber": "FF8A1F",
+    "Flash": "39FF8A", "Amber": "FF8A1F", "Trim": "F2C14E",
 }
 # Biseau des arêtes vives par objet (ou objet + couleur) : largeur, ou (largeur, segments) pour un arrondi plus fin.
 # 0,06 sinon ; 0 pour les brins d'herbe (trop fins pour un biseau).
@@ -62,7 +63,8 @@ BEVEL = {"Blimp": 0.12, "Statue": 0.08, "Gargoyle": 0.08, "Sword": (0.012, 2), "
          "DJRobot": 0, "DJRobotGun": 0.05, "DJDiva": 0, "DJStage": 0,
          "SpeakersLowA": 0, "SpeakersLowB": 0, "SpeakersLowC": 0, "SpeakersHighA": 0, "SpeakersHighB": 0,
          "SpeakersHighC": 0, "SpeakerSide": 0,
-         "Garland": 0, "FlowerBox": 0, "InfoPanel": 0, "MistLayer": 0}
+         "Garland": 0, "FlowerBox": 0, "InfoPanel": 0, "MistLayer": 0,
+         "Block": 0, "Frame": 0, "Crown": 0, "One": 0, "Two": 0, "Three": 0}
 # Détails posés à plat sur le terrain ou sur un mur (z = 0 = la surface) : tout ce qui passe dessous est coupé,
 # l'objet a l'air enfoncé dans le sable, l'herbe ou le marbre au lieu d'être posé dessus.
 BURIED = {"Sword", "Impact", "Log", "Pebbles", "CrystalCluster"}
@@ -2258,11 +2260,13 @@ def counter_panel(p):
         box(lilac, (-5.75 + i * 0.5, -0.16, 3.22), (0.28, 0.22, 0.34))
 
 
-def text(bm, s: str, c, size: float, depth: float):
-    """Lettres en relief (police de Blender) dans le plan XZ, centrées en c, face vers -Y, épaisses de depth."""
+def text(bm, s: str, c, size: float, depth: float, bold: float = 0.0):
+    """Lettres en relief (police de Blender) dans le plan XZ, centrées en c, face vers -Y, épaisses de depth.
+    bold : de combien le trait s'élargit de chaque côté."""
     cu = bpy.data.curves.new("_texte", "FONT")
     cu.body, cu.size, cu.extrude, cu.resolution_u = s, size, depth / 2, 2
     cu.align_x, cu.align_y = "CENTER", "CENTER"
+    cu.offset = bold
     obj = bpy.data.objects.new("_texte", cu)
     bpy.context.scene.collection.objects.link(obj)
     mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
@@ -2568,6 +2572,154 @@ def mist_layer(p):
         bm.faces.new((top[k2], bot[k2], bot[k], top[k]))  # paroi intérieure, cachée dans la roche
 
 
+# --- Podium du hub (#261) ----------------------------------------------------------------------------------------------
+# Une île, un socle et un cadre de carte par joueur du top 3 : mêmes maillages pour les trois, agrandis pour le n°1.
+# « Trim » prend la couleur du rang à la pose (or, argent, bronze). Origines : dessus du dallage (île), bas (socle),
+# milieu de la carte, de 10 × 14,29 (cadre et couronne) ; l'avant regarde -Y.
+def podium_islet(p):
+    """Île d'un joueur : roche en pointe, herbe qui déborde, dallage de marbre au ras de z = 0, buissons derrière."""
+    rock, leaf = p("Rock", (0.22, 1300, 0.6, 2.4)), p("Leaf", (0.16, 1000, 0.2, 1.1))
+    pearl, trim, glow = p("Pearl"), p("Trim"), p("Crystal")
+    rng = random.Random(23)
+    wall = [(-12.2, 0), (-10.6, 0.8), (-8.4, 1.9), (-6.2, 3.3), (-4.2, 4.8), (-2.6, 6.1), (-1.6, 6.9), (-1.0, 7.0)]
+    lathe(rock, [(-1.0, 0)] + wall[::-1], segs=28)
+    for k in range(9):  # lames de roche, penchées comme la paroi
+        a = 2 * math.pi * k / 9 + rng.uniform(-0.2, 0.2)
+        z = rng.uniform(-6.0, -2.0)
+        r = lerp(wall, z) - 0.4
+        ball(rock, (r * math.cos(a), r * math.sin(a), z), (1.0, rng.uniform(1.3, 2.1), rng.uniform(1.9, 2.9)),
+             turn=rot("Z", math.degrees(a)) @ rot("Y", 36))
+    for a, d, z, length in ((0.7, 3.4, -5.0, 5.0), (2.9, 3.0, -5.6, 5.4), (4.9, 3.6, -4.8, 4.4)):  # pointes autour
+        c = V((d * math.cos(a), d * math.sin(a), z))
+        rod(rock, c, c + V((0.25 * math.cos(a), 0.25 * math.sin(a), -length)), 1.25, 0.15, 8)
+    rod(rock, (0.2, 0.1, -10.5), (0.5, 0.3, -14.5), 1.0, 0.12, 8)
+    ball(leaf, (0, 0, -0.85), (7.7, 7.7, 0.7), segs=28)
+    for k in range(20):  # touffes serrées au bord, qui retombent un peu sur la roche
+        a = 2 * math.pi * k / 20 + rng.uniform(-0.1, 0.1)
+        drop = rng.uniform(0.55, 1.15)
+        ball(leaf, (7.05 * math.cos(a), 7.05 * math.sin(a), -0.75 - drop * 0.35), (0.8, rng.uniform(1.1, 1.6), drop),
+             turn=rot("Z", math.degrees(a)))
+    for c, r in (((5.5, 3.4, 0.3), 1.25), ((4.1, 5.0, 0.2), 1.0), ((6.4, 1.9, 0.0), 0.8),
+                 ((-5.6, 3.2, 0.25), 1.15), ((-4.3, 4.9, 0.2), 1.05), ((-6.5, 1.6, 0.0), 0.75)):
+        ball(leaf, c, (r, r, r * 0.85))
+    lathe(pearl, [(-0.6, 0), (-0.6, 5.75), (-0.12, 5.75), (0, 5.6), (0, 0)], segs=32)  # dallage rond
+    band(trim, 5.72, 5.72, 0.16, T((0, 0, -0.1)), segs=32, sides=6)
+    for s in (-1, 1):  # cristaux de part et d'autre, un peu en avant
+        for p0, p1, r in (((6.15, -1.6, -0.4), (6.5, -1.9, 2.9), 0.42), ((6.5, -0.8, -0.4), (7.2, -0.6, 1.9), 0.3),
+                          ((5.75, -2.5, -0.4), (6.0, -3.2, 1.4), 0.26)):
+            crystal(glow, (s * p0[0], *p0[1:]), (s * p1[0], *p1[1:]), r)
+    for a, d, length in ((0.2, 5.0, 3.4), (1.8, 4.6, 2.8), (3.4, 5.1, 3.2), (4.3, 4.4, 3.8), (5.5, 5.0, 2.8)):  # grappes pendues
+        out, side = V((math.cos(a), math.sin(a), 0)), V((-math.sin(a), math.cos(a), 0))
+        c = out * d + V((0, 0, lerp([(r, z) for z, r in wall], d) + 0.6))
+        crystal(glow, c, c + out * 0.7 + V((0, 0, -length)), 0.46)
+        crystal(glow, c + side * 0.6, c + side * 1.1 + out * 0.9 + V((0, 0, -length * 0.6)), 0.3)
+
+
+def podium_block(p):
+    """Socle rond du podium, 3,4 de haut : marche, fût violet entre pilastres nacrés, corniche, écusson devant."""
+    pearl, trim, violet = p("Pearl"), p("Trim"), p("Violet")
+    lathe(pearl, [(0, 0), (0, 5.1), (0.34, 5.1), (0.44, 5.0), (0.44, 4.7), (0.66, 4.55), (0.78, 4.3), (0.78, 0)], segs=32)
+    lathe(violet, [(0.7, 0), (0.7, 4.05), (2.7, 4.05), (2.7, 0)], segs=32)  # fût
+    lathe(pearl, [(2.62, 0), (2.62, 4.3), (2.78, 4.5), (2.95, 4.85), (3.28, 4.95), (3.4, 4.82), (3.4, 0)], segs=32)  # corniche
+    band(trim, 5.02, 5.02, 0.13, T((0, 0, 0.42)), segs=32, sides=4)
+    band(trim, 4.88, 4.88, 0.2, T((0, 0, 3.08)), segs=32, sides=6)
+    band(trim, 4.15, 4.15, 0.13, T((0, 0, 2.6)), segs=32, sides=4)
+    for k in range(10):  # pilastres ; l'avant reste libre pour l'écusson
+        deg = -90 + 36 * (k + 0.5)
+        m = rot("Z", deg)
+        box(pearl, (4.12, 0, 1.7), (0.34, 0.75, 1.95), m=m)
+        box(trim, (4.12, 0, 2.52), (0.44, 0.9, 0.16), m=m)
+        box(trim, (4.12, 0, 0.88), (0.44, 0.9, 0.16), m=m)
+    shield = [(-1.35, 3.1), (0, 3.42), (1.35, 3.1), (1.35, 1.55), (0.95, 0.75), (0, 0.18), (-0.95, 0.75), (-1.35, 1.55)]
+    slab(trim, shield, 0.5, T((0, -4.85, 0)))
+    slab(violet, [(x * 0.82, 1.85 + (z - 1.85) * 0.82) for x, z in shield], 0.16, T((0, -5.14, 0)))
+
+
+def podium_number(n: str):
+    """Chiffre en relief de l'écusson, à part : c'est la seule pièce qui change d'un socle à l'autre."""
+    return lambda p: text(p("Trim"), n, (0, 0, 0), 2.3, 0.24, 0.09)
+
+
+def rounded(w: float, h: float, r: float, n: int = 5):
+    """Contour [(x, z)] d'un rectangle w × h centré, aux coins arrondis de rayon r."""
+    out = []
+    for cx, cz, a0 in ((w / 2 - r, h / 2 - r, 0), (r - w / 2, h / 2 - r, 90), (r - w / 2, r - h / 2, 180), (w / 2 - r, r - h / 2, 270)):
+        out += [(cx + r * math.cos(math.radians(a0 + 90 * i / n)), cz + r * math.sin(math.radians(a0 + 90 * i / n)))
+                for i in range(n + 1)]
+    return out
+
+
+def tube(bm, outline, r: float, y: float, sides: int = 6):
+    """Jonc fermé qui suit un contour [(x, z)] à la profondeur y."""
+    n, rings = len(outline), []
+    for i in range(n):
+        a, b = V(outline[i - 1]), V(outline[(i + 1) % n])
+        d = (b - a).normalized()
+        out = V((d.y, 0, -d.x))
+        c = V((outline[i][0], y, outline[i][1]))
+        rings.append([c + out * r * math.cos(2 * math.pi * j / sides) + V((0, 1, 0)) * r * math.sin(2 * math.pi * j / sides)
+                      for j in range(sides)])
+    loft(bm, rings + [rings[0]], caps=False)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+
+
+def podium_frame(p):
+    """Cadre d'une carte de 10 × 14,29 (Screen, milieu à l'origine, face avant à y = -0,1) : dos nacré, double jonc,
+    coins ornés, fronton à l'étoile, pendant de cristal."""
+    pearl, trim, violet, glow = p("Pearl"), p("Trim"), p("Violet"), p("Crystal")
+    slab(pearl, rounded(11.9, 16.2, 1.3), 0.55, T((0, 0.4, 0)))
+    tube(trim, rounded(10.35, 14.65, 0.75), 0.24, -0.05)
+    tube(trim, rounded(11.9, 16.2, 1.3), 0.17, 0.16)
+    for sx in (-1, 1):
+        for sz in (-1, 1):  # coins : losange violet serti
+            c = (sx * 5.35, -0.02, sz * 7.5)
+            box(trim, c, (1.35, 0.5, 1.35), turn=rot("Y", 45))
+            box(violet, (c[0], -0.3, c[2]), (0.82, 0.16, 0.82), turn=rot("Y", 45))
+        for z in (-2.4, 0, 2.4):
+            ball(trim, (sx * 5.62, 0.1, z), (0.2, 0.16, 0.5), segs=8)  # perles du cadre
+    slab(pearl, [(2.9 * math.cos(math.pi * i / 14), 7.9 + 2.2 * math.sin(math.pi * i / 14)) for i in range(15)], 0.6,
+         T((0, 0.3, 0)))  # fronton
+    tine(trim, *[V((2.9 * math.cos(math.pi * i / 14), 0.0, 7.95 + 2.2 * math.sin(math.pi * i / 14))) for i in range(15)],
+         r0=0.17, r1=0.17)
+    star(trim, (0, -0.1, 8.95), 0.85, 0.35)
+    for s in (-1, 1):  # volutes de part et d'autre du fronton
+        tine(trim, V((s * 3.0, 0, 8.0)), V((s * 3.7, 0, 8.55)), V((s * 4.35, 0, 8.6)), V((s * 4.6, 0, 8.25)), r0=0.2, r1=0.1)
+        ball(trim, (s * 4.55, 0, 8.2), 0.22, segs=8)
+    lathe(trim, [(-0.75, 0), (-0.75, 0.3), (-0.5, 0.42), (-0.2, 0.75), (0.1, 0.8), (0.1, 0)], m=T((0, 0.15, -8.2)), segs=10)
+    crystal(glow, (0, 0.15, -8.8), (0, 0.15, -10.3), 0.32, 0.55)
+
+
+def podium_crown(p):
+    """Pour le n°1 seulement, autour du même cadre : couronne au-dessus du fronton et ailes de part et d'autre."""
+    pearl, trim, violet = p("Pearl"), p("Trim"), p("Violet")
+    z0 = 10.35
+    lathe(trim, [(0, 1.3), (0, 1.65), (0.7, 1.7), (0.7, 1.35), (0, 1.3)], m=T((0, 0.3, z0)), segs=20)
+    lathe(violet, [(0.05, 0), (0.05, 1.2), (0.7, 1.05), (1.15, 0.5), (1.3, 0)], m=T((0, 0.3, z0)), segs=12)  # coussin
+    for k in range(8):  # fleurons
+        a = 2 * math.pi * k / 8 - math.pi / 2
+        d = V((math.cos(a), math.sin(a), 0))
+        h = 1.7 if k % 2 == 0 else 1.1
+        c = V((0, 0.3, z0 + 0.55))
+        rod(trim, c + d * 1.5, c + d * 1.85 + V((0, 0, h)), 0.62, 0.1, 4)
+        ball(trim, c + d * 1.87 + V((0, 0, h + 0.1)), 0.25, segs=8)
+        ball(violet, V((0, 0.3, z0 + 0.35)) + d * 1.68, 0.22, segs=6)
+    for s in (-1, 1):  # ailes : trois rangs de plumes en éventail
+        root = V((s * 5.9, 0.45, 1.5))
+        for i in range(7):
+            a = math.radians(68 - 17 * i)
+            length = 5.6 - 0.45 * i
+            d = V((s * math.cos(a), 0, math.sin(a)))
+            foot = root + V((0, 0.05 * i, -0.45 * i))
+            tip = foot + d * length + V((0, 0.5, 0))
+            side = V((-d.z, 0, d.x))
+            feather(pearl, foot, foot + (tip - foot) * 0.8, 1.05, 0.16, side)
+            slab(pearl, [(-0.525, 0), (0.525, 0), (0, 1.0)], 0.16,
+                 Matrix.Translation(foot + (tip - foot) * 0.8) @ Matrix((side, V((0, 1, 0)), (tip - foot).normalized())).transposed().to_4x4())
+            if i < 5:
+                feather(trim, foot + V((0, -0.14, 0)), foot + (tip - foot) * 0.42 + V((0, -0.14, 0)), 0.6, 0.14, side)
+        ball(trim, root + V((s * 0.1, -0.15, -0.9)), (0.6, 0.35, 1.5), segs=12)
+
+
 THEMES = {
     "Sport": [("Trophy", trophy), ("Blimp", blimp), ("TVCamera", tv_camera)],
     "Forest": [("RuneStone", rune_stone), ("Lantern", lantern), ("SpiritStag", spirit_stag), ("Log", log),
@@ -2583,6 +2735,8 @@ THEMES = {
             ("SportArch", sport_arch), ("ForestArch", forest_arch), ("NeonArch", neon_arch),
             ("GladiatorArch", gladiator_arch), ("InfernoArch", inferno_arch), ("InfernoChains", inferno_chains),
             ("Garland", garland), ("FlowerBox", flower_box), ("InfoPanel", info_panel), ("MistLayer", mist_layer)],
+    "Podium": [("Islet", podium_islet), ("Block", podium_block), ("Frame", podium_frame), ("Crown", podium_crown),
+               ("One", podium_number("1")), ("Two", podium_number("2")), ("Three", podium_number("3"))],
 }
 
 
@@ -2628,7 +2782,9 @@ def build(theme: str):
             count[color] = relief.tris(obj)
         size = [round(b - a, 1) for a, b in zip(lo, hi)]
         tris = sum(count.values())
-        print(f"{theme}_{name} taille {size} triangles {tris} {count}")
+        # origine : où tombe le (0, 0, 0) du dessin, depuis le milieu du bas de la boîte (pour les scripts de pose)
+        origin = [round(-(lo[0] + hi[0]) / 2, 3), round(-(lo[1] + hi[1]) / 2, 3), round(-lo[2], 3)]
+        print(f"{theme}_{name} taille {size} origine {origin} triangles {tris} {count}")
         if tris > {"ShopHouse": 40000, "InfernoChains": 6000, "SportArch": 5500, "ForestArch": 5500, "NeonArch": 5500,
                     "GladiatorArch": 5500, "DJRobot": 12000, "DJDiva": 12000, "DJStage": 9000}.get(name, 4000):  # maison-boutique d'un seul tenant, arches et leurs accessoires
             heavy.append(f"{theme}_{name} ({tris})")
@@ -2677,4 +2833,5 @@ def main():
                     argv[argv.index("--preview") + 1].replace(".png", f"_{theme}.png"))
 
 
-main()
+if __name__ == "__main__":  # entrainement.py importe les formes de ce fichier
+    main()

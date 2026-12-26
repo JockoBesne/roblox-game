@@ -13,8 +13,8 @@ return function(t)
 		return table.find(list, id) ~= nil
 	end
 
-	t.test("liste : 66 succès, ids uniques, familles connues, 12 titres, cachés dans leur famille", function()
-		expect.equal(#AchievementList.list, 66)
+	t.test("liste : 81 succès, ids uniques, familles connues, 14 titres, cachés dans leur famille", function()
+		expect.equal(#AchievementList.list, 81)
 		local families = {}
 		for _, family in AchievementList.families do
 			families[family.id] = true
@@ -31,7 +31,33 @@ return function(t)
 				titles += 1
 			end
 		end
-		expect.equal(titles, 12)
+		expect.equal(titles, 14)
+	end)
+
+	t.test("vitrine : succès débloqués seulement, sans doublon, échange de place, vider", function()
+		local data = PlayerDataRules.template()
+		data.Achievements = { NPC = 1, Wave5 = 1 }
+		expect.falsy(AchievementRules.setShowcase(data, 1, "LockedIn")) -- pas débloqué
+		expect.falsy(AchievementRules.setShowcase(data, 1, "Inconnu"))
+		expect.falsy(AchievementRules.setShowcase(data, 4, "NPC")) -- pas d'emplacement 4
+		expect.truthy(AchievementRules.setShowcase(data, 1, "NPC"))
+		expect.truthy(AchievementRules.setShowcase(data, 2, "Wave5"))
+		expect.falsy(AchievementRules.setShowcase(data, 1, "NPC")) -- rien ne change
+		expect.truthy(AchievementRules.setShowcase(data, 2, "NPC")) -- déjà en 1 : les deux s'échangent
+		expect.deepEqual(data.Showcase, { "Wave5", "NPC", "" })
+		expect.truthy(AchievementRules.setShowcase(data, 1, ""))
+		expect.deepEqual(data.Showcase, { "", "NPC", "" })
+	end)
+
+	t.test("vitrine abîmée ou absente : toujours 3 emplacements valides", function()
+		local data = PlayerDataRules.template()
+		data.Achievements = { NPC = 1 }
+		data.Showcase = { "NPC", "NPC", "Wave5", "NPC" }
+		AchievementRules.sanitize(data)
+		expect.deepEqual(data.Showcase, { "NPC", "", "" })
+		data.Showcase = { 12, {} } :: any
+		AchievementRules.sanitize(data)
+		expect.deepEqual(data.Showcase, { "", "", "" })
 	end)
 
 	t.test("nouveau joueur : rien de débloqué ; 1re vague → NPC, porté d'office", function()
@@ -92,26 +118,75 @@ return function(t)
 		expect.equal(data.Progress.Inconnu, nil)
 	end)
 
+	t.test("combos : chaque palier de x35 à x400 à son chiffre exact ; x500 est un trophée caché", function()
+		local data = PlayerDataRules.template()
+		for _, goal in { 35, 50, 75, 80, 100, 150, 200, 250, 300, 350, 400, 450, 500 } do
+			local id = "Combo" .. goal
+			AchievementRules.record(data, "BestCombo", goal - 1)
+			expect.falsy(has(AchievementRules.unlock(data, 1), id))
+			AchievementRules.record(data, "BestCombo", goal)
+			expect.truthy(has(AchievementRules.unlock(data, 1), id))
+			expect.equal(AchievementList.byId[id].tier == "Hidden", goal == 500)
+		end
+	end)
+
 	t.test("série de victoires : Dynasty après 3 de suite, une défaite remet la série à zéro", function()
 		local data = PlayerDataRules.template()
 		for _, won in { true, true, false, true, true } do
-			AchievementRules.finishCup(data, won)
+			AchievementRules.finishCup(data, won, 20000)
 		end
 		expect.equal(AchievementRules.stat(data, "BestStreak"), 2)
 		expect.falsy(has(AchievementRules.unlock(data, 1), "Dynasty"))
-		AchievementRules.finishCup(data, true)
+		AchievementRules.finishCup(data, true, 20000)
 		expect.truthy(has(AchievementRules.unlock(data, 1), "Dynasty"))
+	end)
+
+	t.test("Marathon : 5 Coupes le même jour ; un nouveau jour repart de 1, le record reste", function()
+		local data = PlayerDataRules.template()
+		for _ = 1, 4 do
+			AchievementRules.finishCup(data, false, 20000)
+		end
+		AchievementRules.finishCup(data, false, 20001)
+		expect.equal(data.Progress.DayCups, 1)
+		expect.equal(AchievementRules.stat(data, "Marathon"), 4)
+		AchievementRules.sanitize(data) -- reconnexion : le compte du jour est gardé
+		for _ = 1, 3 do
+			AchievementRules.finishCup(data, false, 20001)
+		end
+		expect.falsy(has(AchievementRules.unlock(data, 1), "Marathon"))
+		AchievementRules.finishCup(data, false, 20001)
+		expect.truthy(has(AchievementRules.unlock(data, 1), "Marathon"))
+	end)
+
+	t.test("Marathon : une Coupe perdue dès la vague 1 ne compte pas", function()
+		local data = PlayerDataRules.template()
+		for _, wave in { 1, 1, 2 } do
+			PlayerDataRules.finishCup(data, { wave = wave, won = false, score = 0, coins = 0, newArena = false })
+		end
+		expect.equal(AchievementRules.stat(data, "Marathon"), 1)
+		expect.equal(data.RoundsPlayed, 3)
+	end)
+
+	t.test("niveaux : 50, 100, 250 et 500 ; seul le niveau maximum donne un titre", function()
+		for id, level in { Level50 = 50, TripleDigits = 100, BigLeagues = 250, InfiniteAura = 500 } do
+			local data = PlayerDataRules.template()
+			data.XP = Level.xpAt(level) - 1
+			expect.falsy(has(AchievementRules.unlock(data, 1), id))
+			data.XP = Level.xpAt(level)
+			expect.truthy(has(AchievementRules.unlock(data, 1), id))
+			expect.equal(AchievementList.byId[id].title == true, level == 500)
+		end
 	end)
 
 	t.test("partir en cours de Coupe casse la série de victoires", function()
 		local data = PlayerDataRules.template()
 		for _ = 1, 2 do
 			AchievementRules.startCup(data)
-			AchievementRules.finishCup(data, true)
+			AchievementRules.finishCup(data, true, 20000)
 		end
 		AchievementRules.startCup(data) -- parti avant la fin : pas de finishCup
 		AchievementRules.startCup(data)
-		AchievementRules.finishCup(data, true)
+		AchievementRules.finishCup(data, true, 20000)
 		expect.equal(data.Progress.Streak, 1)
 		expect.equal(data.Progress.InCup, 0)
 		expect.equal(AchievementRules.stat(data, "BestStreak"), 2)
@@ -181,5 +256,19 @@ return function(t)
 		expect.equal(values.Grazes, 2500)
 		expect.equal(values.Level, 1)
 		expect.equal(values.Wins, 0)
+	end)
+
+	t.test("badges : chacun demandé une fois, seulement pour les succès débloqués qui en ont un", function()
+		local ids = { NPC = 11, Wave5 = 22 }
+		local tried = {}
+		local first = AchievementRules.badges({ NPC = 1, OnFire = 1 }, ids, tried)
+		expect.equal(#first, 1)
+		expect.equal(first[1], 11)
+		expect.equal(#AchievementRules.badges({ NPC = 1 }, ids, tried), 0)
+		expect.equal(AchievementRules.badges({ NPC = 1, Wave5 = 2 }, ids, tried)[1], 22)
+		local BadgeIds = require(ServerScriptService.Server.Systems.Achievements.BadgeIds)
+		for id in BadgeIds do
+			expect.truthy(AchievementList.byId[id]) -- faute de frappe dans BadgeIds
+		end
 	end)
 end

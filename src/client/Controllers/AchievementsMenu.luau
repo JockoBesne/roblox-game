@@ -118,26 +118,7 @@ function AchievementsMenu.start()
 
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
-	local header = Instance.new("Frame")
-	header.Name = "Header"
-	header.BorderSizePixel = 0
-	place(header, 0, 0, 1, headerH)
-	header.Parent = window
-	local yellow = Cartoon.YELLOW
-	Cartoon.paint(header, yellow)
-	Cartoon.corner(header, UDim.new(0, radius))
-	local square = Instance.new("Frame")
-	square.BorderSizePixel = 0
-	place(square, 0, 0.5, 1, 0.5)
-	square.Parent = header
-	Cartoon.paint(square, { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
-	local line = Instance.new("Frame")
-	line.BorderSizePixel = 0
-	line.BackgroundColor3 = Cartoon.INK
-	line.AnchorPoint = Vector2.new(0, 1)
-	line.Position = UDim2.fromScale(0, 1)
-	line.Size = UDim2.new(1, 0, 0, 3)
-	line.Parent = header
+	local header = Cartoon.header(window, headerH, radius)
 	local title = Cartoon.label(header, "Title", T.Title .. " !", 44, nil, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	place(title, 0.03, 0.16, if compact then 0.28 else 0.35, 0.66)
@@ -476,6 +457,7 @@ function AchievementsMenu.start()
 		end
 		window.Visible = visible
 		backdrop.Visible = visible
+		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
 			release = Freeze.hold("AchievementsOpen", function()

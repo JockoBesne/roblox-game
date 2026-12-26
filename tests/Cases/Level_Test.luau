@@ -33,6 +33,20 @@ return function(t)
 		end
 	end)
 
+	t.test("bordure choisie : une déjà débloquée, sinon celle du niveau", function()
+		expect.equal(#Level.borders, 19)
+		expect.equal(Level.borders[2], 10)
+		expect.equal(Level.borders[19], 500)
+		expect.equal(Level.border(90, 110), 90)
+		expect.equal(Level.border(0, 110), 110)
+		expect.equal(Level.border(nil, 110), 110)
+		expect.equal(Level.border(150, 110), 110) -- pas encore atteinte
+		expect.equal(Level.border(95, 110), 110) -- pas un début de bordure
+		expect.falsy(Level.canWear(0 / 0, 110))
+		expect.falsy(Level.canWear(-10, 110))
+		expect.falsy(Level.canWear("90", 110))
+	end)
+
 	t.test("amélioration : rien au niveau 1, +15 % au niveau 500", function()
 		expect.equal(Level.boost(1), 0)
 		expect.truthy(math.abs(Level.boost(500) - 0.15) < 1e-9)

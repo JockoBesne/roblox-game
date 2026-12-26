@@ -1,0 +1,249 @@
+{
+	"className": "Attachment",
+	"children": [
+		{
+			"name": "RosesRouges",
+			"className": "ParticleEmitter",
+			"attributes": {
+				"EmitCount": 12
+			},
+			"properties": {
+				"Enabled": false,
+				"Rate": 0,
+				"Texture": "rbxassetid://139957058917378",
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0.0,
+								"color": [
+									1.0,
+									0.0471,
+									0.0941
+								]
+							},
+							{
+								"time": 1.0,
+								"color": [
+									0.902,
+									0.0314,
+									0.0784
+								]
+							}
+						]
+					}
+				},
+				"Lifetime": {
+					"NumberRange": [
+						2.7,
+						2.9
+					]
+				},
+				"Speed": {
+					"NumberRange": [
+						13,
+						26
+					]
+				},
+				"SpreadAngle": [
+					38,
+					38
+				],
+				"Acceleration": [
+					0,
+					-18,
+					0
+				],
+				"Drag": 1,
+				"Size": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1.2,
+								"envelope": 0.1
+							},
+							{
+								"time": 0.15,
+								"value": 2.1,
+								"envelope": 0.4
+							},
+							{
+								"time": 1,
+								"value": 1.8,
+								"envelope": 0.4
+							}
+						]
+					}
+				},
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.93,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"LightInfluence": 0,
+				"LightEmission": 0,
+				"Brightness": 2.4,
+				"Rotation": {
+					"NumberRange": [
+						0,
+						360
+					]
+				},
+				"RotSpeed": {
+					"NumberRange": [
+						-90,
+						90
+					]
+				},
+				"FlipbookLayout": "Grid4x4",
+				"FlipbookMode": "Loop",
+				"FlipbookFramerate": {
+					"NumberRange": [
+						10,
+						16
+					]
+				},
+				"FlipbookStartRandom": true
+			}
+		},
+		{
+			"name": "RosesSombres",
+			"className": "ParticleEmitter",
+			"attributes": {
+				"EmitCount": 8
+			},
+			"properties": {
+				"Enabled": false,
+				"Rate": 0,
+				"Texture": "rbxassetid://139957058917378",
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0.0,
+								"color": [
+									0.7843,
+									0.0314,
+									0.0706
+								]
+							},
+							{
+								"time": 1.0,
+								"color": [
+									0.6039,
+									0.0235,
+									0.0627
+								]
+							}
+						]
+					}
+				},
+				"Lifetime": {
+					"NumberRange": [
+						2.7,
+						2.9
+					]
+				},
+				"Speed": {
+					"NumberRange": [
+						13,
+						26
+					]
+				},
+				"SpreadAngle": [
+					38,
+					38
+				],
+				"Acceleration": [
+					0,
+					-18,
+					0
+				],
+				"Drag": 1,
+				"Size": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1.2,
+								"envelope": 0.1
+							},
+							{
+								"time": 0.15,
+								"value": 2.1,
+								"envelope": 0.4
+							},
+							{
+								"time": 1,
+								"value": 1.8,
+								"envelope": 0.4
+							}
+						]
+					}
+				},
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.93,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"LightInfluence": 0,
+				"LightEmission": 0,
+				"Brightness": 2,
+				"Rotation": {
+					"NumberRange": [
+						0,
+						360
+					]
+				},
+				"RotSpeed": {
+					"NumberRange": [
+						-90,
+						90
+					]
+				},
+				"FlipbookLayout": "Grid4x4",
+				"FlipbookMode": "Loop",
+				"FlipbookFramerate": {
+					"NumberRange": [
+						10,
+						16
+					]
+				},
+				"FlipbookStartRandom": true
+			}
+		}
+	]
+}
