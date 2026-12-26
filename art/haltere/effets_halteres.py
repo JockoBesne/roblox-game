@@ -225,33 +225,41 @@ EFFETS = {  # les 10 premiers (Matières) restent nus, à la demande de BBCypher
 }
 
 
-def emetteurs(t):
+def zones(t):
+    """Pour voir.py : la place du joueur, entre les poids, et ce que les effets peuvent couvrir (x0, x1, y0, y1)."""
+    x0, x1, y0, y1, _, _ = cadre(t)
+    m = MARGE * taille(t)
+    return dict(joueur=[(-x0, x0, -99, 99)], poids=[(a - m, b + m, y0 - m, y1 + HAUTEUR * taille(t)) for a, b in ((x0, x1), (-x1, -x0))])
+
+
+def emetteurs(couches):
     """{point: [émetteurs]} au format des .model.json de Rojo."""
     points = {}
-    for place, c in couches(t):
+    for place, c in couches:
         e = figures.E(**c)
         e["properties"]["Enabled"] = True
         points.setdefault(place, []).append(e)
     return points
 
 
-def ecrire():
-    """Rojo change le .rbxm en texte, on y range les effets, puis il le rechange en .rbxm."""
-    cible = os.path.abspath(os.path.join(RACINE, "assets", "Training", "Sport.rbxm"))
+def ecrire(theme, paliers, bon):
+    """Rojo change le .rbxm en texte, on y range les effets ({palier: couches}), puis il le rechange en .rbxm. bon(palier, x, y, z) : cette
+    place est-elle sur le matériel ?"""
+    cible = os.path.abspath(os.path.join(RACINE, "assets", "Training", theme + ".rbxm"))
     modele = {"className": "Folder", "children": [
         {"name": f"T{t}", "className": "Folder", "children": [
-            {"name": "Fx", "className": "Attachment", "properties": {"CFrame": {"CFrame": {"position": list(p), "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}}, "children": es} for p, es in emetteurs(t).items()]} for t in sorted(EFFETS)]}
+            {"name": "Fx", "className": "Attachment", "properties": {"CFrame": {"CFrame": {"position": list(p), "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}}, "children": es} for p, es in emetteurs(c).items()]} for t, c in sorted(paliers.items())]}
     with tempfile.TemporaryDirectory() as d:
         def rojo(entree, sortie):
             projet = os.path.join(d, "x.project.json")
-            json.dump({"name": "Sport", "tree": {"$path": entree}}, open(projet, "w"))
+            json.dump({"name": theme, "tree": {"$path": entree}}, open(projet, "w"))
             subprocess.run(["rojo", "build", projet, "-o", sortie], check=True, capture_output=True)
         json.dump(modele, open(os.path.join(d, "Fx.model.json"), "w"))
         rojo("Fx.model.json", os.path.join(d, "fx.rbxmx"))
-        rojo(cible, os.path.join(d, "sport.rbxmx"))
+        rojo(cible, os.path.join(d, "avant.rbxmx"))
         nom = lambda i: next(p.text for p in i.find("Properties") if p.get("name") == "Name")
         fx = {nom(i): i.findall("Item") for i in ET.parse(os.path.join(d, "fx.rbxmx")).getroot().find("Item").findall("Item")}
-        arbre = ET.parse(os.path.join(d, "sport.rbxmx"))
+        arbre = ET.parse(os.path.join(d, "avant.rbxmx"))
         for modele in arbre.getroot().find("Item").findall("Item"):
             grip = next(i for i in modele.findall("Item") if nom(i) == "Grip")
             for i in [i for i in grip.findall("Item") if nom(i) == "Fx"]:  # relançable
@@ -264,26 +272,28 @@ def ecrire():
         rojo("neuf.rbxmx", cible)
         # Relu depuis le vrai fichier : Rojo ignore sans rien dire une propriété qu'il ne connaît pas (Position), et tout partait du joueur
         rojo(cible, os.path.join(d, "relu.rbxmx"))
+        n = 0
         for modele in ET.parse(os.path.join(d, "relu.rbxmx")).getroot().find("Item").findall("Item"):
-            t = int(nom(modele)[1:])
             for i in modele.iter("Item"):
                 if i.get("class") == "Attachment" and nom(i) == "Fx":
-                    x = i.find("Properties/CoordinateFrame/X")
-                    assert x is not None and abs(float(x.text)) > cadre(t)[0], f"T{t} : un effet n'est pas sur le poids"
-    print(f"{cible} : {os.path.getsize(cible) // 1024} Ko")
+                    q = [i.find(f"Properties/CoordinateFrame/{a}") for a in "XYZ"]
+                    assert None not in q and bon(int(nom(modele)[1:]), *(float(a.text) for a in q)), f"{nom(modele)} : un effet n'est pas à sa place"
+                    n += 1
+        assert n == sum(len(emetteurs(c)) for c in paliers.values()), "il manque des effets dans le fichier"
+    print(f"{cible} : {n} points d'effets, {os.path.getsize(cible) // 1024} Ko")
 
 
-def bilan():
+def bilan(paliers):
+    assert sorted(paliers) == list(range(10, 60)), "il manque des paliers"
     pire = [0, 0]
-    for t in sorted(EFFETS):
-        c = couches(t)
+    for t, c in paliers.items():
         n, p = len(c), sum(k["rate"] * sum(k["vie"]) / 2 for _, k in c)
         pire = [max(pire[0], n), max(pire[1], p)]
         assert n <= 24 and p <= 130, f"T{t} trop lourd : {n} émetteurs, {p:.0f} particules"
-    print(f"{len(EFFETS)} haltères, au plus {pire[0]} émetteurs et {pire[1]:.0f} particules à la fois")
+    print(f"{len(paliers)} paliers, au plus {pire[0]} émetteurs et {pire[1]:.0f} particules à la fois")
 
 
 if __name__ == "__main__":
-    assert sorted(EFFETS) == list(range(10, 60)), "il manque des haltères"
-    bilan()
-    ecrire()
+    tout = {t: couches(t) for t in EFFETS}
+    bilan(tout)
+    ecrire("Sport", tout, lambda t, x, y, z: abs(x) > cadre(t)[0])

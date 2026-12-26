@@ -1,12 +1,13 @@
 -- À coller dans la barre de commande de Studio (View › Command Bar), après File › Import 3D de
 -- blender/entrainement_<THEME>.fbx (créateur : le groupe). Matériel de l'arène libre (#224, lot 2b).
 -- Monte les paliers dans Workspace.TrainingExport.<THEME> (Models T0 à T59) : le bon modèle, à la bonne taille, avec ses
--- couleurs, soudé à « Grip » (PrimaryPart, le point posé sur le dos ; l'avant du joueur regarde -Z). Des bonshommes
--- orange (Workspace.TrainingApercu, à ne pas exporter) donnent l'échelle. Ensuite : clic droit sur le dossier <THEME> ›
+-- couleurs, soudé à « Grip » (PrimaryPart, le point posé sur le dos ; l'avant du joueur regarde -Z, et le beau côté de la
+-- pierre +Z : la caméra est derrière lui). Des bonshommes orange (Workspace.TrainingApercu, à ne pas exporter) donnent
+-- l'échelle. Ensuite : clic droit sur le dossier <THEME> ›
 -- Save to File › assets/Training/<THEME>.rbxm. Relançable. À lancer dans une copie locale, jamais dans « Partie » : les
 -- modèles (108 studs) arrivent au milieu de Workspace ; TrainingExport et TrainingApercu n'ont rien à faire dans la carte.
 local ServerStorage = game:GetService("ServerStorage")
-local ONLY: { number }? = { 0, 24, 59 } -- les trois modèles de test demandés par Paul ; nil : les 60
+local ONLY: { number }? = nil -- { 0, 24, 59 } : ces paliers seulement ; nil : les 60
 
 -- Écrit par entrainement.py, ne pas modifier à la main.
 -- PARTS : maillage -> taille puis centre depuis Grip (studs). TIERS : palier -> forme, agrandissement, couleurs (« * » : Neon).
@@ -138,6 +139,7 @@ end
 local TURN = if source("Forest_T7Cap").Position.Z < source("Forest_T7Rock").Position.Z
 	then CFrame.identity
 	else CFrame.Angles(0, math.pi, 0)
+local FACE = CFrame.Angles(0, math.pi, 0) -- champignons, runes et cascades vers la caméra
 
 local function fresh(name: string): Folder
 	local old = workspace:FindFirstChild(name)
@@ -217,7 +219,7 @@ for _, tier in tiers do
 		m:ClearAllChildren() -- SurfaceAppearance de l'import : la Color doit rester la vraie couleur
 		m.Name = color
 		m.Size = size * scale
-		m.CFrame = grip.CFrame * CFrame.new(Vector3.new(d[4], d[5], d[6]) * scale) * TURN
+		m.CFrame = grip.CFrame * FACE * CFrame.new(Vector3.new(d[4], d[5], d[6]) * scale) * TURN
 		m.Color = Color3.fromHex(hex:sub(1, 6))
 		m.Material = if hex:sub(7) == "*" then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		m.CollisionFidelity = Enum.CollisionFidelity.Box
