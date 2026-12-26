@@ -31,7 +31,7 @@ return function(rig: Model, moments: { number }, saut: number?): string
 		if s.e < tour then
 			break
 		end
-		local liste, suivis, style = Emote.releve(s)
+		local liste, suivis, style, fils = Emote.releve(s)
 		local ligne: { [string]: any } = { e = arrondi(s.e), Torse = place(s.racine.Parent.UpperTorso.CFrame) }
 		for nom, c in suivis do
 			ligne[nom] = place(c)
@@ -62,7 +62,7 @@ return function(rig: Model, moments: { number }, saut: number?): string
 					corps[p.Name] = { place(p.CFrame), { arrondi(p.Size.X), arrondi(p.Size.Y), arrondi(p.Size.Z) } }
 				end
 			end
-			table.insert(vues, { e = arrondi(s.e), corps = corps, pieces = pieces, style = style })
+			table.insert(vues, { e = arrondi(s.e), corps = corps, pieces = pieces, style = style, fils = fils })
 		end
 	end
 	local texte = HttpService:JSONEncode({ emote = params.module, vues = vues, suite = suite })

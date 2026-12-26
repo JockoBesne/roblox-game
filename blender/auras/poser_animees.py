@@ -1,6 +1,7 @@
 """Donne à Studio les objets, les peaux et les animations d'une aura à objets 3D (aperçu, sur ce PC seulement).
-Usage (racine du projet) : python blender/auras/poser_animees.py dragon|eclipse [X Z]
-Avant : dragon.py et emote_dragon_poses.py, ou eclipse.py, eclipse_images.py et emote_eclipse_poses.py.
+Usage (racine du projet) : python blender/auras/poser_animees.py dragon|eclipse|marionnettiste [X Z]
+Avant : les scripts de l'aura (dragon.py ; eclipse.py et eclipse_images.py ; marionnettiste.py et marionnettiste_images.py), puis emote_*_poses.py.
+Sans `poses` dans SCENES, l'aura n'a pas encore d'emote : seul son module d'objets est rangé.
 Se sert de apercus.py, du skill fabrique-aura (sur le PC de BBCypher pour l'instant).
 Affiche les lignes à envoyer à execute_luau (Edit). MODULES : range tout dans ServerStorage.AnimationsEmote.
 AURA : anime les objets de l'aura. EMOTE (avec X Z) : pose ou refait le mannequin de l'emote et la lance."""
@@ -18,11 +19,12 @@ sys.stdout.reconfigure(encoding="utf-8")
 SCENES = {
     "dragon": dict(numero="L2", aura='Legendary["L2 Dragon de jade"]', fiche="L2_dragon_jade", poses=("appelle", "tete", "descend")),
     "eclipse": dict(numero="M1", aura='Mythic["M1 Éclipse"]', fiche="M1_eclipse", poses=("leve", "flotte", "ecrase")),
+    "marionnettiste": dict(numero="L3", aura='Legendary["L3 Le Marionnettiste"]', fiche="L3_marionnettiste", poses=("danse", "regne", "ferme")),
 }
 ICI, nom, S = "blender/auras", sys.argv[1], SCENES[sys.argv[1]]
 Nom, anim, emote_ = nom.capitalize(), f"anim_{nom}", f"anim_emote_{nom}"
 centres = json.load(open(f"{ICI}/objets/{Nom}.json"))
-chemins = [f"{ICI}/objets/{Nom}{n}.mesh" for n in centres] + [f"{ICI}/images/{Nom}{n}1.png" for n in ("Peau", "Lueur")]
+chemins = [f"{ICI}/objets/{Nom}{n}.mesh" for n in centres] + [c for n in ("Peau", "Lueur", "Fil") if os.path.exists(c := f"{ICI}/images/{Nom}{n}1.png")]
 table = lambda d: "{ " + ", ".join(f'["{k}"] = {v}' for k, v in d.items()) + " }"
 fichiers = table({os.path.basename(c): json.dumps(apercus.deposer(c).removeprefix(apercus.URI)) for c in chemins})
 lire = lambda n: open(f"{ICI}/{n}", encoding="utf-8").read()
@@ -36,9 +38,11 @@ with tempfile.TemporaryDirectory() as d:
     poses = [f"{d}/{n}.luau" for n in S["poses"]]
     for n, p in zip(S["poses"], poses):
         subprocess.run(["node", ".claude/skills/roblox-vfx-animation/scripts/animate.mjs", f"{ICI}/fiches/emote_{nom}_{n}.json", "--out", p], check=True, stdout=subprocess.DEVNULL)
-    subprocess.run([sys.executable, f"{ICI}/anim_en_fichier.py", f"{d}/a.rbxmx", *poses], check=True, stdout=subprocess.DEVNULL)
-    x = open(f"{d}/a.rbxmx", encoding="utf-8").read()
-    x = x.replace("</roblox>", module(anim, objets) + module(emote_, lire(f"{emote_}.luau")) + "</roblox>")
+    x = '<roblox version="4"></roblox>'
+    if poses:
+        subprocess.run([sys.executable, f"{ICI}/anim_en_fichier.py", f"{d}/a.rbxmx", *poses], check=True, stdout=subprocess.DEVNULL)
+        x = open(f"{d}/a.rbxmx", encoding="utf-8").read()
+    x = x.replace("</roblox>", module(anim, objets) + (module(emote_, lire(f"{emote_}.luau")) if poses else "") + "</roblox>")
     open(f"{d}/m.rbxmx", "w", encoding="utf-8", newline="\n").write(x)
     print("MODULES :", ranger % apercus.deposer(f"{d}/m.rbxmx", f"modules_{nom}.rbxmx"))
     print(f"AURA    : require(game.ServerStorage.AnimationsEmote.{anim}).apercu(workspace.NosAuras.{S['aura']})")

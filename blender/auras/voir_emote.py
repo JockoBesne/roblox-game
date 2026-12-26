@@ -18,6 +18,8 @@ SCENES = {
     "anim_emote_dragon": dict(fiches=("L2_dragon_jade", "L2_emote"), objets="Dragon", eteint={},
                               sorte=lambda n: "Corps" if n.startswith("Corps") else {"Patte1": "PatteG", "Patte2": "PatteD", "Patte3": "PatteG", "Patte4": "PatteD"}.get(n, n)),
     "anim_emote_eclipse": dict(fiches=("M1_eclipse", "M1_emote"), objets="Eclipse", eteint={n: (.15, 12.6) for n in ("Lune", "Rayons", "Diamant", "Foudre", "SolFendu")}, sorte=lambda n: n.rstrip("0123456789")),
+    "anim_emote_marionnettiste": dict(fiches=("L3_marionnettiste", "L3_emote"), objets="Marionnettiste", eteint={n: (.10, 14.5) for n in ("CercleBord", "CercleCoeur")}, contour="ff3a96",
+                                      sorte=lambda n: n if n.startswith("Paume") else "Phalange" + n[-1]),
 }
 
 def calcul(d, k, haut, tour, zoom, milieu):
@@ -53,6 +55,7 @@ def calcul(d, k, haut, tour, zoom, milieu):
         im[j[q], i[q]], prof[j[q], i[q]] = K[q], p[q]
     mat = lambda q: (np.array(q[:3]), np.array(q[3:]).reshape(3, 3))
     peau = np.fromfile(f"{d}/peau.raw", np.uint8).reshape(512, 1024, 3) / 255.
+    peau = peau.reshape(64, 8, 128, 8, 3).mean((1, 3)).repeat(8, 0).repeat(8, 1)  # vue de loin : sans moyenne, les traits fins mouchettent
     lueur = np.fromfile(f"{d}/lueur.raw", np.uint8).reshape(512, 1024) / 255.
     for nom, (cf, t) in vue["corps"].items():
         p, M = mat(cf)
@@ -65,8 +68,14 @@ def calcul(d, k, haut, tour, zoom, milieu):
                 q[:, axe], q[:, (axe + 1) % 3], q[:, (axe + 2) % 3] = cote, A, B
                 no = M[:, axe] * cote * 2
                 points(q * t @ M.T + p, np.broadcast_to((hx(vue["style"]) if vue.get("style") else hx("aab3c8") * (.55 + .5 * max(0, no @ jour))), (n * n, 3)))
+    for q in vue.get("fils") or ():  # fils de lumière (Beam) : départ, milieu, arrivée, largeur
+        A, B, C, l = np.array(q[:3]), np.array(q[3:6]), np.array(q[6:9]), q[9]
+        w = np.linspace(0, 1, 900)[:, None]
+        ligne = A * (1 - w) ** 2 + (2 * B - (A + C) / 2) * 2 * w * (1 - w) + C * w ** 2
+        for dx in np.linspace(-l / 5, l / 5, 1 + round(l * zoom / 2)):
+            points(ligne + np.array([-ct, 0, st]) * dx, np.broadcast_to(hx("ff8cc4") if abs(dx) > l / 9 else hx("ffe2f1"), (900, 3)))
     contour = np.zeros((H, W), bool)
-    if vue.get("style"):  # contour rouge d'un Highlight, tracé à la fin par-dessus les effets
+    if vue.get("style"):  # contour d'un Highlight, tracé à la fin par-dessus les effets
         m = np.isin(im @ [1, 256, 65536], [hx(vue["style"]) @ [1, 256, 65536]])
         gros = m.copy()
         for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (1, -1), (-1, 1), (-1, -1)):
@@ -171,7 +180,7 @@ def calcul(d, k, haut, tour, zoom, milieu):
         al = (tx[..., 3] * (1 - it(L["transp"], t)) * m)[..., None]
         col = np.clip(tx[..., :3] * (hx(L["c"][0]) + (hx(L["c"][1]) - hx(L["c"][0])) * t) * L["br"], 0, 1)
         im = np.clip(im * (1 - al * (1 - L["le"])) + col * al, 0, 1)
-    im[contour] = hx("ff2024")
+    im[contour] = hx(S.get("contour", "ff2024"))
     (im * 255).astype(np.uint8).tofile(f"{d}/rendu{k}.raw")
 
 def releve(marque):
