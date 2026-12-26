@@ -39,7 +39,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/764e28ea-FumeeCommune4.png",
+						"Texture": "rbxassetid://76123947574253",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -162,7 +162,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/d4dfe0b5-EclairRare2Grands.png",
+						"Texture": "rbxassetid://119710176815854",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -300,7 +300,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/d4dfe0b5-EclairRare2Grands.png",
+						"Texture": "rbxassetid://119710176815854",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -438,7 +438,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -595,7 +595,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 24,
-						"Texture": "rbxasset://textures/vfx-preview/764e28ea-FumeeCommune4.png",
+						"Texture": "rbxassetid://76123947574253",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -715,7 +715,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 14,
-						"Texture": "rbxasset://textures/vfx-preview/d4dfe0b5-EclairRare2Grands.png",
+						"Texture": "rbxassetid://119710176815854",
 						"Lifetime": {
 							"NumberRange": [
 								0.22,
@@ -850,7 +850,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 22,
-						"Texture": "rbxasset://textures/vfx-preview/d4dfe0b5-EclairRare2Grands.png",
+						"Texture": "rbxassetid://119710176815854",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -985,7 +985,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 28,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -1139,7 +1139,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 14,
-						"Texture": "rbxasset://textures/vfx-preview/72443e93-EclairRare2Planche.png",
+						"Texture": "rbxassetid://112122252599735",
 						"Lifetime": {
 							"NumberRange": [
 								0.12,
@@ -1308,7 +1308,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 16,
-						"Texture": "rbxasset://textures/vfx-preview/72443e93-EclairRare2Planche.png",
+						"Texture": "rbxassetid://112122252599735",
 						"Lifetime": {
 							"NumberRange": [
 								0.12,
@@ -1477,7 +1477,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/72443e93-EclairRare2Planche.png",
+						"Texture": "rbxassetid://112122252599735",
 						"Lifetime": {
 							"NumberRange": [
 								0.12,
@@ -1615,7 +1615,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,

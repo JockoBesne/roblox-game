@@ -39,7 +39,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/f6ac2494-VentCorps1.png",
+						"Texture": "rbxassetid://101704439358361",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -171,7 +171,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/8aff1d68-PetaleRare1.png",
+						"Texture": "rbxassetid://139957058917378",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,
@@ -348,7 +348,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 16,
-						"Texture": "rbxasset://textures/vfx-preview/3b802903-LameVentRare1.png",
+						"Texture": "rbxassetid://79579085276751",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -511,7 +511,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 28,
-						"Texture": "rbxasset://textures/vfx-preview/8aff1d68-PetaleRare1.png",
+						"Texture": "rbxassetid://139957058917378",
 						"Lifetime": {
 							"NumberRange": [
 								0.45,
@@ -685,7 +685,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 13,
-						"Texture": "rbxasset://textures/vfx-preview/3b802903-LameVentRare1.png",
+						"Texture": "rbxassetid://79579085276751",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -848,7 +848,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 10,
-						"Texture": "rbxasset://textures/vfx-preview/5905d116-LameVentRare1Miroir.png",
+						"Texture": "rbxassetid://89779278223575",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -1011,7 +1011,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/8aff1d68-PetaleRare1.png",
+						"Texture": "rbxassetid://139957058917378",
 						"Lifetime": {
 							"NumberRange": [
 								0.45,

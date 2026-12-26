@@ -15,6 +15,7 @@
 -- Effet absent des Assets (pas encore fait) : rien ne s'affiche, sans erreur.
 -- Le dash des autres suit l'attribut DashingUntil (serveur) ; le sien part à l'appui (Controllers/Dash).
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -199,6 +200,8 @@ local function refresh(target: Player)
 		if trailFolder and root and root:IsA("BasePart") then
 			look.root = root
 			addTrail(trailFolder, root, look)
+			-- Une particule vit moins d'une seconde : sans ça, le premier dash finit avant l'arrivée de ses images.
+			task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
 		end
 		for source, part in auraParts do
 			if part and part:IsA("BasePart") then

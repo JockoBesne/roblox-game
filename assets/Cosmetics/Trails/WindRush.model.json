@@ -39,7 +39,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/db364570-VentCorps2.png",
+						"Texture": "rbxassetid://122942980946244",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -177,7 +177,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/db364570-VentCorps2.png",
+						"Texture": "rbxassetid://122942980946244",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -349,7 +349,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -516,7 +516,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 22,
-						"Texture": "rbxasset://textures/vfx-preview/3d1e70af-VentSpirale1.png",
+						"Texture": "rbxassetid://130674164643249",
 						"Lifetime": {
 							"NumberRange": [
 								0.34,
@@ -645,7 +645,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 22,
-						"Texture": "rbxasset://textures/vfx-preview/3d1e70af-VentSpirale1.png",
+						"Texture": "rbxassetid://130674164643249",
 						"Lifetime": {
 							"NumberRange": [
 								0.34,
@@ -803,7 +803,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 14,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -962,7 +962,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 16,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -1121,7 +1121,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 12,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -1285,7 +1285,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,

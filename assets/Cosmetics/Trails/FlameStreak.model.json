@@ -303,7 +303,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -465,7 +465,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 12,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -853,7 +853,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 30,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -1307,7 +1307,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,

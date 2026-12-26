@@ -5,7 +5,7 @@
 			"name": "Trail",
 			"className": "Trail",
 			"properties": {
-				"Texture": "rbxasset://textures/vfx-preview/1587d175-RubanSoleil1.png",
+				"Texture": "rbxassetid://130673887346630",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.4,
 				"Brightness": 1.5,
@@ -70,7 +70,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/9e90b37f-AnneauGauche1.png",
+						"Texture": "rbxassetid://139192619136994",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -231,7 +231,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/501ff861-AnneauDroit1.png",
+						"Texture": "rbxassetid://84241126953944",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -392,7 +392,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -554,7 +554,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.36,
@@ -720,7 +720,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 20,
-						"Texture": "rbxasset://textures/vfx-preview/9e90b37f-AnneauGauche1.png",
+						"Texture": "rbxassetid://139192619136994",
 						"Lifetime": {
 							"NumberRange": [
 								0.36,
@@ -878,7 +878,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 20,
-						"Texture": "rbxasset://textures/vfx-preview/501ff861-AnneauDroit1.png",
+						"Texture": "rbxassetid://84241126953944",
 						"Lifetime": {
 							"NumberRange": [
 								0.36,
@@ -1036,7 +1036,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 28,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -1521,7 +1521,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 10,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -1680,7 +1680,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 10,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -1842,7 +1842,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ba5d0706-SceauEclipse1.png",
+						"Texture": "rbxassetid://134128189653620",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -1980,7 +1980,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.44,
@@ -2112,7 +2112,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -2281,7 +2281,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75208a92-AnneauFeu1.png",
+						"Texture": "rbxassetid://96739663327889",
 						"Lifetime": {
 							"NumberRange": [
 								0.48,
@@ -2408,7 +2408,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,

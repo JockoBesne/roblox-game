@@ -39,7 +39,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/b562b681-FiletsEpique1Glace.png",
+						"Texture": "rbxassetid://84182865858122",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -200,7 +200,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/038df10e-Flocon2.png",
+						"Texture": "rbxassetid://140238852212161",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -372,7 +372,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 22,
-						"Texture": "rbxasset://textures/vfx-preview/b562b681-FiletsEpique1Glace.png",
+						"Texture": "rbxassetid://84182865858122",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,
@@ -530,7 +530,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 18,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -694,7 +694,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 15,
-						"Texture": "rbxasset://textures/vfx-preview/c2ac05d3-CristalBrise1.png",
+						"Texture": "rbxassetid://78411584396654",
 						"Lifetime": {
 							"NumberRange": [
 								0.45,
@@ -852,7 +852,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 13,
-						"Texture": "rbxasset://textures/vfx-preview/c2ac05d3-CristalBrise1.png",
+						"Texture": "rbxassetid://78411584396654",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -1010,7 +1010,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 10,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -1169,7 +1169,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 11,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -1294,7 +1294,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 18,
-						"Texture": "rbxasset://textures/vfx-preview/038df10e-Flocon2.png",
+						"Texture": "rbxassetid://140238852212161",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -1429,7 +1429,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 18,
-						"Texture": "rbxasset://textures/vfx-preview/75b8f70a-EclatDiamant1.png",
+						"Texture": "rbxassetid://100341450208477",
 						"Lifetime": {
 							"NumberRange": [
 								0.15,
@@ -1588,7 +1588,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/b562b681-FiletsEpique1Glace.png",
+						"Texture": "rbxassetid://84182865858122",
 						"Lifetime": {
 							"NumberRange": [
 								0.8,
@@ -1754,7 +1754,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/c2ac05d3-CristalBrise1.png",
+						"Texture": "rbxassetid://78411584396654",
 						"Lifetime": {
 							"NumberRange": [
 								0.62,
@@ -1881,7 +1881,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75b8f70a-EclatDiamant1.png",
+						"Texture": "rbxassetid://100341450208477",
 						"Lifetime": {
 							"NumberRange": [
 								0.15,
@@ -2043,7 +2043,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/c2ac05d3-CristalBrise1.png",
+						"Texture": "rbxassetid://78411584396654",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,
@@ -2204,7 +2204,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,

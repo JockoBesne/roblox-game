@@ -39,7 +39,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -211,7 +211,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 7,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -370,7 +370,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 9,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -529,7 +529,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 11,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -688,7 +688,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 8,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -847,7 +847,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 8,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -1006,7 +1006,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 11,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -1165,7 +1165,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 9,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -1324,7 +1324,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 9,
-						"Texture": "rbxasset://textures/vfx-preview/65d128e9-RayonRoyal1.png",
+						"Texture": "rbxassetid://137937412178187",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -1483,7 +1483,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/392a5120-FissureSol1.png",
+						"Texture": "rbxassetid://97414897716572",
 						"Lifetime": {
 							"NumberRange": [
 								0.85,
@@ -1616,7 +1616,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.34,
@@ -1782,7 +1782,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/66a39b3d-BrumeRare1.png",
+						"Texture": "rbxassetid://74900053434998",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -1925,7 +1925,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ec95e6dc-GemmeRoyale1.png",
+						"Texture": "rbxassetid://105494030509502",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -2053,7 +2053,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/75b8f70a-EclatDiamant1.png",
+						"Texture": "rbxassetid://100341450208477",
 						"Lifetime": {
 							"NumberRange": [
 								0.16,

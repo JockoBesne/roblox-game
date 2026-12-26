@@ -39,7 +39,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ebdbe7fa-FoudreDieu1.png",
+						"Texture": "rbxassetid://126844500956339",
 						"Lifetime": {
 							"NumberRange": [
 								0.21,
@@ -166,7 +166,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ebdbe7fa-FoudreDieu1.png",
+						"Texture": "rbxassetid://126844500956339",
 						"Lifetime": {
 							"NumberRange": [
 								0.22,
@@ -293,7 +293,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/ebdbe7fa-FoudreDieu1.png",
+						"Texture": "rbxassetid://126844500956339",
 						"Lifetime": {
 							"NumberRange": [
 								0.2,
@@ -454,7 +454,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.28,
@@ -615,7 +615,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/54dafba4-FumeeCommune1.png",
+						"Texture": "rbxassetid://70876792543362",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -743,7 +743,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -905,7 +905,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 26,
-						"Texture": "rbxasset://textures/vfx-preview/54dafba4-FumeeCommune1.png",
+						"Texture": "rbxassetid://70876792543362",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -1030,7 +1030,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 14,
-						"Texture": "rbxasset://textures/vfx-preview/ebdbe7fa-FoudreDieu1.png",
+						"Texture": "rbxassetid://126844500956339",
 						"Lifetime": {
 							"NumberRange": [
 								0.24,
@@ -1159,7 +1159,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 13,
-						"Texture": "rbxasset://textures/vfx-preview/ebdbe7fa-FoudreDieu1.png",
+						"Texture": "rbxassetid://126844500956339",
 						"Lifetime": {
 							"NumberRange": [
 								0.22,
@@ -1288,7 +1288,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 17,
-						"Texture": "rbxasset://textures/vfx-preview/ebdbe7fa-FoudreDieu1.png",
+						"Texture": "rbxassetid://126844500956339",
 						"Lifetime": {
 							"NumberRange": [
 								0.18,
@@ -1417,7 +1417,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 34,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
@@ -1576,7 +1576,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/280d6bcb-OndeChoc1.png",
+						"Texture": "rbxassetid://105870742326979",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -1708,7 +1708,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/521c733d-EclairRare2.png",
+						"Texture": "rbxassetid://119191909116751",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -1885,7 +1885,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/72443e93-EclairRare2Planche.png",
+						"Texture": "rbxassetid://112122252599735",
 						"Lifetime": {
 							"NumberRange": [
 								0.15,
@@ -2023,7 +2023,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/54dafba4-FumeeCommune1.png",
+						"Texture": "rbxassetid://70876792543362",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -2151,7 +2151,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "rbxasset://textures/vfx-preview/cea97c10-Etincelle1.png",
+						"Texture": "rbxassetid://118585934646390",
 						"Lifetime": {
 							"NumberRange": [
 								0.25,
