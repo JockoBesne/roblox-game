@@ -40,13 +40,11 @@ Catalog.items = {
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
 	item("Eclipse", "Eclipse", "Trails", "Legendary"),
-	-- Auras (6)
+	-- Auras (4)
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("EmberDrift", "Ember Drift", "Auras", "Common"),
 	item("BattleAura", "Battle Aura", "Auras", "Rare"),
 	item("FrostAura", "Frost Aura", "Auras", "Rare"),
-	item("CrimsonRage", "Crimson Rage", "Auras", "Epic"),
-	item("DivineWrath", "Divine Wrath", "Auras", "Legendary"),
 	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
@@ -72,6 +70,30 @@ Catalog.items = {
 	item("TooCool", "Too Cool", "Emotes", "Rare"),
 	item("HypeHorn", "Hype Horn", "Emotes", "Rare"),
 } :: { Item }
+
+-- TEST BOUTIQUE (branche à ne pas fusionner) : auras de plus, en Studio seulement. Uniquement les nôtres
+-- (docs/auras/map-nos-auras.rbxl), avec les noms de Gwendal (23/12/2026, PR 201) et leurs ids définitifs ; leurs images
+-- ne sont lisibles que sur le PC de BBCypher tant qu'elles ne sont pas publiées. Épiques et légendaires : à ajouter quand
+-- Gwendal aura donné leurs noms et leurs prix.
+if game:GetService("RunService"):IsStudio() then
+	for _, entry in
+		{
+			item("GhostFog", "Ghost Fog", "Auras", "Common"),
+			item("ZenMist", "Zen Mist", "Auras", "Common"),
+			item("LuckySpark", "Lucky Spark", "Auras", "Common"),
+			item("LiveWire", "Live Wire", "Auras", "Common"),
+			item("CosmicHaze", "Cosmic Haze", "Auras", "Common"),
+			item("ToxicCloud", "Toxic Cloud", "Auras", "Common"),
+			item("Overcharged", "Overcharged", "Auras", "Rare"),
+			item("SoulFire", "Soul Fire", "Auras", "Rare"),
+			item("Wildfire", "Wildfire", "Auras", "Rare"),
+			item("SakuraTwister", "Sakura Twister", "Auras", "Rare"),
+			item("JungleTwister", "Jungle Twister", "Auras", "Rare"),
+		}
+	do
+		table.insert(Catalog.items, entry)
+	end
+end
 
 -- id → objet
 Catalog.byId = {} :: { [string]: Item }

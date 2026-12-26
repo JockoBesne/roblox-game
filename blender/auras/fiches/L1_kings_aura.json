@@ -1,0 +1,28 @@
+{"nom": "L1 King's Aura", "couches": [
+ {"nom": "LisereRouge", "img": "BrumeRare1", "grille": 4, "points": [[-0.55, 0.6, 0], [0.55, -0.5, 0]], "rate": 1.8, "vie": [0.6, 1.1], "taille": [[0, 0], [0.09, 1.6], [0.24, 3.0], [1, 4.6]], "transp": [[0, 1], [0.1, 0.5], [0.5, 0.45], [0.8, 0.7], [1, 1]], "c": ["d8122c", "7a0818"], "br": 1.2, "le": 0.35, "z": -2.3, "rot": [-180, 180]},
+ {"nom": "FumeeRoyale", "img": "FumeeRoyale1", "grille": 4, "fondu": true, "vie": [1.0, 1.6], "transp": [[0, 1], [0.1, 0.25], [0.22, 0.02], [0.65, 0.04], [0.85, 0.45], [1, 1]], "c": ["ffffff", "ffe2d8"], "br": 1.2, "le": 0.15, "rot": [-180, 180], "points": [[-0.55, 0.65, 0], [0.55, -0.45, 0]], "rate": 2.2, "taille": [[0, 0.4], [0.12, 2.4], [0.35, 3.3], [1, 4.0]], "z": -2.0},
+ {"nom": "FumeeRoyale", "img": "FumeeRoyale1", "grille": 4, "fondu": true, "vie": [1.0, 1.6], "transp": [[0, 1], [0.1, 0.25], [0.22, 0.02], [0.65, 0.04], [0.85, 0.45], [1, 1]], "c": ["ffffff", "ffe2d8"], "br": 1.2, "le": 0.15, "rot": [-180, 180], "points": [[-0.2, -1.7, 0]], "rate": 2.0, "taille": [[0, 0.4], [0.12, 1.7], [0.35, 2.6], [1, 3.2]], "z": -0.5},
+ {"nom": "Gloire", "img": "GloireRoyale1", "points": [[0, 0.75, 0]], "rate": 0.25, "vie": [4.6, 4.6], "taille": [[0, 3.05], [1, 3.05]], "transp": [[0, 1], [0.109, 0.04], [0.891, 0.04], [1, 1]], "c": ["ffffff", "ffffff"], "br": 1.1, "le": 0.25, "z": -1.7, "rot": [0, 0], "rs": [15, 15], "lock": true},
+ {"nom": "NappeRoyale", "img": "FumeeRoyale1", "grille": 4, "pose": "sol", "points": [[0, -2.92, 0]], "rate": 1.6, "vie": [1.4, 2.0], "taille": [[0, 1.4], [0.3, 2.6], [1, 3.6]], "transp": [[0, 1], [0.2, 0.2], [0.6, 0.25], [1, 1]], "c": ["f0d8d0", "b09088"], "br": 1, "le": 0, "z": 0, "rot": [-180, 180], "fondu": true},
+ {"nom": "SceauAnneau", "img": "CercleAnneau1", "pose": "sol", "points": [[0, -2.87, 0]], "rate": 0.5, "vie": [4.5, 4.5], "taille": [[0, 3.8], [1, 3.8]], "transp": [[0, 1], [0.111, 0.5], [0.889, 0.5], [1, 1]], "c": ["c00f28", "c00f28"], "br": 1.05, "le": 0.3, "z": 0.05, "rot": [0, 0], "rs": [30, 30]},
+ {"nom": "SceauRoyal", "img": "CercleRoyal1", "pose": "sol", "points": [[0, -2.86, 0]], "rate": 0.5, "vie": [4.5, 4.5], "taille": [[0, 3.8], [1, 3.8]], "transp": [[0, 1], [0.111, 0.5], [0.889, 0.5], [1, 1]], "c": ["ffb94a", "ffb94a"], "br": 1, "le": 1, "z": 0.06, "rot": [0, 0], "rs": [-30, -30]},
+ {"nom": "Rayons", "img": "RayonRoyal1", "pose": "debout", "points": [[2.45, -2.9, -0.4], [2.15, -2.9, 1.2], [-2.15, -2.9, 1.2], [-2.45, -2.9, -0.4]], "rate": 1, "vie": [1.0, 1.8], "taille": [[0, 0.8], [0.35, 2.6, 0.6], [1, 2.9, 0.6]], "transp": [[0, 1], [0.25, 0.35], [0.6, 0.45], [1, 1]], "c": ["fff0c0", "f09a20"], "br": 1.1, "le": 1, "z": 0, "rot": [0, 0]},
+ {"nom": "Gemmes", "img": "GemmeRoyale1", "points": [[1.9, -1.8, -0.8], [-1.9, -1.5, -0.8], [1.6, -0.6, 1.2], [-1.6, -0.8, 1.2]], "rate": 0.5, "vie": [1.6, 2.4], "taille": [[0, 0], [0.15, 0.24, 0.08], [0.8, 0.24, 0.08], [1, 0]], "transp": [[0, 1], [0.12, 0], [0.75, 0], [1, 1]], "c": ["c80f26", "780818"], "br": 1.05, "le": 0.1, "z": 0, "rot": [-14, 14], "rs": [-20, 20], "vit": [0.9, 1.5], "etal": 12},
+ {"nom": "Poussiere", "img": "EclatDiamant1", "points": [[0, 0.9, 0], [0, -1, 0]], "rate": 4, "vie": [0.6, 1.1], "taille": [[0, 0.2], [0.5, 0.36, 0.14], [1, 0.1]], "transp": [[0, 1], [0.3, 1], [0.45, 0], [0.65, 0.7], [0.8, 0], [1, 1]], "c": ["fff6d8", "ffb52e"], "br": 1.5, "le": 1, "z": 0, "rot": [0, 0], "vit": [4, 8], "etal": 180, "drag": 2.5},
+ {"nom": "OrMontant", "img": "EclatDiamant1", "points": [[-1.5, -2.5, 0.3], [1.5, -2.5, 0.3]], "libre": true, "rate": 2.6, "vie": [1.6, 2.6], "taille": [[0, 0], [0.2, 0.26, 0.1], [0.7, 0.2, 0.08], [1, 0]], "transp": [[0, 0.3], [0.4, 0], [0.55, 0.55], [0.7, 0], [1, 1]], "c": ["fff0b8", "ffab1e"], "br": 1.7, "le": 1, "z": 0, "rot": [0, 0], "vit": [0.9, 2.0], "etal": 16},
+ {"nom": "Braises", "img": "EclatDiamant1", "points": [], "sous": ["Ourlet1", "Ourlet3", "Ourlet5"], "libre": true, "rate": 3, "vie": [0.6, 1.2], "taille": [[0, 0.3], [0.5, 0.22, 0.08], [1, 0]], "transp": [[0, 1], [0.1, 0], [0.7, 0.2], [1, 1]], "c": ["ffb347", "d8102a"], "br": 1.6, "le": 1, "z": 0.2, "rot": [0, 0], "vit": [0.2, 0.9], "etal": 180, "acc": 1.4}
+], "rubans": [
+ {"nom": "Pan1", "img": "CapePan1", "z": 0.01, "br": 1, "rep": 1, "defile": 0.3, "seg": 20},
+ {"nom": "Pan2", "img": "CapePan1", "z": 0.02, "br": 1, "rep": 1, "defile": 0.36, "seg": 20},
+ {"nom": "Pan3", "img": "CapePan1", "z": 0.03, "br": 1, "rep": 1, "defile": 0.27, "seg": 20},
+ {"nom": "Pan4", "img": "CapePan1", "z": 0.04, "br": 1, "rep": 1, "defile": 0.34, "seg": 20},
+ {"nom": "Pan5", "img": "CapePan1", "z": 0.05, "br": 1, "rep": 1, "defile": 0.31, "seg": 20},
+ {"nom": "Galon1", "img": "CapeGalon1", "z": 0.08, "br": 1, "rep": 1, "defile": 0, "seg": 20},
+ {"nom": "Galon2", "img": "CapeGalon1", "z": 0.08, "br": 1, "rep": 1, "defile": 0, "seg": 20},
+ {"nom": "Ourlet1", "img": "HerminePan1", "z": 0.11, "br": 1, "rep": 1, "defile": 0, "seg": 6},
+ {"nom": "Ourlet2", "img": "HerminePan1", "z": 0.12000000000000001, "br": 1, "rep": 1, "defile": 0, "seg": 6},
+ {"nom": "Ourlet3", "img": "HerminePan1", "z": 0.13, "br": 1, "rep": 1, "defile": 0, "seg": 6},
+ {"nom": "Ourlet4", "img": "HerminePan1", "z": 0.14, "br": 1, "rep": 1, "defile": 0, "seg": 6},
+ {"nom": "Ourlet5", "img": "HerminePan1", "z": 0.15000000000000002, "br": 1, "rep": 1, "defile": 0, "seg": 6},
+ {"nom": "Col", "img": "HermineCol1", "p0": [-0.78, 1.1, -0.42], "x0": [0, 0, 1], "y0": [-0.7071, 0.7071, 0.0], "c0": 1.55, "l0": 0.5, "p1": [0.78, 1.1, -0.42], "x1": [0, 0, -1], "y1": [0.7071, 0.7071, 0.0], "c1": 1.55, "l1": 0.5, "br": 1, "z": 0.08, "rep": 1, "defile": 0, "seg": 16}
+]}

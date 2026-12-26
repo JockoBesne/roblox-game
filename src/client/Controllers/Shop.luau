@@ -25,13 +25,23 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 -- Photos des vraies auras (capturées dans Studio, envoyées sur Roblox le 17/12/2026), par id d'objet.
+-- TEST BOUTIQUE : les photos « vfx-preview » ne se voient que sur le PC de BBCypher ; à publier avant une vraie sortie.
 local IMAGES: { [string]: string } = {
-	SpiritGlow = "rbxassetid://85506286794665",
-	EmberDrift = "rbxassetid://72363043460441",
-	FrostAura = "rbxassetid://107800092684748",
-	BattleAura = "rbxassetid://127018911676742",
-	CrimsonRage = "rbxassetid://77610070283229",
-	DivineWrath = "rbxassetid://112814651571761",
+	SpiritGlow = "rbxasset://textures/vfx-preview/Photo_SpiritGlow.png",
+	EmberDrift = "rbxasset://textures/vfx-preview/Photo_EmberDrift.png",
+	GhostFog = "rbxasset://textures/vfx-preview/Photo_GhostFog.png",
+	ZenMist = "rbxasset://textures/vfx-preview/Photo_ZenMist.png",
+	LuckySpark = "rbxasset://textures/vfx-preview/Photo_LuckySpark.png",
+	LiveWire = "rbxasset://textures/vfx-preview/Photo_LiveWire.png",
+	CosmicHaze = "rbxasset://textures/vfx-preview/Photo_CosmicHaze.png",
+	ToxicCloud = "rbxasset://textures/vfx-preview/Photo_ToxicCloud.png",
+	BattleAura = "rbxasset://textures/vfx-preview/Photo_BattleAura.png",
+	Overcharged = "rbxasset://textures/vfx-preview/Photo_Overcharged.png",
+	SoulFire = "rbxasset://textures/vfx-preview/Photo_SoulFire.png",
+	Wildfire = "rbxasset://textures/vfx-preview/Photo_Wildfire.png",
+	SakuraTwister = "rbxasset://textures/vfx-preview/Photo_SakuraTwister.png",
+	JungleTwister = "rbxasset://textures/vfx-preview/Photo_JungleTwister.png",
+	FrostAura = "rbxasset://textures/vfx-preview/Photo_FrostAura.png",
 }
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
