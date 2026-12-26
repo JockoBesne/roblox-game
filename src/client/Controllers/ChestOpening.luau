@@ -17,6 +17,7 @@
 -- Ensuite un appui pose la carte, le suivant ferme. Appuyer vite marche : les appuis en avance attendent leur tour.
 -- Tout est calculé à partir du temps (draw(t)) et de l'heure des appuis, sans Tween : passer une étape = avancer l'horloge.
 -- Sons (Config.Sounds.Chest) : notés à l'avance avec leur heure (cue), joués quand l'horloge y arrive.
+-- Textes (« TAP ! », rareté, nom de l'objet) : ils brillent et ondulent, plus fort avec la rareté (SHINES, ShinyText).
 -- Images : art/coffres (coffres.py puis images.py). Lumiere_* est blanche, teintée ici à la couleur du moment.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -30,6 +31,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local Freeze = require(script.Parent.Freeze)
+local ShinyText = require(script.Parent.ShinyText)
 local Shop = require(script.Parent.Shop)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -89,6 +91,18 @@ local LIGHTS = {
 	Color3.fromHex("bb5cff"),
 	Color3.fromHex("ffbe32"),
 	Color3.fromHex("ff3034"),
+}
+-- Couleurs qui coulent dans les textes, vague et tremblement des lettres : un par rang.
+local SHINES: { ShinyText.Look } = {
+	{ colors = { LIGHTS[1], Color3.fromHex("d4ff7d"), Color3.fromHex("3fe6a4") }, wave = 0.03, shake = 0 },
+	{ colors = { LIGHTS[2], Color3.fromHex("c8fbff"), Color3.fromHex("8fb0ff") }, wave = 0.05, shake = 0 },
+	{ colors = { LIGHTS[3], Color3.fromHex("ffa8f0"), Color3.fromHex("b0a8ff") }, wave = 0.07, shake = 0 },
+	{ colors = { LIGHTS[4], Color3.fromHex("fff4b0"), Color3.fromHex("ff9326") }, wave = 0.09, shake = 0 },
+	{
+		colors = { Color3.fromHex("ff5c4a"), Color3.fromHex("ffe6d6"), Color3.fromHex("ff4d7c") },
+		wave = 0.05,
+		shake = 5,
+	},
 }
 local MYTHIC: Cartoon.Pair = { Color3.fromHex("ff4a45"), Color3.fromHex("7d0a1c") } -- carte d'un objet du coffre mythique
 
@@ -226,7 +240,7 @@ local function beam(parent: Instance, width: number, z: number): (Frame, Frame)
 end
 
 -- Carte de l'objet, comme dans la boutique mais sans prix.
-local function itemCard(parent: Instance, item: Catalog.Item, pair: Cartoon.Pair): (Frame, UIScale)
+local function itemCard(parent: Instance, item: Catalog.Item, pair: Cartoon.Pair): (Frame, UIScale, TextLabel)
 	local card = box(parent, "Card", 12)
 	card.BackgroundTransparency = 0
 	Cartoon.paint(card, pair, true)
@@ -254,7 +268,7 @@ local function itemCard(parent: Instance, item: Catalog.Item, pair: Cartoon.Pair
 	name.Position, name.Size = UDim2.fromScale(0.06, 0.74), UDim2.fromScale(0.88, 0.16)
 	local scale = Instance.new("UIScale")
 	scale.Parent = card
-	return card, scale
+	return card, scale, name
 end
 
 local current: ScreenGui? = nil -- ouverture à l'écran
@@ -436,6 +450,11 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		return floor + Vector2.new((g.a - 0.5) * (0.5 + 0.7 * ease(u, Enum.EasingStyle.Quart)), -0.05 * g.b * u),
 			0.2 * (1 - 0.6 * u)
 	end)
+	-- Le nom de la rareté, lettre par lettre.
+	local rarity = if opening.mythic then Texts.ChestMythic else Texts.ShopRarities[item.rarity]
+	local title = ShinyText.word(stage, "Title", rarity .. " !", 14)
+	title.frame.Position, title.frame.Rotation = UDim2.fromScale(0.5, 0.1), -3
+	local titleSize = (0.5 + 0.09 * rank) * math.min(0.17, 1 / ShinyText.ratio(title)) -- hauteur des lettres, en part de la scène
 	-- Effets de l'ouverture, connus au cinquième appui.
 	local function burst()
 		local color = LIGHTS[rank]
@@ -475,6 +494,13 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 				local angle = g.a * math.pi * 2
 				return HOME + Vector2.new(math.cos(angle) * 0.25, math.sin(angle) * 0.29),
 					0.07 * (0.5 + g.b) * math.sin(u * math.pi)
+			end)
+		end
+		if rank >= 3 then -- des étoiles s'allument sur les lettres de la rareté
+			local wide = titleSize * ShinyText.ratio(title)
+			swarm(2 * rank, STAR, 15, { WHITE, SHINES[rank].colors[2] }, setAt + 0.7, 1.3, true, function(g, u)
+				return Vector2.new(0.5 + (g.a - 0.5) * wide, 0.1 - (g.a - 0.5) * wide * 0.05 + (g.b - 0.5) * 0.13),
+					(0.05 + 0.05 * g.c) * math.sin(u * math.pi)
 			end)
 		end
 		if rank == 4 then -- pluie d'or
@@ -554,7 +580,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		Cartoon.corner(ghost, UDim.new(0.08, 0))
 		ghosts[i] = ghost
 	end
-	local card, cardScale = itemCard(stage, item, if opening.mythic then MYTHIC else Shop.RARITY[item.rarity])
+	local card, cardScale, itemName = itemCard(stage, item, if opening.mythic then MYTHIC else Shop.RARITY[item.rarity])
 	local loaded = false -- le coffre acheté est prêt à tomber
 	task.spawn(function() -- cachés, les autres ne se chargeraient qu'au moment d'apparaître
 		ContentProvider:PreloadAsync({ skins[bought].holder })
@@ -568,18 +594,16 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	local combo = Cartoon.label(stage, "Combo", "", 200, LIGHTS[rank]:Lerp(WHITE, 0.3), 6)
 	combo.AnchorPoint, combo.Position, combo.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(HOME.X, HOME.Y), 12
 	combo.Visible = false
-	local title = Cartoon.label(
-		stage,
-		"Title",
-		(if opening.mythic then Texts.ChestMythic else Texts.ShopRarities[item.rarity]) .. " !",
-		120,
-		LIGHTS[rank]:Lerp(WHITE, if rank == 5 then 0.6 else 0.15), -- le rouge seul se perdrait sur la couronne
-		5
-	)
-	title.AnchorPoint, title.ZIndex = Vector2.new(0.5, 0.5), 14
-	title.Position = UDim2.fromScale(0.5, 0.1)
-	local hint = Cartoon.label(stage, "Hint", "", 100, Cartoon.MUTED, 4)
+	local itemBand = ShinyText.gleam(itemName)
+	local titleGlow = picture(stage, "TitleGlow", GLOW, 13)
+	titleGlow.Position = title.frame.Position
+	titleGlow.ImageColor3 = if rank == 5 then BLACK else LIGHTS[rank] -- sur la couronne rouge, une ombre le détache mieux
+	local tapWord = ShinyText.word(stage, "Tap", Texts.ChestTap, 14)
+	tapWord.frame.Position = UDim2.fromScale(0.5, 0.1)
+	local hint = Cartoon.label(stage, "Hint", Texts.ChestContinue, 100, Cartoon.MUTED, 4)
 	hint.AnchorPoint, hint.ZIndex = Vector2.new(0.5, 1), 14
+	hint.Position, hint.Size = UDim2.fromScale(0.5, 0.99), UDim2.fromScale(0.43, 0.036)
+	local hintBand = ShinyText.gleam(hint)
 	-- Cinq pastilles sous le coffre : chacune prend la couleur de son appui.
 	local pips: { Frame } = {}
 	for i = 1, TAPS do
@@ -806,27 +830,40 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			local count = u / 0.72 * #COMBOS
 			local pop = 0.16 + 0.035 * math.floor(count) + 0.08 * (1 - ease(count % 1, Enum.EasingStyle.Quad))
 			combo.Visible = u > 0 and u < 0.78
-			combo.Text = COMBOS[math.min(math.floor(count) + 1, #COMBOS)]
+			local step = math.min(math.floor(count) + 1, #COMBOS)
+			combo.Text = COMBOS[step]
+			combo.TextColor3 = LIGHTS[math.min(step, rank)]:Lerp(WHITE, 0.3 + 0.5 * (1 - count % 1)) -- monte jusqu'à la rareté
 			combo.Size = UDim2.fromScale(pop * 2, pop)
 		end
-		local slam = part(t, setAt + 0.1, setAt + 0.32)
-		title.Visible = slam > 0
-		local wide = (0.5 + 0.09 * rank) * (2.2 - 1.2 * ease(slam, Enum.EasingStyle.Back))
-		title.Size = UDim2.fromScale(wide, wide * 0.2)
-		title.Rotation = -3
-		title.TextTransparency = 1 - slam
+		-- Textes.
+		local px = stage.AbsoluteSize.X
+		itemName.TextColor3 = WHITE:Lerp(ShinyText.tint(SHINES[rank].colors, t * 0.35), 0.45)
+		ShinyText.sweep(itemBand, t - setAt - 0.5)
+		ShinyText.draw(title, t, setAt + 0.1, SHINES[rank], titleSize * px)
+		local lit = part(t, setAt + 0.1, setAt + 0.5)
+		titleGlow.Visible = lit > 0 and rank >= 2
+		titleGlow.ImageTransparency = 1 - lit * (0.5 + 0.12 * math.sin(t * 3.2))
+		titleGlow.Size = UDim2.fromScale(titleSize * ShinyText.ratio(title) * 1.25, titleSize * 2.6)
 		local waiting = tap < TAPS and t > LAND and (scene == 0 or since > 0.2)
-		local beat = if waiting then 0.115 + 0.012 * math.sin(t * 7) else 0.036
-		hint.Text = if waiting then Texts.ChestTap else Texts.ChestContinue
-		hint.TextColor3 = if waiting then WHITE else Cartoon.MUTED
-		hint.Visible = waiting or t >= rest
-		hint.Position = UDim2.fromScale(0.5, if waiting then 0.16 else 0.99) -- au-dessus du coffre, puis sous la carte
-		hint.Size = UDim2.fromScale(beat * 12, beat)
+		local struckAt = if tap > 0 then age else 10
+		ShinyText.draw(
+			tapWord,
+			t,
+			if not waiting then NEVER elseif scene > 0 then taps[tap] + swap + 0.2 else LAND,
+			SHINES[math.max(level, 1)],
+			(0.1 + 0.008 * math.sin(t * 7)) * px,
+			function(i) -- à chaque appui, les lettres sautent l'une après l'autre
+				return 0.4 * math.max(0, spring(struckAt - i * 0.035))
+			end
+		)
+		hint.Visible = t >= rest
+		hint.TextColor3 = Cartoon.MUTED:Lerp(ShinyText.tint(SHINES[rank].colors, t * 0.35), 0.5)
+		ShinyText.sweep(hintBand, t - rest - 0.4)
 		for i, pip in pips do
-			local lit = if i <= tap then t - taps[i] else -1
+			local on = if i <= tap then t - taps[i] else -1
 			pip.Visible = t > LAND and t < hold and t < dusk + 0.5
-			pip.BackgroundColor3 = if i == tap then color elseif lit >= 0 then LIGHTS[levels[i]] else Cartoon.ROW[2]
-			local wideness = 0.036 + (if lit >= 0 then 0.03 * math.exp(-lit * 9) else 0)
+			pip.BackgroundColor3 = if i == tap then color elseif on >= 0 then LIGHTS[levels[i]] else Cartoon.ROW[2]
+			local wideness = 0.036 + (if on >= 0 then 0.03 * math.exp(-on * 9) else 0)
 			pip.Size = UDim2.fromScale(wideness, wideness)
 		end
 	end
