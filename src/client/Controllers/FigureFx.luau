@@ -489,7 +489,8 @@ local function dress(
 	anchor.Name = "FigureFxStyle"
 	anchor.Size = Vector3.one * 0.2
 	local points: { Attachment } = {}
-	local ribbons: { any } = {} -- Trail, Beam ou Highlight : allumés en l'air
+	local ribbons: { any } = {} -- Trail ou Beam
+	local shadow: Highlight? = nil -- silhouette du corps en vol
 	local hasTrail = false
 	for _, child in copy:GetChildren() do
 		local only = child:GetAttribute("Figure")
@@ -497,7 +498,7 @@ local function dress(
 			child:Destroy()
 		elseif child:IsA("Highlight") then
 			child.Adornee = character
-			table.insert(ribbons, child)
+			shadow = child
 		elseif child:IsA("Attachment") then
 			local part = child:GetAttribute("Part")
 			local onBody = if typeof(part) == "string" then bodyPart(character, part) else nil
@@ -547,11 +548,17 @@ local function dress(
 		end,
 		air = function(on)
 			for _, ribbon in ribbons do
-				if on or not ribbon:IsA("Highlight") then
-					ribbon.Enabled = on
-				else -- la silhouette quitte le corps en douceur
-					TweenService:Create(ribbon, SHADOW_FADE, { FillTransparency = 1, OutlineTransparency = 1 }):Play()
-				end
+				ribbon.Enabled = on
+			end
+			local body = shadow
+			if body and on then
+				body.Enabled = true
+			elseif body then
+				-- Un seul fondu (`finish` rappelle air), puis on la retire : invisible, elle cacherait les autres contours du
+				-- personnage (touché, carte joker, figure suivante).
+				shadow = nil
+				TweenService:Create(body, SHADOW_FADE, { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+				Debris:AddItem(body, SHADOW_FADE.Time)
 			end
 			each("Along", function(emitter)
 				emitter.Enabled = on
