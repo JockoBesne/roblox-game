@@ -2,6 +2,9 @@
 -- Valeurs partagées entre serveur et client. Une table par sujet : chacun ne modifie que la sienne.
 return {
 	GameName = "Aura Dodge",
+	-- Groupe de collision des personnages : ils se traversent (Systems/Collisions). Un rayon vers le sol le prend aussi,
+	-- pour ne pas s'arrêter sur un joueur.
+	PlayersGroup = "Players",
 
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
@@ -78,10 +81,6 @@ return {
 		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
 		DoubleJumpHeight = 8.5, -- double saut : 2e bond 2 studs plus haut que le 1er ; voir Movement.MaxHeight
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
-		-- Salto du double saut (Animations.SaltoAvant) : sa vitesse est calée sur le temps en l'air, d'après la hauteur
-		-- au-dessus du sol (Util/JumpMath). Sans sol sous les pieds (vide), on prend cette hauteur par défaut.
-		SaltoDefaultAbove = 3,
-		AirStepPitch = 0.05, -- son d'appui sur l'air : hauteur qui varie de ±5 % à chaque saut
 	},
 
 	-- Combos de style et frôlements (GAME.md, sections 5 et 7). Utilisé par Server.Systems.Combo.
@@ -126,22 +125,13 @@ return {
 		-- Recharge minimale (bonus Dash rapide) : jamais sous 1 / limite du remote Dash (2/s), sinon des dashs seraient coupés.
 		MinCooldown = 0.5,
 		-- Dash en l'air (après un ou deux sauts) : un bond, comme si l'air comprimé sous les pieds le propulsait. Il
-		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s. Animation PasDAir de Gwendal jouée
-		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.
+		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s.
 		-- Hauteur max ≈ 18 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
 		-- figures retirent le flottement), sous Movement.MaxHeight.
-		-- Le temps en l'air change avec la hauteur (0,5 à 1 s) : après le dash (repère FinDash, AnimHoldAt), la pose en
-		-- vol ralentit à AnimHoldSpeed ; au vrai contact avec le sol, elle accélère (AnimLandSpeed) :
-		-- fin du vol puis réception (repère Atterrissage, 0,86), sans saut brusque de pose.
 		Air = {
 			Pop = 1.5,
 			Gravity = 0.4,
 			Hang = 0.7,
-			AnimFrom = 0.4,
-			AnimSpeed = 0.7,
-			AnimHoldAt = 0.66,
-			AnimHoldSpeed = 0.1,
-			AnimLandSpeed = 1.8,
 		},
 	},
 
@@ -156,7 +146,6 @@ return {
 	Camera = {
 		MinZoom = 0.5, -- studs : zoom au plus près = première personne (le jeu démarre dézoomé au maximum)
 		Fov = 70, -- champ de vision au repos (degrés)
-		DashKick = 8, -- degrés de champ de vision en plus à son propre dash
 		FigureKick = 5, -- degrés en plus pour une figure vers l'avant
 		FigureRoll = 4, -- degrés de penché du côté d'une roue (pas en première personne)
 		MaxKick = 14, -- impulsions cumulées au plus
@@ -170,29 +159,34 @@ return {
 		GrazeRise = 0.02, -- vitesse en plus par point de combo…
 		GrazeRiseCap = 20, -- …jusqu'à ce combo
 		Figure = { Id = "rbxassetid://9126076030", Volume = 0.8, Speed = 1 }, -- esquive en figure (×2)
+		-- Le même moment avec un style rare ou plus : son propre son (art/sons/figures.py ; vide = celui du dessus).
+		FigureStyles = {
+			MartialSpirit = { Id = "rbxassetid://103131201786323", Volume = 0.8, Speed = 1 },
+			PrimaDonna = { Id = "rbxassetid://76898937260596", Volume = 0.8, Speed = 1 },
+			ZeroGravity = { Id = "rbxassetid://140041167544895", Volume = 0.8, Speed = 1 },
+			Showstopper = { Id = "rbxassetid://124395582903107", Volume = 0.8, Speed = 1 },
+			SkySurfer = { Id = "rbxassetid://128869008470135", Volume = 0.8, Speed = 1 },
+			TigerInstinct = { Id = "rbxassetid://90769109958196", Volume = 0.8, Speed = 1 },
+			TotalEclipse = { Id = "rbxassetid://83582096453096", Volume = 0.8, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
-		-- Appui sur l'air du double saut (Gwendal) : « pouf » fait maison, source art/sons/pouf_double_saut.wav.
-		-- Entendu par le seul joueur qui saute (comme les autres sons) : pas de vacarme quand tout le serveur saute.
-		AirStep = { Id = "rbxassetid://74412846880831", Volume = 0.25, Speed = 1.15 }, -- Speed : plus aigu (et un peu plus court)
-		-- Pas d'air (dash en l'air, Controllers/Dash), choisi par Gwendal à l'essai en jeu. Start : on saute le blanc
-		-- du début du fichier, pour que le souffle tombe pile à l'appui.
-		AirDash = { Id = "rbxassetid://9126229710", Volume = 0.5, Speed = 1, Start = 0.08 },
-		-- Dash au sol (Controllers/Dash) : trois couches, fiche de Gwendal (2026-12-23). Start est réglé pour que le pic tombe
-		-- à 75 ms de l'appui (onde de choc), 115 ms (vitesse) et 360 ms (pieds plantés ; ce son part à SkidAt).
-		DashBurst = {
-			Id = "rbxassetid://9119378275",
-			Volume = 0.75,
-			Speed = 1.15,
-			Start = 0.765,
-			Hold = 0.17,
-			Fade = 0.1,
-		}, -- explosion
-		DashRush = { Id = "rbxassetid://9120704519", Volume = 1.15, Speed = 1, Start = 0.035, Hold = 0.25, Fade = 0.08 }, -- souffle
-		DashSkid = { Id = "rbxassetid://9125380617", Volume = 1.5, Speed = 1, Start = 0.76, Hold = 0.15, Fade = 0.22 }, -- glissade sur terre
-		DashSkidAt = 0.31, -- secondes après l'appui
-		DashSkidRunFadeAt = 0.43, -- si le joueur repart en courant, le dérapage s'éteint à partir de ce moment
+		-- Gestes (Controllers/MoveFx, Jump et Footsteps), famille « Impact » choisie par Gwendal le 27/12 : sons maison
+		-- (art/sons/gestes), à publier au nom du groupe. Entendus par le seul joueur qui fait le geste.
+		Moves = {
+			Jump = { Id = "", Volume = 0.4, Speed = 1 }, -- saut depuis le sol
+			Salto = { Id = "", Volume = 0.45, Speed = 1 }, -- double saut
+			AirDash = { Id = "", Volume = 0.6, Speed = 1 }, -- dash en l'air
+			Dash = { Id = "", Volume = 0.7, Speed = 1 }, -- dash au sol, dérapage compris
+			Roll = { Id = "", Volume = 0.55, Speed = 1 }, -- roulade après une grande chute
+			Land = { Id = "", Volume = 0.6, Speed = 1 }, -- réception (légère après un saut normal)
+			Step = { Id = "", Volume = 0.2, Speed = 1 }, -- chaque pas de course
+			Dive = { Id = "", Volume = 0.5, Speed = 1 }, -- plongeon
+			DiveLand = { Id = "", Volume = 0.55, Speed = 1 }, -- mains, dos puis pieds au sol
+			Wheel = { Id = "", Volume = 0.5, Speed = 1 }, -- roue
+			WheelLand = { Id = "", Volume = 0.5, Speed = 1 }, -- un pied puis l'autre
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
 		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
 		Spring = { Id = "rbxassetid://12222124", Volume = 0.6, Speed = 1, Start = 0.1 },
@@ -202,33 +196,100 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
+		-- Trou noir entre deux arènes (Controllers/BlackHole, Controllers/Transition) : sons maison, art/sons/trou_noir.py.
+		-- Publiés au nom du groupe.
+		HoleRumble = { Id = "rbxassetid://102470919576395", Volume = 0.55, Speed = 1 }, -- grondement qui monte, pendant toute l'aspiration
+		HoleWhoosh = { Id = "rbxassetid://71761080318953", Volume = 0.8, Speed = 1 }, -- souffle de la plongée, au plus fort quand l'écran devient noir
+		HoleBoom = { Id = "rbxassetid://78356072455158", Volume = 0.75, Speed = 1 }, -- coup sourd quand l'écran se rouvre
+		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
+		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
+		Exercise = {
+			Orb1 = { Id = "rbxassetid://131043880662258", Volume = 0.4, Speed = 1 }, -- clic « Bien »
+			Orb2 = { Id = "rbxassetid://89132966403617", Volume = 0.45, Speed = 1 },
+			Orb3 = { Id = "rbxassetid://85161044621251", Volume = 0.5, Speed = 1 },
+			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
+			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1 },
+			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1 },
+			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1 },
+			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
+			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
+			-- Style dessin animé (art/haltere, sources sons.py) : une seule force, publiés au nom du groupe.
+			Lift = { Id = "rbxassetid://117238660397774", Volume = 0.45, Speed = 1 }, -- chaque squat
+			Pop = { Id = "rbxassetid://121378552225988", Volume = 0.5, Speed = 1 }, -- le bouton surgit
+			Blast = { Id = "rbxassetid://107116983725753", Volume = 0.7, Speed = 1 }, -- bouton touché
+			Level = { Id = "rbxassetid://98777044427029", Volume = 0.7, Speed = 1 }, -- nouvel haltère
+			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
+			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
 	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
-	-- AirFlip, Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
+	-- Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
 	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne.
 	Animations = {
-		-- Dash : course ninja faite à la main (AnimationsAPublier.Dash, à publier) ; en attendant, l'ancienne.
-		Dash = { Id = "rbxassetid://112978874402185", Speed = 1 },
-		-- Saut depuis le sol (Gwendal, #91) : 0,70 s jouée à 1,36 pour finir pile à la réception d'un saut de 6,5.
-		Jump = { Id = "rbxassetid://137116816423337", Speed = 1.36 },
-		-- Course (Gwendal, #91) : remplace la course de Roblox (script Animate), en boucle, calée sur WalkSpeed 16.
-		Run = { Id = "rbxassetid://95806154032681", Speed = 1 }, -- Speed non utilisé : Animate règle la course
-		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : saut pendant un dash au sol
-		-- Double saut (Gwendal) : salto avant groupé qui prend appui sur l'air (0,70 s, repère Poussee), joué à la vitesse
-		-- qui le fait durer le temps en l'air (Jump.SaltoDefaultAbove), puis petite flexion à l'atterrissage (0,22 s).
-		SaltoAvant = { Id = "rbxassetid://87755517899125", Speed = 1 },
-		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
+		-- Gestes de Gwendal (27/12), à publier au nom du groupe. Vide : l'animation de Roblox.
+		Run = { Id = "", Speed = 1 }, -- course, en boucle, calée sur 20 studs/s ; Speed non utilisé : Animate la règle
+		Dash = { Id = "", Speed = 1 }, -- dash au sol et son dérapage
+		-- Gestes en l'air : la pose de chute est tenue jusqu'au sol (Controllers/Jump les y arrête).
+		Jump = { Id = "", Speed = 1 }, -- saut depuis le sol…
+		JumpLeft = { Id = "", Speed = 1 }, -- …et le même de l'autre côté, un saut sur deux
+		SaltoAvant = { Id = "", Speed = 1 }, -- double saut
+		PasDAir = { Id = "", Speed = 1 }, -- dash en l'air
+		Fall = { Id = "", Speed = 1 }, -- tombé d'un bord sans sauter
+		Roll = { Id = "", Speed = 1 }, -- grande chute en courant (0,44 s)
+		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 }, -- grande chute sans bouger
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
+		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
+		Curl = { Id = "rbxassetid://91097615742113", Speed = 1 }, -- arène libre du Néon, pareil (art/animations/Curl.json)
+		Deadlift = { Id = "rbxassetid://110740552392089", Speed = 1 }, -- arène libre d'Inferno (art/animations/Deadlift.json)
+		PushUp = { Id = "rbxassetid://109872141823331", Speed = 1 }, -- arène libre de la Forest (art/animations/PushUp.json)
+		PullUp = { Id = "rbxassetid://86119122650622", Speed = 1 }, -- arène libre du Gladiateur (art/animations/PullUp.json)
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
 		-- Au sol, la vitesse est recalculée pour finir à la réception du saut ; Speed sert si la durée est inconnue.
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
-		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
+	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.
+	-- Faites par art/emotes/exporter.py, publiées par le groupe.
+	Emotes = {
+		PeaceSign = { Loop = "rbxassetid://80995982838727" },
+		Clap = { Loop = "rbxassetid://114705536164542" },
+		LetsGo = { Loop = "rbxassetid://138351466543234" },
+		StadiumWave = { Loop = "rbxassetid://109669608798173" },
+		Facepalm = { Intro = "rbxassetid://77465615555434", Loop = "rbxassetid://94557328050495" },
+		Jawline = { Loop = "rbxassetid://83140791734058" },
+		DustOff = { Loop = "rbxassetid://96001046958501" },
+		TooCool = { Intro = "rbxassetid://72882985379016", Loop = "rbxassetid://85112324991833" },
+		HypeHorn = { Loop = "rbxassetid://132815175564266" },
+		VillainArc = { Intro = "rbxassetid://78360787411888", Loop = "rbxassetid://90764201263628" },
+		AboveYou = { Intro = "rbxassetid://75571950734544", Loop = "rbxassetid://80876082171599" },
+		AuraFarmer = { Loop = "rbxassetid://122685491856689" },
+		PowerUp = { Intro = "rbxassetid://116250195965548", Loop = "rbxassetid://95554514597204" },
+		DontLookBack = { Intro = "rbxassetid://112977073453434", Loop = "rbxassetid://73137685000702" },
+		Untouchable = { Intro = "rbxassetid://139180132261326", Loop = "rbxassetid://75805092869962" },
+		CleanCut = { Intro = "rbxassetid://102120555390719", Loop = "rbxassetid://86550421847801" },
+	} :: { [string]: { Intro: string?, Loop: string } },
+
+	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).
+	-- Mêmes durées et mêmes repères que les figures de base : Figures.Airborne et le serveur ne changent pas.
+	-- Id vide = pas encore publiée : la figure de base est jouée.
+	FigureStyles = {
+		Shinobi = { JumpOverCourt = "rbxassetid://136398673711614", RoueSautee = "rbxassetid://128197593770063" },
+		FreeRunner = { JumpOverCourt = "rbxassetid://120444244310768", RoueSautee = "rbxassetid://132771225150777" },
+		BBoy = { JumpOverCourt = "rbxassetid://138216572761075", RoueSautee = "rbxassetid://133924723155691" },
+		PerfectTen = { JumpOverCourt = "rbxassetid://137741845945662", RoueSautee = "rbxassetid://113111739206047" },
+		CrashDummy = { JumpOverCourt = "rbxassetid://107313201650447", RoueSautee = "rbxassetid://127973877860730" },
+		MartialSpirit = { JumpOverCourt = "rbxassetid://89171832970420", RoueSautee = "rbxassetid://127816655783945" },
+		PrimaDonna = { JumpOverCourt = "rbxassetid://133491709772440", RoueSautee = "rbxassetid://119315277358216" },
+		ZeroGravity = { JumpOverCourt = "rbxassetid://118729911248712", RoueSautee = "rbxassetid://111013558844056" },
+		Showstopper = { JumpOverCourt = "rbxassetid://127396004358781", RoueSautee = "rbxassetid://74573805004025" },
+		SkySurfer = { JumpOverCourt = "rbxassetid://112566702383737", RoueSautee = "rbxassetid://135723106458763" },
+		TigerInstinct = { JumpOverCourt = "rbxassetid://122931069960956", RoueSautee = "rbxassetid://80376344673429" },
+		TotalEclipse = { JumpOverCourt = "", RoueSautee = "" }, -- gestes refaits le 26/12 : à publier de nouveau
+	} :: { [string]: { [string]: string } },
 
 	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
 	-- (Controllers/Figures). En l'air, la touche ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
@@ -311,7 +372,8 @@ return {
 	-- Classements mondiaux du hub (GAME.md, sections 4 et 7), Server.Systems.Leaderboards et Controllers/Leaderboards.
 	Leaderboards = {
 		RefreshSeconds = 60, -- hub : relecture des classements Roblox, partagée par tout le serveur
-		SwapSeconds = 6, -- panneau : alterne semaine / tous les temps
+		WaveSeconds = 30, -- vagues infinies : une arène relue à chaque fois (Roblox limite les lectures par minute)
+		SwapSeconds = 10, -- panneau : alterne semaine / tous les temps
 		Shown = 10, -- lignes affichées sur un panneau
 		Ranked = 100, -- au-delà, « pas encore dans le top 100 »
 	},
@@ -327,18 +389,70 @@ return {
 		-- Au niveau Max : vitesse, saut, longueur et recharge du dash, chances d'épique et légendaire améliorées de 15 %.
 		-- En ligne droite : +0,03 % par niveau (Util/Level.boost, appliqué par Systems/Bonuses).
 		MaxBoost = 0.15,
+		-- Combo : +1 point par esquive tous les ComboEvery niveaux, soit +5 au niveau Max (Util/Level.combo).
+		ComboEvery = 100,
 	},
 
-	-- Entraînement dans les arènes (#224) : XP par minute, en jouant (Play) et en restant AFK (Afk). Affichage seulement
-	-- pour l'instant. 0 = pas encore choisi, montré « +00 XP/min ».
+	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
+	-- (Afk) : chiffres de Gwendal et Chêne. Seulement de l'XP, jamais de pièces ni de succès.
 	Training = {
 		XPPerMinute = {
-			Sport = { Play = 0, Afk = 0 },
-			Forest = { Play = 0, Afk = 0 },
-			Neon = { Play = 0, Afk = 0 },
-			Gladiator = { Play = 0, Afk = 0 },
-			Inferno = { Play = 0, Afk = 0 },
+			Sport = { Play = 200, Afk = 50 },
+			Forest = { Play = 600, Afk = 150 },
+			Neon = { Play = 1000, Afk = 250 },
+			Gladiator = { Play = 1400, Afk = 350 },
+			Inferno = { Play = 1800, Afk = 450 },
 		} :: { [string]: { Play: number, Afk: number } },
+		EndDuration = 20, -- après une défaite, sans clic sur REJOUER : retour au hub
+		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
+		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
+		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
+		-- Arène libre : une répétition toutes les RepSeconds s avec le premier haltère, de plus en plus
+		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
+		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
+		Free = {
+			Arenas = { Sport = "Squat", Forest = "PushUp", Neon = "Curl", Gladiator = "PullUp", Inferno = "Deadlift" } :: { [string]: string },
+			-- Objets hauts (ou charges pendues bas) : recul de caméra en plus, par stud entre la prise et leur centre.
+			CameraRise = { Forest = 1.4, Neon = 1.4, Gladiator = 1.3, Inferno = 1 } :: { [string]: number },
+			-- Recul maximum, en studs, pour rester dans l'arène avec un objet plus large qu'elle (l'île du dernier palier).
+			CameraMax = { Inferno = 60 } :: { [string]: number },
+			-- Objet plus grand que l'arène : dès ce Tier (0 = premier), le joueur s'entraîne sur un rocher de Height studs, et
+			-- son objet passe au-dessus des tribunes. Le géant et ce qui vole (Hide : début de leur nom) disparaissent, chez lui seulement.
+			Giant = {
+				Inferno = { Tier = 59, Height = 16, Hide = { "Inferno_Vampire", "Inferno_Bat" } },
+			} :: { [string]: { Tier: number, Height: number, Hide: { string } } },
+			RepSeconds = 2,
+			RepFastest = 1,
+			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
+			-- À l'écran, les squats suivent la musique (art/haltere/sons.py) : un tous les SquatBeats temps de Beat s, et
+			-- deux fois plus vite en bonus. Elle accélère avec les haltères, jusqu'à TempoMax.
+			Beat = 0.6,
+			SquatBeats = 2,
+			TempoMax = 1.2,
+			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, près
+			-- d'une heure à la fin. Environ 20 h sans cliquer, 10 h en touchant tout. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- stylua: ignore
+			Tiers = {
+				10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450,
+				520, 595, 675, 760, 850, 945, 1050, 1200, 1400, 1650, 1950, 2300,
+				2700, 3150, 3650, 4200, 4800, 5450, 6150, 6900, 7700, 8550, 9450, 10400,
+				11400, 12500, 13700, 15000, 16400, 17900, 19500, 21200, 23000, 24900, 26900, 29000,
+				31200, 33500, 35900, 38400, 41000, 43700, 46500, 49400, 52400, 55500, 58700,
+			},
+			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
+			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
+			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
+			HitReps = 3,
+			StreakMax = 5, -- « Parfait » d'affilée : une répétition de plus à chaque fois, jusqu'à 5 de plus
+			FuryHits = 5,
+			FurySeconds = 10,
+			FurySpeed = 2,
+			-- Pub facultative contre une part (Share) de l'haltère en cours (Systems/ExerciseAd). Product : id du produit
+			-- à créer sur le Creator Hub ; 0 = pas de pub. Secondes : avant la 1re proposition, entre deux, à l'écran.
+			Ad = { Product = 0, Share = 0.15, First = 180, Every = 420, Stay = 30 },
+			IdleWarning = 900, -- s sans toucher à rien : message (Roblox déconnecte à 1 200)
+		},
+		Endless = { FromWave = 25, IntervalFactor = 0.93, MinInterval = 0.3, SpeedStep = 2, MaxSpeed = 110 },
 	},
 
 	-- Arène (GAME.md, section 2). Le centre vient de Workspace.Arena.Floor s'il existe.
@@ -346,8 +460,8 @@ return {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
 		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
-		-- Découvertes plus longues : entrée dans le Colisée par une arcade, « 6-7 » du vampire. Par Theme.
-		RevealDuration = { Gladiator = 9, Inferno = 7 } :: { [string]: number },
+		-- Découvertes plus longues, le temps de passer devant les personnages du décor (Controllers/Cinematic). Par Theme.
+		RevealDuration = { Forest = 7, Neon = 9, Gladiator = 11, Inferno = 8.5 } :: { [string]: number },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.

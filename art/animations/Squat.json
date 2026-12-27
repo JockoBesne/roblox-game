@@ -1,0 +1,452 @@
+{
+ "name": "Squat",
+ "rig": "R15",
+ "loop": true,
+ "priority": "Action",
+ "keyframes": [
+  {
+   "time": 0,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.05,
+      0.0
+     ],
+     "rotation": [
+      -1,
+      0,
+      0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      1,
+      0,
+      0
+     ]
+    },
+    "RightHip": {
+     "aimAt": [
+      0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      -0.38,
+      0,
+      -1
+     ]
+    },
+    "LeftHip": {
+     "aimAt": [
+      -0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      0.38,
+      0,
+      -1
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      102.41,
+      -39.85,
+      77.01
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      102.41,
+      39.85,
+      -77.01
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    }
+   },
+   "easing": {
+    "style": "CubicV2",
+    "direction": "InOut"
+   },
+   "name": "Haut"
+  },
+  {
+   "time": 1.1,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.1,
+      0.55
+     ],
+     "rotation": [
+      -24,
+      0,
+      0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -4,
+      0,
+      0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      21,
+      0,
+      0
+     ]
+    },
+    "RightHip": {
+     "aimAt": [
+      0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      -0.38,
+      0,
+      -1
+     ]
+    },
+    "LeftHip": {
+     "aimAt": [
+      -0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      0.38,
+      0,
+      -1
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      102.41,
+      -39.85,
+      77.01
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      102.41,
+      39.85,
+      -77.01
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    }
+   },
+   "easing": {
+    "style": "CubicV2",
+    "direction": "InOut"
+   },
+   "name": "Bas"
+  },
+  {
+   "time": 1.25,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -1.14,
+      0.56
+     ],
+     "rotation": [
+      -25,
+      0,
+      0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      -6,
+      0,
+      0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      20,
+      0,
+      0
+     ]
+    },
+    "RightHip": {
+     "aimAt": [
+      0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      -0.38,
+      0,
+      -1
+     ]
+    },
+    "LeftHip": {
+     "aimAt": [
+      -0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      0.38,
+      0,
+      -1
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      102.41,
+      -39.85,
+      77.01
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      102.41,
+      39.85,
+      -77.01
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    }
+   },
+   "easing": {
+    "style": "CubicV2",
+    "direction": "InOut"
+   }
+  },
+  {
+   "time": 1.7,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.03,
+      -0.02
+     ],
+     "rotation": [
+      1,
+      0,
+      0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      5,
+      0,
+      0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      -5,
+      0,
+      0
+     ]
+    },
+    "RightHip": {
+     "aimAt": [
+      0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      -0.38,
+      0,
+      -1
+     ]
+    },
+    "LeftHip": {
+     "aimAt": [
+      -0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      0.38,
+      0,
+      -1
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      102.41,
+      -39.85,
+      77.01
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      102.41,
+      39.85,
+      -77.01
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    }
+   },
+   "easing": {
+    "style": "CubicV2",
+    "direction": "InOut"
+   },
+   "name": "Rep",
+   "markers": [
+    {
+     "name": "Rep",
+     "value": ""
+    }
+   ]
+  },
+  {
+   "time": 2.0,
+   "joints": {
+    "Root": {
+     "position": [
+      0,
+      -0.05,
+      0.0
+     ],
+     "rotation": [
+      -1,
+      0,
+      0
+     ]
+    },
+    "Waist": {
+     "rotation": [
+      0,
+      0,
+      0
+     ]
+    },
+    "Neck": {
+     "rotation": [
+      1,
+      0,
+      0
+     ]
+    },
+    "RightHip": {
+     "aimAt": [
+      0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      -0.38,
+      0,
+      -1
+     ]
+    },
+    "LeftHip": {
+     "aimAt": [
+      -0.78,
+      -2.93,
+      0.05
+     ],
+     "bendToward": [
+      0.38,
+      0,
+      -1
+     ]
+    },
+    "RightShoulder": {
+     "rotation": [
+      102.41,
+      -39.85,
+      77.01
+     ]
+    },
+    "RightElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    },
+    "LeftShoulder": {
+     "rotation": [
+      102.41,
+      39.85,
+      -77.01
+     ]
+    },
+    "LeftElbow": {
+     "rotation": [
+      107.43,
+      0.0,
+      -0.0
+     ]
+    }
+   },
+   "easing": {
+    "style": "CubicV2",
+    "direction": "InOut"
+   }
+  }
+ ]
+}

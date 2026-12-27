@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang=fr><meta charset=utf-8><title>Sons de l'arène libre</title>
+<style>body{font:18px system-ui;background:#17131f;color:#f4effa;max-width:560px;margin:40px auto;padding:0 20px}button{display:block;width:100%;margin:10px 0;padding:16px;border:0;border-radius:12px;background:#4a2f86;color:#fff;font:inherit;text-align:left;cursor:pointer}button:hover,button:focus-visible{background:#6a45bd}.k{background:#8a5a12}.k:hover,.k:focus-visible{background:#b3761a}p{color:#b9aecb}</style>
+<h1>Sons de l'arène libre</h1><p>Le premier bouton joue tout ensemble, comme dans le jeu : la musique s'emballe pendant le bonus, puis pendant la furie.</p>
+<button class=k id=all>Écouter 30 secondes de jeu</button><button class=k id=stop>Tout arrêter</button>
+<button id=calm>Musique, au calme</button><button id=hot>Musique, pendant un bonus</button>
+<button data-s=Levee>Un squat</button><button data-s=Bouton>Le bouton apparaît</button><button data-s=Bonus>Clic : l'explosion</button><button data-s=Niveau>Nouvel haltère</button>
+<script>
+const V={Levee:.45,Bouton:.5,Bonus:.7,Niveau:.7,Musique:.4,MusiqueBonus:0},N=[0,4,7,9,7,4,2,-3];let on=[],tm=[];
+const $=i=>document.getElementById(i),at=(s,f)=>tm.push(setTimeout(f,s*1000));
+const play=(k,r=1,v=V[k])=>{const a=new Audio(k+'.wav');a.volume=v;a.loop=k.startsWith('Musique');a.preservesPitch=false;a.playbackRate=r;a.play();on.push(a);return a};
+const stop=()=>{on.forEach(a=>a.pause());tm.forEach(clearTimeout);on=[];tm=[]};
+$('stop').onclick=stop;
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>play(b.dataset.s));
+$('calm').onclick=()=>{stop();play('Musique')};
+$('hot').onclick=()=>{stop();play('Musique');play('MusiqueBonus',1,.4)};
+$('all').onclick=()=>{stop();play('Musique');const h=play('MusiqueBonus');let i=0;
+const fast=s=>(s>9.5&&s<12.1)||(s>19.1&&s<28.8);
+for(let s=1.2;s<30;s+=fast(s)?.6:1.2){const n=N[i++%8];at(s,()=>play('Levee',2**(n/12)))}
+at(7,()=>play('Bouton'));at(17,()=>play('Bouton'));
+for(const[a,b]of[[9.6,12],[19.2,28.8]]){at(a,()=>{play('Bonus');h.volume=.4});at(b,()=>h.volume=0)}
+at(28.8,()=>play('Niveau'));at(31,stop)};
+</script></html>

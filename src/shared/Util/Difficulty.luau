@@ -62,6 +62,23 @@ function Difficulty.forWave(wave: number, alivePlayers: number): WaveDifficulty
 	}
 end
 
+-- Vagues infinies de l'entraînement (#224), un seul joueur : types de balles de l'arène (rang `arena`) dès la vague 1,
+-- cadence, vitesse et tirs doubles de la vague jouée, puis une montée sans fin après Config.Training.Endless.FromWave.
+function Difficulty.forTraining(wave: number, arena: number): WaveDifficulty
+	local cfg, endless = Config.Difficulty, Config.Training.Endless
+	wave = atLeastOne(wave)
+	local d = Difficulty.forWave(arena * Config.Round.WavesPerArena, 1) -- types et salves : dernière vague de l'arène
+	local pace = Difficulty.forWave(math.min(wave, cfg.InfernoFromWave - 1), 1) -- sans les bonus de l'Inferno
+	local inferno = arena * Config.Round.WavesPerArena >= cfg.InfernoFromWave
+	local extra = math.max(0, wave - endless.FromWave)
+	d.interval = pace.interval * (if inferno then cfg.InfernoInterval else 1) * endless.IntervalFactor ^ extra
+	d.interval = math.max(d.interval, endless.MinInterval)
+	d.speed = pace.speed + (if inferno then cfg.InfernoSpeed else 0) + endless.SpeedStep * extra
+	d.speed = math.min(d.speed, endless.MaxSpeed)
+	d.doubleShotChance = Difficulty.forWave(wave, 1).doubleShotChance
+	return d
+end
+
 -- Type de la balle pour un tirage `roll` entre 0 et 1 : les chances se suivent, le reste est une balle normale.
 function Difficulty.kind(d: WaveDifficulty, roll: number): Types.BallKind
 	local chances: { { kind: Types.BallKind, chance: number } } = {

@@ -30,6 +30,16 @@ return function(t)
 		expect.equal(Pass.tierOf(data.Pass.Stars), Pass.tiers)
 	end)
 
+	t.test("montants : 18 cases gratuites ; toute la voie Or rend moins que son prix", function()
+		local count, gold = 0, 0
+		for tier = 1, Pass.tiers do
+			count += if Pass.reward(tier, false) then 1 else 0
+			gold += (Pass.reward(tier, true) :: any).coins
+		end
+		expect.equal(count, 18)
+		expect.truthy(gold < Pass.price)
+	end)
+
 	t.test("case gratuite : une seule fois, palier atteint seulement", function()
 		local data = at(1)
 		expect.equal(PassRules.claim(data, 3, false), 0)
@@ -54,7 +64,7 @@ return function(t)
 
 	t.test("achat refusé après la fin, mais on récupère encore ses gains", function()
 		local data = at(1)
-		data.Coins = 1000
+		data.Coins = Pass.price
 		expect.falsy(PassRules.buy(data, Pass.endDay))
 		expect.truthy(PassRules.claimAll(data) > 0)
 	end)

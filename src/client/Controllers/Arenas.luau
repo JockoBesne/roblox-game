@@ -48,6 +48,10 @@ function Arenas.reached(i: number): boolean
 	return i == 1 or (typeof(best) == "number" and best >= i)
 end
 
+function Arenas.color(i: number): Color3
+	return COLORS[ORDER[i]]
+end
+
 -- Première vague jouée dans cette arène pendant une Coupe.
 function Arenas.firstWave(i: number): number
 	return (i - 1) * Config.Round.WavesPerArena + 1

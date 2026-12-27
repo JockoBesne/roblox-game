@@ -1,14 +1,17 @@
 --!strict
--- Effets visuels des 3 figures de style (#91), vus par tous. Affichage seulement, aucun remote.
+-- Effets visuels des figures des styles de la boutique (#91, #160), vus par tous. Affichage seulement, aucun remote.
 -- Chaque client regarde les animations jouées par tous les personnages (Roblox les montre déjà à tout le monde) et
 -- pose les effets sur les repères des animations : Saut, Impact, Releve, Poussee, FinDash.
 -- Effets faits par script et validés par Gwendal dans sa copie d'essai (animations.rbxl) :
 -- - JumpOverCourt (avant) : images rémanentes serrées et lignes de vitesse en l'air, poussière et graviers.
 -- - RoueSautee (côté) : ruban aux pieds qui dessine l'arc, images rémanentes en l'air, « pouf » sous chaque pied.
--- - PasDAir (dash en l'air) : onde de choc (anneau Air1 + liseré foncé) au point de départ, traînées de vitesse pendant le dash.
+-- Les deux figures de base et le dash en l'air ont leurs effets dans Controllers/MoveFx.
+-- Styles de la boutique (#160) : couleur et effets du modèle ReplicatedStorage.Assets.Cosmetics.Figures.<Id>, écrit par
+-- art/figures/effets.py (le contrat est en tête de ce fichier). Sans modèle, les effets de base.
 -- Téléphone : les images rémanentes (copies du corps, l'effet le plus lourd) pour son propre personnage, et pour au plus
 -- MAX_OTHER_GHOSTS autres joueurs proches. Tout le reste est éphémère (Debris), sans collision ni requête.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +20,7 @@ local TweenService = game:GetService("TweenService")
 
 local Animations = require(script.Parent.Animations)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 
 -- Réglages visuels.
 local COLOR = Color3.fromRGB(220, 235, 255) -- blanc bleuté : rubans, anneaux, lignes
@@ -25,6 +29,9 @@ local PEBBLE_COLOR = Color3.fromRGB(150, 135, 115)
 local GHOST_RANGE = 60 -- studs : au-delà, pas d'images rémanentes sur les autres joueurs
 local MAX_OTHER_GHOSTS = 2 -- autres joueurs avec images rémanentes en même temps
 local OTHER_GHOST_STEP = 1 / 8 -- secondes entre deux images rémanentes d'un autre joueur
+local STYLE_FADE = 1.5 -- secondes gardées après la figure pour les effets d'un style (le plus long dure 1,25 s)
+local OWN_HERO_OPACITY = 0.3 -- opacité du grand final sur son propre écran : on doit voir les balles à travers
+local SHADOW_FADE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local GHOST_HOLD = 0.06 -- secondes où la silhouette reste figée avant de s'effacer
 local GHOST_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -34,7 +41,8 @@ local FigureFx = {}
 
 local player = Players.LocalPlayer
 local folder: Folder? = nil
-local figureById: { [string]: Figure } = {}
+type Look = { figure: Figure, style: string? }
+local lookById: { [string]: Look } = {} -- par numéro d'animation, et par nom pour celles pas encore publiées (Studio)
 local active: { [Model]: () -> () } = {} -- figure en cours par personnage : la fonction qui l'arrête
 local lastStart: { [Model]: { [string]: number } } = {}
 local otherGhosts = 0 -- autres joueurs qui ont des images rémanentes en ce moment
@@ -54,10 +62,6 @@ local function fxFolder(): Folder
 	created.Parent = workspace
 	folder = created
 	return created
-end
-
-local function lerp(a: number, b: number, k: number): number
-	return a + (b - a) * k
 end
 
 local function bodyPart(character: Model, name: string): BasePart?
@@ -149,7 +153,7 @@ local function dustAt(groundY: number, position: Vector3, count: number)
 end
 
 -- Image rémanente : une silhouette blanc bleuté du corps, figée un instant puis effacée.
-local function ghostSnapshot(character: Model, root: BasePart, transparency: number)
+local function ghostSnapshot(character: Model, root: BasePart, transparency: number, color: Color3)
 	local copies: { BasePart } = {}
 	for _, child in character:GetChildren() do
 		if child:IsA("BasePart") and child ~= root then
@@ -162,7 +166,7 @@ local function ghostSnapshot(character: Model, root: BasePart, transparency: num
 				copy.CanQuery = false
 				copy.CastShadow = false
 				copy.Material = Enum.Material.SmoothPlastic
-				copy.Color = GHOST_COLOR
+				copy.Color = color
 				copy.Transparency = transparency
 				copy.CFrame = child.CFrame
 				copy.Parent = fxFolder()
@@ -178,315 +182,8 @@ local function ghostSnapshot(character: Model, root: BasePart, transparency: num
 	end)
 end
 
--- Dash en l'air (pas d'air) : effets dans les couleurs de l'air du double saut (Controllers/AirStepFx), en 3 temps.
--- 1. Onde de choc au point de départ : anneau blanc (texture Air1) sur un anneau foncé, perpendiculaire au dash.
---    L'anneau part petit et éclatant (le claquement), puis tout s'élargit et s'efface. L'onde reste sur place pendant
---    que le joueur file : on voit qu'il l'a traversée.
--- 2. Traînées de vitesse autour du corps pendant le dash : traits blancs lumineux + un sur trois bleu ciel.
--- 3. Rien ne reste : tout est détruit au bout de SHOCK_LIFE / Config.Dash.Duration.
-local AIR_DARK = Color3.fromRGB(45, 95, 190)
-local AIR_MID = Color3.fromRGB(140, 200, 255)
-local AIR_LIGHT = Color3.fromRGB(230, 246, 255)
-local SHOCK_POP = 0.04 -- secondes du claquement (anneau blanc petit et éclatant)
-local SHOCK_LIFE = 0.22 -- durée de l'onde de choc
-local STREAK_RATE = 110 -- traînées par seconde pendant son propre dash (moitié pour les autres joueurs)
-local STREAK_RADIUS = { 1.6, 2.6 } -- studs : cercle autour du corps d'où partent les traînées
--- Anneau : texture « Air1 » du catalogue VFX Studio (auteur Ambidect), choisie par Gwendal le 2026-12-14.
-local RING_TEXTURE = "rbxassetid://14186586240"
-local RING_DARK_SCALE = 1.08 -- l'anneau foncé dépasse un peu du blanc : liseré lisible sur les arènes claires
-
-type Ring = { face: Part, dark: ImageLabel, light: ImageLabel }
-
-local function outQuad(t: number): number
-	t = math.clamp(t, 0, 1)
-	return 1 - (1 - t) * (1 - t)
-end
-
-local function ringImage(gui: SurfaceGui, color: Color3, scale: number, z: number, texture: string?): ImageLabel
-	local image = Instance.new("ImageLabel")
-	image.BackgroundTransparency = 1
-	image.Image = texture or RING_TEXTURE
-	image.ImageColor3 = color
-	image.AnchorPoint = Vector2.new(0.5, 0.5)
-	image.Position = UDim2.fromScale(0.5, 0.5)
-	image.Size = UDim2.fromScale(scale, scale)
-	image.ZIndex = z
-	image.Parent = gui
-	return image
-end
-
--- Plaque fine perpendiculaire au dash, l'anneau dessiné sur ses deux faces (le foncé sous le blanc).
--- La plaque reste à 0.999 : à Transparency 1, Roblox n'affiche plus la SurfaceGui.
-local function newRing(center: Vector3, dir: Vector3): Ring
-	local face = fxPart(COLOR, 0.999)
-	face.Name = "PasDAirOnde"
-	face.CFrame = CFrame.lookAt(center, center + dir)
-	local dark: ImageLabel, light: ImageLabel
-	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = side
-		gui.LightInfluence = 0
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = 40
-		gui.Parent = face
-		dark = ringImage(gui, AIR_DARK, RING_DARK_SCALE, 1)
-		light = ringImage(gui, AIR_LIGHT, 1, 2)
-	end
-	return { face = face, dark = dark, light = light }
-end
-
-local function setRing(r: Ring, radius: number, brightness: number, lightAlpha: number, darkAlpha: number)
-	r.face.Size = Vector3.new(radius * 2, radius * 2, 0.05)
-	for _, gui in r.face:GetChildren() do
-		if gui:IsA("SurfaceGui") then
-			gui.Brightness = brightness
-			for _, image in gui:GetChildren() do
-				if image:IsA("ImageLabel") then
-					image.ImageTransparency = if image.ZIndex == 1 then darkAlpha else lightAlpha
-				end
-			end
-		end
-	end
-end
-
--- Éclair de départ : trait lumineux étiré dans l'axe du dash, surtout en arrière du point de départ, qui ne vit que
--- 2-3 images (« le dash coupe l'air »). Trait blanc sur un trait foncé un peu plus large (liseré).
-local FLASH_LIFE = 0.05
-local function departFlash(center: Vector3, dir: Vector3, scale: number)
-	local anchor = fxPart(COLOR, 1)
-	anchor.Name = "PasDAirEclair"
-	anchor.Size = Vector3.one * 0.2
-	anchor.CFrame = CFrame.lookAt(center, center + dir)
-	local back = Instance.new("Attachment")
-	back.Position = Vector3.new(0, 0, 7 * scale) -- +Z = derrière le sens du dash
-	back.Parent = anchor
-	local front = Instance.new("Attachment")
-	front.Position = Vector3.new(0, 0, -1.5 * scale)
-	front.Parent = anchor
-	type Layer = { color: Color3, widthScale: number, emission: number, z: number }
-	local layers: { Layer } = {
-		{ color = AIR_DARK, widthScale = 1.5, emission = 0, z = 0 },
-		{ color = AIR_LIGHT, widthScale = 1, emission = 1, z = 1 },
-	}
-	for _, layer in layers do
-		local color, widthScale, emission, z = layer.color, layer.widthScale, layer.emission, layer.z
-		local beam = Instance.new("Beam")
-		beam.Attachment0 = back
-		beam.Attachment1 = front
-		beam.Color = ColorSequence.new(color)
-		beam.LightEmission = emission
-		beam.LightInfluence = 0
-		beam.Brightness = if emission > 0 then 3 else 1
-		beam.FaceCamera = true
-		beam.Width0 = 0.1 * scale * widthScale -- fin à l'arrière, épais au point de départ
-		beam.Width1 = 1 * scale * widthScale
-		beam.Transparency = NumberSequence.new(0.6, 0)
-		beam.ZOffset = z
-		beam.Parent = anchor
-	end
-	Debris:AddItem(anchor, FLASH_LIFE)
-end
-
--- Onde de choc au point de départ du dash, perpendiculaire à `dir`. `scale` : 1 en l'air, plus petit au sol.
-local function airShock(center: Vector3, dir: Vector3, scale: number)
-	departFlash(center, dir, scale)
-	local ring = newRing(center, dir)
-	local anchor = ring.face
-	local function render(t: number)
-		local s = scale
-		if t < SHOCK_POP then
-			-- Claquement : anneau serré, plein et éclatant.
-			setRing(ring, lerp(1.2, 1.9, t / SHOCK_POP) * s, 2.5, 0, 0.2)
-		else
-			local k = outQuad((t - SHOCK_POP) / (SHOCK_LIFE - SHOCK_POP))
-			-- Le liseré foncé s'efface en dernier : c'est lui qui rend l'onde lisible sur le décor clair.
-			setRing(ring, lerp(1.9, 5.5, k) * s, lerp(1.6, 1, k), k ^ 1.5, lerp(0.2, 1, k ^ 1.8))
-		end
-	end
-	render(0)
-	local start = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.Heartbeat:Connect(function()
-		local t = os.clock() - start
-		if t >= SHOCK_LIFE then
-			connection:Disconnect()
-			anchor:Destroy()
-			return
-		end
-		render(t)
-	end)
-end
-
--- Onde de choc du dash au sol (planches de Gwendal, 2026-12-15) : anneau cassé posé à plat au sol, blanc sur un
--- anneau bleu foncé un peu plus large (liseré). Texture « Ring_2 » de VFX Studio, tournée au hasard à chaque dash
--- pour que les coupures ne tombent jamais au même endroit. Rayon 0,35 -> 3,5 studs en 0,18 s, transparence 0,1 -> 1.
--- L'épaisseur du trait suit la texture (elle grandit avec l'anneau), on ne peut pas l'affiner à part.
-local GROUND_RING_TEXTURE = "rbxassetid://18231592394"
-local GROUND_SHOCK_LIFE = 0.18
-local GROUND_SHOCK_RADIUS = { 0.35, 3.5 }
-
-local function groundShock(floor: Vector3)
-	local plate = fxPart(COLOR, 0.999)
-	plate.Name = "DashOndeSol"
-	plate.CFrame = CFrame.new(floor + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, math.random() * 2 * math.pi, 0)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Top
-	gui.LightInfluence = 0
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 40
-	gui.Parent = plate
-	local dark = ringImage(gui, AIR_DARK, RING_DARK_SCALE, 1, GROUND_RING_TEXTURE)
-	local light = ringImage(gui, Color3.new(1, 1, 1), 1, 2, GROUND_RING_TEXTURE)
-	local function render(t: number)
-		local k = outQuad(t / GROUND_SHOCK_LIFE)
-		local r = lerp(GROUND_SHOCK_RADIUS[1], GROUND_SHOCK_RADIUS[2], k)
-		plate.Size = Vector3.new(r * 2, 0.05, r * 2)
-		light.ImageTransparency = lerp(0.1, 1, k)
-		dark.ImageTransparency = lerp(0.1, 1, k ^ 1.5) -- le liseré s'efface en dernier
-	end
-	render(0)
-	local start = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.Heartbeat:Connect(function()
-		local t = os.clock() - start
-		if t >= GROUND_SHOCK_LIFE then
-			connection:Disconnect()
-			plate:Destroy()
-			return
-		end
-		render(t)
-	end)
-end
-
--- Émetteur de traînées de vitesse : trait effilé net (texture « SkinnySpark - sideways » de VFX Studio, choisie par
--- Gwendal le 2026-12-15) qui part vers l'arrière (face Back de l'attache), lancé à la main. La texture est un trait
--- très fin : Size règle sa longueur (~2,4 studs), son épaisseur visible reste de 0,12 à 0,2 stud.
-local STREAK_TEXTURE = "rbxassetid://7845168136"
-local function streakEmitter(color: Color3, emission: number, brightness: number): ParticleEmitter
-	local e = Instance.new("ParticleEmitter")
-	e.Texture = STREAK_TEXTURE
-	e.Color = ColorSequence.new(color)
-	e.LightEmission = emission
-	e.LightInfluence = 0
-	e.Brightness = brightness
-	e.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 2.4, 0.4),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	e.Transparency = NumberSequence.new(0.1, 1)
-	e.Lifetime = NumberRange.new(0.09, 0.12) -- courtes : un coup sec, pas une aura
-	e.Speed = NumberRange.new(20, 30)
-	e.SpreadAngle = Vector2.new(4, 4) -- toutes alignées sur l'arrière du dash
-	e.Drag = 4
-	e.Orientation = Enum.ParticleOrientation.VelocityParallel
-	e.Rotation = NumberRange.new(0) -- la texture est déjà couchée dans l'axe du mouvement
-	e.EmissionDirection = Enum.NormalId.Back
-	e.Rate = 0
-	e.Enabled = false
-	return e
-end
-
--- Traînées de vitesse pendant le dash : elles partent d'un cercle AUTOUR du corps, pas du corps. Vues de derrière
--- (caméra du joueur), des traits qui filent vers la caméra se réduisent à des points ; écartés du corps, la
--- perspective les ouvre en rayons, comme un tunnel de vitesse. `own` : son propre dash (deux fois plus de traits).
--- `scale` : taille du cercle (1 en l'air) ; `life` : durée d'émission ; `floorY` : au sol, un trait qui partirait sous
--- le sol part à la place du côté haut du cercle.
--- `body` : au sol, les traînées partent tout près du corps, du torse aux hanches (planches du 2026-12-15).
-type StreakOptions = { scale: number, life: number, floorY: number?, body: boolean? }
-local BODY_RADIUS = { 0.5, 1 } -- studs : écart au centre du torse, sur les côtés
-local BODY_HEIGHT = { -1.4, 0.5 } -- studs : des hanches au haut du torse
-
-local function airStreaks(
-	torso: BasePart,
-	root: BasePart,
-	humanoid: Humanoid,
-	dir: Vector3,
-	own: boolean,
-	options: StreakOptions
-)
-	local anchor = fxPart(COLOR, 1)
-	anchor.Name = "PasDAirTraits"
-	anchor.Size = Vector3.one * 0.2
-	local at = Instance.new("Attachment")
-	at.Parent = anchor
-	local bright = streakEmitter(AIR_LIGHT, 0.7, 2)
-	bright.Parent = at
-	local blue = streakEmitter(AIR_MID, 0.3, 1.5)
-	blue.Parent = at
-	local rate = if own then STREAK_RATE else STREAK_RATE / 2
-	local direction = dir
-	local pending, count = 0, 0
-	local start = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.Heartbeat:Connect(function(dt: number)
-		if os.clock() - start >= options.life or not torso.Parent or humanoid.Health <= 0 then
-			connection:Disconnect()
-			Debris:AddItem(anchor, 0.3) -- les traits déjà lancés finissent leur vie
-			return
-		end
-		local v = root.AssemblyLinearVelocity
-		local flat = Vector3.new(v.X, 0, v.Z)
-		if flat.Magnitude > 10 then
-			direction = flat.Unit
-		end
-		local center = torso.Position
-		local frame = CFrame.lookAt(center, center + direction)
-		anchor.CFrame = frame
-		pending += dt * rate
-		while pending >= 1 do
-			pending -= 1
-			count += 1
-			-- Angle d'or (~137,5°) d'une traînée à la suivante : réparties tout autour, jamais en paquet d'un côté.
-			local angle = count * 2.39996 + (math.random() - 0.5) * 0.6
-			local radius = lerp(STREAK_RADIUS[1], STREAK_RADIUS[2], math.random()) * options.scale
-			local up = math.sin(angle) * radius -- le repère suit le dash à l'horizontale : son axe Y est la verticale
-			local floorY = options.floorY
-			if floorY and center.Y + up < floorY + 0.3 then
-				up = -up
-			end
-			if options.body then
-				local side = if math.cos(angle) < 0 then -1 else 1
-				at.CFrame = CFrame.new(
-					side * lerp(BODY_RADIUS[1], BODY_RADIUS[2], math.random()),
-					lerp(BODY_HEIGHT[1], BODY_HEIGHT[2], math.random()),
-					-math.random()
-				)
-			else
-				at.CFrame = CFrame.new(math.cos(angle) * radius, up, -math.random())
-			end
-			if count % 10 < 3 then -- 30 % bleu ciel, 70 % blanc
-				blue:Emit(1)
-			else
-				bright:Emit(1)
-			end
-		end
-	end)
-end
-
--- Sens du dash, toujours à l'horizontale même si le corps penche : sinon les anneaux penchent aussi.
-local function dashDirection(root: BasePart): Vector3
-	local v = root.AssemblyLinearVelocity
-	local flat = Vector3.new(v.X, 0, v.Z)
-	local look = root.CFrame.LookVector
-	local flatLook = Vector3.new(look.X, 0, look.Z)
-	return if flat.Magnitude > 10 then flat.Unit elseif flatLook.Magnitude > 0.1 then flatLook.Unit else Vector3.zAxis
-end
-
--- Pas d'air : on attend une image que le dash ait donné sa vitesse, pour viser dans le vrai sens du dash.
-local function airDash(torso: BasePart, root: BasePart, humanoid: Humanoid, own: boolean)
-	task.defer(function()
-		RunService.Heartbeat:Wait()
-		if not torso.Parent then
-			return
-		end
-		local dir = dashDirection(root)
-		airShock(torso.Position, dir, 1)
-		airStreaks(torso, root, humanoid, dir, own, { scale = 1, life = Config.Dash.Duration })
-	end)
-end
-
 -- Ruban blanc bleuté le long du bas de chaque jambe : il dessine l'arc de la roue.
-local function legRibbons(character: Model, lifetime: number): { Trail }
+local function legRibbons(character: Model, lifetime: number, color: Color3): { Trail }
 	local ribbons: { Trail } = {}
 	for _, name in { "LeftLowerLeg", "RightLowerLeg" } do
 		local leg = bodyPart(character, name)
@@ -504,7 +201,7 @@ local function legRibbons(character: Model, lifetime: number): { Trail }
 			trail.Name = "FigureFxRibbon"
 			trail.Attachment0 = top
 			trail.Attachment1 = bottom
-			trail.Color = ColorSequence.new(COLOR)
+			trail.Color = ColorSequence.new(color)
 			trail.Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 0.15),
 				NumberSequenceKeypoint.new(0.5, 0.55),
@@ -528,6 +225,7 @@ end
 local function groundHeight(character: Model, root: BasePart, humanoid: Humanoid): number
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.CollisionGroup = Config.PlayersGroup
 	params.FilterDescendantsInstances = { character, fxFolder() }
 	local hit = workspace:Raycast(root.Position, Vector3.new(0, -60, 0), params)
 	if hit then
@@ -536,377 +234,140 @@ local function groundHeight(character: Model, root: BasePart, humanoid: Humanoid
 	return root.Position.Y - (humanoid.HipHeight + root.Size.Y / 2)
 end
 
--- « Mur du son » du dash au sol (R2, d'après les planches de la DA, profil V5, 2026-12-16). Temps depuis le début du dash :
--- - 0-85 ms : front d'air léger devant le torse (onde de 4 studs à 25 %), qui avance avec lui ;
--- - vers 85 ms il se détache et reste sur place : le torse le traverse (claquement à 90 %), il se dilate (5,5 / 7,5 / 10 studs) ;
--- - trois petites ondes derrière lui, plus petites vers le départ, une longue ligne centrale du départ jusqu'au dos ;
--- - des traits nerveux qui partent des flancs vers l'arrière ;
--- - le dash dure 0,25 s : trop court pour l'œil (Gweny, 2026-12-16). Ce qui est derrière le joueur traîne donc jusqu'à
---   SONIC_END, figé dans l'air (onde qui se défait sur place, ligne et traits qui s'effacent lentement).
--- Les ondes sont coupées au ras du sol (SurfaceGui qui rogne l'image). Les autres joueurs : grande onde et ligne seules.
-local SONIC_END = 0.6
-local SONIC_BREAK = 0.085 -- le front se détache ici
-local SONIC_LEAD = 0.8 -- studs : avance du front sur le torse (le torse le traverse vers 100 ms)
-local SONIC_PPS = 40
-local SONIC_CYAN = Color3.fromRGB(140, 200, 255)
-local SONIC_STREAK = Color3.fromRGB(220, 235, 255)
--- Textures dessinées dans Blender d'après les planches (job dans le dossier de notes, 2026-12-16).
--- Onde : planche 2x2 de 512 px par case. 0 anneau de vent formé, 1 qui se disperse, 2 qui se casse, 3 petite onde.
--- À REMPLACER par les rbxassetid du groupe avant le commit (aperçu local, visible sur ce PC seulement).
-local WAVE_SHEET = "rbxasset://textures/vfx-preview/v1-aura_onde_air.png"
-local WIND_STREAK = "rbxasset://textures/vfx-preview/v1-aura_trait_vent.png" -- aiguille effilée aux deux bouts
-local WAVE_CELL = 512
-local WAVE_IMAGE_SCALE = 1.1 -- l'anneau dessiné occupe ~74 % de sa case : image un peu plus grande que l'onde voulue
-local WAVE_SPIN = 110 -- degrés par seconde : l'anneau tourne un peu, comme un tourbillon d'air
--- Grande onde : temps -> diamètre, opacité, éclat.
-local MAIN_KEYS = {
-	{ 0, 3.2, 0, 1.5 },
-	{ 0.05, 4, 0.25, 1.5 },
-	{ SONIC_BREAK, 4.4, 0.3, 1.5 },
-	{ 0.1, 5.5, 0.9, 2.5 },
-	{ 0.17, 7.5, 0.5, 1.6 },
-	{ 0.25, 10, 0.42, 1.4 },
-	{ 0.4, 11.4, 0.25, 1.25 },
-	{ SONIC_END, 12.4, 0, 1.1 },
-}
--- Petites ondes : part de la distance départ -> grande onde, diamètre, naissance, mort.
-local SMALL_WAVES = {
-	{ 0.72, 3.4, 0.1, 0.5 },
-	{ 0.46, 2.5, 0.125, 0.47 },
-	{ 0.22, 1.6, 0.15, 0.44 },
-}
--- Traits des flancs : décalage côté, hauteur (depuis le torse), longueur, naissance, mort. Ils suivent le torse pendant
--- STREAK_GROW puis restent figés dans l'air et s'effacent.
-local STREAK_GROW = 0.06
-local STREAKS = {
-	{ -1.1, 0.9, 7, 0.09, 0.48 },
-	{ 1.2, 1.2, 5, 0.1, 0.45 },
-	{ -1.3, -0.4, 4, 0.11, 0.42 },
-	{ 1.0, -0.8, 6.5, 0.095, 0.5 },
-	{ -0.9, -1.3, 3, 0.13, 0.4 },
-	{ 1.4, 0.3, 8, 0.12, 0.47 },
-	{ -1.5, 1.6, 4.5, 0.14, 0.44 },
-	{ 0.9, 1.8, 3.5, 0.105, 0.38 },
-}
-
-type SonicWave = {
-	face: Part,
-	guis: { SurfaceGui },
-	dark: { ImageLabel },
-	light: { ImageLabel }, -- image courante de la planche
-	next: { ImageLabel }, -- image suivante, en fondu enchaîné
-}
-
-local function waveImage(gui: SurfaceGui, color: Color3, z: number): ImageLabel
-	local image = ringImage(gui, color, 1, z, WAVE_SHEET)
-	image.ImageRectSize = Vector2.new(WAVE_CELL, WAVE_CELL)
-	return image
+local function styleModel(style: string?): Instance?
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local cosmetics = assets and assets:FindFirstChild("Cosmetics")
+	local styles = cosmetics and cosmetics:FindFirstChild("Figures")
+	return if styles and style then styles:FindFirstChild(style) else nil
 end
 
-local function setFrame(image: ImageLabel, frame: number)
-	image.ImageRectOffset = Vector2.new(frame % 2, frame // 2) * WAVE_CELL
-end
+-- Effets d'un style, posés sur le personnage le temps d'une figure.
+type Dressing = {
+	burst: (moment: string, wait: number?) -> (),
+	air: (on: boolean) -> (),
+	finish: () -> (),
+	hasTrail: boolean,
+}
 
-local function newSonicWave(withDark: boolean, lightColor: Color3): SonicWave
-	local face = fxPart(COLOR, 0.999)
-	face.Name = "DashOndeAir"
-	local w: SonicWave = { face = face, guis = {}, dark = {}, light = {}, next = {} }
-	for _, side in { Enum.NormalId.Front, Enum.NormalId.Back } do
-		local gui = Instance.new("SurfaceGui")
-		gui.Face = side
-		gui.LightInfluence = 0
-		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = SONIC_PPS
-		gui.ClipsDescendants = true
-		gui.Parent = face
-		table.insert(w.guis, gui)
-		if withDark then
-			table.insert(w.dark, waveImage(gui, AIR_DARK, 1))
-		end
-		table.insert(w.light, waveImage(gui, lightColor, 2))
-		table.insert(w.next, waveImage(gui, lightColor, 3))
-	end
-	return w
-end
-
--- Onde de `diameter` studs centrée sur `center`, face au dash ; la plaque s'arrête au sol, l'image est rognée.
--- `phase` : position dans la planche (0 formée -> 1 dispersée -> 2 cassée, fondu entre deux images ; 3 petite onde).
--- `spin` : rotation de l'image en degrés.
-local function setSonicWave(
-	w: SonicWave,
-	center: Vector3,
-	dir: Vector3,
-	diameter: number,
-	floorY: number,
-	opacity: number,
-	brightness: number,
-	phase: number,
-	spin: number
-)
-	local size = diameter * WAVE_IMAGE_SCALE
-	local outer = size * RING_DARK_SCALE
-	local top = center.Y + outer / 2
-	local bottom = math.max(center.Y - outer / 2, floorY + 0.05)
-	local mid = Vector3.new(center.X, (top + bottom) / 2, center.Z)
-	w.face.Size = Vector3.new(outer, math.max(top - bottom, 0.1), 0.05)
-	w.face.CFrame = CFrame.lookAt(mid, mid + dir)
-	local fromTop = (top - center.Y) * SONIC_PPS
-	opacity = math.clamp(opacity, 0, 1)
-	local frame = math.min(math.floor(phase), 3)
-	local blend = if phase >= 2 then 0 else phase - frame
-	-- Fondu sans creux : chaque image reste pleine sur la moitié du fondu.
-	local nowAlpha = 1 - opacity * math.min(1, 2 * (1 - blend))
-	local nextAlpha = if blend > 0 then 1 - opacity * math.min(1, 2 * blend) else 1
-	for _, gui in w.guis do
-		gui.Brightness = brightness
-	end
-	for i, image in w.light do
-		local follow = w.next[i]
-		for _, img in { image, follow } do
-			img.Size = UDim2.fromOffset(size * SONIC_PPS, size * SONIC_PPS)
-			img.Position = UDim2.new(0.5, 0, 0, fromTop)
-			img.Rotation = spin
-		end
-		setFrame(image, frame)
-		setFrame(follow, math.min(frame + 1, 2))
-		image.ImageTransparency = nowAlpha
-		follow.ImageTransparency = nextAlpha
-	end
-	for _, image in w.dark do
-		image.Size = UDim2.fromOffset(outer * SONIC_PPS, outer * SONIC_PPS)
-		image.Position = UDim2.new(0.5, 0, 0, fromTop)
-		image.Rotation = spin
-		setFrame(image, frame)
-		image.ImageTransparency = 1 - opacity * 0.35 -- liseré léger : lisible sur sol clair sans faire arche
-	end
-end
-
-local function keyed(keys: { { number } }, t: number): (number, number, number)
-	for i = 2, #keys do
-		local a, b = keys[i - 1], keys[i]
-		if t <= b[1] then
-			local k = (t - a[1]) / (b[1] - a[1])
-			return lerp(a[2], b[2], k), lerp(a[3], b[3], k), lerp(a[4], b[4], k)
+-- Son propre grand final : ses grandes images (immobiles, face à la caméra) passent devant les balles qui arrivent de
+-- face. On les rend transparentes ; les autres joueurs les voient en entier.
+local function fadeHero(point: Attachment)
+	for _, emitter in point:GetChildren() do
+		if
+			emitter:IsA("ParticleEmitter")
+			and emitter.Orientation == Enum.ParticleOrientation.FacingCamera
+			and emitter.Speed.Max < 0.1
+		then
+			local keys = {}
+			for _, key in emitter.Transparency.Keypoints do
+				table.insert(keys, NumberSequenceKeypoint.new(key.Time, 1 - (1 - key.Value) * OWN_HERO_OPACITY))
+			end
+			emitter.Transparency = NumberSequence.new(keys)
 		end
 	end
-	local last = keys[#keys]
-	return last[2], last[3], last[4]
 end
 
-local function sonicBeam(parent: Part, color: Color3, width0: number, width1: number, emission: number, z: number): Beam
-	local beam = Instance.new("Beam")
-	beam.Color = ColorSequence.new(color)
-	beam.LightEmission = emission
-	beam.LightInfluence = 0
-	beam.Brightness = if emission > 0 then 3 else 1 -- la texture ne remplit pas toute la largeur : un peu plus d'éclat
-	beam.Texture = WIND_STREAK
-	beam.TextureMode = Enum.TextureMode.Stretch
-	beam.TextureLength = 1
-	beam.FaceCamera = true
-	beam.Segments = 1
-	beam.Width0 = width0
-	beam.Width1 = width1
-	beam.ZOffset = z
-	beam.Parent = parent
-	return beam
-end
-
--- Beam entre deux points du monde (attachments d'une pièce ancrée à l'origine).
-type SonicLine = { a0: Attachment, a1: Attachment, beams: { Beam } }
-
-local function newSonicLine(anchor: Part): SonicLine
-	local a0 = Instance.new("Attachment")
-	a0.Parent = anchor
-	local a1 = Instance.new("Attachment")
-	a1.Parent = anchor
-	return { a0 = a0, a1 = a1, beams = {} }
-end
-
-local function addLineBeam(line: SonicLine, beam: Beam)
-	beam.Attachment0 = line.a0
-	beam.Attachment1 = line.a1
-	table.insert(line.beams, beam)
-end
-
-local function sonicTrail(t0: number, torso: BasePart, root: BasePart, floorY: number, own: boolean)
+local function dress(
+	character: Model,
+	root: BasePart,
+	humanoid: Humanoid,
+	model: Instance,
+	figure: Figure,
+	own: boolean
+): Dressing
+	local copy = model:Clone()
+	-- Départ et réception : posés au sol, sur une ancre qui ne suit pas le joueur.
 	local anchor = fxPart(COLOR, 1)
-	anchor.Name = "DashMurDuSon"
+	anchor.Name = "FigureFxStyle"
 	anchor.Size = Vector3.one * 0.2
-	anchor.CFrame = CFrame.new()
-	local start = torso.Position
-	local dir = dashDirection(root)
-	local main = newSonicWave(own, AIR_LIGHT)
-	local mainCenter = start + dir * SONIC_LEAD
-	local axisY = start.Y
-	local smalls: { [number]: SonicWave } = {}
-	-- Ligne centrale : du départ jusqu'au dos, dans l'axe du dash.
-	local line = newSonicLine(anchor)
-	-- Largeurs x2,5 : l'aiguille dessinée n'occupe que le milieu du Beam.
-	if own then
-		addLineBeam(line, sonicBeam(anchor, AIR_DARK, 0.15, 0.6, 0, 0))
-	end
-	addLineBeam(line, sonicBeam(anchor, AIR_LIGHT, 0.08, 0.3, 1, 1))
-	local streaks: { SonicLine } = {}
-	local frozen: { [number]: { Vector3 } } = {} -- traits figés : arrière, avant
-	local lastTip: Vector3? = nil
-	if own then
-		for _ = 1, #STREAKS do
-			local streak = newSonicLine(anchor)
-			addLineBeam(streak, sonicBeam(anchor, SONIC_STREAK, 0.05, 0.32, 1, 1))
-			table.insert(streaks, streak)
+	local points: { Attachment } = {}
+	local ribbons: { any } = {} -- Trail ou Beam
+	local shadow: Highlight? = nil -- silhouette du corps en vol
+	local hasTrail = false
+	for _, child in copy:GetChildren() do
+		local only = child:GetAttribute("Figure")
+		if only and only ~= figure then
+			child:Destroy()
+		elseif child:IsA("Highlight") then
+			child.Adornee = character
+			child.Parent = character -- le contour blanc de MoveFx le voit et s'efface
+			shadow = child
+		elseif child:IsA("Attachment") then
+			local part = child:GetAttribute("Part")
+			local onBody = if typeof(part) == "string" then bodyPart(character, part) else nil
+			local grounded = child.Name == "Start" or child.Name == "Arrival" or child.Name == "Hero"
+			child.Parent = onBody or if grounded and not child:GetAttribute("Follow") then anchor else root
+			table.insert(points, child)
+			if own and child.Name == "Hero" then
+				fadeHero(child)
+			end
+		elseif child:IsA("Trail") or child:IsA("Beam") then
+			hasTrail = hasTrail or child:IsA("Trail")
+			table.insert(ribbons, child)
 		end
 	end
+	copy.Parent = fxFolder()
 
-	local connection: RBXScriptConnection
-	local function finish()
-		connection:Disconnect()
-		anchor:Destroy()
-		main.face:Destroy()
-		for _, w in smalls do
-			w.face:Destroy()
-		end
-	end
-	local function step()
-		local t = os.clock() - t0
-		if t >= SONIC_END or not torso.Parent then
-			finish()
-			return
-		end
-		local body = torso.Position
-		if t < SONIC_BREAK then
-			-- Le front avance avec le torse ; on suit le vrai sens du dash dès que la poussée est là.
-			dir = dashDirection(root)
-			mainCenter = body + dir * SONIC_LEAD
-			axisY = body.Y
-		end
-		local right = dir:Cross(Vector3.yAxis)
-		local d, opacity, brightness = keyed(MAIN_KEYS, t)
-		if not own then
-			opacity *= 0.8
-		end
-		-- Planche : anneau formé jusqu'au passage du torse (100 ms), puis il se disperse et se casse.
-		local phase = math.clamp((t - 0.1) / 0.15, 0, 2)
-		-- Éclat x1,4 : les brins dessinés sont plus fins que l'ancien anneau plein (même présence à l'écran).
-		setSonicWave(main, mainCenter, dir, d, floorY, opacity, brightness * 1.4, phase, t * WAVE_SPIN)
-
-		local origin = Vector3.new(start.X, axisY, start.Z)
-		local toMain = (mainCenter - origin):Dot(dir)
-		if own then
-			for i, spec in SMALL_WAVES do
-				local born, dies = spec[3], spec[4]
-				if t >= born and t < dies and not smalls[i] then
-					smalls[i] = newSonicWave(false, SONIC_CYAN)
-				end
-				local w = smalls[i]
-				if w then
-					if t >= dies then
-						w.face:Destroy()
-						smalls[i] = nil
-					else
-						local k = (t - born) / (dies - born)
-						local o = if k < 0.15
-							then lerp(0.45, 0.9, k / 0.15)
-							else lerp(0.9, 0, ((k - 0.15) / 0.85) ^ 1.3)
-						-- Posées presque au ras du sol : de dos, de petits arcs en file plutôt que des cercles emboîtés (cible).
-						local along = origin + dir * (toMain * spec[1])
-						local center = Vector3.new(along.X, floorY + spec[2] * 0.15, along.Z)
-						setSonicWave(
-							w,
-							center,
-							dir,
-							spec[2] * lerp(1, 1.25, k),
-							floorY,
-							o,
-							2.2,
-							3,
-							i * 40 - t * WAVE_SPIN * 1.5
-						)
+	local function each(moment: string, callback: (ParticleEmitter) -> ())
+		for _, point in points do
+			if point.Name == moment then
+				for _, emitter in point:GetChildren() do
+					if emitter:IsA("ParticleEmitter") then
+						callback(emitter)
 					end
 				end
 			end
 		end
+	end
 
-		-- Ligne centrale : visible dès le détachement ; figée à la fin du dash (elle ne suit pas le joueur), puis s'efface.
-		local lineOn = t >= SONIC_BREAK
-		local tip = Vector3.new(body.X, axisY, body.Z) - dir * 0.6
-		if t >= Config.Dash.Duration then
-			local held = lastTip or tip
-			lastTip = held
-			tip = held
-		end
-		line.a0.WorldPosition = origin
-		line.a1.WorldPosition = if lineOn then tip else origin
-		local lineFade = math.clamp((t - 0.28) / (SONIC_END - 0.28), 0, 1) ^ 0.8
-		for _, beam in line.beams do
-			beam.Transparency = if lineOn
-				then NumberSequence.new(lerp(0.55, 1, lineFade), lerp(0, 1, lineFade))
-				else NumberSequence.new(1)
-		end
-
-		for i, streak in streaks do
-			local spec = STREAKS[i]
-			local born, dies = spec[4], spec[5]
-			local alpha = 1
-			local len = 0
-			if t >= born and t < dies then
-				local k = (t - born) / (dies - born)
-				len = spec[3] * math.min((t - born) / STREAK_GROW, 1)
-				alpha = if k < 0.3 then 0 else ((k - 0.3) / 0.7) ^ 0.7
+	return {
+		hasTrail = hasTrail,
+		burst = function(moment, wait)
+			if moment ~= "Dodge" then
+				local look = root.CFrame.LookVector
+				local ground =
+					Vector3.new(root.Position.X, groundHeight(character, root, humanoid) + 3, root.Position.Z)
+				anchor.CFrame = CFrame.lookAt(ground, ground + Vector3.new(look.X, 0, look.Z))
 			end
-			local ends = frozen[i]
-			if not ends then
-				local front = body + right * spec[1] + Vector3.yAxis * spec[2] - dir * 0.4
-				local back = front
-					- dir * len
-					+ right * (math.sign(spec[1]) * len * 0.3)
-					+ Vector3.yAxis * (spec[2] * len * 0.05)
-				ends = { back, front }
-				if t >= born + STREAK_GROW then
-					frozen[i] = ends
+			each(moment, function(emitter)
+				local count = (emitter:GetAttribute("EmitCount") :: any) or 0
+				local delay = ((emitter:GetAttribute("EmitDelay") :: any) or 0) + (wait or 0)
+				if delay > 0 then
+					task.delay(delay, emitter.Emit, emitter, count)
+				else
+					emitter:Emit(count)
 				end
+			end)
+		end,
+		air = function(on)
+			for _, ribbon in ribbons do
+				ribbon.Enabled = on
 			end
-			streak.a0.WorldPosition = ends[1]
-			streak.a1.WorldPosition = ends[2]
-			streak.beams[1].Transparency = NumberSequence.new(1, alpha)
-		end
-	end
-	connection = RunService.Heartbeat:Connect(step)
-	step()
-	-- Filet de sécurité si le personnage disparaît pendant le dash.
-	Debris:AddItem(anchor, SONIC_END + 0.2)
-	Debris:AddItem(main.face, SONIC_END + 0.2)
+			local body = shadow
+			if body and on then
+				body.Enabled = true
+			elseif body then
+				-- Un seul fondu (`finish` rappelle air), puis on la retire : invisible, elle cacherait les autres contours du
+				-- personnage (touché, carte joker, figure suivante).
+				shadow = nil
+				TweenService:Create(body, SHADOW_FADE, { FillTransparency = 1, OutlineTransparency = 1 }):Play()
+				Debris:AddItem(body, SHADOW_FADE.Time)
+			end
+			each("Along", function(emitter)
+				emitter.Enabled = on
+			end)
+		end,
+		finish = function() -- on laisse les dernières particules finir leur vie
+			Debris:AddItem(copy, STYLE_FADE)
+			Debris:AddItem(anchor, STYLE_FADE)
+			for _, point in points do
+				Debris:AddItem(point, STYLE_FADE)
+			end
+		end,
+	}
 end
 
--- Dash au sol (#185) : l'effet du pas d'air, plus petit, lancé quand le corps est au plus bas (repère « Depart » de
--- l'animation Dash). Appelé par CharacterFx.dash pour tous les joueurs : son propre dash à l'appui, celui des autres
--- à l'attribut DashingUntil (écrit par le serveur, donc pas de rafale possible).
-local GROUND_DEPART = 0.07 -- secondes : repère « Depart » de l'animation Dash
-
-function FigureFx.groundDash(character: Model, own: boolean)
-	local torso = bodyPart(character, "UpperTorso")
-	local root = bodyPart(character, "HumanoidRootPart")
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not (torso and root and humanoid) then
-		return
-	end
-	sonicTrail(os.clock(), torso, root, groundHeight(character, root, humanoid), own)
-	task.delay(GROUND_DEPART, function()
-		if not torso.Parent or humanoid.Health <= 0 then
-			return
-		end
-		local dir = dashDirection(root)
-		local floorY = groundHeight(character, root, humanoid)
-		groundShock(Vector3.new(root.Position.X, floorY, root.Position.Z))
-		airStreaks(torso, root, humanoid, dir, own, {
-			scale = 1,
-			life = Config.Dash.Duration - GROUND_DEPART,
-			floorY = floorY,
-			body = true,
-		})
-	end)
-end
-
-local function play(character: Model, figure: Figure, track: AnimationTrack)
+local function play(character: Model, figure: Figure, track: AnimationTrack, style: string?)
 	local root = bodyPart(character, "HumanoidRootPart")
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local leftFoot = bodyPart(character, "LeftFoot")
@@ -920,12 +381,9 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 	-- Une seule figure à la fois par personnage, et pas plus souvent que le délai entre deux figures : un tricheur qui
 	-- lancerait les animations en boucle ne peut pas faire ramer les autres joueurs.
 	local now = os.clock()
-	-- Par figure : le dash en l'air (PasDAir) s'enchaîne naturellement juste après un bond. Le pas d'air suit le délai
-	-- entre deux dashs (Double dash : un 2e dash Dash.Duration × 2 après le 1er), pas celui des figures.
 	local starts = lastStart[character] or {}
 	lastStart[character] = starts
-	local cooldown = if figure == "PasDAir" then Config.Dash.Duration * 2 else Config.Figures.Cooldown
-	if now - (starts[figure] or -math.huge) < cooldown * 0.8 then
+	if now - (starts[figure] or -math.huge) < Config.Figures.Cooldown * 0.8 then
 		return
 	end
 	starts[figure] = now
@@ -953,16 +411,23 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 	end
 
 	-- Réglages par figure (valeurs des essais validés).
-	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
-	local ghostTransparency = if figure == "JumpOverCourt" then 0.35 else 0.45
 	local footHigh, footLow = 2.5, 0.45 -- « pouf » : pied passé au-dessus de footHigh puis revenu sous footLow
-	if figure == "PasDAir" then
-		footHigh, footLow = 2, 0.5
-	end
 	local footPoufs = figure ~= "JumpOverCourt"
 
+	local model = styleModel(style)
+	local dressing = if model then dress(character, root, humanoid, model, figure, own) else nil
+	local color: Color3 = (model and model:GetAttribute("Color") :: any) or COLOR
+	local ghostColor: Color3 = (model and model:GetAttribute("GhostColor") :: any) or GHOST_COLOR
+	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
+	local ghostTransparency = if figure == "JumpOverCourt" then 0.35 else 0.45
+	if model then -- figure de la boutique : c'est le geste qu'on doit voir, les images rémanentes passent devant la caméra
+		ghostStep, ghostTransparency = OTHER_GHOST_STEP, 0.72
+	end
+
 	local inAir = false
-	local ribbons: { Trail } = if figure == "RoueSautee" then legRibbons(character, 0.3) else {}
+	local ribbons: { Trail } = if figure == "RoueSautee" and not (dressing and dressing.hasTrail)
+		then legRibbons(character, 0.3, color)
+		else {}
 	local function setRibbons(on: boolean)
 		for _, trail in ribbons do
 			trail.Enabled = on
@@ -984,6 +449,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 		box.Size = Vector3.new(3, 3.5, 0.5)
 		box.CFrame = root.CFrame
 		local emitter = speedLinesEmitter()
+		emitter.Color = ColorSequence.new(if model then color else Color3.new(1, 1, 1))
 		emitter.Parent = box
 		zone, lines = box, emitter
 		lastCenter = bodyCenter()
@@ -1022,8 +488,44 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 			inAir = false
 			setRibbons(false)
 		end)
-	else -- PasDAir : lancé à l'appui du dash (Controllers/Dash), en cours d'animation, d'où un départ sans repère.
-		airDash(upperTorso, root, humanoid, own)
+	end
+
+	if dressing then
+		-- Attributs du joueur (ou du mannequin, dans une démo) : combo et esquives en figure, écrits par le serveur.
+		local owner: Instance = Players:GetPlayerFromCharacter(character) or character
+		local function tens(): number
+			local combo = owner:GetAttribute("Combo")
+			return if typeof(combo) == "number" then combo // 10 else 0
+		end
+		-- `jumped` et non `inAir` : avec le délai du réseau, une esquive de fin de saut arrive juste après la réception.
+		local before, jumped, down = math.huge, false, false
+		local function hero() -- une dizaine de combo passée pendant la figure
+			if down and tens() > before then
+				before = math.huge
+				dressing.burst("Hero")
+			end
+		end
+		on("Saut", function()
+			before, jumped = tens(), true
+			dressing.burst("Start")
+			dressing.air(true)
+		end)
+		on("Impact", function()
+			dressing.air(false)
+			-- SnapDelay : après la roue, ce style ne réagit qu'à son claquement de doigts.
+			dressing.burst("Arrival", if figure == "RoueSautee" then (model :: any):GetAttribute("SnapDelay") else nil)
+			down = true
+			hero()
+		end)
+		table.insert(connections, owner:GetAttributeChangedSignal("Combo"):Connect(hero))
+		table.insert(
+			connections,
+			owner:GetAttributeChangedSignal("LastTrickAt"):Connect(function()
+				if jumped then
+					dressing.burst("Dodge")
+				end
+			end)
+		)
 	end
 
 	local ghostClock = 0
@@ -1045,6 +547,10 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 			connection:Disconnect()
 		end
 		setRibbons(false)
+		if dressing then
+			dressing.air(false)
+			dressing.finish()
+		end
 		for _, trail in ribbons do
 			-- On laisse le ruban s'effacer avant de le retirer.
 			local top, bottom = trail.Attachment0, trail.Attachment1
@@ -1086,7 +592,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack)
 				ghostClock += dt
 				if ghostClock >= ghostStep then
 					ghostClock -= ghostStep
-					ghostSnapshot(character, root, ghostTransparency)
+					ghostSnapshot(character, root, ghostTransparency, ghostColor)
 				end
 			else
 				ghostClock = 0
@@ -1132,28 +638,47 @@ local function watchCharacter(character: Model)
 		if not animation then
 			return
 		end
-		local figure: Figure? = figureById[assetNumber(animation.AnimationId)]
-		if figure then
-			play(character, figure, track)
+		local look: Look? = lookById[assetNumber(animation.AnimationId)] or lookById[animation.Name]
+		if look then
+			play(character, look.figure, track, look.style)
 		end
 	end)
 end
 
-local characterAdded: { [Player]: RBXScriptConnection } = {}
+-- Aussi pour les mannequins de la boutique (#161) : attributs Combo et LastTrickAt posés sur le modèle.
+FigureFx.watch = watchCharacter
+
+local watched: { [Player]: { RBXScriptConnection } } = {}
+
+-- Une particule vit moins d'une seconde : sans ça, la première figure finit avant l'arrivée de ses images.
+local function preload(target: Player)
+	local model = styleModel(Equipped.decode(target:GetAttribute("Equipped")).Figures)
+	if model then
+		ContentProvider:PreloadAsync({ model })
+	end
+end
 
 local function watchPlayer(target: Player)
+	task.spawn(preload, target)
 	if target.Character then
 		task.spawn(watchCharacter, target.Character)
 	end
-	characterAdded[target] = target.CharacterAdded:Connect(watchCharacter)
+	watched[target] = {
+		target.CharacterAdded:Connect(watchCharacter),
+		target:GetAttributeChangedSignal("Equipped"):Connect(function()
+			preload(target)
+		end),
+	}
 end
 
 function FigureFx.start()
-	local figures: { Figure } = { "JumpOverCourt" :: Figure, "RoueSautee" :: Figure, "PasDAir" :: Figure }
-	for _, figure: Figure in figures do
-		local entry = Config.Animations[figure]
-		if entry and entry.Id ~= "" then
-			figureById[assetNumber(entry.Id)] = figure
+	for style, ids in Config.FigureStyles do
+		for figure, id in ids do
+			local look: Look = { figure = figure :: Figure, style = style }
+			lookById[`{style}_{figure}`] = look
+			if id ~= "" then
+				lookById[assetNumber(id)] = look
+			end
 		end
 	end
 	for _, target in Players:GetPlayers() do
@@ -1161,10 +686,12 @@ function FigureFx.start()
 	end
 	Players.PlayerAdded:Connect(watchPlayer)
 	Players.PlayerRemoving:Connect(function(target)
-		local connection = characterAdded[target]
-		if connection then
-			connection:Disconnect()
-			characterAdded[target] = nil
+		local connections = watched[target]
+		if connections then
+			for _, connection in connections do
+				connection:Disconnect()
+			end
+			watched[target] = nil
 		end
 	end)
 end

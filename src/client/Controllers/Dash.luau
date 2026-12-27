@@ -14,6 +14,7 @@ local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(script.Parent.Cosmetics)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
+local Emotes = require(script.Parent.Emotes)
 local Figures = require(script.Parent.Figures)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Settings = require(script.Parent.Settings)
@@ -22,6 +23,7 @@ local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Dash"
 local SKID_END = 0.5 -- secondes après l'appui : fin du dérapage si le joueur court
+local SKID_SOUND_END = 0.45 -- le bruit du dash est fini après ça
 local SKID_RISE_SPEED = 2 -- vitesse du redressement…
 local SKID_FADE = 0.3 -- …fondu dans la course pendant ce temps (secondes)
 -- Dash au sol : part plus vite que sa vitesse moyenne et finit plus lentement (1 ± EASE), même distance et même durée.
@@ -94,84 +96,29 @@ local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 	task.delay(air.Hang, stop)
 end
 
--- Pas d'air calé sur le vrai vol : pose en vol tenue après le dash, réception accélérée au contact avec le sol.
-local airAnimationId = 0 -- un nouveau pas d'air (Double dash) prend la main : les minuteries du précédent se taisent
-local function airAnimation(humanoid: Humanoid)
-	local air = Config.Dash.Air
-	Animations.play("PasDAir", air.AnimSpeed, air.AnimFrom)
-	airAnimationId += 1
-	local id = airAnimationId
-	local start = os.clock()
-	local done = false
-	local landed: RBXScriptConnection
-	local function finish()
-		done = true
-		landed:Disconnect()
-	end
-	landed = humanoid.StateChanged:Connect(function(_, new)
-		if
-			os.clock() - start > 0.1
-			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
-		then
-			finish()
-			if id == airAnimationId then
-				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
-			end
-		end
-	end)
-	task.delay((air.AnimHoldAt - air.AnimFrom) / air.AnimSpeed, function()
-		if done or id ~= airAnimationId then
-			return
-		end
-		if humanoid.FloorMaterial == Enum.Material.Air then
-			Animations.setSpeed("PasDAir", air.AnimHoldSpeed)
-		else
-			-- Dash tout près du sol : la réception est passée avant qu'on l'écoute, on finit l'animation tout de suite.
-			finish()
-			Animations.setSpeed("PasDAir", air.AnimLandSpeed)
-		end
-	end)
-	task.delay(3, function() -- jamais retombé (élimination, téléportation) : on lâche l'écoute
-		if not done then
-			finish()
-			if id == airAnimationId then
-				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
-			end
-		end
-	end)
-end
-
 -- Arrivée du dash au sol : dérapage de profil. À l'arrêt, la pose est tenue jusqu'au bout. En courant, le perso dérape
 -- sur sa lancée jusqu'à SKID_END, puis se redresse vite en repartant dans la foulée (jamais de glissade figée, demande de
 -- Gwendal). Un saut, une chute ou un vrai changement de direction coupent le dérapage tout de suite.
 local function skid(humanoid: Humanoid, direction: Vector3)
 	local id = lastDashAt
-	local skidding, faded = false, false -- son du dérapage : lancé, éteint
 	task.wait(Config.Dash.Duration)
 	while lastDashAt == id and humanoid.Parent and Animations.isPlaying("Dash") do
 		local move = humanoid.MoveDirection
 		local running = move.Magnitude > 0.1
 		if humanoid.FloorMaterial == Enum.Material.Air or (running and move.Unit:Dot(direction) < 0.5) then
-			Sounds.fade("DashSkid", 0.05)
 			Animations.setSpeed("Dash", 0) -- sinon la suite de la pose apparaît pendant le fondu
 			Animations.stop("Dash")
-			return
+			break
 		elseif running and os.clock() - id >= SKID_END then
 			Animations.setSpeed("Dash", SKID_RISE_SPEED)
 			Animations.stop("Dash", SKID_FADE)
 			return
 		end
-		if not skidding and os.clock() - id >= Config.Sounds.DashSkidAt then
-			skidding = true
-			Sounds.play("DashSkid")
-		end
-		if running and not faded and os.clock() - id >= Config.Sounds.DashSkidRunFadeAt then
-			faded = true
-			Sounds.fade("DashSkid", 0.12)
-		end
 		task.wait()
 	end
-	Sounds.fade("DashSkid", 0.05) -- pose arrêtée par un autre geste (saut, figure)
+	if lastDashAt == id and os.clock() - id < SKID_SOUND_END then
+		Sounds.cut("Dash", 0.08) -- saut, virage ou autre geste : le dérapage n'a plus lieu, son bruit non plus
+	end
 end
 
 local function dash()
@@ -202,6 +149,7 @@ local function dash()
 	local direction = flat.Unit
 	lastDashAt = os.clock()
 	Figures.cancel()
+	Emotes.stop()
 
 	local push = Instance.new("LinearVelocity")
 	push.Attachment0 = attachment
@@ -239,18 +187,14 @@ local function dash()
 		root.AssemblyLinearVelocity = Vector3.new(after.X, v.Y, after.Z)
 	end)
 
-	Sounds.fade("DashSkid", 0.02) -- dérapage du dash d'avant (Double dash)
 	CharacterFx.dash(character, true, onGround)
 	Cosmetics.dash(player, Config.Dash.Duration) -- traînée équipée (#160)
 	if not onGround then
-		-- Dash en l'air : le pas d'air de Gwendal (#91).
+		-- Dash en l'air (Gwendal, #91) : la pose de chute est tenue jusqu'au sol (Controllers/Jump l'y arrête).
 		hang(root, humanoid, attachment)
-		airAnimation(humanoid)
-		Sounds.play("AirDash")
+		Animations.play("PasDAir")
 	else
 		Animations.play("Dash")
-		Sounds.play("DashBurst")
-		Sounds.play("DashRush")
 		task.spawn(skid, humanoid, direction)
 	end
 	Net.fireServer("Dash", direction)

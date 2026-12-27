@@ -67,22 +67,27 @@ function BonusRules.crossed(previous: number, combo: number, every: number): boo
 	return combo // every > previous // every
 end
 
+-- Cartes qui ne rapportent que des pièces : inutiles en entraînement.
+local COINS_ONLY = { PiggyBank = true, ArenaKing = true, Grazer = true, Flawless = true }
+
 -- Tire jusqu'à `count` cartes différentes : d'abord la rareté (60/28/10/2, parmi les raretés qui ont encore un bonus
 -- possible), puis un bonus de cette rareté.
 -- `wave` : vague qui vient de se terminer (0 si inconnue : pas de légendaire). `levelBoost` : Util/Level.boost.
+-- `noCoins` : entraînement, sans pièces ; les cartes qui n'en font gagner que là ne sont pas proposées.
 function BonusRules.draw(
 	owned: Owned,
 	lives: number,
 	count: number,
 	rng: Random,
 	wave: number?,
-	levelBoost: number?
+	levelBoost: number?,
+	noCoins: boolean?
 ): { string }
 	local boost = levelBoost or 0
 	local clovers = owned.Clover or 0
 	local pool: { [BonusData.Rarity]: { string } } = {}
 	for _, bonus in BonusData.list do
-		if BonusRules.eligible(bonus, owned, lives, wave or 0) then
+		if not (noCoins and COINS_ONLY[bonus.id]) and BonusRules.eligible(bonus, owned, lives, wave or 0) then
 			local ids = pool[bonus.rarity] or {}
 			table.insert(ids, bonus.id)
 			pool[bonus.rarity] = ids

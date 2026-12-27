@@ -44,6 +44,63 @@ local function inside(corner: Vector2, size: number, area: GuiObject): Vector2
 	return corner:Max(low):Min(low + area.AbsoluteSize - Vector2.one * size)
 end
 
+local SKINS: { [string]: Cartoon.Pair } =
+	{ Jump = Cartoon.GREEN, Dash = Cartoon.BLUE, Figure = Cartoon.VIOLET, Emote = Cartoon.YELLOW }
+
+-- Habille un bouton de Roblox : son image grise est cachée, un disque en relief avec son texte prend sa place.
+local function dress(button: GuiObject, action: string, size: number)
+	local skin = button:FindFirstChild("Skin") :: Frame?
+	if not skin then
+		local disk = Instance.new("Frame")
+		disk.Name = "Skin"
+		disk.AnchorPoint = Vector2.new(0.5, 0.5)
+		disk.Position = UDim2.fromScale(0.5, 0.5)
+		disk.Size = UDim2.fromScale(0.94, 0.94)
+		disk.BorderSizePixel = 0
+		disk.BackgroundTransparency = 0.12 -- on devine le jeu derrière
+		disk.Parent = button
+		Cartoon.paint(disk, SKINS[action], true)
+		Cartoon.corner(disk, UDim.new(0.5, 0))
+		Cartoon.outline(disk, 3)
+		local text = if action == "Jump" then "▲" else (Texts.Settings.Actions :: any)[action]
+		local label = Cartoon.label(disk, "Label", text, 60, nil, 2)
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.45)
+		label.Size = UDim2.fromScale(0.74, if action == "Jump" then 0.46 else 0.32)
+		local press = Instance.new("UIScale")
+		press.Parent = disk
+		button.InputBegan:Connect(function(input)
+			press.Scale = 0.88
+			input
+				:GetPropertyChangedSignal("UserInputState")
+				:Connect(function() -- même si le doigt glisse hors du bouton
+					if
+						input.UserInputState == Enum.UserInputState.End
+						or input.UserInputState == Enum.UserInputState.Cancel
+					then
+						press.Scale = 1
+					end
+				end)
+		end)
+		button.InputEnded:Connect(function()
+			press.Scale = 1
+		end)
+		skin = disk
+	end
+	if button:IsA("ImageButton") then
+		button.ImageTransparency = 1
+	end
+	for _, child in button:GetChildren() do -- titre et icône de ContextActionService
+		if child ~= skin and child:IsA("GuiObject") then
+			child.Visible = false
+		end
+	end
+	local edge = (skin :: Frame):FindFirstChildOfClass("UIStroke")
+	if edge then
+		edge.Thickness = math.clamp(size / 28, 2, 4)
+	end
+end
+
 local layout: () -> ()
 function layout()
 	local jump = jumpButton()
@@ -77,6 +134,7 @@ function layout()
 	jump.Position = (base :: UDim2) + UDim2.fromOffset(moved.X, moved.Y)
 	jump:SetAttribute("Moved", moved)
 	jump:SetAttribute("Placed", jump.Position)
+	dress(jump, "Jump", j)
 
 	for action, spot in spots do
 		local button = action ~= "Jump" and ContextActionService:GetButton(action)
@@ -91,6 +149,7 @@ function layout()
 			button.AnchorPoint = Vector2.zero
 			button.Position = UDim2.fromOffset(corner.X, corner.Y)
 			button.Size = UDim2.fromOffset(spot[3] * j, spot[3] * j)
+			dress(button, action, spot[3] * j)
 		end
 	end
 end

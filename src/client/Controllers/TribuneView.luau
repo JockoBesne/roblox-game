@@ -76,6 +76,7 @@ function TribuneView.start()
 	local function refresh()
 		local phase = ReplicatedStorage:GetAttribute("Phase")
 		local out = player:GetAttribute("Alive") == false and phase ~= nil and phase ~= "Lobby" and phase ~= "End"
+		out = out and ReplicatedStorage:GetAttribute("Training") ~= true -- entraînement : seul, pas de tribune
 		out = out and not Recap.isOpen() -- d'abord le choix : rejouer ou rester
 		local wave = out and phase == "Wave" and not drawing
 		local held = player:GetAttribute("HeldBall")

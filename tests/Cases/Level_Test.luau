@@ -33,10 +33,31 @@ return function(t)
 		end
 	end)
 
+	t.test("bordure choisie : une déjà débloquée, sinon celle du niveau", function()
+		expect.equal(#Level.borders, 19)
+		expect.equal(Level.borders[2], 10)
+		expect.equal(Level.borders[19], 500)
+		expect.equal(Level.border(90, 110), 90)
+		expect.equal(Level.border(0, 110), 110)
+		expect.equal(Level.border(nil, 110), 110)
+		expect.equal(Level.border(150, 110), 110) -- pas encore atteinte
+		expect.equal(Level.border(95, 110), 110) -- pas un début de bordure
+		expect.falsy(Level.canWear(0 / 0, 110))
+		expect.falsy(Level.canWear(-10, 110))
+		expect.falsy(Level.canWear("90", 110))
+	end)
+
 	t.test("amélioration : rien au niveau 1, +15 % au niveau 500", function()
 		expect.equal(Level.boost(1), 0)
 		expect.truthy(math.abs(Level.boost(500) - 0.15) < 1e-9)
 		expect.truthy(Level.boost(2) < 0.001)
 		expect.truthy(math.abs(Level.boost(9999) - 0.15) < 1e-9)
+	end)
+
+	t.test("combo : +1 par esquive tous les 100 niveaux, +5 au plus", function()
+		for level, bonus in { [1] = 0, [99] = 0, [100] = 1, [199] = 1, [403] = 4, [499] = 4, [500] = 5, [9999] = 5 } do
+			expect.equal(Level.combo(level), bonus)
+		end
+		expect.equal(Level.maxCombo, 5)
 	end)
 end

@@ -1,31 +1,21 @@
 --!strict
 -- Effets visuels sur les personnages, vus par tous (issue #62). Affichage seulement.
--- - Dash (« flash step », #90) : poussière basse au départ, onde de choc et traînées du pas d'air (FigureFx), deux
---   rubans fins le long des flancs, petit impact à l'arrivée ; pour son propre dash seulement : zoom bref, impact
---   frame et lignes de vitesse à l'écran. Pas d'images fantômes : réservées au skin Phantom Step. Son propre dash part tout de suite (Controllers/Dash) ; celui des
---   autres suit l'attribut DashingUntil écrit par le serveur.
+-- - Dash : au sol, les effets de Controllers/MoveFx (en l'air, c'est l'animation qui les lance). Son propre dash part tout
+--   de suite (Controllers/Dash) ; celui des autres suit l'attribut DashingUntil écrit par le serveur.
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
--- - Double saut : plateforme d'air et ruban des pieds, dans Controllers/AirStepFx.
--- - Bonus : corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
---   de l'arène, annonce à tout le serveur quand quelqu'un prend une légendaire.
+-- - Bonus : corps translucide et traînée bleue au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
+--   de l'arène. Aucune phrase : ce qu'un joueur obtient ne s'affiche pas chez les autres (décision de Paul).
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local Announcer = require(script.Parent.Announcer)
-local FigureFx = require(script.Parent.FigureFx)
-local BonusData = require(ReplicatedStorage.Shared.BonusData)
-local Camera = require(script.Parent.Camera)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Cosmetics = require(script.Parent.Cosmetics)
-local Settings = require(script.Parent.Settings)
-local Texts = require(ReplicatedStorage.Shared.Texts)
+local MoveFx = require(script.Parent.MoveFx)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -33,24 +23,11 @@ local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local GHOST_COLOR = Color3.fromRGB(120, 200, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
 local GHOST_TRANSPARENCY = 0.5 -- corps translucide pendant le dash Fantôme
 local GOLD = Color3.fromRGB(255, 200, 60)
-local SKY = Color3.fromRGB(117, 213, 255) -- bleu ciel des rubans et de l'arrivée
-local RIBBON_WIDTH = 0.3 -- studs : largeur des rubans au départ (ils s'affinent jusqu'à 0)
-local RIBBON_LIFE = 0.15 -- secondes de persistance d'un point du ruban
-local RIBBON_COLOR = ColorSequence.new(Color3.new(1, 1, 1), SKY) -- blanc près du corps, bleu ciel au bout
--- Textures VFX Studio choisies par Gwendal le 2026-12-15 (planches de ChatGPT) :
-local RING_TEXTURE = "rbxassetid://18231592394" -- « Ring_2 », anneau cassé, le même que l'onde de départ (FigureFx)
-local SPARK_LONG = "rbxassetid://15785273325" -- « SparkLong », étoile fine à 4 branches
-local DUST_TEXTURE = "rbxassetid://12713735498" -- « fx_cloud_white_3 », poussière effilochée
-local DUST_GRAY = Color3.fromRGB(200, 200, 205) -- poussière basse gris clair
 
 local CharacterFx = {}
 
 local player = Players.LocalPlayer
 local lastLocalDash = 0
-
-local function lerpNumber(a: number, b: number, k: number): number
-	return a + (b - a) * k
-end
 
 local function root(character: Model?): BasePart?
 	local part = character and character:FindFirstChild("HumanoidRootPart")
@@ -200,7 +177,7 @@ local function ring(position: Vector3, colors: ColorSequence, size: number, dura
 	):Play()
 end
 
--- Traînées créées une fois par personnage, allumées pendant le dash.
+-- Traînée bleue du dash Fantôme, créée une fois par personnage.
 local function trails(character: Model): { Trail }
 	local found: { Trail } = {}
 	for _, item in character:GetDescendants() do
@@ -211,289 +188,44 @@ local function trails(character: Model): { Trail }
 	if #found > 0 then
 		return found
 	end
-	-- Deux rubans fins, un par flanc (pas une plaque sur tout le torse : elle faisait un drap blanc). Chaque ruban
-	-- est tendu entre deux points écartés de RIBBON_WIDTH, tourné vers la caméra, et s'affine jusqu'à 0.
-	local function make(partName: string, side: number)
+	local function make(partName: string, half: number, width: number, life: number)
 		local part = character:FindFirstChild(partName)
 		if not (part and part:IsA("BasePart")) then
 			return
 		end
-		local x = side * (part.Size.X / 2 + 0.15)
 		local top = Instance.new("Attachment")
 		top.Name = "DashTrailTop"
-		top.Position = Vector3.new(x, -0.2 + RIBBON_WIDTH / 2, 0)
+		top.Position = Vector3.new(0, half, 0)
 		top.Parent = part
 		local bottom = Instance.new("Attachment")
 		bottom.Name = "DashTrailBottom"
-		bottom.Position = Vector3.new(x, -0.2 - RIBBON_WIDTH / 2, 0)
+		bottom.Position = Vector3.new(0, -half, 0)
 		bottom.Parent = part
 		local trail = Instance.new("Trail")
 		trail.Name = "DashTrail"
 		trail.Attachment0 = top
 		trail.Attachment1 = bottom
 		trail.Enabled = false
-		trail.Lifetime = RIBBON_LIFE
+		trail.Lifetime = life
 		trail.MinLength = 0.05
-		trail.FaceCamera = true
 		trail.LightEmission = 1
-		trail.LightInfluence = 0
-		trail.Transparency = NumberSequence.new(0.25, 1)
-		trail.WidthScale = NumberSequence.new(1, 0)
+		trail.Color = ColorSequence.new(GHOST_COLOR)
+		trail.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.15),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		trail.WidthScale = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, width),
+			NumberSequenceKeypoint.new(1, 0),
+		})
 		trail.Parent = part
 		table.insert(found, trail)
 	end
-	make("UpperTorso", -1)
-	make("UpperTorso", 1)
+	make("UpperTorso", 0.9, 1, 0.18)
 	return found
 end
 
--- Impact frame au départ de son propre dash (chiffres de ChatGPT, 2026-12-15) : une image noir et blanc éclaircie,
--- une image noir et blanc contrastée (0,025 s chacune, soit une image à 60 i/s), puis retour fondu en 0,04 s.
-local IMPACT_FRAMES = {
-	{ Brightness = 0.15, Contrast = 0, Saturation = -1 },
-	{ Brightness = 0, Contrast = 0.65, Saturation = -1 },
-}
-local IMPACT_RETURN = 0.04
-local impactEffect: ColorCorrectionEffect? = nil
-
-local function impactFrame()
-	local camera = workspace.CurrentCamera
-	if not camera or impactEffect then
-		return
-	end
-	local cc = Instance.new("ColorCorrectionEffect")
-	cc.Name = "DashImpactFrame"
-	cc.Parent = camera
-	impactEffect = cc
-	task.spawn(function()
-		for _, look in IMPACT_FRAMES do
-			cc.Brightness = look.Brightness
-			cc.Contrast = look.Contrast
-			cc.Saturation = look.Saturation
-			RunService.RenderStepped:Wait()
-		end
-		local back = TweenService:Create(
-			cc,
-			TweenInfo.new(IMPACT_RETURN, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ Brightness = 0, Contrast = 0, Saturation = 0 }
-		)
-		back.Completed:Connect(function()
-			cc:Destroy()
-			impactEffect = nil
-		end)
-		back:Play()
-	end)
-end
-
--- Lignes de vitesse d'anime pendant son propre dash (refaites le 2026-12-16 : les traits fins unis manquaient de
--- dynamisme). Coins épais hors de l'écran, pointe fine vers le centre (texture dessinée dans Blender). Deux salves
--- décalées ; chaque ligne jaillit vers le centre en 40 ms, puis sa base la rattrape et elle s'éteint.
--- Le centre reste dégagé : la pointe ne rentre jamais dans l'ellipse protégée (balles visibles).
--- À REMPLACER par le rbxassetid du groupe avant le commit (aperçu local, visible sur ce PC seulement).
-local SCREEN_LINE_TEXTURE = "rbxasset://textures/vfx-preview/v1-aura_ligne_ecran.png"
-local SCREEN_LINE_SALVOS = { { at = 0, count = 16 }, { at = 0.045, count = 11 } }
-local SCREEN_LINE_SAFE = Vector2.new(0.27, 0.33) -- demi-axes de l'ellipse protégée, en part de l'écran
-local SCREEN_LINE_REACH = { 0.0, 0.18 } -- pointe : au bord de l'ellipse protégée, ou un peu plus loin
-local SCREEN_LINE_THICK = { 0.007, 0.022 } -- épaisseur de la base, en part de la hauteur de l'écran
-local SCREEN_LINE_SHOOT = 0.04 -- secondes : la pointe jaillit vers le centre
-local SCREEN_LINE_LIFE = { 0.12, 0.17 } -- secondes de vie d'une ligne
-local SCREEN_LINE_DARK = Color3.fromRGB(45, 95, 190) -- liseré : lisible sur le ciel et les arènes claires
-
--- Poussière du départ au sol (chiffres de ChatGPT, 2026-12-15) : 7 grains bas, gris clair, projetés vers l'arrière
--- et un peu sur les côtés, 5 à 12° au-dessus du sol.
-local function dashDust(position: Vector3, dir: Vector3)
-	local anchor = holder(position, 0.4)
-	-- Face avant de l'attache = arrière du dash, relevée de 8° (± 3,5° d'écart : 4,5 à 11,5°).
-	anchor.CFrame = CFrame.lookAt(position, position - dir) * CFrame.Angles(math.rad(8), 0, 0)
-	local attachment = Instance.new("Attachment")
-	attachment.Parent = anchor
-	local e = Instance.new("ParticleEmitter")
-	e.Enabled = false
-	e.Texture = DUST_TEXTURE
-	e.Color = ColorSequence.new(DUST_GRAY)
-	-- Tailles de ChatGPT x3 : à 0,18-0,45 stud, la poussière était invisible vue de la caméra de jeu (2026-12-15).
-	e.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.7, 0.15), -- 0,55 à 0,85
-		NumberSequenceKeypoint.new(1, 1.2, 0.15), -- 1,05 à 1,35
-	})
-	e.Transparency = NumberSequence.new(0.25, 1)
-	e.Lifetime = NumberRange.new(0.1, 0.16)
-	e.Speed = NumberRange.new(10, 16)
-	e.Drag = 8
-	e.Rotation = NumberRange.new(0, 360)
-	e.EmissionDirection = Enum.NormalId.Front
-	e.SpreadAngle = Vector2.new(20, 3.5)
-	e.Parent = attachment
-	e:Emit(7)
-end
-
--- Arrivée du dash, au vrai moment où le déplacement s'arrête. Au sol : petit anneau plat sous les pieds (même
--- texture que l'onde de départ), blanc sur bleu ciel. En l'air : 4 étoiles fines, pas d'anneau qui enferme.
-local ARRIVAL_LIFE = 0.08 -- secondes (5 images)
-local ARRIVAL_RADIUS = { 0.25, 1.7 } -- studs
-
-local function arrivalRing(position: Vector3)
-	local plate = holder(position, ARRIVAL_LIFE + 0.05)
-	plate.Transparency = 0.999 -- à 1, la SurfaceGui disparaît aussi
-	plate.Size = Vector3.new(ARRIVAL_RADIUS[1] * 2, 0.05, ARRIVAL_RADIUS[1] * 2)
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Top
-	gui.LightInfluence = 0
-	gui.PixelsPerStud = 40
-	gui.Parent = plate
-	local labels: { ImageLabel } = {}
-	for _, layer in { { color = SKY, scale = 1.12 }, { color = Color3.new(1, 1, 1), scale = 1 } } do
-		local image = Instance.new("ImageLabel")
-		image.BackgroundTransparency = 1
-		image.Image = RING_TEXTURE
-		image.ImageColor3 = layer.color
-		image.ImageTransparency = 0.35
-		image.AnchorPoint = Vector2.new(0.5, 0.5)
-		image.Position = UDim2.fromScale(0.5, 0.5)
-		image.Size = UDim2.fromScale(layer.scale, layer.scale)
-		image.Parent = gui
-		table.insert(labels, image)
-	end
-	local info = TweenInfo.new(ARRIVAL_LIFE, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local size = ARRIVAL_RADIUS[2] * 2
-	TweenService:Create(plate, info, { Size = Vector3.new(size, 0.05, size) }):Play()
-	for _, image in labels do
-		TweenService:Create(image, info, { ImageTransparency = 1 }):Play()
-	end
-end
-
-local function arrivalSparks(position: Vector3)
-	burst(position, {
-		texture = SPARK_LONG,
-		count = 4,
-		color = ColorSequence.new(Color3.new(1, 1, 1), SKY),
-		size = NumberSequence.new(0.8, 0),
-		life = NumberRange.new(0.08, 0.12),
-		speed = NumberRange.new(10, 16),
-		lightEmission = 1,
-		drag = 6,
-	})
-end
-
--- Sens du dash à l'horizontale : la vitesse si elle est nette, sinon le regard du personnage.
-local function flatDirection(part: BasePart): Vector3
-	local v = part.AssemblyLinearVelocity
-	local flat = Vector3.new(v.X, 0, v.Z)
-	local look = Vector3.new(part.CFrame.LookVector.X, 0, part.CFrame.LookVector.Z)
-	return if flat.Magnitude > 10 then flat.Unit elseif look.Magnitude > 0.1 then look.Unit else Vector3.zAxis
-end
-
-local function screenSpeedLines()
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "DashSpeedLines"
-	gui.IgnoreGuiInset = true
-	gui.ScreenInsets = Enum.ScreenInsets.None -- tout l'écran, encoche comprise : les lignes partent du vrai bord
-	gui.ResetOnSpawn = false
-	gui.DisplayOrder = -1 -- sous l'interface du jeu
-	gui.Parent = player:WaitForChild("PlayerGui")
-	local camera = workspace.CurrentCamera
-	local screen = if gui.AbsoluteSize.X > 0
-		then gui.AbsoluteSize
-		elseif camera then camera.ViewportSize
-		else Vector2.new(1280, 720)
-	local w, h = screen.X, screen.Y
-	local center = Vector2.new(w / 2, h / 2)
-
-	type SpeedLine = {
-		born: number,
-		life: number,
-		dir: Vector2, -- du centre vers le bord
-		outer: number, -- pixels du centre : base, hors de l'écran
-		edge: number, -- pixels du centre : bord de l'écran
-		tip: number, -- pixels du centre : là où la pointe s'arrête
-		thick: number,
-		light: ImageLabel,
-		dark: ImageLabel,
-	}
-	local lines: { SpeedLine } = {}
-	local function image(color: Color3, z: number): ImageLabel
-		local label = Instance.new("ImageLabel")
-		label.BackgroundTransparency = 1
-		label.Image = SCREEN_LINE_TEXTURE
-		label.ImageColor3 = color
-		label.ImageTransparency = 1
-		label.AnchorPoint = Vector2.new(0.5, 0.5) -- tourne autour de son milieu
-		label.ZIndex = z
-		label.Parent = gui
-		return label
-	end
-	for _, salvo in SCREEN_LINE_SALVOS do
-		local turn = math.random() * math.pi * 2
-		for j = 1, salvo.count do
-			-- Réparties autour de l'écran, chacune dans sa part (jamais deux collées), angles irréguliers.
-			local a = turn + (j - 1 + 0.15 + math.random() * 0.7) / salvo.count * math.pi * 2
-			local dir = Vector2.new(math.cos(a), math.sin(a))
-			local edge = math.min(w / 2 / math.max(math.abs(dir.X), 1e-3), h / 2 / math.max(math.abs(dir.Y), 1e-3))
-			local safe = 1 / math.sqrt((dir.X / (SCREEN_LINE_SAFE.X * w)) ^ 2 + (dir.Y / (SCREEN_LINE_SAFE.Y * h)) ^ 2)
-			local thick = lerpNumber(SCREEN_LINE_THICK[1], SCREEN_LINE_THICK[2], math.random() ^ 1.5) * h
-			table.insert(lines, {
-				born = salvo.at,
-				life = lerpNumber(SCREEN_LINE_LIFE[1], SCREEN_LINE_LIFE[2], math.random()),
-				dir = dir,
-				outer = edge + thick * 3,
-				edge = edge,
-				tip = math.min(
-					safe + (edge - safe) * lerpNumber(SCREEN_LINE_REACH[1], SCREEN_LINE_REACH[2], math.random()),
-					edge * 0.9
-				),
-				thick = thick,
-				light = image(
-					if math.random() < 0.35 then SKY:Lerp(Color3.new(1, 1, 1), 0.6) else Color3.new(1, 1, 1),
-					2
-				),
-				dark = image(SCREEN_LINE_DARK, 1),
-			})
-		end
-	end
-
-	local t0 = os.clock()
-	local connection: RBXScriptConnection
-	connection = RunService.RenderStepped:Connect(function()
-		local now = os.clock() - t0
-		local alive = false
-		for _, line in lines do
-			local age = now - line.born
-			if age < 0 or age > line.life then
-				line.light.ImageTransparency = 1
-				line.dark.ImageTransparency = 1
-				alive = alive or age < 0
-				continue
-			end
-			alive = true
-			local k = age / line.life
-			-- La pointe jaillit du bord vers le centre (sortie rapide), la base la rattrape sur la fin.
-			local shoot = 1 - (1 - math.min(age / SCREEN_LINE_SHOOT, 1)) ^ 3
-			local tip = lerpNumber(line.edge * 0.97, line.tip, shoot)
-			local chase = math.clamp((k - 0.4) / 0.6, 0, 1) ^ 2
-			local base = lerpNumber(line.outer, tip + line.thick, chase)
-			local length = math.max(base - tip, 1)
-			local mid = center + line.dir * ((base + tip) / 2)
-			-- Apparition nerveuse : pleine dès la 1re image, léger scintillement, extinction sur le dernier tiers.
-			local opacity = (if k < 0.65 then 1 else 1 - (k - 0.65) / 0.35) * (0.85 + math.random() * 0.15)
-			local rotation = math.deg(math.atan2(-line.dir.Y, -line.dir.X)) -- base épaisse dehors, pointe vers le centre
-			line.light.Position = UDim2.fromOffset(mid.X, mid.Y)
-			line.light.Size = UDim2.fromOffset(length, line.thick)
-			line.light.Rotation = rotation
-			line.light.ImageTransparency = 1 - opacity
-			line.dark.Position = line.light.Position
-			line.dark.Size = UDim2.fromOffset(length + 6, line.thick + 4)
-			line.dark.Rotation = rotation
-			line.dark.ImageTransparency = 1 - opacity * 0.55
-		end
-		if not alive then
-			connection:Disconnect()
-			gui:Destroy()
-		end
-	end)
-	Debris:AddItem(gui, 0.5) -- filet de sécurité
-end
-
--- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus). `grounded` : au sol ou non, tel
+-- Effets du dash sur un personnage. `own` : son propre dash. `grounded` : au sol ou non, tel
 -- que Controllers/Dash l'a décidé pour son propre dash ; pour les autres joueurs, on regarde sous leurs pieds.
 function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	local part = root(character)
@@ -502,97 +234,50 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	end
 	if own then
 		lastLocalDash = os.clock()
-		Camera.kick(Config.Camera.DashKick)
-		if Settings.get().CameraFx > 0 then -- effets de caméra coupés dans les Réglages : pas de flash ni de lignes
-			impactFrame()
-			screenSpeedLines()
-		end
 	end
-	-- Poussière seulement au sol : en l'air, le pas d'air a ses propres effets (FigureFx).
 	local onGround = grounded
 	if onGround == nil then
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
 		local reach = (if humanoid then humanoid.HipHeight else 2) + part.Size.Y / 2 + 0.5
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.CollisionGroup = Config.PlayersGroup
 		params.FilterDescendantsInstances = { character }
 		onGround = workspace:Raycast(part.Position, Vector3.new(0, -reach, 0), params) ~= nil
 	end
 	if onGround then
-		-- Une image d'attente : le dash a alors donné sa vitesse, la poussière part dans le bon sens.
-		task.defer(function()
-			RunService.Heartbeat:Wait()
-			if part.Parent then
-				local feet = part.Position - Vector3.new(0, 2.6, 0)
-				dashDust(feet, flatDirection(part))
-				burst(feet + Vector3.new(0, 0.4, 0), { -- 3 étoiles fines qui claquent au départ
-					texture = SPARK_LONG,
-					count = 3,
-					color = ColorSequence.new(Color3.new(1, 1, 1), SKY),
-					size = NumberSequence.new(0.7, 0),
-					life = NumberRange.new(0.08, 0.12),
-					speed = NumberRange.new(8, 12),
-					lightEmission = 1,
-					drag = 6,
-				})
-			end
-		end)
-		FigureFx.groundDash(character, own) -- onde de choc et traînées bleues, comme le pas d'air
+		MoveFx.dash(character)
 	end
-	-- Arrivée : à la fin réelle du déplacement (Config.Dash.Duration), jamais avant.
-	task.delay(Config.Dash.Duration, function()
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if not part.Parent or (humanoid and humanoid.Health <= 0) then
-			return
-		end
-		if onGround then
-			local params = RaycastParams.new()
-			params.FilterType = Enum.RaycastFilterType.Exclude
-			params.FilterDescendantsInstances = { character }
-			local hit = workspace:Raycast(part.Position, Vector3.new(0, -8, 0), params)
-			if hit then
-				arrivalRing(hit.Position + Vector3.new(0, 0.05, 0))
-				return
-			end
-		end
-		arrivalSparks(part.Position)
-	end)
 	local owner = Players:GetPlayerFromCharacter(character)
-	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true
-	-- Traînée blanche cachée sous une traînée achetée (#160), sauf en Fantôme : sa couleur bleue montre le bonus.
-	local covered = owner ~= nil and not ghostly and Cosmetics.hasTrail(owner)
+	if not (owner and owner:GetAttribute("Ghost") == true) then
+		return
+	end
 	local lit = trails(character)
 	for _, trail in lit do
-		trail.Color = if ghostly then ColorSequence.new(GHOST_COLOR) else RIBBON_COLOR
-		trail.Enabled = not covered
+		trail.Enabled = true
 	end
 	-- Fantôme : corps translucide et bleuté le temps du dash (affichage local, chaque client le fait pour tous).
-	local glow: Highlight? = nil
 	local faded: { [BasePart]: number } = {} -- valeur d'avant : les scripts caméra la règlent pour son propre corps
-	if ghostly then
-		local h = Instance.new("Highlight")
-		h.FillColor = GHOST_COLOR
-		h.FillTransparency = 0.4
-		h.OutlineTransparency = 1
-		h.DepthMode = Enum.HighlightDepthMode.Occluded
-		h.Parent = character
-		glow = h
-		for _, item in character:GetDescendants() do
-			if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
-				faded[item] = item.LocalTransparencyModifier
-				item.LocalTransparencyModifier = math.max(item.LocalTransparencyModifier, GHOST_TRANSPARENCY)
-			end
+	local glow = Instance.new("Highlight")
+	glow.FillColor = GHOST_COLOR
+	glow.FillTransparency = 0.4
+	glow.OutlineTransparency = 1
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Parent = character
+	for _, item in character:GetDescendants() do
+		if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
+			faded[item] = item.LocalTransparencyModifier
+			item.LocalTransparencyModifier = math.max(item.LocalTransparencyModifier, GHOST_TRANSPARENCY)
 		end
 	end
 	task.delay(Config.Dash.Duration + 0.05, function()
 		for _, trail in lit do
 			trail.Enabled = false
 		end
-		if glow then
-			glow:Destroy()
-		end
+		glow:Destroy()
 		for item, before in faded do
-			item.LocalTransparencyModifier = before
+			-- Les autres : Controllers/NearFade remet aussitôt la sienne s'ils sont près de moi.
+			item.LocalTransparencyModifier = if owner == player then before else 0
 		end
 	end)
 end
@@ -680,23 +365,15 @@ local function updateAura(target: Player)
 	end
 end
 
-local function announceLegendary(target: Player, attribute: string, id: string)
-	if target:GetAttribute(attribute) == true then
-		local bonus = BonusData.byId[id]
-		Announcer.show(string.format(Texts.LegendaryTaken, target.DisplayName, bonus and bonus.name or id))
-	end
-end
-
 local function watch(target: Player): { RBXScriptConnection }
 	local wasAlive = target:GetAttribute("Alive") == true
 	task.spawn(updateAura, target) -- arrivé en cours de manche : le roi a déjà son aura
 	return {
 		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
-			if target:GetAttribute("Phoenix") == true then
-				announceLegendary(target, "Phoenix", "Phoenix")
-			elseif
+			if
+				target:GetAttribute("Phoenix") ~= true
 				-- sinon : Phénix remplacé par une autre carte joker
-				(target:GetAttribute("Joker") == "Phoenix" or target:GetAttribute("Joker2") == "Phoenix")
+				and (target:GetAttribute("Joker") == "Phoenix" or target:GetAttribute("Joker2") == "Phoenix")
 				and target:GetAttribute("Lives") == 1
 				and target:GetAttribute("Alive") == true
 			then
@@ -705,14 +382,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			end
 		end),
 		target:GetAttributeChangedSignal("ArenaKing"):Connect(function()
-			announceLegendary(target, "ArenaKing", "ArenaKing")
 			updateAura(target)
-		end),
-		target:GetAttributeChangedSignal("EternalShield"):Connect(function()
-			announceLegendary(target, "EternalShield", "EternalShield")
-		end),
-		target:GetAttributeChangedSignal("AuraStorm"):Connect(function()
-			announceLegendary(target, "AuraStorm", "AuraStorm")
 		end),
 		target.CharacterAdded:Connect(function(character)
 			character:WaitForChild("UpperTorso", 10)

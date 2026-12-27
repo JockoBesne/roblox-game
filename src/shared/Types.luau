@@ -4,7 +4,7 @@
 
 -- Lobby → Starting (« Prêt… Partez ! ») → Intro (« Vague N ») → Wave → Pause → Intro … (Transition → Reveal toutes les
 -- 5 vagues) → End (récap, puis retour au hub)
-export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal"
+export type Phase = "Lobby" | "Starting" | "Intro" | "Wave" | "Pause" | "End" | "Transition" | "Reveal" | "Free"
 export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 
 -- État durable : des attributs écrits par le serveur seul, qui arrivent d'eux-mêmes chez tous les joueurs,
@@ -38,14 +38,25 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    Joker et Joker2 (string : ids des épiques ou légendaires tenues, "" = case vide)
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
---                                    (boolean). Voir Systems/Queue.
+--                                    (boolean), TravelFailedAt (number, temps serveur : un départ a raté). Voir Systems/Queue.
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
+--   Entraînement (#224) :             Training (boolean, ReplicatedStorage : ce serveur sert aux vagues infinies) ;
+--                                    TrainingRun (string, Player : JSON du récap, type Run de Systems/Training, écrit
+--                                    à la fin, absent pendant la partie) ; au hub, TrainingFailedAt (number, Player,
+--                                    temps serveur : le départ a raté ; Systems/TrainingGate).
+--   Arène libre (phase Free), Player : ExerciseReps (number : répétitions sauvegardées dans cette arène), ExerciseSince
+--                                    (number, temps serveur d'où compter les suivantes ; absent à l'arrêt),
+--                                    ExerciseXP (number : XP gagnée ici depuis l'arrivée), ExerciseLimit (boolean :
+--                                    limite d'XP du jour atteinte), ExerciseEnergy (number : orbes dans la jauge),
+--                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
+--                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
 --                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
---                                    volume du menu Réglages). Voir Systems/PlayerData
+--                                    volume du menu Réglages), CardBorder, BarBorder et AvatarBorder (number : niveau de la
+--                                    bordure choisie, 0 = celle de son niveau ; Util/Level.border). Voir Systems/PlayerData
 --                                    et Systems/Shop.
 --   Partie, sur chaque Player :      Score (number : score de la Coupe en cours ; voir Systems/Score),
 --                                    RunStats (string : JSON du récap de sa Coupe, même forme que
@@ -55,7 +66,11 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    écrit une fois à l'arrivée, absent s'il n'y a rien de nouveau),
 --                                    Ranks (string : JSON, Util/Leaderboard.Ranks, rang dans les classements
 --                                    mondiaux). Sur ReplicatedStorage : Leaderboards (string : JSON,
---                                    Util/Leaderboard.Tops, top 10 avec pseudos). Voir Systems/Leaderboards.
+--                                    Util/Leaderboard.Tops, top 10 avec pseudos), Podium (string : JSON,
+--                                    { Util/Leaderboard.PodiumRow }, top 3 de la semaine). Voir Systems/Leaderboards.
+--   Hub, vagues infinies (#224) :    Waves_<Theme> (string, ReplicatedStorage : JSON, { Util/Leaderboard.Row }, top 100 de
+--                                    l'arène ; absent = pas encore lu ; Systems/Leaderboards) ; WaveBest (string,
+--                                    Player : JSON, Theme → record sauvegardé ; Systems/PlayerData).
 --   Hub et partie, sur chaque Player : Achievements (string : JSON, id du succès → date du déblocage en os.time ;
 --                                    "[]" si aucun), AchievementProgress (string : JSON, compteur → valeur,
 --                                    Shared/Achievements.Stat), Title (string : id du succès dont le titre est
@@ -102,6 +117,13 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- ThrowBall(point: Vector3) -- Check.vector3 ; ramené dans l'arène par le serveur
 -- Predict(userId: number)   -- entier ; joueur en jeu, au moins 2 en vie, une fois par Coupe
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
+-- EnterTraining(arena: number, free: boolean) -- Check.integer, 1 à 5 ; arène débloquée (et exercice prêt en libre),
+--                             joueur ni en file ni déjà en partance ; hub
+-- LeaveTraining()           -- sans argument (Check.none) ; seulement en entraînement
+-- StartExercise()           -- sans argument (Check.none) ; phase Free, vivant, sauvegarde chargée
+-- StopExercise()            -- sans argument (Check.none)
+-- ExerciseHit(perfect: boolean) -- pendant l'exercice, un toutes les 10 s au plus
+-- WatchAd()                 -- sans argument (Check.none) ; arène libre, pas à la limite du jour, haltère à remplir
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
 -- Unequip(category: string) -- l'une de Catalog.categories
@@ -109,6 +131,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
 -- SetShowcase(slot: number, id: string) -- entier de 1 à 3 et Check.string ; succès débloqué, ou "" pour vider ; hub
+-- SetBorder(field: string, border: number) -- "CardBorder", "BarBorder" ou "AvatarBorder" ; niveau de Level.borders atteint, ou 0 ; hub
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
 -- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
 -- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub

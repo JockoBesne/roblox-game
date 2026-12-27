@@ -263,6 +263,11 @@ local function updateBubble(target: Player, character: Model, popped: boolean)
 	end
 end
 
+-- Bulle affichée autour de ce joueur, ou nil (Controllers/NearFade l'efface avec lui).
+function BonusFx.bubble(target: Player): BasePart?
+	return bubbles[target]
+end
+
 local function emitter(name: string, parent: Instance, props: { [string]: any })
 	local found = parent:FindFirstChild(name)
 	if found then

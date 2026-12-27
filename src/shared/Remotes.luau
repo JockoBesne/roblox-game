@@ -14,6 +14,12 @@ export type Name =
 	| "ChooseBonus"
 	| "LeaveQueue"
 	| "Replay"
+	| "EnterTraining"
+	| "LeaveTraining"
+	| "StartExercise"
+	| "StopExercise"
+	| "ExerciseHit"
+	| "WatchAd"
 	| "DrawBall"
 	| "ThrowBall"
 	| "Predict"
@@ -25,6 +31,7 @@ export type Name =
 	| "SaveSettings"
 	| "EquipTitle"
 	| "SetShowcase"
+	| "SetBorder"
 	| "ClaimGift"
 	| "ClaimChallenge"
 	| "BuyPass"
@@ -46,6 +53,12 @@ local directions: { [Name]: Direction } = {
 	Predict = "ToServer", -- partie : en tribune, pronostic du gagnant
 	TribuneThrown = "ToClient", -- une balle de tribune part, à tous
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
+	EnterTraining = "ToServer", -- hub : partir s'entraîner dans une arène débloquée, vagues infinies ou arène libre (carte du portail)
+	LeaveTraining = "ToServer", -- partie : quitter l'entraînement (bouton HUB)
+	StartExercise = "ToServer", -- arène libre : commencer l'exercice, au centre de l'arène
+	StopExercise = "ToServer", -- arène libre : l'arrêter (bouton, ou le joueur bouge)
+	ExerciseHit = "ToServer", -- arène libre : un orbe cliqué (parfait ou non)
+	WatchAd = "ToServer", -- arène libre : voir la pub proposée (carte « +15 % »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé
 	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie
@@ -53,6 +66,7 @@ local directions: { [Name]: Direction } = {
 	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (JSON : touches, volume, affichage)
 	EquipTitle = "ToServer", -- hub : porter le titre d'un succès débloqué
 	SetShowcase = "ToServer", -- hub : mettre un succès débloqué en vitrine sur sa carte
+	SetBorder = "ToServer", -- hub : choisir la bordure de sa carte ou de sa barre d'XP
 	ClaimGift = "ToServer", -- hub : récupérer le cadeau de connexion du jour
 	ClaimChallenge = "ToServer", -- hub : récupérer la récompense d'un défi du jour réussi
 	BuyPass = "ToServer", -- hub : acheter la voie Or du passe de saison, en pièces

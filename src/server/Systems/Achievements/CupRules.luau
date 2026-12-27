@@ -19,13 +19,15 @@ export type Cup = {
 	figureKinds: number,
 	lastFigure: string?, -- dernière figure du combo en cours
 	alternations: number, -- changements de figure dans le combo en cours
+	comboArenas: { [number]: true }, -- arènes où un combo de GRAND_SLAM_COMBO a été atteint
 	airRollingJumps: number, -- balles roulantes sautées depuis le dernier envol
 	firstRollingJumpAt: number, -- heure de la première d'entre elles
 }
 
 local HAT_TRICK_WAVES = 3
+local GRAND_SLAM_COMBO = 50
 -- Arène traversée sans perdre de vie, de sa 1re à sa dernière vague (rang dans Config.Arena.Order) → trophée caché.
-local FLAWLESS_ARENA: { [number]: Achievements.Stat } = { [3] = "Glitch", [4] = "ThumbsUp", [5] = "Bloodless" }
+local FLAWLESS_ARENA: { Achievements.Stat } = { "CleanSheet", "LightAsALeaf", "Glitch", "ThumbsUp", "Bloodless" }
 
 local CupRules = {}
 
@@ -40,6 +42,7 @@ function CupRules.new(): Cup
 		figureKinds = 0,
 		lastFigure = nil,
 		alternations = 0,
+		comboArenas = {},
 		airRollingJumps = 0,
 		firstRollingJumpAt = 0,
 	}
@@ -80,6 +83,18 @@ function CupRules.waveSurvived(cup: Cup, wave: number, arena: number): { Achieve
 		table.insert(earned, trophy)
 	end
 	return earned
+end
+
+-- Combo atteint dans une arène : nombre d'arènes de la Coupe avec un combo de GRAND_SLAM_COMBO (Grand Slam).
+function CupRules.combo(cup: Cup, arena: number, combo: number): number
+	if combo >= GRAND_SLAM_COMBO then
+		cup.comboArenas[arena] = true
+	end
+	local count = 0
+	for _ in cup.comboArenas do
+		count += 1
+	end
+	return count
 end
 
 -- Le combo est retombé à zéro (touche ou délai écoulé) : les figures repartent d'un nouveau combo.

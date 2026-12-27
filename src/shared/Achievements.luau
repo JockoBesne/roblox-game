@@ -65,20 +65,20 @@ export type Stat =
 	| "TribuneHits" -- joueurs gênés depuis la tribune
 	| "FriendCups" -- Coupes jouées avec un ami
 	| "CrowdWins" -- victoires à 8 joueurs ou plus
-	-- Trophées cachés pas encore alimentés : un compteur par trophée, 1 = réussi.
+	| "GrandSlam" -- arènes avec un combo x50 dans une même Coupe (record)
+	| "Marathon" -- Coupes jouées jusqu'au bout le même jour (record)
+	| "ComboInferno"
+	-- Trophées cachés : un compteur par trophée, 1 = réussi (TreasureHunter : pas encore alimenté).
 	| "CleanSheet"
 	| "HatTrick"
 	| "LightAsALeaf"
 	| "Glitch"
 	| "ThumbsUp"
 	| "LastGladiator"
-	| "Fireproof"
 	| "Bloodless"
-	| "Marathon"
 	| "CloseCall"
 	| "TripleJump"
 	| "TreasureHunter"
-	| "GrandSlam" -- condition à redéfinir depuis les Coupes (une victoire = déjà les 5 arènes)
 
 export type Achievement = {
 	id: string,
@@ -254,10 +254,11 @@ local list: { Achievement } = {
 		family = "Combo",
 		tier = "Aura",
 		badge = "x200",
-		name = "Aura Overload",
+		name = "Limitless",
 		description = "Atteindre un combo x200",
 		stat = "BestCombo",
 		goal = 200,
+		title = true,
 	},
 	{
 		id = "Combo250",
@@ -284,7 +285,7 @@ local list: { Achievement } = {
 		family = "Combo",
 		tier = "Aura",
 		badge = "x350",
-		name = "Limitless",
+		name = "Aura Overload",
 		description = "Atteindre un combo x350",
 		stat = "BestCombo",
 		goal = 350,
@@ -488,9 +489,9 @@ local list: { Achievement } = {
 		tier = "Aura",
 		badge = "5",
 		name = "Grand Slam",
-		description = "Gagner dans les 5 arènes",
+		description = "Atteindre un combo x50 dans chacune des 5 arènes, en une seule Coupe",
 		stat = "GrandSlam",
-		goal = 1,
+		goal = 5,
 	},
 	-- Survie
 	{
@@ -605,14 +606,34 @@ local list: { Achievement } = {
 		goal = 50,
 	},
 	{
-		id = "InfiniteAura",
+		id = "TripleDigits",
 		family = "Levels",
-		tier = "Aura",
+		tier = "Gold",
 		badge = "100",
-		name = "Infinite Aura",
+		name = "Triple Digits",
 		description = "Atteindre le niveau 100",
 		stat = "Level",
 		goal = 100,
+	},
+	{
+		id = "BigLeagues",
+		family = "Levels",
+		tier = "Aura",
+		badge = "250",
+		name = "Big Leagues",
+		description = "Atteindre le niveau 250",
+		stat = "Level",
+		goal = 250,
+	},
+	{
+		id = "InfiniteAura",
+		family = "Levels",
+		tier = "Aura",
+		badge = "500",
+		name = "Infinite Aura",
+		description = "Atteindre le niveau 500",
+		stat = "Level",
+		goal = 500,
 		title = true,
 	},
 	-- Fidélité et collection
@@ -736,6 +757,7 @@ local list: { Achievement } = {
 		description = "Atteindre un combo x500",
 		stat = "BestCombo",
 		goal = 500,
+		title = true,
 	},
 	{
 		id = "HighlightReel",
@@ -751,7 +773,7 @@ local list: { Achievement } = {
 		family = "Hidden",
 		tier = "Hidden",
 		name = "Clean Sheet",
-		description = "Atteindre la vague 20 sans perdre de vie dans le Stadium",
+		description = "Traverser les 5 vagues du Stadium sans perdre de vie",
 		stat = "CleanSheet",
 		goal = 1,
 	},
@@ -769,7 +791,7 @@ local list: { Achievement } = {
 		family = "Hidden",
 		tier = "Hidden",
 		name = "Light as a Leaf",
-		description = "Atteindre la vague 15 sans perdre de vie dans la forêt",
+		description = "Traverser les 5 vagues de la forêt sans perdre de vie",
 		stat = "LightAsALeaf",
 		goal = 1,
 	},
@@ -823,9 +845,9 @@ local list: { Achievement } = {
 		family = "Hidden",
 		tier = "Hidden",
 		name = "Fireproof",
-		description = "Atteindre la vague 10 sans perdre de vie dans l'Inferno",
-		stat = "Fireproof",
-		goal = 1,
+		description = "Atteindre un combo x50 dans l'Inferno",
+		stat = "ComboInferno",
+		goal = 50,
 	},
 	{
 		id = "Bloodless",
@@ -841,9 +863,9 @@ local list: { Achievement } = {
 		family = "Hidden",
 		tier = "Hidden",
 		name = "Marathon",
-		description = "Jouer la Coupe entière, du Stadium à l'Inferno, sans quitter le serveur",
+		description = "Jouer 5 Coupes jusqu'au bout le même jour",
 		stat = "Marathon",
-		goal = 1,
+		goal = 5,
 	},
 	{
 		id = "FastStart",
