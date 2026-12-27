@@ -502,6 +502,14 @@ return {
 		Hint = "Every wave you survive also gives %d star for your pass!",
 	},
 
+	-- Hub : cadeau de connexion (Controllers/GiftMenu)
+	Gift = {
+		Title = "DAILY GIFT",
+		Day = "DAY %d",
+		Claim = "CLAIM",
+		Next = "Next gift in %dh %02dm",
+	},
+
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {
 		Tab = "ARENAS",
