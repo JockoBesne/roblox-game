@@ -1,13 +1,13 @@
 --!strict
--- Nom de l'arène en grand, quand l'écran se rouvre après le trou noir (Controllers/Transition). Chaque arène a sa police,
--- son entrée, son mouvement et sa sortie :
--- - Sport : les lettres rebondissent comme des ballons, puis font la ola sous les confettis ;
--- - Forest : elles poussent sur une liane, entourées de lucioles, puis le vent les emporte ;
+-- Nom de l'arène en grand, par-dessus le survol d'arrivée (Controllers/Transition, Controllers/Cinematic). Une composition commune (capitales espacées,
+-- ombre douce derrière, le nom s'écarte lentement), puis une écriture, une matière et des mouvements par arène :
+-- - Sport : lettres blanches en relief qui rebondissent comme des ballons, puis la ola sous les confettis ;
+-- - Forest : lettres fines qui poussent au-dessus d'un rinceau, entre les lucioles, puis le vent les emporte ;
 -- - Neon : une enseigne qui s'allume tube par tube, grésille, puis s'éteint ;
--- - Gladiator : des lettres d'or s'abattent dans la poussière entre deux lauriers, puis s'effondrent ;
--- - Inferno : elles sortent noires de la lave, prennent feu, puis finissent en cendres.
+-- - Gladiator : lettres d'or qui s'abattent dans la poussière entre deux lauriers, puis s'effondrent ;
+-- - Inferno : lettres de charbon qui sortent de la lave, la chaleur y monte, puis elles finissent en cendres.
 --   ArenaTitle.show(theme, text, seconds) ; seconds : durée totale, sortie comprise.
--- Tout est calculé à partir du temps, sans Tween. Aucun dessin nouveau : planches de Controllers/XPBar et Flipbook.
+-- Tout est calculé à partir du temps, sans Tween. Ornements : une planche, art/transition/noms.py ; flammes : Flipbook.
 -- Pas de init/start : une boîte à outils, comme Controllers/BlackHole.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -19,40 +19,63 @@ local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Flipbook = require(script.Parent.Flipbook)
-local XPBar = require(script.Parent.XPBar)
 
 local ArenaTitle = {}
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Distances en hauteurs de lettre, temps en secondes.
-local LETTER = 70 -- hauteur d'une lettre avant mise à l'échelle (px ; Roblox ne dépasse pas 100)
-local CELL = LETTER * 2 -- cadre d'une lettre : elle ne doit jamais être coupée
-local HEIGHT, WIDTH = 0.165, 0.8 -- place prise à l'écran, au plus (part de l'écran), décorations de côté comprises
-local AT = 0.3 -- au tiers haut, comme les annonces : on voit encore l'arène
-local OUT = 0.65 -- durée de la sortie
+local SHEET = "rbxasset://textures/vfx-preview/trou1-NomsArenes1.png" -- à publier (art/transition)
+local LETTER = 48 -- hauteur d'une capitale avant mise à l'échelle (px ; Roblox ne dépasse pas 100 pour le texte)
+local CELL = LETTER * 3.2 -- cadre d'une lettre : elle ne doit jamais être coupée
+local WIDTH = 0.82 -- largeur prise à l'écran, au plus, ornements compris
+local OUT = 0.7 -- durée de la sortie
+local SPREAD = 0.035 -- le nom s'écarte lentement pendant qu'il est là, comme un titre de film
+local INITIAL = 1.28 -- première lettre d'un mot, pour les arènes en petites capitales
 local FEW = if UserInputService.TouchEnabled then 0.5 else 1 -- part des particules gardée sur téléphone
 
-local WHITE = Color3.new(1, 1, 1)
+local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new()
+
+-- Cases de la planche : x, y, largeur, hauteur.
+type Sprite = { number }
+local LEAF: Sprite = { 0, 0, 256, 256 }
+local GLOW: Sprite = { 256, 0, 256, 256 }
+local DUST: Sprite = { 512, 0, 256, 256 }
+local FLARE: Sprite = { 768, 0, 256, 256 }
+local LAUREL: Sprite = { 0, 256, 256, 256 }
+local EMBER: Sprite = { 256, 256, 256, 256 }
+local SCROLL: Sprite = { 0, 512, 1024, 256 }
+local SHADE: Sprite = { 512, 256, 256, 256 }
+local RULE: Sprite = { 0, 768, 1024, 64 }
+local PITCH: Sprite = { 0, 832, 1024, 64 }
 
 type Letter = {
-	label: TextLabel,
-	paint: UIGradient,
-	stroke: UIStroke,
+	cell: Frame,
 	scale: UIScale,
-	text: string,
-	x: number, -- centre, en px depuis la gauche du mot
+	main: TextLabel,
+	paint: UIGradient,
+	back: { TextLabel }, -- contour et épaisseur, derrière la lettre
+	strokes: { UIStroke },
+	size: number, -- 1, ou INITIAL
+	x: number, -- centre, en px depuis la gauche du nom
 	word: number,
 	random: number, -- 0 à 1, propre à la lettre
 }
-type Scene = { frame: Frame, letters: { Letter }, width: number, font: Enum.Font, size: number }
+type Scene = { frame: Frame, letters: { Letter }, width: number, style: Style, spread: number }
 type Draw = (t: number, out: number) -> () -- t : depuis le début ; out : avancée de la sortie (0 à 1)
 type Style = {
-	font: Enum.Font,
-	size: number, -- les polices n'ont pas toutes la même hauteur
-	upper: boolean,
+	font: Font,
+	cap: number, -- hauteur d'une capitale et place de la ligne de base sous le milieu, en part de TextSize
+	base: number,
+	tracking: number, -- espace ajouté entre les lettres
+	initials: boolean,
 	colors: { Color3 }, -- de haut en bas
+	side: Color3, -- épaisseur de la lettre
+	depth: number, -- px ; 0 : lettre plate
 	edge: Color3, -- contour
 	thickness: number,
-	margin: number, -- place gardée de chaque côté pour les décorations (hauteurs de lettre)
+	at: number, -- place à l'écran, de haut en bas (0 à 1)
+	height: number, -- hauteur d'une capitale, en part de l'écran
+	margin: number, -- place gardée de chaque côté pour les ornements
+	shade: number, -- force de l'ombre derrière le nom
 	build: (Scene) -> Draw,
 }
 
@@ -61,123 +84,182 @@ local function smooth(x: number): number
 	return x * x * (3 - 2 * x)
 end
 
--- De 0 à 1 en dépassant un peu.
-local function back(x: number): number
-	x = math.clamp(x, 0, 1) - 1
-	return 1 + 2.7 * x ^ 3 + 1.7 * x ^ 2
+-- Départ vif, arrivée douce.
+local function ease(x: number): number
+	return 1 - (1 - math.clamp(x, 0, 1)) ^ 3
 end
 
 local function many(count: number): number
 	return math.ceil(count * FEW)
 end
 
-local function sequence(colors: { Color3 }, light: number): ColorSequence
-	local points = {}
-	for i, color in colors do
-		-- La lettre n'occupe que le milieu de son cadre.
-		local at = 0.3 + 0.4 * (i - 1) / math.max(#colors - 1, 1)
-		table.insert(points, ColorSequenceKeypoint.new(at, color:Lerp(WHITE, light)))
+local function hex(...: string): { Color3 }
+	local colors = {}
+	for _, code in { ... } do
+		table.insert(colors, Color3.fromHex(code))
 	end
-	table.insert(points, 1, ColorSequenceKeypoint.new(0, points[1].Value))
-	table.insert(points, ColorSequenceKeypoint.new(1, points[#points].Value))
+	return colors
+end
+
+-- Couleurs réparties sur la hauteur de la capitale : elle n'occupe qu'une partie du cadre de la lettre.
+local function shades(style: Style, colors: { Color3 }): ColorSequence
+	local bottom = 0.5 + style.base * LETTER / style.cap / CELL
+	local top = bottom - LETTER / CELL
+	local points = { ColorSequenceKeypoint.new(0, colors[1]) }
+	for i, color in colors do
+		table.insert(points, ColorSequenceKeypoint.new(math.lerp(top, bottom, (i - 1) / (#colors - 1)), color))
+	end
+	table.insert(points, ColorSequenceKeypoint.new(1, colors[#colors]))
 	return ColorSequence.new(points)
 end
 
-local function write(
-	parent: Instance,
-	text: string,
-	font: Enum.Font,
-	size: number,
-	z: number
-): (TextLabel, UIStroke, UIScale)
+local function lit(style: Style, light: number): ColorSequence
+	local colors = {}
+	for i, color in style.colors do
+		colors[i] = color:Lerp(WHITE, light)
+	end
+	return shades(style, colors)
+end
+
+local function glyph(cell: Frame, text: string, style: Style, y: number, z: number, color: Color3): TextLabel
+	local size = LETTER / style.cap
 	local label = Instance.new("TextLabel")
-	label.Name = "Letter"
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.AutoLocalize = false -- sinon Roblox traduirait chaque lettre comme un mot
 	label.BackgroundTransparency = 1
-	label.Font = font
-	label.Size = UDim2.fromOffset(CELL, CELL)
+	label.FontFace = style.font
+	-- Le milieu du cadre est le milieu de la capitale, pas celui de la ligne de texte.
+	label.Position = UDim2.new(0.5, 0, 0.5, LETTER / 2 - style.base * size + y)
+	label.Size = UDim2.fromScale(1, 1)
 	label.Text = text
-	label.TextColor3 = WHITE
+	label.TextColor3 = color
 	label.TextSize = size
-	label.Visible = false
 	label.ZIndex = z
-	local stroke = Instance.new("UIStroke")
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Parent = label
-	local scale = Instance.new("UIScale")
-	scale.Parent = label
-	label.Parent = parent
-	return label, stroke, scale
+	label.Parent = cell
+	return label
 end
 
-local function spell(parent: Instance, text: string, style: Style): ({ Letter }, number)
-	local size = LETTER * style.size
-	local function span(piece: string): number
-		return TextService:GetTextSize(piece, size, style.font, Vector2.new(1e5, 1e5)).X
-	end
+local function outline(label: TextLabel, color: Color3, thickness: number): UIStroke
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Thickness = thickness
+	stroke.Parent = label
+	return stroke
+end
+
+local function measure(style: Style, text: string): number
+	local params = Instance.new("GetTextBoundsParams")
+	params.Font = style.font
+	params.Size = LETTER / style.cap
+	params.Text = text
+	params.Width = 1e5
+	return TextService:GetTextBoundsAsync(params).X
+end
+
+local function spell(frame: Frame, text: string, style: Style): ({ Letter }, number)
 	local letters: { Letter } = {}
-	local word = 1
-	local function add(first: number, last: number)
-		local piece = text:sub(first, last)
+	local word, x = 1, 0
+	local first = true -- première lettre du mot
+	local function add(piece: string)
 		if piece == " " then
 			word += 1
+			first = true
+			x += measure(style, "n n") - measure(style, "nn")
 			return
 		end
-		local label, stroke, scale = write(parent, piece, style.font, size, 10 + #letters)
-		stroke.Color, stroke.Thickness = style.edge, style.thickness
+		local apostrophe = piece == "'" or piece == "’" -- L'Inferno : serrée contre ses voisines, et deux initiales
+		if apostrophe then
+			x -= style.tracking * LETTER
+		end
+		local size = if style.initials and first then INITIAL else 1
+		first = apostrophe
+		local wide = measure(style, piece) * size
+		local cell = Instance.new("Frame")
+		cell.Name = "Letter"
+		cell.AnchorPoint = Vector2.new(0.5, 0.5)
+		cell.BackgroundTransparency = 1
+		cell.Size = UDim2.fromOffset(math.max(CELL, wide / size + LETTER), CELL)
+		cell.Visible = false
+		cell.ZIndex = 10
+		local scale = Instance.new("UIScale")
+		scale.Parent = cell
+		local back, strokes = {}, {}
+		local contours: { number } = if style.depth > 0 then { style.depth, 0 } else { 0 }
+		for _, y in contours do
+			local label = glyph(cell, piece, style, y, 1, style.edge)
+			table.insert(back, label)
+			table.insert(strokes, outline(label, style.edge, style.thickness))
+		end
+		for y = style.depth, 1.5, -1.5 do -- l'épaisseur : la même lettre, empilée vers le bas
+			table.insert(back, glyph(cell, piece, style, y, 2, style.side))
+		end
+		if style.depth > 0 then -- arête claire en haut : la lettre est posée un rien plus bas
+			table.insert(back, glyph(cell, piece, style, 0, 3, style.colors[1]:Lerp(WHITE, 0.7)))
+		end
+		local main = glyph(cell, piece, style, if style.depth > 0 then 1.2 else 0, 4, WHITE)
 		local paint = Instance.new("UIGradient")
 		paint.Rotation = 90
-		paint.Color = sequence(style.colors, 0)
-		paint.Parent = label
+		paint.Color = lit(style, 0)
+		paint.Parent = main
+		cell.Parent = frame
 		table.insert(letters, {
-			label = label,
-			paint = paint,
-			stroke = stroke,
+			cell = cell,
 			scale = scale,
-			text = piece,
-			x = span(text:sub(1, last)) - span(piece) / 2,
+			main = main,
+			paint = paint,
+			back = back,
+			strokes = strokes,
+			size = size,
+			x = x + wide / 2,
 			word = word,
 			random = math.random(),
 		})
+		x += wide + (if first then 0 else style.tracking * LETTER)
 	end
 	if string.find(text, "[\214-\225]") then -- arabe, hébreu, hindi, thaï… : les lettres se lient, on ne les sépare pas
-		add(1, #text)
-		letters[1].label.Size = UDim2.fromOffset(span(text) + CELL, CELL)
+		add(text)
 	else
-		for first, last in utf8.graphemes(text) do
-			add(first, last)
+		for from, to in utf8.graphemes(text) do
+			add(text:sub(from, to))
 		end
 	end
-	return letters, span(text)
+	return letters, math.max(x - style.tracking * LETTER, 1)
 end
 
--- x, y : écart avec sa place, en hauteurs de lettre.
-local function place(letter: Letter, x: number, y: number, scale: number, rotation: number, alpha: number)
-	local label = letter.label
-	label.Visible = alpha > 0.01 and scale > 0.01
-	label.Position = UDim2.fromOffset(letter.x + x * LETTER, (0.5 + y) * LETTER)
-	label.Rotation = rotation
-	label.TextTransparency = 1 - alpha
-	letter.stroke.Transparency = 1 - alpha
-	letter.scale.Scale = math.max(scale, 0.01)
-end
-
-local function block(parent: Instance, color: Color3, corner: number, z: number): Frame
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.BackgroundColor3 = color
-	frame.BorderSizePixel = 0
-	frame.Visible = false
-	frame.ZIndex = z
-	if corner > 0 then
-		Cartoon.corner(frame, UDim.new(corner, 0))
+-- x, y : écart avec sa place, en hauteurs de lettre. Les lettres sont posées sur la même ligne, initiales comprises.
+local function place(scene: Scene, letter: Letter, x: number, y: number, scale: number, rotation: number, alpha: number)
+	letter.cell.Visible = alpha > 0.01 and scale > 0.01
+	letter.cell.Position = UDim2.fromOffset(
+		letter.x + (letter.x - scene.width / 2) * scene.spread + x * LETTER,
+		(0.5 + y - (letter.size - 1) / 2) * LETTER
+	)
+	letter.cell.Rotation = rotation
+	letter.scale.Scale = math.max(scale * letter.size, 0.01)
+	letter.main.TextTransparency = 1 - alpha
+	for _, label in letter.back do
+		label.TextTransparency = 1 - alpha ^ 3 -- s'efface avant la lettre : on ne la voit pas à travers
 	end
-	frame.Parent = parent
-	return frame
+	for _, stroke in letter.strokes do
+		stroke.Transparency = 1 - alpha ^ 3
+	end
 end
 
--- Place un dessin ou un bloc, en px du mot.
+local function picture(scene: Scene, sprite: Sprite, z: number, color: Color3, flip: boolean?): ImageLabel
+	local image = Instance.new("ImageLabel")
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.BackgroundTransparency = 1
+	image.Image = SHEET
+	image.ImageColor3 = color
+	image.ImageRectOffset = Vector2.new(if flip then sprite[1] + sprite[3] else sprite[1], sprite[2])
+	image.ImageRectSize = Vector2.new(if flip then -sprite[3] else sprite[3], sprite[4])
+	image.Visible = false
+	image.ZIndex = z
+	image.Parent = scene.frame
+	return image
+end
+
+-- Place un dessin ou un cadre, en px du nom.
 local function put(gui: GuiObject, x: number, y: number, w: number, h: number, rotation: number, alpha: number)
 	gui.Visible = alpha > 0.01 and w > 0.1 and h > 0.1
 	gui.Position = UDim2.fromOffset(x, y)
@@ -190,64 +272,99 @@ local function put(gui: GuiObject, x: number, y: number, w: number, h: number, r
 	end
 end
 
-local function picture(
-	scene: Scene,
-	sprite: { number },
-	z: number,
-	top: string,
-	bottom: string,
-	flip: boolean?
-): ImageLabel
-	local colors = { Color3.fromHex(top), Color3.fromHex(bottom) }
-	local image = XPBar.picture(scene.frame, sprite, Vector2.zero, 0, z, colors, flip)
-	image.Visible = false
-	return image
+-- Dessin qui se dévoile du centre vers les bords (open : 0 à 1).
+local function reveal(image: ImageLabel): (open: number) -> ()
+	local mask = Instance.new("UIGradient")
+	mask.Parent = image
+	return function(open)
+		local half = math.clamp(open, 0, 1) * 0.5
+		if half >= 0.499 then
+			mask.Transparency = NumberSequence.new(0)
+			return
+		end
+		mask.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(math.max(0.5 - half - 0.05, 0.001), 1),
+			NumberSequenceKeypoint.new(0.5 - half * 0.95, 0),
+			NumberSequenceKeypoint.new(0.5 + half * 0.95, 0),
+			NumberSequenceKeypoint.new(math.min(0.5 + half + 0.05, 0.999), 1),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+	end
+end
+
+local function block(scene: Scene, color: Color3, z: number): Frame
+	local frame = Instance.new("Frame")
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	frame.Visible = false
+	frame.ZIndex = z
+	frame.Parent = scene.frame
+	return frame
 end
 
 -- --- Le Stade --------------------------------------------------------------------------------------------------------
 
-local OLA = Color3.fromHex("ffe14d")
-local CONFETTI = { "ffffff", "4fcb70", "ffe14d", "4fc3ff", "ff5a5a" }
+local MINT, GOLDEN = Color3.fromHex("5ff09a"), Color3.fromHex("ffd84a")
+local CONFETTI = { WHITE, MINT, GOLDEN }
 
 local function sport(scene: Scene): Draw
-	local count = #scene.letters
-	local landed = count * 0.07 + 0.55
+	local count, width = #scene.letters, scene.width
+	local landed = count * 0.05 + 0.4
+	local line = picture(scene, PITCH, 5, WHITE)
+	local open = reveal(line)
+	local lamps = {}
+	for i = 1, 2 do -- flash des projecteurs quand le nom touche le sol
+		lamps[i] = picture(scene, FLARE, 6, Color3.fromHex("f4fff8"))
+	end
 	local confetti = {}
-	for i = 1, many(34) do
+	for i = 1, many(30) do
 		local side = if i % 2 == 0 then 1 else -1
 		table.insert(confetti, {
-			frame = block(scene.frame, Color3.fromHex(CONFETTI[i % #CONFETTI + 1]), 0, 40),
+			frame = block(scene, CONFETTI[i % #CONFETTI + 1], 20),
 			side = side,
-			speed = Vector2.new(-side * (0.5 + 4.2 * math.random()), -(4.5 + 3.5 * math.random())),
-			spin = (math.random() - 0.5) * 900,
-			flip = 6 + 9 * math.random(),
+			speed = Vector2.new(-side * (0.3 + 5 * math.random()), -(4.5 + 4 * math.random())),
+			tilt = math.random() * 180,
+			flip = 5 + 6 * math.random(),
 		})
 	end
 	return function(t, out)
-		local wave = ((t - landed) % 1.25) / 0.85 * (count + 5) - 2
+		local wave = ((t - landed - 0.1) % 1.7) / 1.1 * (count + 6) - 3
 		for i, letter in scene.letters do
-			local since = (t - i * 0.07) / 0.75
+			local since = (t - i * 0.05) / 0.7
 			local fall =
 				TweenService:GetValue(math.clamp(since, 0, 1), Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
-			local near = if t > landed then math.exp(-((i - wave) / 1.15) ^ 2) else 0
-			local away = math.clamp(out * 1.7 - 0.7 * i / count, 0, 1) -- tirées vers le ciel, une par une
+			local near = if t > landed + 0.1 then math.exp(-((i - wave) / 1.5) ^ 2) else 0
+			local away = math.clamp(out * 1.5 - 0.5 * i / count, 0, 1) -- tirées vers le ciel, une par une
 			place(
+				scene,
 				letter,
 				0,
-				-3.2 * (1 - fall) - 0.42 * near - 5 * away ^ 2,
-				(1 + 0.16 * near) * (1 - 0.5 * away),
-				(1 - math.min(since, 1)) * 60 * (if i % 2 == 0 then 1 else -1) + 9 * near * (i - wave) + 200 * away,
-				if since > 0 then 1 - away ^ 3 else 0
+				-1.9 * (1 - fall) - 0.24 * near - 2.2 * away ^ 2.5,
+				1,
+				0,
+				smooth(since / 0.2) * (1 - smooth(away * 1.15))
 			)
-			letter.label.TextColor3 = WHITE:Lerp(OLA, near)
+			letter.main.TextColor3 = WHITE:Lerp(GOLDEN, 0.75 * near)
 		end
-		local age = t - landed + 0.15
+		open(ease((t - landed + 0.2) / 0.5) * (1 - smooth(out * 1.6)))
+		put(line, width / 2, 1.62 * LETTER, width + 2 * LETTER, (width + 2 * LETTER) / 16, 0, 0.95)
+		for i, lamp in lamps do
+			local side = if i == 1 then -1 else 1
+			local since = t - landed + 0.05
+			local size = LETTER * 7 * ease(since / 0.12)
+			local x = width / 2 + side * (width / 2 + 0.2 * LETTER)
+			put(lamp, x, -0.35 * LETTER, size, size, 0, if since > 0 then math.exp(-since / 0.3) else 0)
+		end
+		local age = t - landed + 0.1
 		for _, bit in confetti do
-			local drag = (1 - math.exp(-1.6 * age)) / 1.6 -- lancés fort, ils retombent doucement
-			local x = scene.width / 2 + bit.side * (scene.width / 2 + 0.4 * LETTER) + bit.speed.X * drag * LETTER
-			local y = 0.9 * LETTER + (bit.speed.Y * drag + 1.5 * age ^ 1.5) * LETTER
+			local drag = (1 - math.exp(-1.5 * age)) / 1.5 -- lancés fort, ils retombent doucement
+			local x = width / 2 + bit.side * (width / 2 + 0.6 * LETTER) + bit.speed.X * drag * LETTER
+			local y = 1.4 * LETTER + (bit.speed.Y * drag + 1.35 * math.max(age, 0) ^ 1.5) * LETTER
 			local turn = math.abs(math.cos(age * bit.flip))
-			put(bit.frame, x, y, 11, 2 + 6 * turn, age * bit.spin, if age > 0 then 1 - smooth((age - 1.7) / 0.7) else 0)
+			local alpha = if age > 0 then 1 - smooth((age - 1.6) / 0.8) else 0
+			put(bit.frame, x, y, 8, 1.2 + 3.6 * turn, bit.tilt + age * 70, alpha)
 		end
 	end
 end
@@ -255,373 +372,404 @@ end
 -- --- La Forêt enchantée ----------------------------------------------------------------------------------------------
 
 local function forest(scene: Scene): Draw
-	local segments = math.ceil(scene.width / (0.36 * LETTER)) + 4
-	local step = (scene.width + 1.2 * LETTER) / segments
-	local function vine(i: number): (number, number) -- la liane passe sous les lettres en ondulant
-		return -0.6 * LETTER + i * step, (1.02 + 0.09 * math.sin(i * 0.8)) * LETTER
-	end
-	local stems, leaves, flies, falling = {}, {}, {}, {}
-	for i = 1, segments do
-		stems[i] = block(scene.frame, Color3.fromHex("5a7a2c"), 0.5, 3)
-		leaves[i] = picture(scene, XPBar.LEAF, 4, "c8f06a", "4e9e2f")
-	end
+	local width = scene.width
+	local long = width + 2.6 * LETTER
+	local vine = picture(scene, SCROLL, 5, Color3.fromHex("a9d468"))
+	local grow = reveal(vine)
+	local flies, falling, gusts = {}, {}, {}
 	for i = 1, many(14) do
-		flies[i] = picture(scene, XPBar.GLOW, 45, "fdffc4", "d6ff6b")
+		flies[i] = picture(scene, GLOW, 20, Color3.fromHex("f3ffa8"))
 	end
-	for i = 1, many(9) do
-		falling[i] = picture(scene, XPBar.LEAF, 40, if i % 3 == 0 then "ffd76b" else "b6e85a", "5aa030")
+	for i = 1, many(5) do
+		falling[i] = picture(scene, LEAF, 4, Color3.fromHex(if i % 2 == 0 then "d9e98c" else "8cc455"))
+	end
+	for i = 1, many(12) do
+		gusts[i] = picture(scene, LEAF, 21, Color3.fromHex(if i % 3 == 0 then "e6e08a" else "9ccf5e"))
 	end
 	return function(t, out)
-		local gust = smooth(out)
 		for i, letter in scene.letters do
-			local s = back((t - 0.12 - i * 0.05) / 0.5)
-			local gone = math.clamp(out * 1.7 - 0.7 * i / #scene.letters, 0, 1) ^ 1.6
-			local sway = math.sin(t * 2.3 - i * 0.55)
-			place(
-				letter,
-				3.4 * gone,
-				0.42 * (1 - s) + 0.03 * sway - 1.1 * gone + 0.25 * gone * math.sin(i * 2.1 + t * 9),
-				s, -- elle sort du bas, comme une pousse
-				4 * sway + 130 * gone,
-				1 - gone
-			)
+			local far = math.abs(letter.x / width - 0.5) * 2 -- elles poussent avec le rinceau, du centre vers les bords
+			local s = ease((t - 0.15 - far * 0.55) / 0.75)
+			local gone = math.clamp(out * 1.6 - 0.6 * i / #scene.letters, 0, 1) ^ 1.8
+			place(scene, letter, 1.8 * gone, 0.45 * (1 - s) - 0.5 * gone, 0.8 + 0.2 * s, 16 * gone, s * (1 - gone))
 		end
-		local grown = t / 0.9 * segments
-		for i, stem in stems do
-			local x0, y0 = vine(i - 1)
-			local x1, y1 = vine(i)
-			local length = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
-			local part = math.clamp(grown - i + 1, 0, 1)
-			local angle = math.deg(math.atan2(y1 - y0, x1 - x0))
-			put(stem, x0 + (x1 - x0) * part / 2, (y0 + y1) / 2, (length + 4) * part, 6, angle, 1 - gust)
-			local side = if i % 2 == 0 then 1 else -1
-			local size = (0.42 + 0.1 * math.sin(i * 2.7)) * LETTER * back((grown - i) / 4)
-			local tilt = side * 55 + 90 + 8 * math.sin(t * 3 + i)
-			local flight = 2.8 * gust ^ 2 * LETTER * (0.7 + 0.5 * math.sin(i * 5.3) ^ 2)
-			put(
-				leaves[i],
-				x1 + flight,
-				y1 + side * 0.17 * LETTER - 0.6 * flight,
-				size,
-				size,
-				tilt + 260 * gust,
-				1 - gust
-			)
-		end
+		grow(ease(t / 1.15) * 1.02)
+		put(vine, width / 2 + 0.5 * LETTER * out ^ 2, 1.75 * LETTER, long, long / 4, 0, 1 - smooth(out * 1.3))
 		for i, fly in flies do
-			local x = scene.width * (0.5 + 0.62 * math.sin(t * (0.35 + 0.05 * (i % 5)) + i * 2.4))
-			local y = LETTER * (0.45 + 1.05 * math.sin(t * (0.6 + 0.07 * (i % 4)) + i * 1.7))
-			local blink = (0.5 + 0.5 * math.sin(t * 2.6 + i * 2)) ^ 2
-			local size = LETTER * (0.2 + 0.22 * blink)
-			put(fly, x, y, size, size, 0, blink * smooth(t / 0.8) * (1 - gust))
+			local x = width * (0.5 + 0.56 * math.sin(t * (0.22 + 0.03 * (i % 5)) + i * 2.4))
+			local y = LETTER * (0.5 + 1.2 * math.sin(t * (0.4 + 0.05 * (i % 4)) + i * 1.7))
+			local blink = (0.5 + 0.5 * math.sin(t * 2 + i * 2)) ^ 2
+			local size = LETTER * (0.42 + 0.26 * blink)
+			put(fly, x, y, size, size, 0, blink * smooth(t - 0.2) * (1 - smooth(out * 1.4)))
 		end
 		for i, leaf in falling do
-			local u = (t * (0.24 + 0.03 * (i % 4)) + i * 0.37) % 1
-			local x = scene.width * ((i * 0.618) % 1) + LETTER * (0.5 * math.sin(t * 2 + i) + 3 * gust)
-			local alpha = math.min(u * 6, (1 - u) * 4, 1) * smooth(t / 0.5) * (1 - gust)
-			put(leaf, x, LETTER * (-1.1 + 3.4 * u), 0.3 * LETTER, 0.3 * LETTER, 70 * math.sin(t * 2.4 + i * 1.9), alpha)
+			local u = (t * (0.17 + 0.02 * (i % 3)) + i * 0.37) % 1
+			local x = width * ((i * 0.618) % 1) + LETTER * 0.35 * math.sin(t * 1.6 + i)
+			local alpha = math.min(u * 5, (1 - u) * 4, 1) * smooth(t / 0.5) * (1 - smooth(out * 3))
+			local size = LETTER * 0.34
+			put(leaf, x, LETTER * (-1.2 + 3.6 * u), size, size, 115 + 40 * math.sin(t * 1.7 + i * 1.9), alpha)
+		end
+		for i, leaf in gusts do -- le coup de vent traverse le nom et l'emporte
+			local u = math.clamp(out * 1.5 - 0.5 * ((i * 0.618) % 1), 0, 1)
+			local x = math.lerp(-1.5 * LETTER, width + 3 * LETTER, u)
+			local y = LETTER * ((i * 0.37) % 1 * 2 - 0.4 - 0.5 * math.sin(u * 3 + i))
+			local size = LETTER * (0.3 + 0.16 * ((i * 0.53) % 1))
+			put(leaf, x, y, size, size, 70 + 150 * u + 30 * i, math.sin(math.pi * u))
 		end
 	end
 end
 
 -- --- Néon City -------------------------------------------------------------------------------------------------------
 
-local TUBES = { Color3.fromHex("00e5ff"), Color3.fromHex("ff3df2") } -- une couleur par mot
-local PANEL = Color3.fromHex("0a0818") -- fond sombre : la lumière se perdrait sur un ciel clair
-local UNLIT, GLASS = Color3.fromHex("3a4258"), Color3.fromHex("10131f") -- tube éteint, son contour
+local TUBES = { Color3.fromHex("22e6ff"), Color3.fromHex("ff4fe4") } -- une couleur par mot
+local PANEL = Color3.fromHex("0a0a1c") -- fond sombre : la lumière se perdrait sur un ciel clair
+local UNLIT = Color3.fromHex("343a55") -- tube éteint
 
 local function neon(scene: Scene): Draw
-	local count = #scene.letters
-	local halos = {}
+	local count, width = #scene.letters, scene.width
+	local words: { { glow: ImageLabel, left: number, right: number, count: number } } = {}
+	local halos: { { UIStroke } } = {}
 	for i, letter in scene.letters do
-		local label, stroke, scale = write(scene.frame, letter.text, scene.font, scene.size, 5)
-		label.Size = letter.label.Size
-		stroke.Thickness = 3
-		scale.Scale = 1
-		local code = TUBES[(letter.word - 1) % #TUBES + 1]:ToHex()
-		halos[i] = { label = label, stroke = stroke, glow = picture(scene, XPBar.GLOW, 4, code, code) }
+		local color = TUBES[(letter.word - 1) % #TUBES + 1]
+		-- La lumière autour du tube : le contour de la lettre, en deux épaisseurs de plus en plus pâles.
+		halos[i] = { outline(letter.main, color, 1.6) }
+		for _, thickness in { 3.4, 5.6, 8.4 } do
+			local label = glyph(letter.cell, letter.main.Text, scene.style, 0, 1, color)
+			label.TextTransparency = 1
+			table.insert(halos[i], outline(label, color, thickness))
+		end
+		local word = words[letter.word]
+		if not word then
+			word = { glow = picture(scene, SHADE, 5, color), left = letter.x, right = letter.x, count = 0 }
+			words[letter.word] = word
+		end
+		word.right = letter.x
+		word.count += 1
 	end
-	local frames = {}
-	for i, thickness in { 4, 14 } do -- le cadre de l'enseigne, puis sa lueur
-		local frame = block(scene.frame, PANEL, 0.22, 2)
-		frame.BackgroundTransparency = 1
-		frame.Position = UDim2.fromOffset(scene.width / 2, LETTER / 2)
-		frame.Size = UDim2.fromOffset(scene.width + 1.1 * LETTER, 1.75 * LETTER)
-		frames[i] = Cartoon.outline(frame, thickness, TUBES[2])
-	end
+	local panel = block(scene, PANEL, 2)
+	Cartoon.corner(panel, UDim.new(0, 0.42 * LETTER))
+	local inner = block(scene, PANEL, 3)
+	Cartoon.corner(inner, UDim.new(0, 0.3 * LETTER))
+	local frames = {
+		{ stroke = Cartoon.outline(panel, 2.5, TUBES[2]), alpha = 1 },
+		{ stroke = Cartoon.outline(inner, 1, TUBES[1]), alpha = 0.7 },
+	}
+	local aura = block(scene, PANEL, 1) -- lueur du cadre
+	Cartoon.corner(aura, UDim.new(0, 0.42 * LETTER))
+	local shine = { Cartoon.outline(aura, 6, TUBES[2]) }
+	local spark = picture(scene, FLARE, 22, WHITE)
 	local faulty = math.random(count) -- un tube fatigué
-	local sparked = false
 	-- Un tube grésille un peu avant de rester allumé.
-	local function lit(age: number): boolean
-		return age > 0 and (age > 0.3 or age % 0.13 < 0.07)
+	local function steady(age: number): boolean
+		return age > 0 and (age > 0.26 or age % 0.11 < 0.05)
 	end
 	return function(t, out)
-		local glitch = (t > 1.35 and t < 1.43) or (t > 2.35 and t < 2.45)
-		local fade = 1 - smooth((out - 0.7) / 0.3)
+		local fade = 1 - smooth((out - 0.6) / 0.4)
+		local shown = smooth(t / 0.25) * fade
+		local slip = if (t > 1.5 and t < 1.56) or (t > 2.6 and t < 2.66) then 0.05 else 0 -- parasite d'une image
+		local burning = {}
 		for i, letter in scene.letters do
-			local on = lit(t - 0.05 - 0.55 * letter.random) and (out == 0 or not lit(out * OUT - 0.15 * letter.random))
-			if i == faulty and t > 1.8 and t < 2.3 then
-				on = lit((t - 1.8) % 0.25)
+			local on = steady(t - 0.35 - 0.5 * letter.random)
+				and (out == 0 or not steady(out * OUT - 0.2 * letter.random))
+			if i == faulty and t > 2 and t < 2.35 then
+				on = steady((t - 2) % 0.19)
+			end
+			if on then
+				burning[letter.word] = (burning[letter.word] or 0) + 1
 			end
 			local color = TUBES[(letter.word - 1) % #TUBES + 1]
-			local slip = if glitch then 0.07 * math.sin(i * 0.9 + t * 60) else 0
-			place(letter, -slip, 0, 1, 0, fade)
-			letter.label.TextColor3 = if on then color:Lerp(WHITE, 0.8) else UNLIT
-			letter.stroke.Color = if on then color else GLASS
-			local halo = halos[i]
-			local size = LETTER * (2.6 + 0.15 * math.sin(t * 9 + i))
-			put(halo.glow, letter.x, 0.5 * LETTER, size, size, 0, if on then 0.4 else 0)
-			-- Image dédoublée, le temps d'un parasite.
-			halo.label.Visible = on and glitch
-			halo.label.Position = UDim2.fromOffset(letter.x + 2.4 * slip * LETTER, LETTER / 2)
-			halo.label.TextColor3 = TUBES[letter.word % #TUBES + 1]
-			halo.stroke.Color = halo.label.TextColor3
+			place(scene, letter, if i % 2 == 0 then slip else -slip, 0, 1, 0, shown)
+			letter.main.TextColor3 = if on then color:Lerp(WHITE, 0.86) else UNLIT
+			for n, stroke in halos[i] do
+				local alpha = if n == 1 then 1 else 0.4 / n
+				stroke.Transparency = if on then 1 - alpha * shown else 1
+			end
 		end
-		local on = lit(t - 0.7) and not (out > 0 and lit(out * OUT - 0.15))
-		for i, stroke in frames do
-			local frame = stroke.Parent :: Frame
-			frame.Visible = t > 0
-			frame.BackgroundTransparency = if i == 1 then 1 - 0.72 * fade * smooth(t / 0.2) else 1
-			stroke.Color = if on then TUBES[2] else GLASS
-			stroke.Transparency = if i == 1 then 1 - fade else if on then 0.72 else 1
+		for i, word in words do
+			local part = (burning[i] or 0) / word.count
+			local w = word.right - word.left + 2.2 * LETTER
+			local hum = 0.36 + 0.03 * math.sin(t * 40)
+			put(word.glow, (word.left + word.right) / 2, 0.5 * LETTER, w, 2.2 * LETTER, 0, hum * part * shown)
 		end
-		if t > 1.8 and not sparked then
-			sparked = true
-			local x = scene.letters[faulty].x / math.max(scene.width, 1)
-			local size = 1.7 * LETTER / math.max(scene.width, 1)
-			Flipbook.arc(scene.frame, x, 0.4, size, { WHITE, TUBES[1] }, 0.14)
+		local on = steady(t - 0.15) and not (out > 0 and steady(out * OUT - 0.25))
+		local w, h = width + 1.7 * LETTER, 2.25 * LETTER
+		put(panel, width / 2, 0.5 * LETTER, w, h, 0, 0.72 * shown)
+		put(inner, width / 2, 0.5 * LETTER, w - 0.24 * LETTER, h - 0.24 * LETTER, 0, 0.02)
+		put(aura, width / 2, 0.5 * LETTER, w, h, 0, 0.02)
+		for i, one in frames do
+			one.stroke.Color = if on then TUBES[3 - i] else UNLIT
+			one.stroke.Transparency = 1 - one.alpha * shown
 		end
+		for _, stroke in shine do
+			stroke.Transparency = if on then 1 - 0.22 * shown else 1
+		end
+		local age = t - 2
+		local size = LETTER * 2.4 * math.exp(-age / 0.2)
+		put(spark, scene.letters[faulty].x, 0.1 * LETTER, size, size, 25, if age > 0 and age < 0.35 then 1 else 0)
 	end
 end
 
 -- --- Le Colisée ------------------------------------------------------------------------------------------------------
 
-local GOLD = { Color3.fromHex("fff0b8"), Color3.fromHex("f0b63a"), Color3.fromHex("a8651a") }
-
 local function gladiator(scene: Scene): Draw
-	local count = #scene.letters
+	local count, width = #scene.letters, scene.width
 	local function lands(i: number): number
-		return 0.1 + i * 0.085
+		return 0.12 + i * 0.075
 	end
 	local landed = lands(count)
-	local puffs, bars, laurels = {}, {}, {}
+	local gold = Color3.fromHex("f3cd72")
+	local puffs, rules, laurels = {}, {}, {}
 	for i = 1, count do
-		for side = -1, 1, 2 do
-			table.insert(puffs, { frame = block(scene.frame, Color3.fromHex("e2c391"), 0.5, 30), i = i, side = side })
-		end
+		puffs[i] = picture(scene, DUST, 20, Color3.fromHex("e9d3ab"))
 	end
-	for i = 1, 2 do -- deux filets d'or, comme une frise
-		local bar = block(scene.frame, GOLD[2], 0, 3)
-		local ends = Instance.new("UIGradient")
-		ends.Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.18, 0),
-			NumberSequenceKeypoint.new(0.82, 0),
-			NumberSequenceKeypoint.new(1, 1),
-		})
-		ends.Parent = bar
-		bars[i] = bar
-		laurels[i] = picture(scene, XPBar.LAUREL, 4, "ffe9a0", "c98a2a", i == 1)
+	for i = 1, 2 do
+		local image = picture(scene, RULE, 5, gold)
+		rules[i] = { image = image, open = reveal(image) }
+		laurels[i] = picture(scene, LAUREL, 5, gold, i == 1)
 	end
 	return function(t, out)
 		local shake = 0
-		local shine = ((t - landed - 0.35) % 1.6) / 0.6 * 1.4 - 0.2 -- reflet qui traverse le nom
+		local shine = ((t - landed - 0.4) % 2) / 0.9 * 1.5 - 0.25 -- reflet qui traverse le nom
 		for i, letter in scene.letters do
 			local since = t - lands(i)
-			local drop = math.clamp(since / 0.15 + 1, 0, 1) ^ 3 -- elle grossit de loin et frappe à lands(i)
+			local drop = math.clamp(since / 0.14 + 1, 0, 1) ^ 3 -- elle tombe de haut et frappe à lands(i)
 			if since > 0 then
-				shake += math.exp(-since / 0.05) * math.sin(since * 90) * 0.07
+				shake += math.exp(-since / 0.045) * math.sin(since * 80) * 0.035
 			end
-			local crumble = math.max(out - 0.3 * letter.random, 0) / 0.7
+			local crumble = math.max(out - 0.35 * letter.random, 0) / 0.65
 			local side = letter.random * 2 - 1
 			place(
+				scene,
 				letter,
-				0.5 * side * crumble,
-				-0.5 * (1 - drop) + 5.5 * crumble ^ 2,
-				3.2 - 2.2 * drop,
-				70 * side * crumble,
-				drop * (1 - smooth((crumble - 0.55) / 0.45))
+				0.12 * side * crumble,
+				-0.35 * (1 - drop) + 2.6 * crumble ^ 2.2,
+				2.1 - 1.1 * drop,
+				16 * side * crumble,
+				drop * (1 - smooth((crumble - 0.35) / 0.5))
 			)
-			local near = if t > landed + 0.35
-				then math.exp(-(((letter.x / math.max(scene.width, 1) - shine) / 0.09) ^ 2))
-				else math.exp(-math.max(since, 0) / 0.09) * drop -- éclat du choc
-			letter.paint.Color = sequence(GOLD, 0.85 * near)
+			local near = if t > landed + 0.4
+				then 0.8 * math.exp(-(((letter.x / width - shine) / 0.07) ^ 2))
+				else 0.9 * math.exp(-math.max(since, 0) / 0.1) * drop -- éclat du choc
+			letter.paint.Color = lit(scene.style, near)
 		end
-		for _, puff in puffs do
-			local age = (t - lands(puff.i)) / 0.55
-			local spread = 1 - (1 - math.clamp(age, 0, 1)) ^ 3
-			local size = LETTER * (0.12 + 0.34 * spread)
-			local x = scene.letters[puff.i].x + puff.side * LETTER * (0.15 + 0.5 * spread)
-			put(
-				puff.frame,
-				x,
-				LETTER * (0.95 - 0.12 * spread),
-				size,
-				size,
-				0,
-				if age > 0 then 0.75 * (1 - spread) else 0
-			)
+		for i, puff in puffs do
+			-- Une bouffée quand la lettre frappe, une autre quand le nom s'effondre.
+			local age = if out > 0 then out * OUT - 0.12 else t - lands(i)
+			local open = ease(age / 0.9)
+			local w = LETTER * (0.7 + 1.3 * open)
+			local x = scene.letters[i].x + (if i % 2 == 0 then 1 else -1) * 0.35 * LETTER * open
+			local y = LETTER * (1.05 - 0.22 * open)
+			put(puff, x, y, w, 0.62 * w, 0, if age > 0 then 0.55 * (1 - smooth(age / 0.85)) else 0)
 		end
-		local open = smooth((t - landed) / 0.45) * (1 - smooth(out / 0.5))
-		for i, bar in bars do
+		local open = ease((t - landed + 0.1) / 0.6) * (1 - smooth(out * 1.7))
+		for i, rule in rules do
 			local side = if i == 1 then -1 else 1
-			put(bar, scene.width / 2, (0.5 + 0.86 * side) * LETTER, (scene.width + 1.5 * LETTER) * open, 5, 0, 1)
-			local size = 1.5 * LETTER * back((t - landed) / 0.4) * (1 - smooth(out / 0.6))
-			local x = scene.width / 2 + side * (scene.width / 2 + 0.85 * LETTER)
-			put(laurels[i], x, 0.5 * LETTER, size, size, side * 3 * math.sin(t * 2), 1)
+			rule.open(open)
+			local w = width + 1.2 * LETTER
+			put(rule.image, width / 2, (0.5 + 1.12 * side) * LETTER, w, w / 16, 0, 1)
+			local size = 2.1 * LETTER
+			local x = width / 2 + side * (width / 2 + 1.25 * LETTER)
+			put(laurels[i], x, 0.42 * LETTER, size, size, side * 14 * (1 - open), smooth(open * 1.2))
 		end
-		scene.frame.Position = UDim2.fromScale(0.5, AT + 0.1 * shake)
+		scene.frame.Position = UDim2.fromScale(0.5, scene.style.at + 0.1 * shake)
 	end
 end
 
 -- --- L'Inferno -------------------------------------------------------------------------------------------------------
 
-local COAL = Color3.fromHex("24110c")
+local COAL, ASH = Color3.fromHex("1d1110"), Color3.fromHex("5b514d")
 
 local function inferno(scene: Scene): Draw
-	local count = #scene.letters
-	local width = math.max(scene.width, 1)
-	local glow = picture(scene, XPBar.GLOW, 1, "ff8a1e", "ff3a08")
+	local count, width = #scene.letters, scene.width
+	local glow = picture(scene, GLOW, 2, Color3.fromHex("ff5a14"))
+	local lava = picture(scene, GLOW, 21, Color3.fromHex("ffb54a"))
 	local flames, embers = {}, {}
-	for i, letter in scene.letters do
-		local size = 2.3 * LETTER / width
-		local colors = { Color3.fromHex("ff3d10"), Color3.fromHex("ffc23a") }
-		flames[i] =
-			Flipbook.play(scene.frame, "Flame", letter.x / width, 0.02, size, 3, colors, 13 + 3 * letter.random, true)
+	local fires = math.ceil(width / (1.5 * LETTER))
+	for i = 1, fires do -- un seul brasier derrière le nom, pas une flamme par lettre
+		local colors = { Color3.fromHex("e02c0a"), Color3.fromHex("ff9a26") }
+		local x = (i - 0.5) / fires
+		flames[i] = Flipbook.play(scene.frame, "Flame", x, -0.3, 3.3 * LETTER / width, 4, colors, 12 + i % 3 * 2, true)
 		flames[i].ImageTransparency = 1
 	end
-	for i = 1, many(18) do
-		embers[i] = picture(
-			scene,
-			XPBar.EMBER,
-			if i % 3 == 0 then 40 else 4, -- la plupart derrière les lettres
-			"ffe27a",
-			"ff5a14"
-		)
+	for i = 1, many(22) do
+		embers[i] = picture(scene, EMBER, if i % 4 == 0 then 22 else 4, Color3.fromHex("ffb347"))
 	end
 	return function(t, out)
 		local blaze = 0
 		for i, letter in scene.letters do
-			local since = t - i * 0.05
-			local rise = smooth(since / 0.5)
-			local ash = math.clamp(out * 1.7 - 0.7 * i / count, 0, 1)
-			local heat = smooth((since - 0.2) / 0.45) * (1 - smooth(ash / 0.5))
+			local since = t - 0.1 - i * 0.045
+			local rise = ease(since / 0.7)
+			local ash = math.clamp(out * 1.5 - 0.5 * i / count, 0, 1)
+			local heat = smooth((since - 0.25) / 0.7) * (1 - smooth(ash / 0.45))
 			blaze += heat / count
 			place(
+				scene,
 				letter,
-				0.03 * math.sin(t * 7 + i * 1.3),
-				0.95 * (1 - rise) - 0.55 * ash ^ 2 + 0.025 * math.sin(t * 5 + i),
-				1 + 0.1 * math.exp(-(((since - 0.65) / 0.12) ^ 2)), -- sursaut quand elle s'enflamme
-				1.6 * math.sin(t * 23 + i * 2) + 25 * ash * (letter.random - 0.5),
-				math.clamp(since / 0.18, 0, 1) * (1 - ash ^ 2)
+				0.08 * (letter.random - 0.5) * ash,
+				0.95 * (1 - rise) - 0.5 * ash ^ 2,
+				1,
+				14 * ash ^ 2 * (letter.random - 0.5),
+				smooth(since / 0.3) * (1 - smooth((ash - 0.35) / 0.65))
 			)
-			letter.label.TextColor3 = COAL:Lerp(WHITE, heat)
-			letter.paint.Offset = Vector2.new(0, 0.09 * math.sin(t * 3.2 - i * 0.8)) -- la lave coule dans la lettre
-			flames[i].ImageTransparency = 1 - 0.95 * heat
+			-- La chaleur monte du pied de la lettre et y coule sans arrêt.
+			local cold = COAL:Lerp(ASH, smooth(ash / 0.5))
+			local colors = {}
+			for n, color in scene.style.colors do
+				local height = 1 - (n - 1) / (#scene.style.colors - 1)
+				local flow = 0.1 * math.sin(t * 3 + i * 0.9 + height * 4)
+				colors[n] = cold:Lerp(color:Lerp(WHITE, math.max(flow, 0)), smooth((heat * 1.7 - height) / 0.7))
+			end
+			letter.paint.Color = shades(scene.style, colors)
 		end
-		put(glow, width / 2, 0.45 * LETTER, width + 3 * LETTER, 3.4 * LETTER, 0, 0.45 * blaze)
+		for i, flame in flames do -- elles prennent de gauche à droite, avec les lettres
+			flame.ImageTransparency = 1 - 0.62 * smooth((blaze - 0.3 * i / #flames) / 0.7)
+		end
+		put(glow, width / 2, 0.4 * LETTER, width + 5 * LETTER, 4.6 * LETTER, 0, 0.5 * blaze)
+		-- Ligne de lave d'où sort le nom.
+		local surface = smooth(t / 0.2) * (1 - 0.75 * smooth((t - 0.7) / 0.6)) * (1 - smooth(out * 2))
+		put(lava, width / 2, 1.16 * LETTER, width + 3 * LETTER, 0.5 * LETTER, 0, surface)
 		for i, ember in embers do
-			local u = (t * (0.5 + 0.09 * (i % 5)) + i * 0.29) % 1
-			local x = width * ((i * 0.618) % 1) + 0.35 * LETTER * math.sin(t * 3 + i * 2)
-			local size = LETTER * 0.34 * (1 - 0.6 * u)
-			local alpha = math.min(u * 8, (1 - u) * 2, 1)
+			local u = (t * (0.38 + 0.07 * (i % 5)) + i * 0.29) % 1
+			local drift = math.sin(t * 2 + i * 2)
+			local size = LETTER * (0.3 + 0.24 * ((i * 0.53) % 1)) * (1 - 0.5 * u)
+			local alpha = math.min(u * 8, (1 - u) * 1.8, 1)
 				* math.max(blaze, smooth(out * 3))
 				* (1 - smooth((out - 0.6) / 0.4))
-			put(ember, x, LETTER * (1.1 - 2.4 * u), size, size, 20 * math.sin(t * 5 + i), alpha)
+			local x = width * ((i * 0.618) % 1) + 0.3 * LETTER * drift
+			put(ember, x, LETTER * (1.2 - 2.9 * u), size, size, 9 * math.cos(t * 2 + i * 2), alpha)
 		end
 	end
 end
 
-local function hex(...: string): { Color3 }
-	local colors = {}
-	for _, code in { ... } do
-		table.insert(colors, Color3.fromHex(code))
-	end
-	return colors
+local function font(name: string, weight: Enum.FontWeight?): Font
+	return Font.new(`rbxasset://fonts/families/{name}.json`, weight or Enum.FontWeight.Regular)
 end
 
 local STYLES: { [string]: Style } = {
 	Sport = {
-		font = Enum.Font.LuckiestGuy,
-		size = 1.15,
-		upper = true,
-		colors = hex("ffffff", "9df0a8"),
-		edge = Color3.fromHex("0f4a24"),
-		thickness = 5,
-		margin = 0.5,
+		font = font("Oswald", Enum.FontWeight.Bold),
+		cap = 0.547,
+		base = 0.305,
+		tracking = 0.1,
+		initials = false,
+		colors = hex("ffffff", "ffffff", "cfe9dc"),
+		side = Color3.fromHex("17804a"),
+		depth = 4.5,
+		edge = Color3.fromHex("062417"),
+		thickness = 2.4,
+		at = 0.3,
+		height = 0.12,
+		margin = 1.6,
+		shade = 0.5,
 		build = sport,
 	},
 	Forest = {
-		font = Enum.Font.Fondamento,
-		size = 1.3,
-		upper = false,
-		colors = hex("fffbd0", "a9e85c"),
-		edge = Color3.fromHex("1d3a14"),
-		thickness = 4,
-		margin = 0.8,
+		font = font("AccanthisADFStd"),
+		cap = 0.599,
+		base = 0.286,
+		tracking = 0.13,
+		initials = true,
+		colors = hex("fffef2", "f1fbc6", "b7e07c"),
+		side = Color3.fromHex("5f8f3a"),
+		depth = 0,
+		edge = Color3.fromHex("0d2a17"),
+		thickness = 2.2,
+		at = 0.3,
+		height = 0.1,
+		margin = 1.6,
+		shade = 0.62,
 		build = forest,
 	},
 	Neon = {
-		font = Enum.Font.Michroma,
-		size = 0.95,
-		upper = true,
-		colors = hex("ffffff"),
-		edge = GLASS,
-		thickness = 2.5,
-		margin = 0.8,
+		font = font("Michroma"),
+		cap = 0.527,
+		base = 0.313,
+		tracking = 0.24,
+		initials = false,
+		colors = hex("ffffff", "ffffff"),
+		side = PANEL,
+		depth = 0,
+		edge = PANEL,
+		thickness = 1,
+		at = 0.3,
+		height = 0.088,
+		margin = 1.4,
+		shade = 0.3,
 		build = neon,
 	},
 	Gladiator = {
-		font = Enum.Font.Antique,
-		size = 1.42,
-		upper = true,
-		colors = GOLD,
-		edge = Color3.fromHex("3a1f0a"),
-		thickness = 4,
-		margin = 1.7,
+		font = font("Balthazar"),
+		cap = 0.594,
+		base = 0.282,
+		tracking = 0.14,
+		initials = true,
+		colors = hex("fff4cc", "f6cf70", "b9781f", "ffe08a", "d39a3a"), -- or poli : clair, sombre au milieu, reflet
+		side = Color3.fromHex("6e3f10"),
+		depth = 4.5,
+		edge = Color3.fromHex("261203"),
+		thickness = 2.2,
+		at = 0.3,
+		height = 0.108,
+		margin = 2.6,
+		shade = 0.6,
 		build = gladiator,
 	},
 	Inferno = {
-		font = Enum.Font.Creepster,
-		size = 1.4,
-		upper = true,
-		colors = hex("d92a06", "ff8a1e", "fff08a"),
-		edge = Color3.fromHex("2a0703"),
-		thickness = 5,
-		margin = 0.8,
+		font = font("Merriweather"),
+		cap = 0.591,
+		base = 0.283,
+		tracking = 0.14,
+		initials = true,
+		colors = hex("d0280c", "f55d14", "ffb03c", "fff4c4"),
+		side = Color3.fromHex("4a0d05"),
+		depth = 4.5,
+		edge = Color3.fromHex("120302"),
+		thickness = 2.2,
+		at = 0.7, -- sous le vampire : au tiers haut, le nom lui cacherait le visage
+		height = 0.112,
+		margin = 1.6,
+		shade = 0.6,
 		build = inferno,
 	},
 }
 
 local clear: (() -> ())? = nil
+local latest = 0
 
-function ArenaTitle.show(theme: string, text: string, seconds: number)
+function ArenaTitle.hide()
+	latest += 1 -- un nom encore en préparation n'apparaîtra pas
 	if clear then
 		clear()
 	end
+end
+
+function ArenaTitle.show(theme: string, text: string, seconds: number)
+	ArenaTitle.hide()
+	local mine = latest
 	local style = STYLES[theme]
+	local frame = Instance.new("Frame")
+	frame.Name = "Word"
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.BackgroundTransparency = 1
+	frame.Position = UDim2.fromScale(0.5, style.at)
+	local scale = Instance.new("UIScale")
+	scale.Parent = frame
+	local letters, width = spell(frame, Cartoon.upper(text), style) -- peut attendre que la police soit chargée
+	if mine ~= latest then
+		frame:Destroy()
+		return
+	end
+	frame.Size = UDim2.fromOffset(width, LETTER)
+	local scene: Scene = { frame = frame, letters = letters, width = width, style = style, spread = 0 }
+	-- Ombre douce : le nom reste lisible sur un ciel clair comme sur des gradins colorés.
+	local shade = picture(scene, SHADE, 1, BLACK)
+	local draw = style.build(scene)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ArenaTitle"
 	gui.DisplayOrder = 30 -- au-dessus du rideau noir (Controllers/Transition), comme les annonces
 	gui.ResetOnSpawn = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	local frame = Instance.new("Frame")
-	frame.Name = "Word"
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.BackgroundTransparency = 1
-	frame.Position = UDim2.fromScale(0.5, AT)
 	frame.Parent = gui
-	local scale = Instance.new("UIScale")
-	scale.Parent = frame
-	local letters, width = spell(frame, if style.upper then Cartoon.upper(text) else text, style)
-	frame.Size = UDim2.fromOffset(width, LETTER)
-	local draw = style.build({
-		frame = frame,
-		letters = letters,
-		width = width,
-		font = style.font,
-		size = LETTER * style.size,
-	})
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local began = os.clock()
@@ -637,17 +785,26 @@ function ArenaTitle.show(theme: string, text: string, seconds: number)
 			remove()
 			return
 		end
+		local out = math.clamp((t - seconds + OUT) / OUT, 0, 1)
 		local screen = gui.AbsoluteSize
-		scale.Scale =
-			math.max(math.min(screen.Y * HEIGHT / LETTER, screen.X * WIDTH / (width + 2 * style.margin * LETTER)), 0.01)
-		draw(t, math.clamp((t - seconds + OUT) / OUT, 0, 1))
+		scale.Scale = math.max(
+			math.min(screen.Y * style.height / LETTER, screen.X * WIDTH / (width + 2 * style.margin * LETTER)),
+			0.01
+		)
+		scene.spread = SPREAD * t / seconds
+		local dark = style.shade * smooth(t / 0.6) * (1 - smooth(out))
+		put(shade, width / 2, 0.5 * LETTER, width + 6 * LETTER, 5 * LETTER, 0, dark)
+		draw(t, out)
 	end)
 	clear = remove
 end
 
--- À appeler d'avance : une image qui arrive en retard manquerait l'entrée du nom.
+-- À appeler d'avance : une image ou une police qui arrive en retard manquerait l'entrée du nom.
 function ArenaTitle.preload()
-	ContentProvider:PreloadAsync(XPBar.IMAGES :: { any })
+	for _, style in STYLES do
+		task.spawn(measure, style, "A")
+	end
+	ContentProvider:PreloadAsync({ SHEET })
 end
 
 return ArenaTitle

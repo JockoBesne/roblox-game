@@ -1,7 +1,9 @@
 --!strict
 -- Changement d'arène (issue #72), côté affichage. Le serveur aspire les personnages et change d'arène ; ici :
 -- - Transition : un trou noir s'ouvre au-dessus de l'arène et avale tout le monde (Controllers/BlackHole) ;
--- - Reveal : l'écran s'ouvre en rond sur la nouvelle arène et son nom s'affiche en grand (Controllers/ArenaTitle).
+-- - Reveal : l'écran s'ouvre en rond sur la nouvelle arène et son nom se joue en grand (Controllers/ArenaTitle) pendant
+--   le survol de la caméra (Controllers/Cinematic) ;
+-- - 1re arène (Lobby) : pas de trou noir, seulement le nom pendant le survol d'arrivée.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -21,10 +23,14 @@ local Transition = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 local RING_CELL, RING_AT, RING_RADIUS = 512, Vector2.new(0, 512), 0.43 -- rayon de l'anneau, en part de la case
 local IRIS_FOR = 0.9 -- secondes pour que l'écran s'ouvre sur la nouvelle arène
 
+-- Nom de la 1re arène : durée, et temps restant avant « Prêt… » en dessous duquel on ne le montre plus (retardataire).
+local FIRST_FOR, FIRST_MIN = 4.8, 2.5
+
 local closeHole: (() -> ())? = nil
 local curtain: Frame? = nil
 local fading: Tween? = nil -- fondu en cours ou programmé
 local lastPhase: string? = nil
+local greeted = false
 
 local function phase(): string
 	local value = ReplicatedStorage:GetAttribute("Phase")
@@ -122,6 +128,32 @@ local function openIris(color: Color3)
 	Sounds.play("HoleBoom")
 end
 
+local function showName(seconds: number)
+	local name = Texts.ArenaNames[theme()]
+	if name then
+		ArenaTitle.show(theme(), name, seconds)
+	end
+end
+
+-- Arrivée dans la 1re arène : le nom se joue à la fin du survol, juste avant « Prêt… », qui prend sa place.
+local function greet()
+	local endsAt = ReplicatedStorage:GetAttribute("FlyoverEndsAt")
+	local loaded = Players.LocalPlayer.Presence == Enum.PlayerPresence.Connected -- plus d'écran de chargement
+	if greeted or not loaded or phase() ~= "Lobby" or typeof(endsAt) ~= "number" then
+		return
+	end
+	greeted = true
+	local left = endsAt - workspace:GetServerTimeNow() - 0.2
+	local seconds = math.min(FIRST_FOR, left)
+	if seconds >= FIRST_MIN then
+		task.delay(left - seconds, function()
+			if phase() == "Lobby" then
+				showName(seconds)
+			end
+		end)
+	end
+end
+
 local function onRoundChanged()
 	local current = phase()
 	if current == lastPhase then
@@ -141,14 +173,14 @@ local function onRoundChanged()
 		task.delay(0.3, function() -- le temps que la nouvelle arène arrive
 			if lastPhase == "Reveal" then
 				openIris(Arenas.color(ReplicatedStorage:GetAttribute("Arena") :: number))
-				local name = Texts.ArenaNames[theme()]
-				if name then
-					ArenaTitle.show(theme(), name, Config.Round.RevealDuration * 0.76)
-				end
+				-- Le nom reste pendant le survol et s'efface quand la caméra redescend vers le joueur.
+				local left = ReplicatedStorage:GetAttribute("EndsAt") :: number - workspace:GetServerTimeNow()
+				showName(left * 0.8)
 			end
 		end)
 	else
 		removeHole()
+		ArenaTitle.hide() -- partie finie pendant l'arrivée, ou « Prêt… » en avance
 		if curtain and curtain.BackgroundTransparency < 1 then
 			fade(1, 0.5)
 		end
@@ -158,6 +190,9 @@ end
 function Transition.start()
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
 	lastPhase = phase() -- arrivée en cours de route : pas d'effet rejoué
+	ReplicatedStorage:GetAttributeChangedSignal("FlyoverEndsAt"):Connect(greet)
+	Players.LocalPlayer:GetPropertyChangedSignal("Presence"):Connect(greet)
+	greet()
 	BlackHole.preload()
 	ArenaTitle.preload()
 end

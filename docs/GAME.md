@@ -351,10 +351,12 @@ Le visuel est celui de BBCypher : la caméra se place au bord de l'arène et reg
 chacun est aspiré en spirale (son propre personnage s'étire), le disque de lumière prend la couleur de la prochaine
 arène, la caméra plonge dans la boule, puis l'écran se rouvre en rond.
 
-Le nom de l'arène a ses propres lettres et sa propre animation : au Stade, elles rebondissent comme des ballons et font
-la ola sous les confettis ; dans la Forêt, elles poussent sur une liane entre les lucioles, puis le vent les emporte ; à
-Néon City, c'est une enseigne qui s'allume, grésille et s'éteint ; au Colisée, des lettres d'or s'abattent dans la
-poussière, puis s'effondrent ; dans l'Inferno, elles sortent de la lave, prennent feu et finissent en cendres.
+Le nom de l'arène se joue par-dessus la cinématique d'arrivée, dans toutes les arènes, Le Stade compris au début de la
+Coupe : il apparaît au début du survol et s'efface quand la caméra redescend vers le joueur. Chaque arène a son écriture
+et son animation : au Stade, les lettres rebondissent comme des ballons et font la ola sous les confettis ; dans la
+Forêt, elles poussent au-dessus d'un rinceau entre les lucioles, puis le vent les emporte ; à Néon City, une enseigne
+s'allume, grésille et s'éteint ; au Colisée, des lettres d'or s'abattent dans la poussière entre deux lauriers, puis
+s'effondrent ; dans l'Inferno, elles sortent de la lave, s'embrasent et finissent en cendres.
 
 **Le son** : un grondement grave qui monte pendant l'aspiration (comme un vent aspiré), un « whoosh » au passage au
 noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome to… Neon City! ». Pas de musique de
