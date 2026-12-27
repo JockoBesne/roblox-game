@@ -1,6 +1,6 @@
 --!strict
 -- Dessin d'une carte bonus, style cartoon (Controllers/BonusCards l'affiche, Controllers/CardReveal l'anime).
--- Une carte = ornements (derrière, ils dépassent) + corps (cadre en relief, fenêtre du dessin, ruban du nom, texte)
+-- Une carte = crête (derrière l'étiquette, en haut) + corps (cadre en relief, fenêtre du dessin, ruban du nom, texte)
 -- + étiquette de rareté + dos, visible tant que la carte n'est pas retournée. Plus la carte est rare, plus elle est
 -- ornée : lauriers, cristaux, volutes et gemme, ailes d'or, couronne et feu.
 -- Images déjà publiées de la barre d'XP (XPBar.picture). Tout est en parts de la carte : elle grandit et se retourne
@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local CardArt = require(ReplicatedStorage.Shared.CardArt)
 local Cartoon = require(script.Parent.Cartoon)
+local Flipbook = require(script.Parent.Flipbook)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -25,8 +26,9 @@ export type Look = {
 	scene: Cartoon.Pair, -- fond du dessin
 	panel: Cartoon.Pair, -- fond du texte
 	light: Cartoon.Pair, -- halo, rayons, étincelles
-	side: Sprite, -- ornement des deux côtés
-	sideSize: number,
+	side: Sprite, -- les deux moitiés de la crête, en haut de la carte
+	sideTurn: number, -- ouverture de la crête, en degrés
+	aura: "Wind" | "Ice" | "Storm" | "Fire", -- effets autour de la carte posée (CardReveal)
 	bit: Sprite, -- ce qui vole dans la fenêtre du dessin
 	falls: boolean,
 	bits: number,
@@ -47,7 +49,8 @@ local LOOKS: { [BonusData.Rarity]: Look } = {
 		panel = pair("23463f", "152b2c"),
 		light = pair("e9ffc9", "7fe86a"),
 		side = XPBar.LAUREL,
-		sideSize = 0.34,
+		sideTurn = 8,
+		aura = "Wind",
 		bit = XPBar.LEAF,
 		falls = true,
 		bits = 5,
@@ -59,7 +62,8 @@ local LOOKS: { [BonusData.Rarity]: Look } = {
 		panel = pair("24407c", "15234e"),
 		light = pair("ffffff", "7fd6ff"),
 		side = XPBar.CRYSTAL,
-		sideSize = 0.38,
+		sideTurn = 0,
+		aura = "Ice",
 		bit = XPBar.BUBBLE,
 		falls = false,
 		bits = 7,
@@ -71,7 +75,8 @@ local LOOKS: { [BonusData.Rarity]: Look } = {
 		panel = pair("44287e", "271450"),
 		light = pair("ffe3ff", "d58cff"),
 		side = XPBar.SWIRL,
-		sideSize = 0.42,
+		sideTurn = 4,
+		aura = "Storm",
 		bit = XPBar.STAR,
 		falls = false,
 		bits = 9,
@@ -84,7 +89,8 @@ local LOOKS: { [BonusData.Rarity]: Look } = {
 		panel = pair("6a2f22", "3a1620"),
 		light = pair("fffbd6", "ffd23d"),
 		side = XPBar.FEATHERS,
-		sideSize = 0.62,
+		sideTurn = 12,
+		aura = "Fire",
 		bit = XPBar.FEATHER,
 		falls = true,
 		bits = 8,
@@ -102,7 +108,6 @@ export type Face = {
 	ornaments: Frame,
 	hinges: { Frame }, -- côté droit puis gauche : tournent autour de leur attache
 	emblem: ImageLabel?,
-	rays: ImageLabel,
 	glow: ImageLabel,
 	art: ImageLabel,
 	bits: { ImageLabel },
@@ -167,11 +172,12 @@ local function picture(
 end
 CardFace.picture = picture
 
--- Ornement attaché au bord : la charnière est centrée sur l'attache, pour battre autour d'elle.
+-- Moitié de la crête : posée derrière l'étiquette, elle s'ouvre vers le haut sans dépasser les bords de la carte.
 local function hinge(face: Frame, look: Look, side: number): Frame
-	local size = look.sideSize
-	local holder = box(face, "Side", 0.5 + side * 0.46, 0.33, size * 2, size * 2, 1)
+	local size = 0.4
+	local holder = box(face, "Side", 0.5 + side * 0.1, 0.035, size * 2, size * 2, 1)
 	holder.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	holder.Rotation = side * look.sideTurn
 	-- Attache du dessin (0,1 ; 0,72 de sa case, XPBar) posée au milieu de la charnière, qui fait deux cases de côté.
 	picture(holder, look.side, 0.5 + side * 0.2, 0.5 - 0.11, 0.5, 1, look.rim, side < 0)
 	return holder
@@ -203,13 +209,12 @@ function CardFace.new(bonus: BonusData.Bonus, note: string?, lite: boolean): Fac
 	local inside = box(body, "Inside", 0.5, 0.488, 0.915, 0.925, 1)
 	paint(inside, look.panel, 0.07, ink * 0.7)
 
-	-- Fenêtre du dessin : décor de la couleur du rang, rayons, halo, dessin, particules, feu.
+	-- Fenêtre du dessin : décor de la couleur du rang, énergie, halo, dessin, particules, feu.
 	local scene = clip(body, "Scene", 0.5, 0.29, 0.915, 0.53, 2)
 	Cartoon.corner(scene, UDim.new(0.09, 0))
 	local decor = box(scene, "Decor", 0.5, 0.5, 1, 1, 0) -- à part : un dégradé sur le groupe teinterait le dessin
 	paint(decor, look.scene, 0, 0)
-	local rays = picture(scene, XPBar.RAYS, 0.5, 0.45, 1.7, 1, look.light)
-	rays.ImageTransparency = 0.72
+	Flipbook.play(scene, "Wind", 0.5, 0.45, 1.35, 1, look.light, 12, true).ImageTransparency = 0.55 -- énergie vivante
 	local glow = picture(scene, XPBar.GLOW, 0.5, 0.45, 1.15, 2, look.light)
 	glow.ImageTransparency = 0.6
 	local bits = {}
@@ -283,7 +288,7 @@ function CardFace.new(bonus: BonusData.Bonus, note: string?, lite: boolean): Fac
 
 	local emblem: ImageLabel? = nil
 	if look.emblem then
-		emblem = picture(front, look.emblem, 0.5, -0.075, 0.24, 3, look.rim)
+		emblem = picture(front, look.emblem, 0.5, -0.08, 0.27, 3, look.rim)
 	end
 	local tag = box(front, "Rarity", 0.5, 0.03, 0.62, 0.085, 4)
 	tag.Rotation = -3
@@ -314,7 +319,6 @@ function CardFace.new(bonus: BonusData.Bonus, note: string?, lite: boolean): Fac
 		ornaments = ornaments,
 		hinges = hinges,
 		emblem = emblem,
-		rays = rays,
 		glow = glow,
 		art = art,
 		bits = bits,

@@ -18,6 +18,7 @@ local CardArt = require(ReplicatedStorage.Shared.CardArt)
 local CardFace = require(script.Parent.CardFace)
 local CardReveal = require(script.Parent.CardReveal)
 local Cartoon = require(script.Parent.Cartoon)
+local Flipbook = require(script.Parent.Flipbook)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -158,7 +159,7 @@ local function showReplace(
 			child:Destroy()
 		end
 	end
-	row.Size = UDim2.fromScale(1, 0.6) -- place pour le bouton « jeter » en dessous
+	row.Size = UDim2.fromScale(1, 0.56) -- place pour le bouton « jeter » en dessous
 	row.Position = UDim2.fromScale(0.5, 0.83)
 
 	local buttons: { GuiButton } = {}
@@ -168,7 +169,7 @@ local function showReplace(
 		if bonus then
 			local slot, face = makeCard(bonus, index, nil, lite)
 			slot.Parent = row
-			CardReveal.idle(face, lite)
+			CardReveal.idle(face, slot, lite)
 			face.card.Activated:Connect(function()
 				pick(index, faces)
 			end)
@@ -293,7 +294,7 @@ local function open(offer: Types.BonusOffer)
 	row.Name = "Cards"
 	row.AnchorPoint = Vector2.new(0.5, 1)
 	row.Position = UDim2.fromScale(0.5, 1)
-	row.Size = UDim2.fromScale(1, if smallScreen then 0.78 else 0.74)
+	row.Size = UDim2.fromScale(1, if smallScreen then 0.72 else 0.7)
 	row.BackgroundTransparency = 1
 	row.Parent = root
 
@@ -401,7 +402,10 @@ end
 
 function BonusCards.start()
 	-- Dessins chargés d'avance : ils sont là dès la première apparition des cartes.
-	local images = { CardReveal.WAVES, table.unpack(XPBar.IMAGES) }
+	local images = { table.unpack(XPBar.IMAGES) }
+	for _, image in Flipbook.IMAGES do
+		table.insert(images, image)
+	end
 	for id, image in CardArt do
 		if BonusData.byId[id] then -- seulement les cartes du jeu
 			table.insert(images, image)
