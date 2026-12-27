@@ -25,11 +25,27 @@ return function(t)
 		end
 	end)
 
-	t.test("kilos : 40 au premier haltère, 5 000 au dernier, jamais moins qu'avant", function()
-		expect.equal(Reps.kilos(0), 40)
-		expect.equal(Reps.kilos(59), 5000)
-		for tier = 1, 59 do
-			expect.equal(Reps.kilos(tier) >= Reps.kilos(tier - 1), true)
+	t.test("poids : pile sur les repères, plus lourd à chaque objet, dans chaque arène ouverte", function()
+		local Free = require(game:GetService("ReplicatedStorage").Shared.Config).Training.Free
+		for theme in Free.Arenas do
+			local marks = Free.Weights[theme]
+			expect.equal(marks[1][1], 1)
+			expect.equal(marks[#marks][1], #Free.Tiers + 1)
+			for _, mark in marks do
+				expect.near(Reps.weight(theme, mark[1] - 1) / mark[2], 1, 1e-6)
+			end
+			for tier = 1, #Free.Tiers do
+				expect.equal(Reps.weight(theme, tier) > Reps.weight(theme, tier - 1), true)
+			end
+		end
+		expect.near(Reps.weight("Gladiator", 27), 6000, 1e-6) -- l'éléphant de guerre
+	end)
+
+	t.test("kilos : une levée normale montre tout le poids de l'objet", function()
+		for _, reps in { 0, 100, 5450, 58700 } do
+			local tier = Reps.tier(reps)
+			local lift = Reps.perSquat(reps) * Reps.kilos("Inferno", tier)
+			expect.near(lift / Reps.weight("Inferno", tier), 1, 1e-6)
 		end
 	end)
 
