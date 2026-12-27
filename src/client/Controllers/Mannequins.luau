@@ -27,9 +27,8 @@ local NEAR = 40 -- studs
 local MARGIN = 5 -- studs de plus pour éteindre : pas de clignotement quand un joueur reste à la limite
 local CHECK = 0.25 -- secondes entre deux mesures de distance
 local PAUSE = 1.2 -- secondes entre deux dashs
--- Bouts du dash, en studs vers la droite du mannequin (blender/hub.luau) : l'estrade finit à +4, le mannequin Counters
--- est à -7,5. Plus long, il sortirait de la vitrine ou traverserait l'autre mannequin.
-local DASH_FROM, DASH_TO = 2.5, -3
+-- Bouts du dash, en studs vers la droite du mannequin : son podium (blender/boutique_hub.luau) va de -7,4 à +7,4.
+local DASH_FROM, DASH_TO = 5, -5
 
 local Mannequins = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
