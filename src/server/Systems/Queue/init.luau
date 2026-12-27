@@ -252,6 +252,7 @@ function Queue.init()
 		departing[player] = nil
 		if queued[player] then
 			queued[player] = nil
+			backOut(player, zone) -- sinon le portail le réinscrit aussitôt et cache le message
 			warnFailed(player)
 		end
 	end)

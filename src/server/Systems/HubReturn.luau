@@ -20,6 +20,8 @@ local Travel = require(script.Parent.Parent.Travel)
 
 local HubReturn = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
+local RETRY_DELAY = 5 -- secondes
+
 local leaving: { [Player]: true } = {} -- déjà en route : pas de deuxième téléportation
 
 local function toHub(players: { Player }, queue: boolean, why: string, failed: boolean?)
@@ -53,6 +55,10 @@ local function checkTraining(player: Player)
 		task.wait(0.1)
 	end
 	if not Round.isTraining() and player.Parent == Players then
+		-- Seul sur ce serveur (un entraînement) : aucune Coupe ne démarre, même si le retour tarde.
+		if #Players:GetPlayers() == 1 then
+			Round.cancel()
+		end
 		toHub({ player }, false, "entraînement introuvable", true)
 	end
 end
@@ -111,6 +117,13 @@ function HubReturn.init()
 	Travel.onFailed(function(player)
 		leaving[player] = nil
 		player:SetAttribute("ReplayFailedAt", workspace:GetServerTimeNow())
+		if Round.isCancelled() then -- pas de bouton pour réessayer : on le fait pour lui
+			task.delay(RETRY_DELAY, function()
+				if player.Parent == Players then
+					toHub({ player }, false, "entraînement introuvable", true)
+				end
+			end)
+		end
 	end)
 end
 

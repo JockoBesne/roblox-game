@@ -312,6 +312,17 @@ function Round.modeKnown(): boolean
 	return modeKnown
 end
 
+local cancelled = false
+
+-- La manche n'avance plus : ce serveur attend de renvoyer son joueur au hub (Systems/HubReturn).
+function Round.cancel()
+	cancelled = true
+end
+
+function Round.isCancelled(): boolean
+	return cancelled
+end
+
 function Round.start()
 	-- Rien n'est publié avant de connaître le mode : le survol du client partirait dans la mauvaise arène.
 	local arena, free = trainingArena()
@@ -324,7 +335,7 @@ function Round.start()
 		end
 	end
 	publish()
-	while true do
+	while not cancelled do
 		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
 		local ok, err = pcall(function()
 			local counts = {
