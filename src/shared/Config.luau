@@ -202,10 +202,10 @@ return {
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
 		-- Trou noir entre deux arènes (Controllers/BlackHole, Controllers/Transition) : sons maison, art/sons/trou_noir.py.
-		-- TODO(Paul) : publier les 3 fichiers d'art/sons/trou-noir au nom du groupe et mettre leurs numéros. Vide : silence.
-		HoleRumble = { Id = "", Volume = 0.55, Speed = 1 }, -- grondement qui monte, pendant toute l'aspiration
-		HoleWhoosh = { Id = "", Volume = 0.8, Speed = 1 }, -- souffle de la plongée, au plus fort quand l'écran devient noir
-		HoleBoom = { Id = "", Volume = 0.75, Speed = 1 }, -- coup sourd quand l'écran se rouvre
+		-- Publiés au nom du groupe.
+		HoleRumble = { Id = "rbxassetid://102470919576395", Volume = 0.55, Speed = 1 }, -- grondement qui monte, pendant toute l'aspiration
+		HoleWhoosh = { Id = "rbxassetid://71761080318953", Volume = 0.8, Speed = 1 }, -- souffle de la plongée, au plus fort quand l'écran devient noir
+		HoleBoom = { Id = "rbxassetid://78356072455158", Volume = 0.75, Speed = 1 }, -- coup sourd quand l'écran se rouvre
 		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
 		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
 		Exercise = {

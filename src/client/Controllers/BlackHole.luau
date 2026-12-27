@@ -24,8 +24,8 @@ local Sounds = require(script.Parent.Sounds)
 local BlackHole = {}
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Tailles en studs, moments en part de la durée (0 à 1).
-local DISK_IMAGE = "rbxasset://textures/vfx-preview/trou1-TrouNoirDisque1.png" -- à publier (art/transition)
-local HALO_IMAGE = "rbxasset://textures/vfx-preview/trou1-TrouNoirHalo1.png" -- à publier (art/transition)
+local DISK_IMAGE = "rbxassetid://120695086926345" -- art/transition/TrouNoirDisque1.png
+local HALO_IMAGE = "rbxassetid://131906089682907" -- art/transition/TrouNoirHalo1.png
 local WAVE_IMAGE = "rbxassetid://105870742326979" -- onde de choc, 4 × 4 images (art/trainees/OndeChoc1.png)
 local STREAK_IMAGE = "rbxasset://textures/particles/sparkles_main.dds"
 local FALL = "rbxassetid://507767968" -- chute de Roblox (R15)
@@ -50,7 +50,7 @@ local EDGE, LOW = 0.75, 5 -- place de la caméra : part du rayon de l'arène, ha
 local STRETCH = 4.5 -- longueur ajoutée au corps, en tailles du corps
 local CHUNKS = if UserInputService.TouchEnabled then 14 else 26 -- morceaux du sol arrachés
 local SKY_AT = 110 -- le faux ciel est derrière les gradins : plus près, il les couperait
-local STARS = 90
+local STARS = 220
 local STEP = "BlackHole"
 
 export type Frame = { center: Vector3, right: Vector3, normal: Vector3, near: Vector3 }
@@ -269,10 +269,10 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 	local haloGui = surface(halo, Enum.NormalId.Front, 2)
 	local haloImage = picture(haloGui, HALO_IMAGE, VIOLET:Lerp(HOT, 0.45), 0)
 
-	-- L'espace, derrière le trou : un grand écran qui cache le ciel.
+	-- L'espace, derrière le trou : un grand écran qui cache le ciel, même sur un téléphone très large, caméra penchée.
 	local sky: CanvasGroup? = nil
 	if filmed then
-		local wall = ghost("Space", Vector3.new(640, 640, 0.1), holder)
+		local wall = ghost("Space", Vector3.new(1600, 1200, 0.1), holder)
 		wall.CFrame = facing * CFrame.new(0, 0, SKY_AT)
 		local group = Instance.new("CanvasGroup")
 		group.Size = UDim2.fromScale(1, 1)

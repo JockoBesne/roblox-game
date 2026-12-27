@@ -23,7 +23,7 @@ local Flipbook = require(script.Parent.Flipbook)
 local ArenaTitle = {}
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Distances en hauteurs de lettre, temps en secondes.
-local SHEET = "rbxasset://textures/vfx-preview/trou1-NomsArenes1.png" -- à publier (art/transition)
+local SHEET = "rbxassetid://100305847594412" -- art/transition/NomsArenes1.png
 local LETTER = 48 -- hauteur d'une capitale avant mise à l'échelle (px ; Roblox ne dépasse pas 100 pour le texte)
 local CELL = LETTER * 3.2 -- cadre d'une lettre : elle ne doit jamais être coupée
 local WIDTH = 0.82 -- largeur prise à l'écran, au plus, ornements compris
