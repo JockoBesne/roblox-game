@@ -113,7 +113,11 @@ local function build(character: Model, show: Show)
 		for _, layer in copy:GetDescendants() do
 			local when = layer:GetAttribute("Quand")
 			if typeof(when) == "string" then
-				table.insert(props.layers, { instance = layer, when = HttpService:JSONDecode(when) })
+				local read = HttpService:JSONDecode(when) -- une des deux listes peut manquer
+				table.insert(props.layers, {
+					instance = layer,
+					when = { salves = read.salves or {}, marches = read.marches or {} },
+				})
 			end
 		end
 		if copy:IsA("Attachment") then
