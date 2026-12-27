@@ -147,11 +147,14 @@ house.Parent = shop
 local function solid(name: string, shape: Enum.PartType, size: Vector3, cf: CFrame)
 	local p = Instance.new("Part")
 	p.Name, p.Shape, p.Size, p.CFrame = name, shape, size, cf
-	p.Transparency = 1
 	p.CastShadow = false
 	p.Anchored = true
 	p.CanTouch = false
 	p:SetAttribute("EnArc", true)
+	-- Invisible par un maillage vide, pas par Transparency : la caméra de Roblox traverse les pièces transparentes.
+	local empty = Instance.new("SpecialMesh")
+	empty.MeshType = Enum.MeshType.FileMesh
+	empty.Parent = p
 	p.Parent = shop
 end
 local function block(name: string, f: number, x0: number, x1: number, r0: number, r1: number, y0: number, y1: number)
