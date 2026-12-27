@@ -186,6 +186,7 @@ local function refresh(target: Player)
 			-- À l'apparition, les parties arrivent une par une, après la racine : les attendre toutes.
 			character:WaitForChild("Humanoid", WAIT_PART)
 			character:WaitForChild("Head", WAIT_PART)
+			character:WaitForChild("UpperTorso", WAIT_PART)
 			for _, child in auraFolder:GetChildren() do
 				if child:IsA("Attachment") then
 					auraParts[child] = character:WaitForChild(partName(child), WAIT_PART)

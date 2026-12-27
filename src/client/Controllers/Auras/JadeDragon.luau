@@ -15,6 +15,7 @@ local ANNEAUX, PAS, VITESSE = 30, 0.40, 4.2 -- anneaux du corps, longueur d'un a
 local LONGUEUR = ANNEAUX * PAS
 local PATTES = { { 2.5, -1 }, { 2.5, 1 }, { 7.4, -1 }, { 7.4, 1 } } -- distance derrière la tête, côté
 local TOUR = 720 -- points de la table du trajet
+local PERLE = 0.44 -- studs
 
 type Cadres = { [string]: CFrame }
 type Point = (number) -> Vector3 -- place à la distance d derrière la tête
@@ -128,6 +129,7 @@ function JadeDragon.wear(worn: Kit.Worn): (now: number, dt: number) -> ()
 		Kit.place(dragon, centre, function(nom)
 			return cadres[nom], nil
 		end)
+		perle.Size = Vector3.one * PERLE -- l'entraînement change l'échelle du personnage et de ce qu'il porte
 		perle.CFrame = centre * CFrame.new(suivis.Perle)
 		Kit.carry(worn.points, centre, suivis)
 	end
@@ -303,7 +305,7 @@ function JadeDragon.emote(stage: Kit.Stage, worns: { [Model]: Kit.Worn }): ((e: 
 		end
 		-- la perle : avec le petit dragon, puis de la porte à la main du joueur, puis rendue au bassin
 		local paume = centre:PointToObjectSpace(main.Position) + Vector3.new(0, 0.85 + 0.07 * math.sin(3 * e), 0)
-		local p: Vector3?, gros = suivis.Perle, 0.44
+		local p: Vector3?, gros = suivis.Perle, PERLE
 		if e >= PORTE + 0.05 and e < DEPART + 0.75 then
 			gros = 0.62
 			local u = smooth((e - PORTE - 0.05) / 0.95)

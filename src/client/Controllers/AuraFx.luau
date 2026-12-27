@@ -5,6 +5,7 @@
 -- (Controllers/EmoteScenes). Les objets sont dans le modèle rangé avec l'aura : ReplicatedStorage.Assets.Cosmetics.Auras.<Id>.
 --   AuraFx.wear(personnage, id, points) : lance l'animation ; rend de quoi la retirer.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -12,6 +13,7 @@ local Kit = require(script.Parent.Auras.Kit)
 
 local MAX_DISTANCE = 150 -- studs de la caméra : au-delà, les particules seules
 local MARGIN = 15 -- studs de plus avant de les cacher : pas de clignotement à la limite
+local BEHIND = 12 -- studs derrière la caméra : plus loin, personne ne les voit, on ne calcule rien
 
 local AuraFx = {
 	auras = {
@@ -64,21 +66,29 @@ function AuraFx.wear(character: Model, id: string, points: { Attachment }): (() 
 end
 
 local function step(dt: number)
-	local eye = workspace.CurrentCamera.CFrame.Position
+	local camera = workspace.CurrentCamera.CFrame
 	local now = os.clock()
 	for worn, update in updates do
 		local shown = worn.model.Parent ~= nil
-		local distance = (worn.root.Position - eye).Magnitude
+		local offset = worn.root.Position - camera.Position
+		local distance = offset.Magnitude
 		local wanted = worn.character.Parent ~= nil
 			and distance < (if shown then MAX_DISTANCE + MARGIN else MAX_DISTANCE)
 		if wanted then
-			-- Une emote montre ses propres objets, au même endroit : ceux de l'aura attendent.
-			local parent = if worn.hidden then nil else worn.character
+			-- Une emote montre ses propres objets, au même endroit : ceux de l'aura attendent. À l'entraînement, le joueur
+			-- grandit et s'allonge au milieu de ses poids : seules les particules et la cape restent.
+			local owner = Players:GetPlayerFromCharacter(worn.character)
+			local training = owner ~= nil and owner:GetAttribute("ExerciseSince") ~= nil
+			local parent = if worn.hidden or training then nil else worn.character
 			if worn.model.Parent ~= parent then
 				worn.model.Parent = parent
 			end
-			if not worn.hidden then
-				update(now, dt)
+			if not worn.hidden and camera.LookVector:Dot(offset) > -BEHIND then
+				local ok, problem = (pcall :: any)(update, now, dt)
+				if not ok then -- une aura abîmée ne fige pas celles des autres
+					warn(`[AuraFx] {worn.character.Name} : {problem}`)
+					updates[worn] = nil
+				end
 			end
 		elseif shown then
 			worn.model.Parent = nil
