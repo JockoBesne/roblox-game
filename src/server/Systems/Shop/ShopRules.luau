@@ -12,13 +12,14 @@ type Data = PlayerDataRules.Data
 local ShopRules = {}
 
 -- Achète l'objet `id` : vrai si l'achat est fait (pièces retirées et objet ajouté ensemble).
--- Refusé : objet inconnu, déjà possédé, pas assez de pièces.
+-- Refusé : objet inconnu, déjà possédé, pas vendu en pièces (légendaire, mythique), pas assez de pièces.
 function ShopRules.buy(data: Data, id: string): boolean
 	local entry = Catalog.byId[id]
-	if not entry or data.Owned[id] or data.Coins < entry.price then
+	local price = entry and entry.price
+	if not price or data.Owned[id] or data.Coins < price then
 		return false
 	end
-	data.Coins -= entry.price
+	data.Coins -= price
 	data.Owned[id] = true
 	return true
 end

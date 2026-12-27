@@ -33,7 +33,7 @@ function Shop.init()
 			if not ShopRules.buy(data, id) then
 				return false
 			end
-			Analytics.coinsSpent(player, Catalog.byId[id].price, data.Coins, id)
+			Analytics.coinsSpent(player, Catalog.byId[id].price :: number, data.Coins, id)
 			return true
 		end)
 	end, { rate = 2, burst = 4 })

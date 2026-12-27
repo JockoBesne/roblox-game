@@ -6,14 +6,45 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 48 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 48)
+	t.test("catalogue : ids uniques, prix de leur rareté, catégories connues", function()
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
 			seen[item.id] = true
 			expect.equal(item.price, Catalog.prices[item.rarity])
 			expect.truthy(table.find(Catalog.categories, item.category))
+		end
+	end)
+
+	t.test("légendaire et mythique : jamais vendus en pièces, même avec assez de pièces", function()
+		local data = PlayerDataRules.template()
+		data.Coins = 1000000
+		for _, item in Catalog.items do
+			if item.rarity == "Legendary" or item.rarity == "Mythic" then
+				expect.falsy(ShopRules.buy(data, item.id))
+			end
+		end
+		expect.equal(data.Coins, 1000000)
+		data.Owned.Eclipse = true -- acheté avant la règle : il se porte toujours
+		expect.truthy(ShopRules.equip(data, "Eclipse"))
+	end)
+
+	t.test("coffres : chances de somme 100, jamais sous leur rareté, moins chers que l'achat direct", function()
+		for _, chest in Catalog.chests do
+			local total = 0
+			local rank = table.find(Catalog.rarities, chest.rarity)
+			for rarity, chance in chest.odds do
+				total += chance
+				expect.truthy(chance > 0 and table.find(Catalog.rarities, rarity) >= rank)
+				local some = false -- une chance affichée doit pouvoir donner quelque chose
+				for _, item in Catalog.items do
+					some = some or item.rarity == rarity
+				end
+				expect.truthy(some)
+			end
+			expect.truthy(math.abs(total - 100) < 1e-9)
+			expect.truthy(chest.price < Catalog.prices[chest.rarity])
+			expect.falsy(ShopRules.buy(PlayerDataRules.template(), chest.id)) -- un coffre ne s'achète pas comme un objet
 		end
 	end)
 

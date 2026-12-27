@@ -3,12 +3,15 @@
 -- les noms et les prix sont du game design (côté marketing). Lisible par les joueurs : jamais de secret ici.
 -- - id : identifiant stable, gardé dans les sauvegardes (Owned, Equipped) et nom des effets dans
 --   ReplicatedStorage.Assets.Cosmetics.<Catégorie>.<id> (#160). Ne jamais renommer un id.
+-- - price : nil = jamais vendu en pièces. C'est le cas des légendaires et des mythiques : coffre (#172) ou Robux seulement.
 -- - category : le nom des mannequins du hub (Workspace.Hub.Mannequins.<Catégorie>) et de l'onglet de la boutique.
 -- Le serveur reprend toujours le prix d'ici (Systems/Shop) : celui affiché par le client ne compte pas.
 
 export type Category = "Trails" | "Auras" | "Figures" | "Counters" | "Emotes"
-export type Rarity = "Common" | "Rare" | "Epic" | "Legendary"
-export type Item = { id: string, name: string, category: Category, rarity: Rarity, price: number }
+export type Rarity = "Common" | "Rare" | "Epic" | "Legendary" | "Mythic"
+export type Item = { id: string, name: string, category: Category, rarity: Rarity, price: number? }
+-- odds : chance en % de chaque rareté (somme : 100). Dans une rareté, tous les objets ont la même chance.
+export type Chest = { id: string, name: string, rarity: Rarity, price: number, odds: { [Rarity]: number } }
 
 local Catalog = {}
 
@@ -16,10 +19,36 @@ local Catalog = {}
 Catalog.studioTest = if game:GetService("RunService"):IsStudio() then { coins = 300 } else nil
 
 Catalog.categories = { "Trails", "Auras", "Figures", "Counters", "Emotes" } :: { Category }
-Catalog.rarities = { "Common", "Rare", "Epic", "Legendary" } :: { Rarity } -- du commun au légendaire
+Catalog.rarities = { "Common", "Rare", "Epic", "Legendary", "Mythic" } :: { Rarity } -- du commun au mythique
 
--- Prix par rareté (GAME.md, section 9).
-Catalog.prices = { Common = 500, Rare = 2000, Epic = 6000, Legendary = 15000 } :: { [Rarity]: number }
+-- Prix en pièces par rareté (GAME.md, section 9). Pas de prix : pas vendu en pièces.
+Catalog.prices = { Common = 500, Rare = 2000, Epic = 6000 } :: { [Rarity]: number }
+
+-- Coffres de l'onglet CHESTS (#172). EXEMPLES : prix et chances à fixer par Gwendal, rien n'est encore en vente.
+-- TODO(Paul) : tirage et vente côté serveur, avec PolicyService (ArePaidRandomItemsRestricted).
+Catalog.chests = {
+	{
+		id = "CommonChest",
+		name = "Common Chest",
+		rarity = "Common",
+		price = 300,
+		odds = { Common = 85, Rare = 13, Epic = 1.89, Legendary = 0.1, Mythic = 0.01 },
+	},
+	{
+		id = "RareChest",
+		name = "Rare Chest",
+		rarity = "Rare",
+		price = 1200,
+		odds = { Rare = 90, Epic = 9.45, Legendary = 0.5, Mythic = 0.05 },
+	},
+	{
+		id = "EpicChest",
+		name = "Epic Chest",
+		rarity = "Epic",
+		price = 4500,
+		odds = { Epic = 97.9, Legendary = 2, Mythic = 0.1 },
+	},
+} :: { Chest }
 
 local function item(id: string, name: string, category: Category, rarity: Rarity): Item
 	return { id = id, name = name, category = category, rarity = rarity, price = Catalog.prices[rarity] }
@@ -79,6 +108,11 @@ Catalog.items = {
 	item("DontLookBack", "Don't Look Back", "Emotes", "Epic"),
 	item("Untouchable", "Untouchable", "Emotes", "Epic"),
 	item("CleanCut", "Clean Cut", "Emotes", "Legendary"),
+	-- Les 4 grandes auras (objets et code : #332), chacune avec son emote
+	item("KingsAura", "King's Aura", "Auras", "Legendary"),
+	item("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
+	item("Puppeteer", "Puppeteer", "Auras", "Legendary"),
+	item("EclipseAura", "Eclipse", "Auras", "Mythic"),
 } :: { Item }
 
 -- id → objet

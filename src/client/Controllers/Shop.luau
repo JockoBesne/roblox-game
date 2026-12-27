@@ -8,6 +8,8 @@
 -- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
 -- Aperçu : le vrai personnage, vu à travers un trou de la fenêtre (Controllers/CharacterStage) ; l'objet choisi est essayé sur lui
 -- (Cosmetics.tryOn, vu par le joueur seulement).
+-- Onglet CHESTS (#172) : les coffres, puis les légendaires et les mythiques, absents des autres onglets car jamais vendus en
+-- pièces. Un coffre choisi : son image et la rubrique DROP RATES à la place du personnage. Vente pas encore codée : COMING SOON.
 
 local HttpService = game:GetService("HttpService")
 local GuiService = game:GetService("GuiService")
@@ -28,15 +30,24 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
--- Photos des objets (capturées dans Studio, envoyées sur Roblox), par id d'objet.
-local IMAGES: { [string]: string } = {}
+type Entry = Catalog.Item | Catalog.Chest
+
+-- Photos des objets (capturées dans Studio, envoyées sur Roblox) et des coffres, par id.
+-- TODO(Paul) : publier art/coffres/Affiche_Common, _Rare et _Epic (#297) et mettre leurs numéros (aperçu : PC de BBCypher seulement).
+local IMAGES: { [string]: string } = {
+	CommonChest = "rbxasset://textures/vfx-preview/coffres1-Affiche_Common.png",
+	RareChest = "rbxasset://textures/vfx-preview/coffres1-Affiche_Rare.png",
+	EpicChest = "rbxasset://textures/vfx-preview/coffres1-Affiche_Epic.png",
+}
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
 	Common = Cartoon.GREEN,
 	Rare = Cartoon.BLUE,
 	Epic = Cartoon.VIOLET,
 	Legendary = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
+	Mythic = { Color3.fromHex("ff4a45"), Color3.fromHex("7d0a1c") }, -- comme le coffre mythique (ChestOpening)
 }
+local CHESTS = "Chests" -- onglet des coffres : pas une catégorie d'objets
 -- Couleur de l'onglet de chaque catégorie (maquette Figma).
 local TAB: { [string]: Cartoon.Pair } = {
 	Trails = Cartoon.BLUE,
@@ -44,6 +55,7 @@ local TAB: { [string]: Cartoon.Pair } = {
 	Figures = Cartoon.GREEN,
 	Counters = Cartoon.YELLOW,
 	Emotes = Cartoon.RED,
+	[CHESTS] = RARITY["Legendary" :: Catalog.Rarity],
 }
 local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 
@@ -115,6 +127,41 @@ end
 local function wallet(player: Player): number
 	local value = player:GetAttribute("Wallet")
 	return if typeof(value) == "number" and value == value then value else 0
+end
+
+-- Un objet ou un coffre : l'un des deux est nil.
+local function split(entry: Entry?): (Catalog.Item?, Catalog.Chest?)
+	if entry and (entry :: any).odds then
+		return nil, entry :: any
+	end
+	return entry :: any, nil
+end
+
+-- Chance de chaque objet d'un coffre, à lire avant l'achat (règles Roblox). Dans une rareté, tous ont la même chance.
+local function oddsDetails(chest: Catalog.Chest): string
+	local lines = {}
+	for _, rarity: Catalog.Rarity in Catalog.rarities do
+		local chance = chest.odds[rarity]
+		if chance then
+			local names = {}
+			for _, item in Catalog.items do
+				if item.rarity == rarity then
+					table.insert(names, item.name)
+				end
+			end
+			local color = RARITY[rarity][1]:ToHex()
+			table.insert(lines, `<font color="#{color}">{Texts.ShopRarities[rarity]}  {chance}%</font>`)
+			if #names > 0 then
+				table.insert(lines, Texts.ShopOddsEach:format(string.format("%.6g", chance / #names)))
+				table.insert(lines, table.concat(names, ", "))
+			else
+				table.insert(lines, Texts.ShopEmpty)
+			end
+			table.insert(lines, "")
+		end
+	end
+	table.insert(lines, Texts.ShopOddsRounded)
+	return table.concat(lines, "\n")
 end
 
 -- Pièce d'or en relief, la même que le compteur de pièces (planche de Controllers/XPBar) ; taille en part de la hauteur.
@@ -321,12 +368,84 @@ function Shop.start()
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(actionCoin, 0.05, 0.43, 0.8, 0.8)
 
+	-- Coffre choisi : posé sur le trou du personnage et ses textes, au-dessus du bouton.
+	local chestPanel = box(preview, "Chest", Cartoon.WINDOW[1]:Lerp(Cartoon.WINDOW[2], 0.5), 0)
+	chestPanel.Position = UDim2.new(0.04, -2, stageY, -2)
+	chestPanel.Size = UDim2.new(0.92, 4, 0.81, 4)
+	local photoH = if compact then 0.3 else 0.42
+	local chestPhoto = Instance.new("ImageLabel")
+	chestPhoto.Name = "Photo"
+	chestPhoto.BackgroundTransparency = 1
+	chestPhoto.ScaleType = Enum.ScaleType.Crop
+	chestPhoto.Parent = chestPanel
+	place(chestPhoto, 0.01, 0.01, 0.98, photoH)
+	Cartoon.corner(chestPhoto, UDim.new(0, if compact then 8 else 14))
+	Cartoon.outline(chestPhoto, 3)
+	local chestName = Cartoon.label(chestPanel, "Name", "", 32, nil, 3)
+	place(chestName, 0.03, photoH + 0.025, 0.94, 0.09)
+	local oddsY = photoH + 0.13
+	local oddsTitle = Cartoon.label(chestPanel, "OddsTitle", Texts.ShopOdds, 20, Cartoon.YELLOW[1])
+	oddsTitle.TextXAlignment = Enum.TextXAlignment.Left
+	place(oddsTitle, 0.03, oddsY + 0.01, 0.54, 0.07)
+	local oddsButton = Cartoon.button(chestPanel, "Details", "", Cartoon.BLUE, 16)
+	place(oddsButton, 0.62, oddsY, 0.36, 0.09)
+	local oddsRows = box(chestPanel, "Rows", Color3.new(), 1)
+	place(oddsRows, 0.02, oddsY + 0.11, 0.96, 0.99 - oddsY - 0.11)
+	local oddsList = Instance.new("ScrollingFrame")
+	oddsList.Name = "List"
+	oddsList.BackgroundTransparency = 1
+	oddsList.BorderSizePixel = 0
+	oddsList.Position, oddsList.Size = oddsRows.Position, oddsRows.Size
+	oddsList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	oddsList.CanvasSize = UDim2.new()
+	oddsList.ScrollBarThickness = 6
+	oddsList.ScrollBarImageColor3 = Cartoon.YELLOW[1]
+	oddsList.ScrollingDirection = Enum.ScrollingDirection.Y
+	oddsList.Parent = chestPanel
+	local oddsText = Instance.new("TextLabel")
+	oddsText.Name = "Text"
+	oddsText.BackgroundTransparency = 1
+	oddsText.AutomaticSize = Enum.AutomaticSize.Y
+	oddsText.Size = UDim2.new(1, -10, 0, 0) -- place de la barre de défilement
+	oddsText.FontFace = Cartoon.FONT
+	oddsText.TextSize = if compact then 12 else 15
+	oddsText.TextColor3 = Cartoon.MUTED
+	oddsText.TextWrapped = true
+	oddsText.TextXAlignment = Enum.TextXAlignment.Left
+	oddsText.RichText = true
+	oddsText.Parent = oddsList
+	local details = false -- la chance de chaque objet, à la place des raretés
+
+	local function drawChest(chest: Catalog.Chest)
+		chestPhoto.Image = IMAGES[chest.id] or ""
+		chestName.Text = Cartoon.upper(chest.name)
+		Cartoon.setText(oddsButton, if details then Texts.ShopOddsBack else Texts.ShopOddsDetails)
+		oddsRows.Visible, oddsList.Visible = not details, details
+		oddsText.Text = oddsDetails(chest)
+		oddsRows:ClearAllChildren()
+		local n = 0
+		for _, rarity: Catalog.Rarity in Catalog.rarities do
+			local chance = chest.odds[rarity]
+			if chance then
+				local row = box(oddsRows, rarity, Color3.new(1, 1, 1), 0)
+				place(row, 0, n / #Catalog.rarities, 1, 0.88 / #Catalog.rarities)
+				Cartoon.paint(row, Cartoon.ROW)
+				Cartoon.corner(row, UDim.new(0.3, 0))
+				place(Shop.rarityTag(row, rarity), 0.03, 0.14, 0.46, 0.72)
+				local value = Cartoon.label(row, "Chance", `{chance}%`, 22)
+				value.TextXAlignment = Enum.TextXAlignment.Right
+				place(value, 0.54, 0.1, 0.42, 0.8)
+				n += 1
+			end
+		end
+	end
+
 	local soon = Cartoon.label(catalog, "Soon", Texts.ShopEmpty, 34, Cartoon.MUTED, 0)
 	place(soon, 0.1, 0.4, 0.8, 0.15)
 
-	local currentCategory: Catalog.Category = Catalog.categories[1]
+	local currentTab: string = Catalog.categories[1] -- une catégorie, ou CHESTS
 	local currentRarity: Catalog.Rarity? = nil -- nil : toutes
-	local selected: Catalog.Item? = nil
+	local selected: Entry? = nil
 	local confirmUntil = 0
 	local tabButtons: { [string]: TextButton } = {}
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
@@ -335,13 +454,30 @@ function Shop.start()
 	local redraw: () -> ()
 
 	local function showPreview()
-		local item = selected
-		for _, part in { itemName, tagHolder, description, action } :: { GuiObject } do
+		local item, chest = split(selected)
+		for _, part in { itemName, tagHolder, description } :: { GuiObject } do
 			part.Visible = item ~= nil -- le personnage reste : son cadre bouche le trou de la fenêtre
 		end
-		if not item then -- onglet vide : plus rien à l'essai
+		action.Visible = selected ~= nil
+		stage.Visible, chestPanel.Visible = chest == nil, chest ~= nil
+		local function setAction(fill: Cartoon.Pair, label: string, withCoin: boolean)
+			Cartoon.paint(action, fill, true)
+			Cartoon.setText(action, label)
+			actionCoin.Visible = withCoin
+			local actionLabel = action:FindFirstChild("Label") :: TextLabel?
+			if actionLabel then -- décalé à droite quand la pièce est là
+				actionLabel.Position = UDim2.fromScale(if withCoin then 0.56 else 0.5, 0.44)
+				actionLabel.Size = UDim2.fromScale(if withCoin then 0.72 else 0.86, 0.56)
+			end
+			action.AutoButtonColor = fill ~= Cartoon.GREY
+		end
+		if not item then -- coffre, ou onglet vide : plus rien à l'essai
 			Cosmetics.tryOn(nil, nil)
 			Emotes.stop()
+			if chest then
+				drawChest(chest)
+				setAction(Cartoon.GREY, Texts.ShopEmpty, false)
+			end
 			return
 		end
 		local coins = wallet(player)
@@ -367,29 +503,29 @@ function Shop.start()
 		tag.Size = UDim2.fromScale(1, 1)
 		description.Text = Texts.ShopDescriptions[item.category] or ""
 
-		local fill, label, withCoin = Cartoon.GREEN, Texts.ShopBuy .. "  " .. item.price, true
 		if equipped[item.category] == item.id then
-			fill, label, withCoin = Cartoon.WHITE, Texts.ShopUnequip, false
+			setAction(Cartoon.WHITE, Texts.ShopUnequip, false)
 		elseif mine[item.id] then
-			fill, label, withCoin = Cartoon.BLUE, Texts.ShopEquip, false
+			setAction(Cartoon.BLUE, Texts.ShopEquip, false)
+		elseif not item.price then -- TODO(Paul) : achat direct en Robux
+			setAction(Cartoon.GREY, Texts.ShopExclusive, false)
 		elseif coins < item.price then
-			fill, label, withCoin = Cartoon.GREY, Texts.ShopNotEnough, false
+			setAction(Cartoon.GREY, Texts.ShopNotEnough, false)
 		elseif os.clock() < confirmUntil then
-			fill, label = Cartoon.YELLOW, `{Texts.ShopConfirm}  {item.price}`
+			setAction(Cartoon.YELLOW, `{Texts.ShopConfirm}  {item.price}`, true)
+		else
+			setAction(Cartoon.GREEN, `{Texts.ShopBuy}  {item.price}`, true)
 		end
-		Cartoon.paint(action, fill, true)
-		Cartoon.setText(action, label)
-		actionCoin.Visible = withCoin
-		local actionLabel = action:FindFirstChild("Label") :: TextLabel?
-		if actionLabel then -- décalé à droite quand la pièce est là
-			actionLabel.Position = UDim2.fromScale(if withCoin then 0.56 else 0.5, 0.44)
-			actionLabel.Size = UDim2.fromScale(if withCoin then 0.72 else 0.86, 0.56)
-		end
-		action.AutoButtonColor = fill ~= Cartoon.GREY
 	end
 
+	oddsButton.Activated:Connect(function()
+		details = not details
+		oddsList.CanvasPosition = Vector2.zero
+		showPreview()
+	end)
+
 	action.Activated:Connect(function()
-		local item = selected
+		local item = split(selected)
 		if not item then
 			return
 		end
@@ -398,7 +534,7 @@ function Shop.start()
 			Net.fireServer("Unequip", item.category)
 		elseif owned(player)[item.id] then
 			Net.fireServer("Equip", item.id)
-		elseif wallet(player) >= item.price then
+		elseif item.price and wallet(player) >= item.price then
 			if os.clock() < confirmUntil then
 				confirmUntil = 0
 				Net.fireServer("Buy", item.id)
@@ -415,10 +551,11 @@ function Shop.start()
 		showPreview()
 	end)
 
-	local function card(item: Catalog.Item, order: number, mine: { [string]: true }, equipped: { [string]: string })
-		local pair = RARITY[item.rarity]
+	local function card(entry: Entry, order: number, mine: { [string]: true }, equipped: { [string]: string })
+		local item = split(entry)
+		local pair = RARITY[entry.rarity]
 		local c = Instance.new("TextButton")
-		c.Name = item.id
+		c.Name = entry.id
 		c.Text = ""
 		c.AutoButtonColor = false
 		c.LayoutOrder = order
@@ -431,8 +568,8 @@ function Shop.start()
 			border.Color = if on then Color3.new(1, 1, 1) else Cartoon.INK
 			border.Thickness = if on then 5 else 3
 		end
-		outline(selected == item)
-		outlines[item.id] = outline
+		outline(selected == entry)
+		outlines[entry.id] = outline
 
 		-- Cadre de la photo ; sans photo, un anneau de la couleur de la rareté.
 		local art = box(c, "Art", Color3.new(1, 1, 1), 0)
@@ -447,7 +584,7 @@ function Shop.start()
 		Cartoon.corner(ring, UDim.new(0.5, 0))
 		Cartoon.outline(ring, if compact then 2 else 3, pair[1])
 		-- Photo créée après l'anneau, donc par-dessus : l'anneau ne se voit que si elle ne se charge pas.
-		local photo = IMAGES[item.id]
+		local photo = IMAGES[entry.id]
 		if photo then
 			local image = Instance.new("ImageLabel")
 			image.Name = "Photo"
@@ -459,7 +596,7 @@ function Shop.start()
 			Cartoon.corner(image, UDim.new(0, if compact then 6 else 12))
 		end
 		-- Étiquette de rareté penchée qui dépasse du coin.
-		local tag = Shop.rarityTag(c, item.rarity)
+		local tag = Shop.rarityTag(c, entry.rarity)
 		place(tag, -0.04, -0.05, if compact then 0.6 else 0.5, 0.1)
 		tag.Rotation = 6
 		Cartoon.paint(tag, Cartoon.WHITE)
@@ -472,10 +609,10 @@ function Shop.start()
 			end
 		end
 
-		local name = Cartoon.label(c, "Name", Cartoon.upper(item.name), 20, nil, 2)
+		local name = Cartoon.label(c, "Name", Cartoon.upper(entry.name), 20, nil, 2)
 		place(name, 0.05, 0.62, 0.9, 0.13)
 
-		-- État : équipé (blanc), possédé (bouton bleu EQUIP) ou prix (vert, avec une pièce).
+		-- État : équipé (blanc), possédé (bouton bleu EQUIP), jamais en pièces (violet) ou prix (vert, avec une pièce).
 		local state = box(c, "State", Color3.new(1, 1, 1), 0)
 		state.AnchorPoint = Vector2.new(0.5, 0.5)
 		place(state, 0.5, 0.86, 0.74, 0.15)
@@ -483,7 +620,7 @@ function Shop.start()
 		Cartoon.outline(state, 2.5)
 		local stateText = Cartoon.label(state, "Text", "", 18, nil, 2)
 		place(stateText, 0.06, 0.12, 0.88, 0.66)
-		if equipped[item.category] == item.id then
+		if item and equipped[item.category] == item.id then
 			Cartoon.paint(state, Cartoon.WHITE, true)
 			stateText.Text = "✓ " .. Cartoon.upper(Texts.ShopStateEquipped)
 			stateText.TextColor3 = Cartoon.GREEN[2]
@@ -491,12 +628,15 @@ function Shop.start()
 			if stateStroke then
 				stateStroke:Destroy()
 			end
-		elseif mine[item.id] then
+		elseif mine[entry.id] then
 			Cartoon.paint(state, Cartoon.BLUE, true)
 			stateText.Text = Texts.ShopEquip
+		elseif not entry.price then
+			Cartoon.paint(state, Cartoon.ROW, true)
+			stateText.Text = Texts.ShopExclusive
 		else
 			Cartoon.paint(state, Cartoon.GREEN, true)
-			stateText.Text = tostring(item.price)
+			stateText.Text = tostring(entry.price)
 			place(stateText, 0.3, 0.12, 0.64, 0.66)
 			local priceCoin = coin(state)
 			priceCoin.AnchorPoint = Vector2.new(0, 0.5)
@@ -505,31 +645,32 @@ function Shop.start()
 
 		c.Activated:Connect(function()
 			local previous = selected
-			if previous ~= item then
+			if previous ~= entry then
 				local off = previous and outlines[previous.id]
 				if off then
 					off(false)
 				end
 				outline(true)
-				selected = item
+				selected = entry
+				details = false
 				confirmUntil = 0
 				showPreview()
 			end
 		end)
 	end
 
-	local function visibleItems(): { Catalog.Item }
-		local list = {}
-		for _, item in Catalog.items do
-			if item.category == currentCategory and (currentRarity == nil or item.rarity == currentRarity) then
-				table.insert(list, item)
+	-- Ce que montre l'onglet, du commun au mythique ; `only` : une seule rareté (les coffres n'en font pas partie).
+	local function inTab(only: Catalog.Rarity?): { Entry }
+		local chests = currentTab == CHESTS
+		local list: { Entry } = if chests and not only then table.clone(Catalog.chests) :: any else {}
+		for _, rarity: Catalog.Rarity in Catalog.rarities do
+			for _, item in Catalog.items do
+				local here = if chests then not item.price else item.price ~= nil and item.category == currentTab
+				if here and item.rarity == rarity and (not only or only == rarity) then
+					table.insert(list, item)
+				end
 			end
 		end
-		table.sort(list, function(a, b)
-			local ra = table.find(Catalog.rarities, a.rarity) :: number
-			local rb = table.find(Catalog.rarities, b.rarity) :: number
-			return if ra ~= rb then ra < rb else a.price < b.price
-		end)
 		return list
 	end
 
@@ -539,22 +680,12 @@ function Shop.start()
 				child:Destroy()
 			end
 		end
-		local counts: { [string]: number } = {}
-		local total = 0
-		for _, item in Catalog.items do
-			if item.category == currentCategory then
-				counts[item.rarity] = (counts[item.rarity] or 0) + 1
-				total += 1
-			end
-		end
 		local entries: { { rarity: Catalog.Rarity?, label: string, n: number } } =
-			{ { rarity = nil, label = Texts.ShopAll, n = total } }
-		for _, rarity in Catalog.rarities do
-			if counts[rarity] then
-				table.insert(
-					entries,
-					{ rarity = rarity :: Catalog.Rarity, label = Texts.ShopRarities[rarity], n = counts[rarity] }
-				)
+			{ { rarity = nil, label = Texts.ShopAll, n = #inTab() } }
+		for _, rarity: Catalog.Rarity in Catalog.rarities do
+			local n = #inTab(rarity)
+			if n > 0 then
+				table.insert(entries, { rarity = rarity, label = Texts.ShopRarities[rarity], n = n })
 			end
 		end
 		for order, entry in entries do
@@ -590,9 +721,9 @@ function Shop.start()
 	function redraw()
 		purseText.Text = tostring(wallet(player))
 		for name, tab in tabButtons do
-			setActive(tab, name == currentCategory)
+			setActive(tab, name == currentTab)
 		end
-		local list = visibleItems()
+		local list = inTab(currentRarity)
 		soon.Visible = #list == 0
 		drawFilters()
 		for _, child in grid:GetChildren() do
@@ -603,7 +734,7 @@ function Shop.start()
 		table.clear(outlines)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
-		if selected == nil or selected.category ~= currentCategory then
+		if selected == nil then
 			selected = list[1]
 		end
 		for order, item in list do
@@ -612,26 +743,25 @@ function Shop.start()
 		showPreview()
 	end
 
-	for order, category in Catalog.categories do
-		local tab = Cartoon.button(
-			tabs,
-			category,
-			Texts.ShopCategories[category] or category,
-			TAB[category] or Cartoon.BLUE,
-			22
-		)
+	local function addTab(category: string, label: string, order: number)
+		local tab = Cartoon.button(tabs, category, label, TAB[category] or Cartoon.BLUE, 22)
 		tab.LayoutOrder = order
-		tab.Size = UDim2.fromScale(1, if compact then 0.15 else 0.12)
+		tab.Size = UDim2.fromScale(1, if compact then 0.14 else 0.12)
 		tab.Activated:Connect(function()
-			currentCategory = category :: Catalog.Category
+			currentTab = category
 			currentRarity = nil
 			selected = nil
+			details = false
 			confirmUntil = 0
 			grid.CanvasPosition = Vector2.zero -- chaque onglet s'ouvre en haut de sa liste
 			redraw()
 		end)
 		tabButtons[category] = tab
 	end
+	for order, category in Catalog.categories do
+		addTab(category, Texts.ShopCategories[category] or category, order)
+	end
+	addTab(CHESTS, Texts.ShopChests, #Catalog.categories + 1)
 
 	-- Fenêtre ouverte : le joueur ne bouge plus, ne saute plus, ne fait ni dash ni figure.
 	local release: (() -> ())? = nil
