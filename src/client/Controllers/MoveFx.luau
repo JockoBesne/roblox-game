@@ -35,6 +35,7 @@ local AMBER, GOLD = Color3.fromRGB(235, 80, 0), Color3.fromRGB(255, 135, 10) -- 
 local RANGE = 90 -- studs : au-delà, aucun effet des autres joueurs
 local NEAR, FAR = 9, 20 -- studs : effets des autres invisibles en dessous, entiers au-delà (comme NearFade)
 local OTHER_OPACITY = 0.7 -- opacité des effets des autres joueurs, de loin
+local FIRST_PERSON_OPACITY = 0.25 -- opacité de ses propres effets en première personne (sans copies dorées)
 local MAX_OTHER_PLATES = 8 -- images des autres joueurs affichées en même temps
 local MIN_GAP = 0.2 -- secondes entre deux gestes d'un autre joueur (un tricheur ne peut pas faire ramer les autres)
 local FOOT_DELAYS = { 0.05, 0.12 } -- roue : pied droit puis pied gauche, après le contact avec le sol
@@ -82,10 +83,16 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- Vue à la première personne : les effets de son propre corps passeraient devant la caméra et cacheraient les balles.
+local function firstPerson(): boolean
+	local camera = workspace.CurrentCamera
+	return camera ~= nil and (camera.CFrame.Position - camera.Focus.Position).Magnitude < 2
+end
+
 -- Comment montrer les effets de ce personnage, ou nil s'il ne faut rien montrer.
 local function viewOf(character: Model): View?
 	if character == player.Character then
-		return { own = true, opacity = 1 }
+		return { own = true, opacity = if firstPerson() then FIRST_PERSON_OPACITY else 1 }
 	end
 	local root = bodyPart(character, "HumanoidRootPart")
 	local mine = player.Character and bodyPart(player.Character, "HumanoidRootPart")
@@ -351,7 +358,7 @@ local function ghosts(
 	transparency: number,
 	life: number
 )
-	if not view.own then
+	if not view.own or firstPerson() then
 		return
 	end
 	task.spawn(function()
