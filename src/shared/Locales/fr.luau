@@ -357,6 +357,8 @@ return {
 	["ShopAll"] = "TOUT",
 	["ShopEmpty"] = "BIENTÔT",
 	["ShopDrag"] = "GLISSE POUR TOURNER",
+	["StageView"] = "PLEIN ÉCRAN",
+	["StageBack"] = "RETOUR",
 	["ShopBuy"] = "ACHETER",
 	["ShopConfirm"] = "CONFIRMER ?",
 	["ShopNotEnough"] = "PAS ASSEZ DE PIÈCES",

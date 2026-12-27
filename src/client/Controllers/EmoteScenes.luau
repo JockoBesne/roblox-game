@@ -196,7 +196,8 @@ function scenes.CleanCut(stage)
 		silhouette:Destroy()
 	end)
 	local grey: ColorCorrectionEffect? = nil
-	if stage.character == (Players.LocalPlayer :: Player).Character then -- l'écran des autres joueurs ne change pas
+	local own = stage.character == (Players.LocalPlayer :: Player).Character
+	if own or stage.character.Name == "CosmeticDemo" then -- soi ou l'aperçu ; l'écran des autres ne change pas
 		local effect = Instance.new("ColorCorrectionEffect")
 		effect.Saturation, effect.Contrast, effect.Enabled = -1, 0.5, false
 		effect.Parent = workspace.CurrentCamera

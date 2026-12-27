@@ -202,6 +202,8 @@ return {
 	ShopAll = "ALL",
 	ShopEmpty = "COMING SOON", -- onglet sans objet pour l'instant
 	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
+	StageView = "FULL VIEW", -- aperçu : cache le menu et montre l'objet en plein écran
+	StageBack = "BACK",
 	ShopBuy = "BUY",
 	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
 	ShopNotEnough = "NOT ENOUGH COINS",
