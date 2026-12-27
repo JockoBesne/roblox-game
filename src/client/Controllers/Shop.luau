@@ -635,6 +635,7 @@ function Shop.start()
 		end
 		window.Visible = visible
 		backdrop.Visible = visible
+		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if prompt then
 			prompt.Enabled = not visible

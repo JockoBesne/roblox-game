@@ -399,6 +399,7 @@ return {
 		Touch = { -- téléphone : les boutons à l'écran
 			{ "JOYSTICK", "Se déplacer" },
 			{ "BOUTON SAUT", "Sauter" },
+			{ "BOUTON SAUT ×2", "Double saut" },
 			{ "BOUTON DASH", "Dash" },
 			{ "BOUTON FIGURE", "Figure" },
 		},
