@@ -342,7 +342,11 @@ return {
 	-- Pièces gagnées pendant une Coupe (GAME.md, section 7), sauvegardées par Systems/PlayerData.
 	Coins = {
 		PerWave = 10, -- par vague survécue
-		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
+		Milestones = { [5] = 25, [10] = 50, [15] = 100, [20] = 175, [25] = 400 }, -- en plus, à ces vagues
+		-- Bonus de pièces : ils s'additionnent (jamais multipliés entre eux), et le total s'arrête à MaxMultiplier.
+		PiggyBank = 0.2, -- par carte Tirelire
+		ArenaKing = 1, -- Roi de l'arène
+		MaxMultiplier = 2.5,
 	},
 
 	-- Récap de fin de Coupe (Controllers/RunSummary) : paliers de chaque ligne de statistique, du plus facile au plus dur
@@ -399,6 +403,8 @@ return {
 		MaxBoost = 0.15,
 		-- Combo : +1 point par esquive tous les ComboEvery niveaux, soit +5 au niveau Max (Util/Level.combo).
 		ComboEvery = 100,
+		-- Paquet de pièces tous les Every niveaux : First au premier, Step de plus à chaque fois, Max au plus.
+		Coins = { Every = 5, First = 200, Step = 100, Max = 1000 },
 	},
 
 	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK

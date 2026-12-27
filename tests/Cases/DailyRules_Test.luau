@@ -6,6 +6,7 @@ return function(t)
 	local Systems = ServerScriptService.Server.Systems
 	local DailyRules = require(Systems.Daily.DailyRules)
 	local PlayerDataRules = require(Systems.PlayerData.PlayerDataRules)
+	local Level = require(game:GetService("ReplicatedStorage").Shared.Util.Level)
 	local expect = t.expect
 
 	local DAY = 20000 -- un jour quelconque (Daily.day)
@@ -91,7 +92,8 @@ return function(t)
 		expect.falsy(DailyRules.claimChallenge(data, 0.5, DAY))
 		-- Minuit passe sans que Cups2 (réussi) soit récupéré : payé au tirage des nouveaux défis, rien de perdu
 		DailyRules.refresh(data, DAY + 1, Random.new(1))
-		expect.equal(data.Coins, (Daily.rewards :: any).Hard.coins + (Daily.rewards :: any).Easy.coins)
+		local levels = Level.gain({ XP = 0, Coins = 0 }, data.XP) -- paquets des niveaux franchis en route
+		expect.equal(data.Coins, (Daily.rewards :: any).Hard.coins + (Daily.rewards :: any).Easy.coins + levels)
 		expect.equal(data.Challenges.Day, DAY + 1)
 	end)
 

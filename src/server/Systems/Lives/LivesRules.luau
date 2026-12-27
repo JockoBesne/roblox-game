@@ -6,6 +6,12 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local LivesRules = {}
 
+-- Multiplicateur de pièces : 1 + la somme des bonus, Config.Coins.MaxMultiplier au plus.
+function LivesRules.coinMultiplier(piggyBanks: number, arenaKing: boolean): number
+	local c = Config.Coins
+	return math.min(1 + c.PiggyBank * piggyBanks + (if arenaKing then c.ArenaKing else 0), c.MaxMultiplier)
+end
+
 -- Pièces pour avoir survécu à la vague `wave` : la base + le palier éventuel, × le multiplicateur (Tirelire).
 function LivesRules.coinsForWave(wave: number, multiplier: number?): number
 	local coins = (Config.Coins.PerWave + (Config.Coins.Milestones[wave] or 0)) * (multiplier or 1)

@@ -768,7 +768,7 @@ return {
 	["BonusCards.Phoenix.name"] = "Phénix",
 	["BonusCards.Phoenix.description"] = "Tu renais une fois avec 1 cœur",
 	["BonusCards.ArenaKing.name"] = "Roi de l'arène",
-	["BonusCards.ArenaKing.description"] = "Pièces ×2 et aura dorée",
+	["BonusCards.ArenaKing.description"] = "+100 % de pièces et une aura dorée",
 	["BonusCards.EternalShield.name"] = "Bouclier éternel",
 	["BonusCards.EternalShield.description"] = "Ta bulle revient 20 s après chaque balle bloquée",
 	["BonusCards.AuraStorm.name"] = "Tempête d'aura",
