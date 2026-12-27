@@ -206,17 +206,22 @@ local function above(): Vector2
 	return Vector2.new(math.clamp(at.X, -400, 400), math.clamp(at.Y, -240, 200))
 end
 
--- 6 000 → « 6,000 KG », 240 000 000 → « 240,000 T », 1e11 → « 100M T ».
+-- 6 000 → « 6,000 KG », 240 000 000 → « 240,000 T », 4,9e9 → « 4.9M T », 1,58e13 → « 15.8B T » (« 15,8 Md T » en français).
 function ExerciseGame.weight(kilos: number): string
-	local value, unit = kilos, 1
-	for i, step in { 1000, 1e6 } do -- tonnes, puis millions de tonnes
-		if value < step * 10 then
-			break
-		end
-		value /= step
-		unit = i + 1
+	local tons = kilos / 1000
+	if tons < 10 then
+		return string.format(T.Weights[1], XPBar.spaced(math.round(kilos)))
+	elseif tons < 1e6 then
+		return string.format(T.Weights[2], XPBar.spaced(math.round(tons)))
 	end
-	return string.format(T.Weights[unit], XPBar.spaced(math.round(value)))
+	local unit = if tons < 1e9 then 3 else 4
+	local value = tons / (if unit == 3 then 1e6 else 1e9)
+	-- Trois chiffres, sans zéro inutile : on voit encore le compteur avancer.
+	local text = string.format(if value < 10 then "%.2f" elseif value < 100 then "%.1f" else "%.0f", value)
+	if string.find(text, ".", 1, true) then
+		text = text:gsub("0+$", ""):gsub("%.$", ""):gsub("%.", Texts.DecimalSeparator)
+	end
+	return string.format(T.Weights[unit], text)
 end
 
 -- « +20 KG » qui saute, reste un instant, monte et s'efface. `boosted` : plus gros, dans la couleur du bonus.
@@ -301,7 +306,7 @@ end
 -- Un bouton à gauche ou à droite du personnage, jamais dessus ni sous l'interface.
 local function spawn(parent: Frame, onHit: (boolean, number) -> ())
 	way = -way
-	local touch = UserInputService.TouchEnabled -- loin du bouton HUB et des boutons Dash, Figure et saut
+	local touch = UserInputService.TouchEnabled -- loin du bouton HUB (Dash, Figure et saut sont cachés : Controllers/Freeze)
 	local at = Vector2.new(
 		way * math.random(230, if touch then 310 else 330),
 		math.random(if touch then -20 else -120, if touch then 50 else 40)

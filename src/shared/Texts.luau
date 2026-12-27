@@ -12,6 +12,7 @@ return {
 	Joker = "JOKER", -- case vide d'une carte joker
 	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
 	ThousandsSeparator = ",", -- 12,500 : un seul caractère, sans accent
+	DecimalSeparator = ".", -- 4.9 : un seul caractère
 	TitleMark = "!", -- après le titre des fenêtres
 
 	-- Salle d'attente
@@ -54,7 +55,7 @@ return {
 		Stop = "STOP",
 		NewGear = "NEW WEIGHT",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
-		Weights = { "%s KG", "%s T", "%sM T" }, -- kilos, tonnes, millions de tonnes
+		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
 		-- Par arène ouverte (Config.Training.Free.Arenas) : un nom par palier de Free.Tiers, plus le premier.
 		-- Modèles : assets/Training/<Theme>.rbxm.
