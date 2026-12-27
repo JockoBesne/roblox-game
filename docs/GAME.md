@@ -541,7 +541,7 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
 | Onde de choc | Rare (1 max) | Un cœur perdu fait éclater les balles proches | ✅ |
 | Filet de sécurité | Rare (1 max) | Touché, on ne perd que la moitié du combo | ✅ |
 | Dos au mur | Rare (1 max) | À 1 cœur : +20 % de vitesse, dash rechargé 1 s plus vite | ✅ |
-| Artiste | Rare (1 max) | Une esquive en figure vaut 3 points de combo au lieu de 2 | ✅ |
+| Artiste | Rare (1 max) | Une esquive en figure donne 1 point de combo de plus | ✅ |
 | Bulle d'aura | Épique | Une bulle tous les 10 points de combo, 1 fois par vague | ✅ |
 | Pacte du vampire | Épique | 1 cœur perdu tout de suite, dash rechargé 2× plus vite ; jamais proposé à 1 cœur | ✅ |
 | Tempête d'aura | Légendaire | Toutes les balles éclatent tous les 15 points de combo, 1 fois par vague | ✅ |
