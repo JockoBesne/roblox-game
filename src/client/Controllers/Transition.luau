@@ -1,25 +1,26 @@
 --!strict
 -- Changement d'arène (issue #72), côté affichage. Le serveur aspire les personnages et change d'arène ; ici :
--- - Transition : un trou noir s'ouvre au-dessus de l'arène et tourne, puis l'écran passe au noir ;
--- - Reveal : l'écran se rallume sur la nouvelle arène et son nom s'affiche en grand.
--- Visuel : ReplicatedStorage.Assets.BlackHole (Model, ~30 studs, fait par le graphiste), sinon une sphère noire.
+-- - Transition : un trou noir s'ouvre au-dessus de l'arène et avale tout le monde (Controllers/BlackHole) ;
+-- - Reveal : l'écran s'ouvre en rond sur la nouvelle arène et son nom s'affiche en grand.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Announcer = require(script.Parent.Announcer)
+local Arenas = require(script.Parent.Arenas)
+local BlackHole = require(script.Parent.BlackHole)
+local PortalWindow = require(script.Parent.PortalWindow)
 
 local Transition = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
-local SIZE = 30 -- diamètre du trou noir ouvert, en studs
-local SPIN = 2 -- tours par seconde
+-- Anneau d'énergie de la planche des portails (Controllers/PortalWindow) : il suit le bord de l'ouverture.
+local RING_CELL, RING_AT, RING_RADIUS = 512, Vector2.new(0, 512), 0.43 -- rayon de l'anneau, en part de la case
+local IRIS_FOR = 0.9 -- secondes pour que l'écran s'ouvre sur la nouvelle arène
 
-local hole: Model? = nil
-local spin: RBXScriptConnection? = nil
+local closeHole: (() -> ())? = nil
 local curtain: Frame? = nil
 local lastPhase: string? = nil
 
@@ -54,45 +55,14 @@ local function fade(to: number, duration: number, delay: number?)
 	TweenService:Create(getCurtain(), info, { BackgroundTransparency = to }):Play()
 end
 
-local function makeHole(): Model
-	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local template = assets and assets:FindFirstChild("BlackHole")
-	if template and template:IsA("Model") then
-		return template:Clone()
-	end
-	local model = Instance.new("Model")
-	local core = Instance.new("Part")
-	core.Shape = Enum.PartType.Ball
-	core.Size = Vector3.one * SIZE
-	core.Color = Color3.new(0, 0, 0)
-	core.Material = Enum.Material.SmoothPlastic
-	local ring = Instance.new("Part")
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.2, SIZE * 1.3, SIZE * 1.3)
-	ring.Color = Color3.fromRGB(150, 70, 255)
-	ring.Material = Enum.Material.Neon
-	ring.Transparency = 0.65
-	ring.CFrame = CFrame.Angles(0, 0, math.rad(90)) -- anneau à plat autour de la sphère
-	for _, part in { ring, core } do
-		part.Anchored = true
-		part.CanCollide = false
-		part.CanTouch = false
-		part.CanQuery = false
-		part.CastShadow = false
-		part.Parent = model
-	end
-	model.PrimaryPart = core
-	return model
+local function theme(): string
+	return Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""
 end
 
 local function removeHole()
-	if spin then
-		spin:Disconnect()
-		spin = nil
-	end
-	if hole then
-		hole:Destroy()
-		hole = nil
+	if closeHole then
+		closeHole()
+		closeHole = nil
 	end
 end
 
@@ -100,20 +70,50 @@ local function openHole()
 	removeHole()
 	local arena = workspace:FindFirstChild("Arena")
 	local floor = arena and arena:FindFirstChild("Floor")
-	local center = if floor and floor:IsA("BasePart") then floor.Position else Vector3.zero
-	local at = CFrame.new(center + Vector3.new(0, Config.Arena.BlackHoleHeight, 0))
-	local model = makeHole()
-	model:ScaleTo(0.01)
-	model:PivotTo(at)
-	model.Parent = workspace
-	hole = model
-	local opened = os.clock()
-	local growTime = Config.Round.TransitionDuration * 0.4
-	spin = RunService.RenderStepped:Connect(function()
-		local t = os.clock() - opened
-		model:ScaleTo(math.max(0.01, math.min(1, t / growTime)))
-		model:PivotTo(at * CFrame.Angles(0, t * SPIN * 2 * math.pi, 0))
+	-- Pendant Transition, l'attribut Arena est encore celle qu'on quitte.
+	local nextArena = math.min((ReplicatedStorage:GetAttribute("Arena") :: number) + 1, #Config.Arena.Order)
+	closeHole = BlackHole.open(
+		if floor and floor:IsA("BasePart") then floor else nil,
+		Config.Round.TransitionDuration,
+		Arenas.color(nextArena)
+	)
+end
+
+-- On sort de l'autre côté : l'écran noir s'ouvre en rond sur la nouvelle arène, bordé de lumière à sa couleur.
+local function openIris(color: Color3)
+	local black = getCurtain()
+	local gui = black.Parent :: ScreenGui
+	local iris = Instance.new("Frame")
+	iris.AnchorPoint = Vector2.new(0.5, 0.5)
+	iris.Position = UDim2.fromScale(0.5, 0.5)
+	iris.BackgroundTransparency = 1
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = iris
+	local diagonal = gui.AbsoluteSize.Magnitude
+	local dark = Instance.new("UIStroke") -- le noir autour du rond
+	dark.Color = Color3.new(0, 0, 0)
+	dark.Thickness = diagonal
+	dark.Parent = iris
+	local ring = Instance.new("ImageLabel")
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.Position = UDim2.fromScale(0.5, 0.5)
+	ring.Size = UDim2.fromScale(0.5 / RING_RADIUS, 0.5 / RING_RADIUS)
+	ring.BackgroundTransparency = 1
+	ring.Image = PortalWindow.SHEET
+	ring.ImageRectOffset = RING_AT
+	ring.ImageRectSize = Vector2.new(RING_CELL, RING_CELL)
+	ring.ImageColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35)
+	ring.Parent = iris
+	iris.Parent = gui
+	black.BackgroundTransparency = 1
+	local info = TweenInfo.new(IRIS_FOR, Enum.EasingStyle.Cubic, Enum.EasingDirection.In)
+	TweenService:Create(ring, info, { Rotation = 120 }):Play()
+	local open = TweenService:Create(iris, info, { Size = UDim2.fromOffset(diagonal * 1.2, diagonal * 1.2) })
+	open.Completed:Once(function()
+		iris:Destroy()
 	end)
+	open:Play()
 end
 
 local function onRoundChanged()
@@ -125,13 +125,16 @@ local function onRoundChanged()
 	local t = Config.Round.TransitionDuration
 	if current == "Transition" then
 		openHole()
-		fade(0, t * 0.3, t * 0.7) -- noir à la fin de l'aspiration
+		fade(0, t * 0.08, t * 0.9) -- la boule remplit déjà l'écran
 	elseif current == "Reveal" then
 		removeHole()
 		getCurtain().BackgroundTransparency = 0
-		fade(1, 1, 0.3) -- le temps que la nouvelle arène arrive
-		local theme = Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""
-		local name = Texts.ArenaNames[theme]
+		task.delay(0.3, function() -- le temps que la nouvelle arène arrive
+			if lastPhase == "Reveal" then
+				openIris(Arenas.color(ReplicatedStorage:GetAttribute("Arena") :: number))
+			end
+		end)
+		local name = Texts.ArenaNames[theme()]
 		if name then
 			Announcer.show(name, Config.Round.RevealDuration * 0.6)
 		end
@@ -146,6 +149,7 @@ end
 function Transition.start()
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
 	lastPhase = phase() -- arrivée en cours de route : pas d'effet rejoué
+	BlackHole.preload()
 end
 
 return Transition
