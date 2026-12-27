@@ -59,6 +59,9 @@ function Kit.copy(id: string, name: string): Model
 	return ReplicatedStorage.Assets.Cosmetics.Auras[id][name]:Clone()
 end
 
+-- L'import des .obj (art/auras/objets) dans Roblox leur fait faire un demi-tour : on le défait en les posant.
+local IMPORT = CFrame.Angles(0, math.pi, 0)
+
 function Kit.read(model: Instance): Pieces
 	local pieces: Pieces = {}
 	for _, part in model:GetChildren() do
@@ -91,7 +94,7 @@ function Kit.place(pieces: Pieces, center: CFrame, at: (name: string) -> (CFrame
 				part.Size = size
 			end
 			table.insert(parts, part)
-			table.insert(frames, center * frame * CFrame.new(piece.center * s))
+			table.insert(frames, center * frame * CFrame.new(piece.center * s) * IMPORT)
 		end
 	end
 	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)

@@ -171,7 +171,11 @@ local function play(props: Props, loopStart: number, last: number, now: number, 
 		end
 	end
 	if props.update then
-		props.update(now)
+		local ok, problem = (pcall :: any)(props.update, now)
+		if not ok then -- une scène abîmée ne bloque pas les emotes des autres
+			warn(`[EmoteFx] {problem}`)
+			props.update = nil
+		end
 	end
 end
 

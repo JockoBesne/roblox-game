@@ -94,6 +94,7 @@ local function step(dt: number)
 				if not ok then -- une aura abîmée ne fige pas celles des autres
 					warn(`[AuraFx] {worn.character.Name} : {problem}`)
 					updates[worn] = nil
+					worn.model.Parent = nil
 				end
 			end
 		elseif shown then
