@@ -39,6 +39,40 @@ return function(t)
 		expect.deepEqual(texts, { A = "%s got %d", B = "%d%%", C = "Hi", D = "x %d" })
 	end)
 
+	t.test("listes : clé par id, seuls name et description changent", function()
+		local list = { { id = "Wave5", name = "Wave 5", description = "Reach wave 5", stat = "Wave", goal = 5 } }
+		L.map(list, function(key)
+			return key
+		end, "Trophies")
+		expect.deepEqual(list, {
+			{
+				id = "Wave5",
+				name = "Trophies.Wave5.name",
+				description = "Trophies.Wave5.description",
+				stat = "Wave",
+				goal = 5,
+			},
+		})
+	end)
+
+	t.test("icon : un nom d'image ne se traduit pas", function()
+		expect.deepEqual(L.rows({ Rules = { { icon = "Ball", title = "Dodge" } } }), {
+			{ key = "Rules.1.title", source = "Dodge" },
+		})
+	end)
+
+	t.test("TextSources : chaque texte du jeu a une clé unique", function()
+		local seen = {}
+		for prefix, texts in require(game:GetService("ReplicatedStorage").Shared.TextSources) do
+			for _, row in L.rows(texts, prefix) do
+				expect.equal(seen[row.key], nil)
+				seen[row.key] = row.source
+			end
+		end
+		expect.equal(seen["Trophies.Wave5.description"], "Reach wave 5")
+		expect.truthy(seen["BonusCards.LightFeet.name"])
+	end)
+
 	t.test("pseudo : allonge et garde string.format utilisable", function()
 		local long = L.pseudo("long", "Wave %d")
 		expect.truthy(#long > #"Wave %d")

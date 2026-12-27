@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Cartoon = require(script.Parent.Cartoon)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
@@ -21,7 +22,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local ControlsHint = {}
 
-local ROW_HEIGHT = 22 -- px
+local ROW_HEIGHT = 27 -- px
 local WIDTH = 206 -- px
 
 -- Aussi pour la fenêtre d'aide (Controllers/HelpMenu) : { touche, action }.
@@ -37,7 +38,7 @@ function ControlsHint.rows(gamepad: boolean): { { string } }
 		{ key(keys.Dash), t.Dash },
 		{ key(keys.Figure), t.Figure },
 	}
-	if Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped")).Emotes then
+	if Equipped.emote(Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped"))) then
 		table.insert(list, { key(keys.Emote), t.Emote })
 	end
 	if Place == "Hub" then
@@ -60,28 +61,41 @@ local function build(gamepad: boolean): ScreenGui
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(1, 0.5)
 	panel.Position = UDim2.new(1, -10, 0.62, 0)
-	panel.Size = UDim2.fromOffset(WIDTH, ROW_HEIGHT * #list + 8)
-	panel.BackgroundColor3 = Color3.fromRGB(20, 24, 40)
-	panel.BackgroundTransparency = 0.45
+	panel.Size = UDim2.fromOffset(WIDTH, ROW_HEIGHT * #list + 12)
+	panel.BorderSizePixel = 0
+	panel.BackgroundTransparency = 0.3 -- discret : il est toujours là
 	panel.Parent = gui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = panel
+	Cartoon.paint(panel, Cartoon.WINDOW)
+	Cartoon.corner(panel, UDim.new(0, 14))
+	Cartoon.outline(panel, 2.5).Transparency = 0.3
 
 	for i, row in list do
-		for column = 1, 2 do
-			local label = Instance.new("TextLabel")
-			label.BackgroundTransparency = 1
-			label.Position = UDim2.fromOffset(if column == 1 then 8 else 98, 4 + (i - 1) * ROW_HEIGHT)
-			label.Size = UDim2.fromOffset(if column == 1 then 86 else WIDTH - 104, ROW_HEIGHT)
-			label.Font = if column == 1 then Enum.Font.FredokaOne else Enum.Font.GothamMedium
-			label.TextSize = 14
-			label.TextColor3 = if column == 1 then Color3.fromRGB(255, 210, 70) else Color3.new(1, 1, 1)
-			label.TextXAlignment = Enum.TextXAlignment.Left
-			label.TextTruncate = Enum.TextTruncate.AtEnd
-			label.Text = row[column]
-			label.Parent = panel
-		end
+		local y = 6 + (i - 0.5) * ROW_HEIGHT
+		local key = Instance.new("Frame")
+		key.AnchorPoint = Vector2.new(0.5, 0.5)
+		key.AutomaticSize = Enum.AutomaticSize.X
+		key.BorderSizePixel = 0
+		key.Position = UDim2.fromOffset(50, y)
+		key.Size = UDim2.fromOffset(0, ROW_HEIGHT - 5)
+		key.Parent = panel
+		Cartoon.paint(key, Cartoon.WHITE, true)
+		Cartoon.corner(key, UDim.new(0, 7))
+		Cartoon.outline(key, 2)
+		local letter = Cartoon.label(key, "Key", row[1], 13, Cartoon.INK, 0)
+		letter.TextScaled = false
+		letter.TextSize = 13
+		letter.AutomaticSize = Enum.AutomaticSize.X
+		letter.Size = UDim2.new(0, 24, 1, -3)
+		local space = Instance.new("UIPadding")
+		space.PaddingLeft = UDim.new(0, 7)
+		space.PaddingRight = UDim.new(0, 7)
+		space.Parent = letter
+
+		local action = Cartoon.label(panel, "Action", row[2], 15, nil, 1.5)
+		action.AnchorPoint = Vector2.new(0, 0.5)
+		action.Position = UDim2.fromOffset(102, y)
+		action.Size = UDim2.fromOffset(WIDTH - 108, ROW_HEIGHT)
+		action.TextXAlignment = Enum.TextXAlignment.Left
 	end
 	return gui
 end

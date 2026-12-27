@@ -52,14 +52,6 @@ local LOCKED: Look = { ring = Cartoon.GREY, core = { Color3.fromHex("4a4470"), C
 
 Badge.LOOKS = LOOKS
 
-Badge.TIERS = {
-	Bronze = "BRONZE",
-	Silver = "ARGENT",
-	Gold = "OR",
-	Aura = "LÉGENDAIRE",
-	Hidden = "CACHÉ",
-} :: { [AchievementList.Tier]: string }
-
 local ICONS: { [AchievementList.Family]: string } = {
 	Waves = "🌊",
 	Combo = "🔥",

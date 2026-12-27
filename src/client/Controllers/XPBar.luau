@@ -72,6 +72,7 @@ XPBar.STAR, XPBar.RAYS, XPBar.GLOW, XPBar.CROWN = STAR, RAYS, GLOW, CROWN
 XPBar.LEAF, XPBar.BOLT, XPBar.EMBER, XPBar.DIAMOND = LEAF, BOLT, EMBER, DIAMOND
 XPBar.LAUREL, XPBar.CRYSTAL, XPBar.SWIRL, XPBar.FEATHERS = LAUREL, CRYSTAL, SWIRL, FEATHERS
 XPBar.BUBBLE, XPBar.GEM, XPBar.FEATHER, XPBar.COIN = BUBBLE, GEM, FEATHER, COIN
+XPBar.HEART = HEART
 local ROOT = Vector2.new(0.1, 0.72)
 local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true, [FEATHER] = true } -- les autres particules montent
 
@@ -305,6 +306,11 @@ function XPBar.colors(level: number): (Cartoon.Pair, Cartoon.Pair, boolean)
 	return RANKS[rank + 1].rim, RANKS[rank + 1].accent, rank == #RANKS - 1
 end
 
+-- Dessins et couleurs du rang d'un niveau (Controllers/AvatarFrame).
+function XPBar.look(level: number): Rank
+	return RANKS[Level.rank(level) + 1]
+end
+
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
 	ColorSequenceKeypoint.new(0.2, Color3.fromHex("ffe14d")),
@@ -313,6 +319,8 @@ local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.8, Color3.fromHex("b77bff")),
 	ColorSequenceKeypoint.new(1, Color3.fromHex("ff5a5a")),
 })
+
+XPBar.RAINBOW = RAINBOW
 
 -- Mesures en px avant mise à l'échelle (UIScale) : le médaillon est posé au milieu du bord haut de la barre.
 local WIDTH, HEIGHT = 460, 150
@@ -389,10 +397,10 @@ function XPBar.fireStep(flames: ImageLabel, step: number, flip: boolean?)
 	flames.ImageRectSize = if flip then Vector2.new(-size.X, size.Y) else size
 end
 
--- 12500 → « 12 500 ».
+-- 12500 → « 12,500 ».
 function XPBar.spaced(value: number): string
-	local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1 "):reverse()
-	return (text:gsub("^ ", ""))
+	local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (text:gsub("^,", ""))
 end
 
 -- lite (téléphone) : moitié moins de particules ; la ronde (5 dessins au plus) reste entière.

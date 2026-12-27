@@ -226,7 +226,7 @@ function PassMenu.start()
 	local headerH = if compact then 0.15 else 0.13
 	local yellow = Cartoon.YELLOW
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title .. " !", 44, nil, 3)
+	local title = Cartoon.label(header, "Title", T.Title .. "!", 44, nil, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	place(title, 0.03, 0.16, 0.36, 0.66)
 	local tabs: { [string]: TextButton } = {}
@@ -266,38 +266,7 @@ function PassMenu.start()
 	fx.Size = UDim2.fromScale(1, 1)
 	fx.ZIndex = 20
 	local function fly(from: GuiObject, coins: number, stars: number)
-		local origin = window.AbsolutePosition
-		local start = from.AbsolutePosition + from.AbsoluteSize / 2 - origin
-		local target = purse.AbsolutePosition + purse.AbsoluteSize / 2 - origin
-		local size = window.AbsoluteSize.Y * 0.055
-		for i = 1, coins + stars do
-			local angle = i / (coins + stars) * 2 * math.pi
-			local spread = start + Vector2.new(math.cos(angle), math.sin(angle)) * size * 1.7
-			local piece = box(fx, "Piece")
-			piece.AnchorPoint = Vector2.new(0.5, 0.5)
-			piece.Position = UDim2.fromOffset(start.X, start.Y)
-			piece.Size = UDim2.fromOffset(size, size)
-			local isCoin = i <= coins
-			if isCoin then
-				PassArt.coin(piece, 0.5, 0.5, 1)
-			else
-				PassArt.sprite(piece, "Star", yellow, 0.5, 0.5, 1.3)
-			end
-			local out = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-			TweenService:Create(piece, out, { Position = UDim2.fromOffset(spread.X, spread.Y) }):Play()
-			task.delay(0.25 + i * 0.03, function()
-				local goal = if isCoin then target else spread - Vector2.new(0, size * 2.5)
-				local tween = TweenService:Create(
-					piece,
-					TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-					{ Position = UDim2.fromOffset(goal.X, goal.Y), Size = UDim2.fromOffset(size * 0.4, size * 0.4) }
-				)
-				tween.Completed:Once(function()
-					piece:Destroy()
-				end)
-				tween:Play()
-			end)
-		end
+		PassArt.fly(fx, from, purse, coins, stars)
 	end
 	local daily = DailyTab.build(dailyPage, compact, fly)
 
@@ -652,7 +621,7 @@ function PassMenu.start()
 	local function showTab(id: string)
 		trackPage.Visible = id == "Track"
 		dailyPage.Visible = id == "Daily"
-		title.Text = (if id == "Track" then T.Title else Texts.Daily.Title) .. " !"
+		title.Text = (if id == "Track" then T.Title else Texts.Daily.Title) .. "!"
 		for name, b in tabs do
 			local on = name == id
 			local label = b:FindFirstChild("Label") :: TextLabel

@@ -40,6 +40,20 @@ return function(t)
 		expect.equal(data.Coins, total + Daily.gift[1])
 	end)
 
+	t.test(
+		"cadeau, état affiché : jours pris et cadeau prêt ; cycle fini = tout pris, puis vide le lendemain",
+		function()
+			local function state(streak: number, last: number)
+				return { Daily.giftState(streak, last, DAY) }
+			end
+			expect.deepEqual(state(0, 0), { 0, true } :: { any })
+			expect.deepEqual(state(3, DAY - 1), { 3, true } :: { any })
+			expect.deepEqual(state(3, DAY), { 3, false } :: { any })
+			expect.deepEqual(state(7, DAY), { 7, false } :: { any })
+			expect.deepEqual(state(7, DAY - 1), { 0, true } :: { any })
+		end
+	)
+
 	t.test("défis : un par difficulté, tirés une fois par jour", function()
 		local data = PlayerDataRules.template()
 		expect.truthy(DailyRules.refresh(data, DAY, Random.new(7)))

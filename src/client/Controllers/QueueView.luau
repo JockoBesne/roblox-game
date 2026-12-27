@@ -1,6 +1,7 @@
 --!strict
 -- Hub : bandeau de la file d'attente (#130), en haut au centre, tant que le joueur est dans la file
 -- (attribut InQueue) : « Recherche de joueurs… 7/12 », « Départ dans 12 s » et un bouton « Quitter ».
+-- Un départ raté (attribut TravelFailedAt) s'y affiche quelques secondes.
 -- La file elle-même est au serveur (Systems/Queue).
 
 local Players = game:GetService("Players")
@@ -11,6 +12,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local TICK = 0.2 -- secondes entre deux mises à jour du compte à rebours
+local FAILED_SHOWN = 5 -- secondes
 local WIDTH = 340 -- pixels
 local RIGHT = 205 -- pixels gardés à droite de la barre : pièces et roue dentée (Controllers/Wallet, SettingsMenu)
 
@@ -82,9 +84,21 @@ function QueueView.start()
 		Net.fireServer("LeaveQueue")
 	end)
 
+	local failedAt: unknown, failedUntil = nil, 0
 	while true do
 		local inQueue = player:GetAttribute("InQueue") == true
-		panel.Visible = inQueue
+		-- Lu en boucle : l'attribut peut être posé avant que ce contrôleur démarre (retour d'une partie).
+		local latest = player:GetAttribute("TravelFailedAt")
+		if latest ~= failedAt then
+			failedAt, failedUntil = latest, os.clock() + FAILED_SHOWN
+		end
+		local failed = not inQueue and os.clock() < failedUntil
+		panel.Visible = inQueue or failed
+		startsIn.Visible = inQueue
+		leave.Visible = inQueue
+		if failed then
+			searching.Text = Texts.TravelFailed
+		end
 		if inQueue then
 			local count = ReplicatedStorage:GetAttribute("QueueCount")
 			local endsAt = ReplicatedStorage:GetAttribute("QueueEndsAt")

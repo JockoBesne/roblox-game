@@ -11,7 +11,7 @@
 --   Attributs optionnels du Folder : Ghosts (nombre de copies fantômes laissées pendant le dash) et GhostColor.
 --   Avec Along, le Trail est facultatif.
 -- - Auras : Folder d'Attachments, chacun accroché à la partie R15 de son attribut Part (UpperTorso par défaut),
---   ses ParticleEmitter émettent en continu.
+--   ses ParticleEmitter émettent en continu. Un Model dedans : des objets animés (Controllers/AuraFx).
 -- Effet absent des Assets (pas encore fait) : rien ne s'affiche, sans erreur.
 -- Le dash des autres suit l'attribut DashingUntil (serveur) ; le sien part à l'appui (Controllers/Dash).
 
@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
+local AuraFx = require(script.Parent.AuraFx)
 local Ghosts = require(script.Parent.Ghosts)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
@@ -31,6 +32,7 @@ type Burst = { point: Attachment, offset: CFrame }
 
 export type Look = {
 	created: { Instance }, -- tout ce qu'on a créé, détruit au changement, à la réapparition ou au départ
+	removeObjects: (() -> ())?, -- objets animés de l'aura (Controllers/AuraFx)
 	root: BasePart?,
 	trail: Trail?,
 	start: { Burst },
@@ -58,6 +60,9 @@ end
 
 function Cosmetics.undress(look: Look?)
 	if look then
+		if look.removeObjects then
+			look.removeObjects()
+		end
 		for _, instance in look.created do
 			instance:Destroy()
 		end
@@ -186,14 +191,17 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
 	end
 	if auraFolder then
+		local points: { Attachment } = {}
 		for _, source in auraFolder:GetChildren() do
-			local part = if source:IsA("Attachment") then character:FindFirstChild(partName(source)) else nil
-			if part and part:IsA("BasePart") then
+			local part = character:FindFirstChild(partName(source))
+			if source:IsA("Attachment") and part and part:IsA("BasePart") then
 				local copy = source:Clone()
 				copy.Parent = part
 				table.insert(look.created, copy)
+				table.insert(points, copy)
 			end
 		end
+		look.removeObjects = AuraFx.wear(character, auraFolder.Name, points)
 	end
 	return look
 end
@@ -211,11 +219,23 @@ local function refresh(target: Player)
 	if target == player and trying then
 		equipped[trying.category] = trying.id
 	end
-	if not (asset("Trails", equipped.Trails) or asset("Auras", equipped.Auras)) then
+	local auraFolder = asset("Auras", equipped.Auras)
+	if not (auraFolder or asset("Trails", equipped.Trails)) then
 		return
 	end
 	task.spawn(function()
-		character:WaitForChild("HumanoidRootPart", WAIT_PART) -- les autres parties arrivent avec la racine
+		character:WaitForChild("HumanoidRootPart", WAIT_PART)
+		if auraFolder then
+			-- À l'apparition, les parties arrivent une par une, après la racine : les attendre toutes.
+			character:WaitForChild("Humanoid", WAIT_PART)
+			character:WaitForChild("Head", WAIT_PART)
+			character:WaitForChild("UpperTorso", WAIT_PART)
+			for _, child in auraFolder:GetChildren() do
+				if child:IsA("Attachment") then
+					character:WaitForChild(partName(child), WAIT_PART)
+				end
+			end
+		end
 		if versions[target] ~= version or not character.Parent then
 			return -- changé, réapparu ou parti pendant l'attente
 		end

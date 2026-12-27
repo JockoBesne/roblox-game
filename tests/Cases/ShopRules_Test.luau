@@ -6,15 +6,13 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 37 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 37)
+	t.test("catalogue : 48 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 48)
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
 			seen[item.id] = true
-			local auraPrice = Catalog.testAuraPrice
-			local price = if auraPrice and item.category == "Auras" then auraPrice else Catalog.prices[item.rarity]
-			expect.equal(item.price, price)
+			expect.equal(item.price, Catalog.prices[item.rarity])
 			expect.truthy(table.find(Catalog.categories, item.category))
 		end
 	end)
@@ -76,12 +74,12 @@ return function(t)
 		local data = PlayerDataRules.template()
 		data.Owned.InkStroke = true
 		data.Owned.Static = true
-		data.Owned.SpiritGlow = true
-		data.Equipped = { Trails = "InkStroke", Auras = "SpiritGlow", Emotes = "Static", Figures = "Shinobi" }
+		data.Owned.DivineWrath = true
+		data.Equipped = { Trails = "InkStroke", Auras = "DivineWrath", Emotes = "Static", Figures = "Shinobi" }
 		PlayerDataRules.sanitize(data)
 		expect.equal(data.Equipped.Trails, "InkStroke")
 		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue…
-		expect.truthy(data.Owned.SpiritGlow) -- … mais l'achat reste noté
+		expect.truthy(data.Owned.DivineWrath) -- … mais l'achat reste noté
 		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
 	end)
@@ -100,12 +98,25 @@ return function(t)
 				expect.equal(parts.Intro ~= "", published)
 			end
 			local model = ReplicatedStorage.Assets.Cosmetics.Emotes:FindFirstChild(id)
-			expect.equal(model ~= nil, Catalog.byId[id].rarity ~= "Common") -- une commune n'est qu'un geste
+			local item = Catalog.byId[id] -- nil : une grande aura pas encore en vente
+			if item and item.category == "Auras" then
+				expect.truthy(published) -- en vente : la touche Emote doit jouer son emote
+			end
+			expect.equal(model ~= nil, item == nil or item.rarity ~= "Common") -- une commune n'est qu'un geste
 			if model then
 				expect.equal(typeof(model:GetAttribute("Boucle")), "number") -- lu par Controllers/EmoteFx
 			end
-			for _, piece in if model then model:GetDescendants() else {} do
-				for _, property in { "Texture", "SoundId", "MeshId", "TextureId" } do
+			local pieces = if model then model:GetDescendants() else {}
+			local aura = ReplicatedStorage.Assets.Cosmetics.Auras:FindFirstChild(id)
+			for _, piece in if aura then aura:GetDescendants() else {} do -- l'emote copie les objets de son aura
+				table.insert(pieces, piece)
+			end
+			for _, piece in pieces do
+				if piece:IsA("BasePart") then
+					expect.truthy(piece.Anchored)
+					expect.falsy(piece.CanCollide or piece.CanTouch or piece.CanQuery)
+				end
+				for _, property in { "Texture", "SoundId", "MeshId", "TextureId", "TextureID" } do
 					local ok, address = pcall(function()
 						return (piece :: any)[property]
 					end)

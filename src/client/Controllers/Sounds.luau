@@ -1,10 +1,11 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
--- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash), saut avec la carte Ressort
--- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
+-- gestes (Sounds.move, appelé par Controllers/MoveFx, Jump et Footsteps), saut avec la carte Ressort
+-- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 -- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
--- Roblox ajoute à chaque personnage (saut, atterrissage, course, chute) : groupe « Effets ».
+-- Roblox ajoute aux autres personnages (saut, atterrissage, course, chute) : groupe « Effets ». Sur son propre
+-- personnage, ceux-là sont muets : nos sons de gestes les remplacent.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,19 +22,32 @@ export type Name =
 	| "Milestone"
 	| "Hit"
 	| "Eliminated"
-	| "AirStep"
-	| "AirDash"
 	| "Spring"
 	| "Growl"
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
+	| "HoleRumble"
+	| "HoleWhoosh"
+	| "HoleBoom"
 	| "Lift"
 	| "Pop"
 	| "Blast"
 	| "Level"
 	| "Music"
 	| "MusicHot"
+export type Move =
+	"Jump"
+	| "Salto"
+	| "AirDash"
+	| "Dash"
+	| "Roll"
+	| "Land"
+	| "Step"
+	| "Dive"
+	| "DiveLand"
+	| "Wheel"
+	| "WheelLand"
 type Setting = { Id: string, Volume: number, Speed: number }
 
 local Sounds = {}
@@ -45,6 +59,11 @@ local gains: { [Name]: number } = { MusicHot = 0 } -- part du volume, si ce n'es
 local tempo = 1 -- vitesse de la musique, donc sa hauteur : les notes jouées par-dessus la suivent
 local effects = Instance.new("SoundGroup")
 effects.Name = "Effets"
+local muted = Instance.new("SoundGroup") -- sons de Roblox remplacés par les nôtres
+muted.Name = "Muet"
+muted.Volume = 0
+local REPLACED: { [string]: boolean } = { Running = true, Jumping = true, Landing = true, FreeFalling = true }
+local cuts: { [string]: Tween } = {} -- gestes en train de s'éteindre
 
 local function make(output: AudioDeviceOutput, name: Name, setting: Setting, start: number?)
 	if setting.Id == "" then
@@ -73,6 +92,47 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player.TimePosition = starts[name]
 	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
 	player:Play()
+end
+
+function Sounds.stop(name: Name)
+	local player = players[name]
+	if player then
+		player:Stop()
+	end
+end
+
+-- Son d'un geste (Config.Sounds.Moves). `loud` : volume en plus ou en moins ; `pitch` : hauteur. Elle change un peu à
+-- chaque fois : moins lassant.
+function Sounds.move(move: Move, loud: number?, pitch: number?)
+	local name: Name = `Move{move}` :: any
+	local player = players[name]
+	if not player then
+		return
+	end
+	if cuts[move] then
+		cuts[move]:Cancel()
+		cuts[move] = nil
+	end
+	local spread = if move == "Step" then 0.07 else 0.03
+	gains[name] = loud or 1
+	player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
+	Sounds.play(name, (pitch or 1) * (1 + (math.random() * 2 - 1) * spread))
+end
+
+-- Geste interrompu : son bruit s'éteint en `seconds`.
+function Sounds.cut(move: Move, seconds: number)
+	local player = players[`Move{move}` :: any]
+	if not (player and player.IsPlaying) then
+		return
+	end
+	local tween = TweenService:Create(player, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Volume = 0 })
+	cuts[move] = tween
+	tween.Completed:Once(function(state)
+		if state == Enum.PlaybackState.Completed then
+			player:Stop()
+		end
+	end)
+	tween:Play()
 end
 
 -- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon celui de base.
@@ -162,15 +222,19 @@ function Sounds.init()
 	make(output, "Milestone", Config.Sounds.Milestone)
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
-	make(output, "AirStep", Config.Sounds.AirStep)
-	make(output, "AirDash", Config.Sounds.AirDash, Config.Sounds.AirDash.Start)
 	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
 	make(output, "Growl", Config.Sounds.Growl)
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
+	make(output, "HoleRumble", Config.Sounds.HoleRumble)
+	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
+	make(output, "HoleBoom", Config.Sounds.HoleBoom)
 	for name, setting in Config.Sounds.Exercise do
 		make(output, name :: any, setting)
+	end
+	for move, setting in Config.Sounds.Moves do
+		make(output, `Move{move}` :: any, setting)
 	end
 	for style, setting in Config.Sounds.FigureStyles do
 		make(output, `Figure{style}` :: any, setting)
@@ -186,15 +250,18 @@ local function applyVolume()
 	effects.Volume = volume
 end
 
--- Sons classiques (Sound) du jeu : dans le groupe Effets, sauf s'ils ont déjà le leur.
+-- Sons classiques (Sound) du jeu : dans le groupe Effets, sauf s'ils ont déjà le leur, et ceux que nos gestes remplacent.
 local function adopt(instance: Instance)
 	if instance:IsA("Sound") and instance.SoundGroup == nil then
-		instance.SoundGroup = effects
+		local mine = Players.LocalPlayer.Character
+		local replaced = REPLACED[instance.Name] and mine ~= nil and instance:IsDescendantOf(mine)
+		instance.SoundGroup = if replaced then muted else effects
 	end
 end
 
 function Sounds.start()
 	effects.Parent = SoundService
+	muted.Parent = SoundService
 	applyVolume()
 	Settings.changed.connect(applyVolume)
 	for _, instance in workspace:GetDescendants() do

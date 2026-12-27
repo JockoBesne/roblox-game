@@ -125,8 +125,11 @@ local function showArena(theme: string)
 	applyAmbiance(nextArena)
 end
 
+local pulls: { Tween } = {} -- montées en cours vers le trou noir
+
 -- Les joueurs montent vers le trou noir, au-dessus du centre de l'arène.
 local function suckUp()
+	table.clear(pulls)
 	local floor = findPart("Arena", "Floor")
 	local hole = (if floor then floor.Position else Vector3.zero) + Vector3.new(0, Config.Arena.BlackHoleHeight, 0)
 	local info = TweenInfo.new(Config.Round.TransitionDuration * 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -134,7 +137,9 @@ local function suckUp()
 		local root = rootOf(player)
 		if root then
 			root.Anchored = true
-			TweenService:Create(root, info, { CFrame = CFrame.new(hole) * root.CFrame.Rotation }):Play()
+			local pull = TweenService:Create(root, info, { CFrame = CFrame.new(hole) * root.CFrame.Rotation })
+			table.insert(pulls, pull)
+			pull:Play()
 		end
 	end
 end
@@ -183,6 +188,21 @@ local function loadedCount(): number
 	return count
 end
 
+-- Le dernier en vie est parti pendant le trou noir : pas d'arène suivante (Reveal) pour relâcher les spectateurs.
+local function dropToTribune()
+	for _, pull in pulls do
+		pull:Cancel()
+	end
+	table.clear(pulls)
+	for _, player in Players:GetPlayers() do
+		moveTo(player, Round.tribuneSpawn())
+		local root = rootOf(player)
+		if root then
+			root.Anchored = false
+		end
+	end
+end
+
 local function onPhaseChanged(previous: RoundRules.State)
 	if state.phase == "Starting" then
 		spawnIndex = {}
@@ -206,6 +226,8 @@ local function onPhaseChanged(previous: RoundRules.State)
 				end
 			end)
 		end
+	elseif state.phase == "End" and previous.phase == "Transition" then
+		dropToTribune()
 	elseif state.phase == "Lobby" and previous.phase ~= "Lobby" then
 		-- Tout le monde est parti avant la fin : on repart de zéro (1re arène, ou celle de l'entraînement) si quelqu'un
 		-- revient.
@@ -305,9 +327,29 @@ local function trainingArena(): (number?, boolean)
 	return TrainingTicket.read(game.PrivateServerId)
 end
 
+local modeKnown = false
+
+-- Vrai une fois le ticket d'entraînement lu : avant, isTraining() ne veut encore rien dire.
+function Round.modeKnown(): boolean
+	return modeKnown
+end
+
+local cancelled = false
+
+-- La manche n'avance plus : ce serveur attend de renvoyer son joueur au hub (Systems/HubReturn). Elle reprend si un
+-- autre joueur arrive : c'est donc une Coupe, et un tricheur arrivé premier ne doit pas la bloquer.
+function Round.cancel()
+	cancelled = true
+end
+
+function Round.isCancelled(): boolean
+	return cancelled
+end
+
 function Round.start()
 	-- Rien n'est publié avant de connaître le mode : le survol du client partirait dans la mauvaise arène.
 	local arena, free = trainingArena()
+	modeKnown = true
 	if arena then
 		state = RoundRules.initial(arena, free)
 		showArena(Config.Arena.Order[arena])
@@ -317,6 +359,13 @@ function Round.start()
 	end
 	publish()
 	while true do
+		if cancelled and #Players:GetPlayers() > 1 then
+			cancelled = false
+		end
+		if cancelled then
+			task.wait(TICK)
+			continue
+		end
 		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
 		local ok, err = pcall(function()
 			local counts = {
