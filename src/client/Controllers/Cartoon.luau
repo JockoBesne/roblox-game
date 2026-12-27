@@ -124,22 +124,13 @@ function Cartoon.setText(b: GuiObject, value: string)
 end
 
 -- Majuscules, accents compris (string.upper ne touche qu'aux lettres sans accent : « DERNIèRE »).
-local ACCENTS = {
-	["é"] = "É",
-	["è"] = "È",
-	["ê"] = "Ê",
-	["ë"] = "Ë",
-	["à"] = "À",
-	["â"] = "Â",
-	["ç"] = "Ç",
-	["î"] = "Î",
-	["ï"] = "Ï",
-	["ô"] = "Ô",
-	["ù"] = "Ù",
-	["û"] = "Û",
-}
 function Cartoon.upper(value: string): string
-	return (string.gsub(value:upper(), "\195[\160-\191]", ACCENTS))
+	-- En UTF-8, de « à » à « þ », la majuscule est 32 plus bas (sauf ÷, qui n'est pas une lettre).
+	return (
+		string.gsub(value:upper(), "\195([\160-\182\184-\190])", function(letter)
+			return "\195" .. string.char(letter:byte() - 32)
+		end)
+	)
 end
 
 -- Bandeau jaune du haut d'une fenêtre (hauteur en part de la fenêtre), coins du bas droits et trait foncé dessous.
