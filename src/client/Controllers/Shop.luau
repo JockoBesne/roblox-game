@@ -188,7 +188,7 @@ function Shop.start()
 	local star = Cartoon.label(icon, "Star", "★", 30, Cartoon.YELLOW[1])
 	place(star, 0.15, 0.1, 0.7, 0.7)
 
-	local brand = Cartoon.label(header, "Title", Texts.ShopTitle .. " !", 44, nil, 3)
+	local brand = Cartoon.label(header, "Title", Texts.ShopTitle .. Texts.TitleMark, 44, nil, 3)
 	brand.TextXAlignment = Enum.TextXAlignment.Left
 	place(brand, if compact then 0.1 else 0.085, 0.16, 0.4, 0.66)
 

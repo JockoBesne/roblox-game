@@ -1,13 +1,11 @@
 --!strict
 -- Effets visuels sur les personnages, vus par tous (issue #62). Affichage seulement.
--- - Dash (« flash step », #90) : petit nuage de poussière au départ, une traînée blanche droite et nette, et pour
---   son propre dash un coup de zoom de la caméra. Pas d'images fantômes : réservées au skin Phantom Step. Son propre dash part tout de suite (Controllers/Dash) ; celui des autres
---   suit l'attribut DashingUntil écrit par le serveur.
+-- - Dash : au sol, les effets de Controllers/MoveFx (en l'air, c'est l'animation qui les lance). Son propre dash part tout
+--   de suite (Controllers/Dash) ; celui des autres suit l'attribut DashingUntil écrit par le serveur.
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
--- - Double saut : plateforme d'air et ruban des pieds, dans Controllers/AirStepFx.
--- - Bonus : corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
+-- - Bonus : corps translucide et traînée bleue au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
 --   de l'arène. Aucune phrase : ce qu'un joueur obtient ne s'affiche pas chez les autres (décision de Paul).
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
@@ -16,14 +14,12 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Camera = require(script.Parent.Camera)
 local Config = require(ReplicatedStorage.Shared.Config)
-local Cosmetics = require(script.Parent.Cosmetics)
+local MoveFx = require(script.Parent.MoveFx)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
-local DUST_COLOR = Color3.fromRGB(205, 195, 180) -- poussière du départ du dash
 local GHOST_COLOR = Color3.fromRGB(120, 200, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
 local GHOST_TRANSPARENCY = 0.5 -- corps translucide pendant le dash Fantôme
 local GOLD = Color3.fromRGB(255, 200, 60)
@@ -181,7 +177,7 @@ local function ring(position: Vector3, colors: ColorSequence, size: number, dura
 	):Play()
 end
 
--- Traînées créées une fois par personnage, allumées pendant le dash.
+-- Traînée bleue du dash Fantôme, créée une fois par personnage.
 local function trails(character: Model): { Trail }
 	local found: { Trail } = {}
 	for _, item in character:GetDescendants() do
@@ -213,7 +209,7 @@ local function trails(character: Model): { Trail }
 		trail.Lifetime = life
 		trail.MinLength = 0.05
 		trail.LightEmission = 1
-		trail.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		trail.Color = ColorSequence.new(GHOST_COLOR)
 		trail.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 0.15),
 			NumberSequenceKeypoint.new(1, 1),
@@ -229,7 +225,7 @@ local function trails(character: Model): { Trail }
 	return found
 end
 
--- Effets du dash sur un personnage. `own` : son propre dash (zoom caméra en plus). `grounded` : au sol ou non, tel
+-- Effets du dash sur un personnage. `own` : son propre dash. `grounded` : au sol ou non, tel
 -- que Controllers/Dash l'a décidé pour son propre dash ; pour les autres joueurs, on regarde sous leurs pieds.
 function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	local part = root(character)
@@ -238,9 +234,7 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 	end
 	if own then
 		lastLocalDash = os.clock()
-		Camera.kick(Config.Camera.DashKick)
 	end
-	-- Poussière seulement au sol : en l'air, le pas d'air a ses propres effets (FigureFx).
 	local onGround = grounded
 	if onGround == nil then
 		local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -252,52 +246,35 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 		onGround = workspace:Raycast(part.Position, Vector3.new(0, -reach, 0), params) ~= nil
 	end
 	if onGround then
-		burst(part.Position - Vector3.new(0, 2.5, 0), {
-			texture = SMOKE,
-			count = 5,
-			color = ColorSequence.new(DUST_COLOR),
-			size = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(1, 2.5),
-			}),
-			life = NumberRange.new(0.3, 0.45),
-			speed = NumberRange.new(3, 6),
-		})
+		MoveFx.dash(character)
 	end
 	local owner = Players:GetPlayerFromCharacter(character)
-	local ghostly = owner ~= nil and owner:GetAttribute("Ghost") == true
-	-- Traînée blanche cachée sous une traînée achetée (#160), sauf en Fantôme : sa couleur bleue montre le bonus.
-	local covered = owner ~= nil and not ghostly and Cosmetics.hasTrail(owner)
+	if not (owner and owner:GetAttribute("Ghost") == true) then
+		return
+	end
 	local lit = trails(character)
 	for _, trail in lit do
-		trail.Color = ColorSequence.new(if ghostly then GHOST_COLOR else Color3.new(1, 1, 1))
-		trail.Enabled = not covered
+		trail.Enabled = true
 	end
 	-- Fantôme : corps translucide et bleuté le temps du dash (affichage local, chaque client le fait pour tous).
-	local glow: Highlight? = nil
 	local faded: { [BasePart]: number } = {} -- valeur d'avant : les scripts caméra la règlent pour son propre corps
-	if ghostly then
-		local h = Instance.new("Highlight")
-		h.FillColor = GHOST_COLOR
-		h.FillTransparency = 0.4
-		h.OutlineTransparency = 1
-		h.DepthMode = Enum.HighlightDepthMode.Occluded
-		h.Parent = character
-		glow = h
-		for _, item in character:GetDescendants() do
-			if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
-				faded[item] = item.LocalTransparencyModifier
-				item.LocalTransparencyModifier = math.max(item.LocalTransparencyModifier, GHOST_TRANSPARENCY)
-			end
+	local glow = Instance.new("Highlight")
+	glow.FillColor = GHOST_COLOR
+	glow.FillTransparency = 0.4
+	glow.OutlineTransparency = 1
+	glow.DepthMode = Enum.HighlightDepthMode.Occluded
+	glow.Parent = character
+	for _, item in character:GetDescendants() do
+		if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
+			faded[item] = item.LocalTransparencyModifier
+			item.LocalTransparencyModifier = math.max(item.LocalTransparencyModifier, GHOST_TRANSPARENCY)
 		end
 	end
 	task.delay(Config.Dash.Duration + 0.05, function()
 		for _, trail in lit do
 			trail.Enabled = false
 		end
-		if glow then
-			glow:Destroy()
-		end
+		glow:Destroy()
 		for item, before in faded do
 			-- Les autres : Controllers/NearFade remet aussitôt la sienne s'ils sont près de moi.
 			item.LocalTransparencyModifier = if owner == player then before else 0

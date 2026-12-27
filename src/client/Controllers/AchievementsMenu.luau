@@ -114,7 +114,7 @@ function AchievementsMenu.start()
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title .. " !", 44, nil, 3)
+	local title = Cartoon.label(header, "Title", T.Title .. Texts.TitleMark, 44, nil, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	place(title, 0.03, 0.16, if compact then 0.28 else 0.35, 0.66)
 	local tabs: { [string]: TextButton } = {}
@@ -253,7 +253,7 @@ function AchievementsMenu.start()
 		big.Size = UDim2.fromScale(1, 1)
 		name.Text = if entry.secret then T.Secret else Cartoon.upper(a.name)
 		Cartoon.paint(tierTag, if entry.unlocked then Cartoon.YELLOW else Cartoon.GREY, true)
-		tierText.Text = Badge.TIERS[a.tier]
+		tierText.Text = (T.Tiers :: any)[a.tier]
 		description.Text = if entry.secret then T.SecretDescription else a.description
 		bar.Visible = not entry.unlocked and not entry.secret
 		fill.Size = UDim2.fromScale(math.clamp(entry.progress, 0, 1), 1)
@@ -418,7 +418,7 @@ function AchievementsMenu.start()
 	local function showTab(id: string)
 		arenasPage.Visible = id == "Arenas"
 		badgesPage.Visible = not arenasPage.Visible
-		title.Text = (if arenasPage.Visible then Texts.Arenas.Title else T.Title) .. " !"
+		title.Text = (if arenasPage.Visible then Texts.Arenas.Title else T.Title) .. Texts.TitleMark
 		for tab, b in tabs do
 			local on = tab == id
 			local label = b:FindFirstChild("Label") :: TextLabel

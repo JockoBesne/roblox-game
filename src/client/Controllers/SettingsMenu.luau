@@ -4,7 +4,7 @@
 --   puis appui sur la nouvelle ; au clavier, Retour arrière annule (Échap ouvre le menu de Roblox) ; à la manette,
 --   le bouton actuel annule. Une touche déjà prise par une autre action s'échange avec elle. Caché sur téléphone
 --   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
--- - AFFICHAGE : éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
+-- - AFFICHAGE : langue (effet au prochain chargement du jeu, client/Localize), éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
 -- - SON : volume des effets.
 -- Ouverture : roue dentée en haut à droite, collée aux pièces, ou la touche « Ouvrir les réglages » (P, croix haut).
 -- Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings) et reviennent par l'attribut
@@ -229,7 +229,7 @@ function SettingsMenu.start()
 	headerLine.Position = UDim2.fromScale(0, 1)
 	headerLine.Size = UDim2.new(1, 0, 0, 3)
 	headerLine.Parent = header
-	local title = label(T.Title .. " !", 32, nil, 3)
+	local title = label(T.Title .. Texts.TitleMark, 32, nil, 3)
 	title.Position = UDim2.fromOffset(20, 12)
 	title.Size = UDim2.new(1, -90, 1, -24)
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -353,7 +353,7 @@ function SettingsMenu.start()
 		local controls = row(body, order, name, text)
 		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
 		minus.LayoutOrder = 1
-		local shown = label(`{math.round(value * 100)} %`, 20, Cartoon.YELLOW[1], 1.5)
+		local shown = label(`{math.round(value * 100)}%`, 20, Cartoon.YELLOW[1], 1.5)
 		shown.Size = UDim2.fromOffset(70, ROW - 12)
 		shown.LayoutOrder = 2
 		shown.Parent = controls
@@ -430,6 +430,24 @@ function SettingsMenu.start()
 	end
 
 	local function displayRows(order: number)
+		order += 1
+		local languages = SettingsRules.languages
+		local language = button(
+			row(body, order, "Language", T.Language),
+			"Pick",
+			SettingsRules.languageNames[draft.Language] or T.LanguageAuto,
+			Cartoon.BLUE,
+			130
+		)
+		language.Activated:Connect(function()
+			draft.Language = languages[(table.find(languages, draft.Language) or 0) % #languages + 1]
+			refresh()
+		end)
+		order += 1
+		local note = label(T.LanguageNote, 14, Cartoon.MUTED)
+		note.Size = UDim2.new(1, 0, 0, 20)
+		note.LayoutOrder = order
+		note.Parent = body
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		for _, name in SettingsRules.shows do
 			if name == "Controls" and touch then

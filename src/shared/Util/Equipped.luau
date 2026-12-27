@@ -7,6 +7,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Config = require(ReplicatedStorage.Shared.Config)
 
 local Equipped = {}
 
@@ -26,6 +27,13 @@ function Equipped.decode(raw: unknown): { [string]: string }
 		end
 	end
 	return result
+end
+
+-- L'emote que joue la touche « Emote » : celle qui est équipée, sinon celle de l'aura (les grandes auras ont la leur, à
+-- leur nom dans Config.Emotes).
+function Equipped.emote(equipped: { [string]: string }): string?
+	local aura = equipped.Auras
+	return equipped.Emotes or (if aura and Config.Emotes[aura] then aura else nil)
 end
 
 return Equipped

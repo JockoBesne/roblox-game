@@ -424,14 +424,14 @@ local function showDigits(score: Score, value: string)
 	end
 	local units = 0
 	for i = 1, #value do
-		units += if value:sub(i, i) == " " then 0.22 else 0.6
+		units += if value:sub(i, i) == Texts.ThousandsSeparator then 0.3 else 0.6
 	end
 	local size = math.min(score.height, score.width * 0.96 / math.max(units, 1))
 	local x = score.width / 2 - units * size / 2
 	for i, digit in score.digits do
 		local char = value:sub(i, i)
 		digit.Text = char
-		local wide = if char == " " then 0.22 else 0.6
+		local wide = if char == Texts.ThousandsSeparator then 0.3 else 0.6
 		if resize and char ~= "" then
 			digit.Size = UDim2.fromOffset(size, size)
 		end

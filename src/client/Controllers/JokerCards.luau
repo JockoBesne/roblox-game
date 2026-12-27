@@ -12,6 +12,7 @@ local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local CardArt = require(ReplicatedStorage.Shared.CardArt)
 local CardFace = require(script.Parent.CardFace)
 local Cartoon = require(script.Parent.Cartoon)
+local Texts = require(ReplicatedStorage.Shared.Texts)
 local Flipbook = require(script.Parent.Flipbook)
 local Sparkles = require(script.Parent.Sparkles)
 local XPBar = require(script.Parent.XPBar)
@@ -49,7 +50,7 @@ local function makeSlot(row: Frame, index: number): Slot
 	Cartoon.outline(empty, 2.5).Transparency = 0.35
 	local star = XPBar.picture(empty, XPBar.STAR, Vector2.new(WIDTH / 2, 27), 26, 2, Cartoon.VIOLET)
 	star.ImageTransparency = 0.35
-	local tag = Cartoon.label(empty, "Tag", "JOKER", 14, Cartoon.MUTED, 0)
+	local tag = Cartoon.label(empty, "Tag", Texts.Joker, 14, Cartoon.MUTED, 0)
 	tag.Position = UDim2.fromOffset(0, 45)
 	tag.Size = UDim2.new(1, 0, 0, 15)
 	tag.TextTransparency = 0.25

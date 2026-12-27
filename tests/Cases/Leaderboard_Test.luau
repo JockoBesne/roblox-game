@@ -30,8 +30,8 @@ return function(t)
 	end)
 
 	t.test("ligne du bas : rang, hors top 100, ou indisponible", function()
-		expect.equal(Leaderboard.rankText(57), "Toi : n°57")
-		expect.equal(Leaderboard.rankText(0), "Pas encore dans le top 100")
+		expect.equal(Leaderboard.rankText(57), "You: #57")
+		expect.equal(Leaderboard.rankText(0), "Not in the top 100 yet")
 		expect.equal(Leaderboard.rankText(nil), "—")
 	end)
 
@@ -42,16 +42,16 @@ return function(t)
 
 	t.test("vagues infinies : place et record du joueur", function()
 		local rows = { { n = "A", u = 11, v = 40 }, { n = "B", u = 22, v = 12 } }
-		expect.equal(Leaderboard.waveText(rows, 22, 12), "TOI : N°2 · VAGUE 12")
-		expect.equal(Leaderboard.waveText(rows, 22, 15), "TOI : N°2 · VAGUE 15") -- le classement a du retard
-		expect.equal(Leaderboard.waveText(rows, 33, 9), "TON RECORD : VAGUE 9") -- pas encore relu
-		expect.equal(Leaderboard.waveText(rows, 33, 0), "JOUE POUR ENTRER AU TOP !")
-		expect.equal(Leaderboard.waveText(nil, 33, 9), "TON RECORD : VAGUE 9") -- classement indisponible
+		expect.equal(Leaderboard.waveText(rows, 22, 12), "YOU: #2 · WAVE 12")
+		expect.equal(Leaderboard.waveText(rows, 22, 15), "YOU: #2 · WAVE 15") -- le classement a du retard
+		expect.equal(Leaderboard.waveText(rows, 33, 9), "YOUR BEST: WAVE 9") -- pas encore relu
+		expect.equal(Leaderboard.waveText(rows, 33, 0), "PLAY TO MAKE THE TOP!")
+		expect.equal(Leaderboard.waveText(nil, 33, 9), "YOUR BEST: WAVE 9") -- classement indisponible
 		local full = {}
 		for i = 1, 100 do
 			full[i] = { n = "X", u = 1000 + i, v = 50 }
 		end
-		expect.equal(Leaderboard.waveText(full, 33, 9), "VAGUE 9 · HORS DU TOP 100")
+		expect.equal(Leaderboard.waveText(full, 33, 9), "WAVE 9 · NOT IN TOP 100")
 	end)
 
 	t.test("combos en direct : les premiers, puis moi si je suis plus loin", function()

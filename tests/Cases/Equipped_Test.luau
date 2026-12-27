@@ -23,4 +23,11 @@ return function(t)
 		expect.deepEqual(Equipped.decode('"InkStroke"'), {})
 		expect.deepEqual(Equipped.decode(42), {})
 	end)
+
+	t.test("touche Emote : l'emote équipée, sinon celle de l'aura", function()
+		expect.equal(Equipped.emote({ Emotes = "Clap", Auras = "KingsAura" }), "Clap")
+		expect.equal(Equipped.emote({ Auras = "KingsAura" }), "KingsAura")
+		expect.equal(Equipped.emote({ Auras = "Wildfire" }), nil) -- une aura sans emote
+		expect.equal(Equipped.emote({}), nil)
+	end)
 end

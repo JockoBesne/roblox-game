@@ -262,7 +262,7 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 			chip.Parent = row
 			Cartoon.corner(chip, UDim.new(0.4, 0))
 			Cartoon.outline(chip, 2 * thin)
-			local name = Cartoon.label(chip, "Text", RecapTiers.NAMES[tier], 18, nil, 1.5)
+			local name = Cartoon.label(chip, "Text", Texts.RecapTiers[tier], 18, nil, 1.5)
 			name.AnchorPoint = Vector2.new(0.5, 0.5)
 			name.Position = UDim2.fromScale(0.5, 0.5)
 			name.Size = UDim2.fromScale(0.86, 0.7)
