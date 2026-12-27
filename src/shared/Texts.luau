@@ -11,6 +11,8 @@ return {
 	Wave = "Wave %d",
 	Joker = "JOKER", -- case vide d'une carte joker
 	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
+	ThousandsSeparator = ",", -- 12,500 : un seul caractère, sans accent
+	TitleMark = "!", -- après le titre des fenêtres
 
 	-- Salle d'attente
 	NextRoundIn = "Starting in %d s",
@@ -200,6 +202,8 @@ return {
 	ShopAll = "ALL",
 	ShopEmpty = "COMING SOON", -- onglet sans objet pour l'instant
 	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
+	StageView = "FULL VIEW", -- aperçu : cache le menu et montre l'objet en plein écran
+	StageBack = "BACK",
 	ShopBuy = "BUY",
 	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
 	ShopNotEnough = "NOT ENOUGH COINS",
@@ -352,6 +356,9 @@ return {
 		DragButtons = "Drag your buttons anywhere you want",
 		Done = "DONE",
 		Reset = "RESET",
+		Language = "Language",
+		LanguageAuto = "AUTO", -- langue du compte Roblox ; les autres sont écrites dans leur langue (Util/Settings)
+		LanguageNote = "The language changes next time you join or start a match",
 	},
 	Achievements = {
 		Open = "TROPHIES", -- bouton du hub

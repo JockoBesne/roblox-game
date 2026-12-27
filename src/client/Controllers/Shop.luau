@@ -6,10 +6,10 @@
 -- Le client demande (Buy, Equip, Unequip), le serveur décide (Systems/Shop) : l'écran se redessine seulement quand
 -- les attributs Wallet, Owned et Equipped du joueur changent, jamais en supposant que la demande a marché.
 -- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
--- Aperçu : le vrai personnage, vu à travers un trou de la fenêtre (Controllers/CharacterStage) ; l'objet choisi est essayé sur lui
--- (Cosmetics.tryOn, vu par le joueur seulement).
+-- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
+-- rejoue l'objet choisi en boucle.
 -- Onglet CHESTS (#172) : les coffres, puis les légendaires et les mythiques, absents des autres onglets car jamais vendus en
--- pièces. Un coffre choisi : son image et la rubrique DROP RATES à la place du personnage. Vente pas encore codée : COMING SOON.
+-- pièces. Un coffre choisi : son image et la rubrique DROP RATES à la place du sosie. Vente pas encore codée : COMING SOON.
 
 local HttpService = game:GetService("HttpService")
 local GuiService = game:GetService("GuiService")
@@ -20,8 +20,6 @@ local TweenService = game:GetService("TweenService")
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
-local Cosmetics = require(script.Parent.Cosmetics)
-local Emotes = require(script.Parent.Emotes)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Settings = require(script.Parent.Settings)
@@ -235,7 +233,7 @@ function Shop.start()
 	local star = Cartoon.label(icon, "Star", "★", 30, Cartoon.YELLOW[1])
 	place(star, 0.15, 0.1, 0.7, 0.7)
 
-	local brand = Cartoon.label(header, "Title", Texts.ShopTitle .. "!", 44, nil, 3)
+	local brand = Cartoon.label(header, "Title", Texts.ShopTitle .. Texts.TitleMark, 44, nil, 3)
 	brand.TextXAlignment = Enum.TextXAlignment.Left
 	place(brand, if compact then 0.1 else 0.085, 0.16, 0.4, 0.66)
 
@@ -475,8 +473,7 @@ function Shop.start()
 			action.AutoButtonColor = fill ~= Cartoon.GREY
 		end
 		if not item then -- coffre, ou onglet vide : plus rien à l'essai
-			Cosmetics.tryOn(nil, nil)
-			Emotes.stop()
+			character.show(nil, nil)
 			if chest then
 				drawChest(chest)
 				setAction(Cartoon.GREY, Texts.ShopEmpty, false)
@@ -487,18 +484,7 @@ function Shop.start()
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if window.Visible then
-			Cosmetics.tryOn(item.category, item.id)
-			-- Une emote se joue sur l'aperçu, en boucle tant qu'elle est choisie.
-			if item.category ~= "Emotes" then
-				Emotes.stop()
-			elseif Emotes.playing() ~= item.id and not Emotes.play(item.id) then
-				Emotes.stop()
-				task.delay(0.85, function() -- refusée (clics rapides, joueur encore en marche) : un seul autre essai
-					if window.Visible and selected == item and Emotes.playing() ~= item.id then
-						Emotes.play(item.id)
-					end
-				end)
-			end
+			character.show(item.category, item.id)
 		end
 		itemName.Text = item.name
 		tagHolder:ClearAllChildren()
@@ -793,14 +779,12 @@ function Shop.start()
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
-			redraw()
 			character.start()
+			redraw()
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
 			character.stop()
-			Cosmetics.tryOn(nil, nil)
-			Emotes.stop()
 			local chosen = GuiService.SelectedObject -- manette : ne pas rester sur un bouton invisible
 			if chosen and chosen:IsDescendantOf(window) then
 				GuiService.SelectedObject = nil

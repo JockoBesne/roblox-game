@@ -55,8 +55,10 @@ function Ghosts.play(character: Model, root: BasePart, color: Color3, count: num
 	local own = character == Players.LocalPlayer.Character
 	if not own then
 		local camera = workspace.CurrentCamera
-		if others >= MAX_OTHERS or not camera or (camera.CFrame.Position - root.Position).Magnitude > RANGE then
+		if others >= MAX_OTHERS or not camera then
 			return
+		elseif character.Name ~= "CosmeticDemo" and (camera.CFrame.Position - root.Position).Magnitude > RANGE then
+			return -- l'aperçu de la boutique, filmé de loin sur un grand écran, garde ses copies
 		end
 		others += 1
 	end
