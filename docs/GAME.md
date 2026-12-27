@@ -548,7 +548,7 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
 | Fantôme | Épique | Les balles te traversent pendant le dash | ✅ |
 | Phénix | Légendaire | Renaît une fois avec 1 cœur | ✅ |
 | Bouclier éternel | Légendaire | Bulle rechargée toutes les 20 s | |
-| Roi de l'arène | Légendaire | Pièces ×2 (cumul avec Tirelire) + aura dorée | ✅ (aura dorée : Sortie) |
+| Roi de l'arène | Légendaire | Pièces ×2 (s'additionne avec Tirelire, maximum ×2,5 : section 7) + aura dorée | ✅ (aura dorée : Sortie) |
 | Trèfle | Commune (×2 max) | Épiques et légendaires 1,5× plus fréquentes | ✅ |
 | Aimant à frissons | Commune (×2 max) | Les esquives comptent 1 stud plus loin | ✅ |
 | Élan | Commune (×2 max) | +15 % de vitesse pendant 2 s après une esquive en figure | ✅ |
@@ -679,15 +679,18 @@ si on quitte ou si le jeu plante.
 | Source | Pièces |
 |---|---|
 | Vague survécue | 10 |
-| Paliers vague 5 / 10 / 15 / 20 | +25 / +50 / +75 / +100 |
-| Vague 25 survécue | +500 |
-| Gagner la Coupe (multijoueur) | +50 |
+| Bonus des vagues 5 / 10 / 15 / 20 / 25 | +25 / +50 / +100 / +175 / +400 |
 | Paliers de combo | 5 à 15, plafonné à 50 par Coupe |
 | Bonus Frôleur | 1 par frôlement, plafonné à 30 par Coupe |
 | Pronostic juste (en tribune) | +10 |
 
-Tirelire et Roi de l'arène multiplient le total. **Repère** : un joueur moyen (vague 8) gagne ~100-130 pièces par
-Coupe, soit ~1 000-1 500 pièces par heure.
+**Bonus de pièces** : Tirelire (+20 % par carte), Roi de l'arène (+100 %), Pièces x2 (+100 %) et groupe Roblox (+10 %)
+**s'additionnent**, avec un maximum de **×2,5**. Multipliés entre eux, ils pouvaient dépasser ×6. Ils comptent seulement
+sur les pièces gagnées en Coupe.
+
+**Repère** : un joueur moyen (vague 8) gagne ~1 000 pièces par heure, un très bon (qui gagne ses Coupes) ~3 000. Avec
+les cadeaux, les défis et le passe gratuit, à 1 h par jour : ~1 630 et ~4 130 pièces par jour. Chiffres calculés, à
+vérifier avec de vrais joueurs.
 
 ### Le niveau du joueur *(Sortie)*
 - XP gagnée seulement en jouant : **score de la Coupe × arène atteinte** (×1 Sport … ×5 Inferno, ×6 si elle est
@@ -696,7 +699,8 @@ Coupe, soit ~1 000-1 500 pièces par heure.
 - Niveaux 1 à **500** : 5 000 XP pour le niveau 2, puis 500 XP de plus à chaque niveau (le dernier coûte 254 000 XP).
 - La bordure du niveau et de la barre d'XP du hub change tous les 10 niveaux jusqu'à 100, puis tous les 50.
   Dans « Ma carte », le joueur peut garder une bordure déjà débloquée, séparément pour sa carte et pour sa barre.
-- Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
+- Tous les 5 niveaux : un paquet de pièces. 200 au niveau 5, puis +100 à chaque fois, 1 000 au maximum (dès le niveau
+  45).
 - Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
 - Petit avantage (décision de Paul, 22/12/2026) : +0,03 % par niveau, **+15 % au niveau 500**, sur la vitesse, le saut,
   la longueur et la recharge du dash, et les chances de cartes épiques et légendaires. Et +1 point de combo par esquive
@@ -814,8 +818,8 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
 |---|---|
 | Cadeau de connexion (7 jours) | 100 / 150 / 200 / 250 / 300 / 400 pièces, jour 7 = cosmétique exclusif ou 1 000 pièces. Un jour raté = on reprend où on en était. Le cycle recommence ensuite |
 | 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP. Donnent aussi 20 / 30 / 50 étoiles du passe |
-| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. Montants de Gwendal (23/12/2026, #260) : passe Or à 5 000 pièces, petites cases 100, grands paliers 250 (voie gratuite) ou 400 (voie Or). En attendant les auras, les cases gratuites 15 et 30 et les cases Or 10, 20 et 30 donnent ces mêmes pièces (`Shared/Pass`) |
-| Groupe Roblox du studio | Le rejoindre = +10 % de pièces à vie (sert aussi à envoyer nos annonces) |
+| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. **Passe Or, saison 1 : 10 000 pièces** (27/12/2026, avant : 5 000). Petites cases 100, grands paliers 250 (voie gratuite) ou 400 (voie Or). Auras prévues : gratuit 15 une commune et 30 une rare ; Or 10 une commune, 20 une rare et 30 **King's Aura**, introuvable ailleurs. La voie Or rend alors 3 600 pièces. En attendant les auras, ces cases donnent les mêmes pièces que les autres grands paliers (`Shared/Pass`) |
+| Groupe Roblox du studio | Le rejoindre = +10 % de pièces gagnées en Coupe, à vie (sert aussi à envoyer nos annonces) |
 | Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP |
 
 *MAJ* : défis de la semaine, événements de saison.
@@ -863,36 +867,52 @@ réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le j
 - **Jamais vendus** (ni en pièces ni en Robux) : titres, cosmétiques de niveau, badges.
 - Deux types d'achats Robux : **game passes** (achetés une fois, gardés pour toujours) et **produits de
   développeur** (rachetables, comme les packs de pièces).
-- Pas de hasard payant au lancement.
+- **Pas de hasard payant au lancement** : les coffres arrivent à la première mise à jour, avec leurs protections.
+- **Une seule monnaie**, les pièces : elles se gagnent en jouant et s'achètent aussi en Robux.
 - **Repère prix** : 1 Robux coûte ~1 à 1,25 centime au joueur ; on touche ~0,24 centime net par Robux dépensé
   (70 % × taux DevEx).
 
 ### La boutique en pièces
-Catégories : traînées de dash (vedette), styles de figures, style du compteur de combo, auras, emotes (+ skins de projectiles à la MAJ 1). Au
-lancement, un catalogue fixe de 30 objets (détail ci-dessous). Piste : une aura dorée inspirée du bonus Roi de l'arène.
+Catégories : traînées de dash (vedette), styles de figures, auras, emotes (+ skins de projectiles à la MAJ 1). Les
+compteurs de combo ne sont plus en vente (#306).
 
-| Rareté | Prix | Temps de jeu pour l'avoir |
-|---|---|---|
-| Commun | 500 | ~30 min |
-| Rare | 2 000 | ~1 h 30 |
-| Épique | 6 000 | ~4-5 h |
-| Légendaire | 15 000 | ~10-12 h |
+| Rareté | Prix | Joueur moyen, 1 h de jeu par jour | Très bon joueur, 1 h par jour |
+|---|---|---|---|
+| Commun | 500 | Dès le 1er jour | Dès le 1er jour |
+| Rare | 2 000 | ~1 jour | Dès le 1er jour |
+| Épique | 6 000 | ~4 jours | ~1 à 2 jours |
+| Légendaire (Tiger Instinct seulement) | 40 000 | ~24 jours | ~10 jours |
 
-#### Catalogue de lancement (issue #54)
+- Temps calculés avec les cadeaux, les défis et le passe gratuit, sans autre achat. À vérifier avec de vrais joueurs.
+- **Une seule légendaire en pièces** : elles doivent rester difficiles à obtenir en jouant. Tiger Instinct (figure) est
+  le grand but visible de ceux qui ne paient pas. Les autres sont vendues en Robux ou sortent des coffres.
+- **Emplacements d'emote** : 3 gratuits, les deux suivants à 2 000 et 6 000 pièces.
+
+#### Catalogue de lancement (issues #54 et #160)
 Style visuel : effets d'énergie inspirés des codes de l'anime (lignes de vitesse, images rémanentes, foudre,
 « réveil » de puissance), sans reprendre le nom ni l'effet d'une série existante. Noms en anglais, comme les titres.
 
-**30 objets au lancement, en pyramide** : beaucoup de communs (achat facile dès la 1re demi-heure), très peu de
-légendaires (elles ne valent que si elles sont rares).
+**73 objets, en pyramide** (compte du 27/12/2026) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
+de légendaires (elles ne valent que si elles sont rares).
 
-| Catégorie | Commun | Rare | Épique | Légendaire | Total |
-|---|---|---|---|---|---|
-| Traînées | 5 | 3 | 1 | 1 | 10 |
-| Auras | 2 | 2 | 1 | 1 | 6 |
-| Figures | 2 | 1 | 1 | 0 | 4 |
-| Compteurs | 1 | 1 | 1 | 0 | 3 |
-| Emotes | 5 | 2 | 0 | 0 | 7 |
-| **Total** | **15** | **9** | **4** | **2** | **30** |
+| Catégorie | Commun | Rare | Épique | Légendaire | Mythique | Total |
+|---|---|---|---|---|---|---|
+| Traînées | 5 | 3 | 1 | 1 | 0 | 10 |
+| Auras | 15 | 10 | 6 | 3 | 1 | 35 |
+| Figures | 5 | 3 | 2 | 1 | 1 | 12 |
+| Emotes | 7 | 5 | 3 | 1 | 0 | 16 |
+| **Total** | **32** | **21** | **12** | **6** | **2** | **73** |
+
+| Où les obtenir | Nombre |
+|---|---|
+| Boutique en pièces | 62 : 32 communs, 20 rares, 9 épiques, Tiger Instinct |
+| Achat direct en Robux | 8 : 3 épiques, 4 légendaires, l'aura mythique Eclipse |
+| Offre de bienvenue | 1 : Frost Aura |
+| Passe Or, palier 30 | 1 : King's Aura |
+| Coffre violet seulement | 1 : la figure mythique Total Eclipse |
+
+Les tableaux ci-dessous datent du premier catalogue de 30 objets et gardent les règles et les descriptions. La liste
+complète et à jour est dans `Shared/Catalog`.
 
 **Traînées de dash** (catégorie vedette, 10 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
 
@@ -914,10 +934,11 @@ légendaires (elles ne valent que si elles sont rares).
 | Hero Landing | Rare | 2 000 | Des lignes de vitesse blanches, puis à l'arrivée une onde de choc ronde au sol et un nuage de poussière, comme un héros qui atterrit |
 | Ice Breaker | Rare | 2 000 | Une traînée de givre au sol, puis à l'arrivée des cristaux de glace jaillissent du sol et se brisent |
 | Thunder God | Épique | 6 000 | La foudre tombe au départ, le joueur devient un trait d'éclair, un anneau de tonnerre frappe le sol à l'arrivée |
-| Eclipse | Légendaire | 15 000 | Traînée d'énergie rouge et noire, onde de choc à l'arrivée. Sur une esquive de justesse : une fraction de seconde en noir et blanc, la balle détourée en rouge, comme une case de manga |
+| Blackout (ancien nom : Eclipse) | Légendaire | 699 R | Traînée d'énergie rouge et noire, onde de choc à l'arrivée. Sur une esquive de justesse : une fraction de seconde en noir et blanc, la balle détourée en rouge, comme une case de manga |
 
-- Mobile : Thunder God et Eclipse sont les plus lourdes, à vérifier sur téléphone (graphiste).
-- *À confirmer avec Paul* : l'effet noir et blanc d'Eclipse s'affiche seulement sur l'écran de celui qui dashe.
+- **Blackout** : renommée le 27/12/2026, pour ne pas la confondre avec l'aura mythique Eclipse.
+- Mobile : Thunder God et Blackout sont les plus lourdes, à vérifier sur téléphone (graphiste).
+- *À confirmer avec Paul* : l'effet noir et blanc de Blackout s'affiche seulement sur l'écran de celui qui dashe.
 
 **Auras** (6 objets). Une aura est toujours là autour du joueur ; la rareté se voit à la façon dont elle réagit au jeu :
 
@@ -933,9 +954,9 @@ légendaires (elles ne valent que si elles sont rares).
 | Spirit Glow | Commun | 500 | Une lueur bleu pâle qui ondule autour du corps, comme l'air au-dessus d'une route en plein été |
 | Ember Drift | Commun | 500 | Quelques braises orange flottent autour du joueur et montent doucement, comme au-dessus d'un feu de camp |
 | Battle Aura | Rare | 2 000 | Des flammes d'énergie violettes montent du sol autour des pieds et flambent d'un coup à chaque dash |
-| Frost Aura | Rare | 2 000 | Une brume glacée aux pieds avec de petits cristaux de givre ; à chaque dash, un éclat de givre jaillit autour du joueur |
-| Crimson Rage | Épique | 6 000 | Une vapeur d'énergie rouge s'échappe du corps et les yeux brillent, comme un guerrier en colère. Plus le combo monte, plus la vapeur est épaisse et rapide |
-| Divine Wrath | Légendaire | 15 000 | Toujours : halo blanc parcouru d'éclairs dorés, sol fissuré sous les pieds, morceaux de roche qui flottent autour des chevilles. Au dash : mur du son au départ (anneau d'air blanc et « boum »), sol arraché sur le trajet. Avec le combo : plus de roches et d'éclairs. Dernier survivant : la foudre tombe du ciel sur le joueur, le sol éclate en cratère, des ailes d'éclairs s'ouvrent dans son dos |
+| Frost Aura | Rare | Offre de bienvenue | Une brume glacée aux pieds avec de petits cristaux de givre ; à chaque dash, un éclat de givre jaillit autour du joueur |
+| Crimson Rage | Épique | idée, pas créée | Une vapeur d'énergie rouge s'échappe du corps et les yeux brillent, comme un guerrier en colère. Plus le combo monte, plus la vapeur est épaisse et rapide |
+| Divine Wrath | Légendaire | idée, pas créée | Toujours : halo blanc parcouru d'éclairs dorés, sol fissuré sous les pieds, morceaux de roche qui flottent autour des chevilles. Au dash : mur du son au départ (anneau d'air blanc et « boum »), sol arraché sur le trajet. Avec le combo : plus de roches et d'éclairs. Dernier survivant : la foudre tombe du ciel sur le joueur, le sol éclate en cratère, des ailes d'éclairs s'ouvrent dans son dos |
 
 - Ensembles assortis : Flame Streak + Ember Drift (feu), Ice Breaker + Frost Aura (glace).
 - Une aura ne doit jamais faire paraître le joueur plus gros qu'il n'est (sinon les touches semblent injustes) :
@@ -964,7 +985,7 @@ section 2) :
   demi-seconde, surtout audibles près du joueur, et toujours moins forts que le son des balles.
 - Travail à prévoir : 8 animations (2 figures × 4 styles).
 
-**Compteurs de combo** (3 objets). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
+**Compteurs de combo** (3 objets, retirés de la vente : #306). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
 qu'il compte :
 
 | Rareté | Ce que le style apporte |
@@ -1003,19 +1024,16 @@ l'arène. Les éliminés en tribune deviennent des supporters (point « l'élimi
 | Too Cool | Rare | 2 000 | Bras croisés, il tourne le dos et regarde par-dessus l'épaule avec un petit « hmph », comme le rival trop sûr de lui |
 | Hype Horn | Rare | 2 000 | Souffle dans une corne de supporter imaginaire, avec le son d'une trompette de stade |
 
-- Le game pass « Emotes de tribune » (section suivante) se distingue par ses accessoires : les emotes en pièces
-  n'en ont pas.
-
 #### Réservés aux mises à jour
 Chaque catégorie aura sa légendaire, mais sorties une par une : chaque mise à jour a ainsi son objet phare.
 
 | Quand | Objet | Catégorie | Rareté | Le visuel |
 |---|---|---|---|---|
 | MAJ 1 | Main Event | Compteur | Légendaire | Style écran de match télévisé (comme l'interface « retransmission sportive »). Clameur de foule de plus en plus forte à chaque palier. À x20 : « AURA x20 » en lettres géantes dans le ciel, feu d'artifice et foule en délire, 2 s, visible par tout le serveur. Les lettres restent haut et transparentes, sans cacher balles ni canons |
-| MAJ 2 | Clean Cut | Emote | Légendaire | Range lentement un sabre invisible dans son fourreau ; au « clic », une entaille lumineuse s'ouvre dans l'air derrière lui et éclate en pluie de pétales |
-| MAJ 3 | à inventer | Figures | Légendaire | |
+| Déjà fait | Clean Cut | Emote | Légendaire | Range lentement un sabre invisible dans son fourreau ; au « clic », une entaille lumineuse s'ouvre dans l'air derrière lui et éclate en pluie de pétales |
+| Déjà fait | Tiger Instinct | Figures | Légendaire | |
 | Plus tard | Spirit Dragon | Traînée | Épique | Un dragon d'énergie bleu-vert jaillit au départ, suit le trajet et s'enroule autour du joueur à l'arrivée (lourd : à optimiser pour mobile) |
-| Plus tard | Power Up | Emote | Épique | Poings serrés, penché en avant, l'énergie monte autour de lui, ses vêtements flottent, le sol tremble légèrement, son de puissance qui monte |
+| Déjà fait | Power Up | Emote | Épique | Poings serrés, penché en avant, l'énergie monte autour de lui, ses vêtements flottent, le sol tremble légèrement, son de puissance qui monte |
 
 #### Skins de projectiles *(MAJ 1, issue #100)*
 Nouvelle catégorie « Projectiles », gardée pour la MAJ 1 : une catégorie entière est une meilleure annonce de mise à
@@ -1046,59 +1064,91 @@ l'écran de l'acheteur, **toutes** les balles prennent son skin, pas seulement c
 | Kunai | Rare | 2 000 | Lame en losange à arête lumineuse, toujours pointée dans le sens du tir. En touchant : étincelles d'acier et petit anneau de choc. Les roulantes restent des balles |
 | Fireball | Épique | 6 000 | Boule de feu avec traînée et braises. En touchant : éclair, flammes projetées, braises. Les roulantes deviennent aussi des boules de feu |
 
-- **Prix en pièces**, même grille que le reste de la boutique. La Collection Robux garde les effets de victoire et
-  d'éclatement, pour ne pas faire doublon.
+- **Prix en pièces**, même grille que le reste de la boutique.
 - **Aperçu animé, sans essai gratuit** : dans le stand boutique du hub (#85), un petit canon de démo tire le
   projectile vers le mannequin, qui l'esquive. Comme personne d'autre ne voit le skin en partie, cette vitrine est
   le seul endroit où on le montre.
 - Téléphone : jusqu'à 20 tirs en l'air, peu de particules, chaque skin vérifié à l'analyse de scène (graphiste).
 
 ### Les packs de pièces *(produits de développeur)*
-Même monnaie que les pièces gagnées. Base : 10 pièces par Robux. Onglet « Pièces » de la boutique + suggestion
-quand il manque des pièces pour un achat.
+Même monnaie que les pièces gagnées. Onglet « Pièces » de la boutique + suggestion quand il manque des pièces pour un
+achat, mais jamais juste après l'ouverture d'un coffre.
 
-| Pack | Prix | Pièces | Bonus |
+| Prix | Pièces | De quoi s'offrir | Quand |
 |---|---|---|---|
-| Poignée | 49 R | 500 | |
-| Sac | 149 R | 1 650 | +10 % |
-| Coffre | 399 R | 4 800 | +20 %, étiquette « Populaire » |
-| Trésor | 799 R | 10 400 | +30 % |
-| Fortune | 1 499 R | 22 500 | +50 % |
+| 49 R | 1 000 | 2 communs | Sortie |
+| 199 R | 5 000 | 2 rares et 2 communs | Sortie |
+| 499 R | 15 000 | 2 épiques, 1 rare et 2 communs | Sortie |
+| 999 R et 1 499 R | à fixer | | Plus tard, après les premières mesures |
 
 ### Les game passes
 | Pass | Prix | Contenu |
 |---|---|---|
-| Pièces x2 | 299 R | Double les pièces gagnées (se cumule avec Tirelire). Tester 399 R plus tard, quand il y aura du monde |
-| VIP | 249 R | Tag doré, pseudo en couleur, traînée de dash exclusive, coin VIP décoré dans le hub |
-| Emotes de tribune | 149 R | Pack de 5 emotes de supporter avec accessoire (d'autres packs en mise à jour), détail ci-dessous |
+| Pièces x2 | 299 R | Double les pièces gagnées en Coupe, pour toujours. Pas les cadeaux, les défis, le passe de saison, les paquets de niveau ni les pièces achetées. Compte dans le maximum de ×2,5 (section 7) |
 | Serveur privé | 100 R / mois | Pas un game pass : option Roblox activée, rangée ici pour avoir tous les achats au même endroit |
+| VIP *(après la sortie)* | à fixer (repère : 299 R) | Contenu à définir, jamais d'avantage en jeu |
 
-- **Emotes de tribune** : en tribune et dans le hub seulement. 149 R plutôt que 99 R : à 10 pièces par Robux,
-  une emote commune vaut ~50 R, le pack ne doit pas faire de l'ombre aux emotes en pièces (le petit premier achat
-  à 99 R reste l'offre de bienvenue). Les confettis ne vont jamais dans l'arène (ils cacheraient les balles).
-
-  | Nom | Le geste |
-  |---|---|
-  | Flag Wave | Agite un grand drapeau aux couleurs de l'arène du moment |
-  | Megaphone | Crie dans un mégaphone, onde sonore visible et bruit de foule |
-  | Big Sign | Brandit une pancarte à texte fixe au choix : « AURA! », « GG », « LOCKED IN » (pas de texte libre, qu'il faudrait filtrer) |
-  | Drum Beat | Tape sur un tambour de supporter, rythme de stade |
-  | Confetti Cannon | Tire un petit canon à confettis, qui retombent dans la tribune |
 - **XP x2 volontairement exclu** : ça dévaloriserait les cosmétiques de niveau.
-- **Positionnement** : milieu de marché au lancement (référence déc. 2026 : pass typique 150 R, VIP 225 R,
-  x2 149 R), prix relevés quand les joueurs arrivent. Un seul changement de prix à la fois, testé sur une semaine.
-  Le panier moyen se monte par les cosmétiques Robux, pas par des passes plus chers.
+- **Positionnement** : prix fixés d'après les jeux concurrents (relevé du 27/12/2026 : cosmétique à l'unité 299 à
+  599 R, VIP 240 à 300 R, pièces x2 195 à 240 R). Un seul changement de prix à la fois, testé sur une semaine.
+- Les prix affichés viennent toujours de Roblox, jamais écrits en dur : ils changent selon le pays et l'abonnement.
 
-### La Collection Robux
-- ~6 objets au lancement, **seulement en Robux** : effets de victoire (pendant le ralenti final), effets
-  d'éclatement (quand une balle touche), traînées de dash animées.
-- Prix : 99 / 199 / 399 / 599 R. Pack thème (ex. « Néon » : traînée + aura + effet de victoire) à ~799 R au lieu
-  de ~1 050.
-- Essai au miroir avant achat (avec un dash d'essai pour les traînées).
-- Différents, jamais meilleurs. Nouveaux objets à chaque mise à jour.
+### Les objets vendus en Robux
+Des objets déjà créés, qu'on ne peut pas acheter en pièces. Achat direct : le joueur choisit, sans hasard.
+
+| Objet | Rareté | Prix | Autre façon de l'avoir |
+|---|---|---|---|
+| Nine Tails, Raven Moon, Timekeeper (auras) | Épique | 299 R l'une, 699 R les trois | Aucune |
+| Jade Dragon (aura + emote) | Légendaire | 699 R | Coffre légendaire |
+| Puppeteer (aura + emote) | Légendaire | 699 R | Coffre légendaire, coffres en pièces |
+| Blackout (traînée) | Légendaire | 699 R | Coffre légendaire, coffres en pièces |
+| Clean Cut (emote) | Légendaire | 699 R | Coffre légendaire, coffres en pièces |
+| Eclipse (aura + emote) | Mythique | 1 699 R | Coffre violet, par chance |
+
+- Le lot des trois épiques n'est plus proposé à un joueur qui en possède déjà une.
+- Dès la sortie, on annonce que certaines légendaires arriveront aussi dans les coffres.
+- Essai au miroir avant achat (avec un dash d'essai pour les traînées). Différents, jamais meilleurs.
+
+### Les coffres *(première mise à jour, #172)*
+Un objet au hasard. Le joueur tape 5 fois sur le coffre, qui se transforme en route si l'objet est rare : en or pour
+une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le premier appui.
+
+| Coffre | Prix | Commun | Rare | Épique | Légendaire | Mythique |
+|---|---|---|---|---|---|---|
+| Vert | 300 pièces | 85 % | 13,9 % | 1 % | 0,1 % | 0 |
+| Bleu | 1 200 pièces | 0 | 90 % | 9,5 % | 0,5 % | 0 |
+| Violet | 4 500 pièces | 0 | 0 | 97 % | 2,7 % | 0,3 % |
+| Violet, 15e sans légendaire ni mythique | 4 500 pièces | 0 | 0 | 0 | 90 % | 10 % |
+| Légendaire | 499 R | 0 | 0 | 0 | 100 % | 0 |
+
+- **Garantie du violet** : le compteur est affiché et sauvegardé. Il repart à zéro après une légendaire ou un mythique.
+- **Contenu des coffres en pièces** : les objets de la boutique en pièces, sauf Tiger Instinct. Légendaires :
+  Puppeteer, Blackout, Clean Cut. Mythiques du violet : l'aura Eclipse et la figure Total Eclipse, qui ne s'obtient
+  que là.
+- **Contenu du coffre légendaire** : Jade Dragon, Puppeteer, Blackout ou Clean Cut, sans doublon, donc 4 coffres au
+  maximum.
+- **Jamais dans les coffres en pièces** : Jade Dragon, King's Aura, Tiger Instinct, Frost Aura et les 3 épiques vendues
+  en Robux.
+- **Pas de coffre mythique à vendre** : il apparaît seulement par chance. Le coffre violet l'annonce clairement, et
+  tout le serveur est prévenu quand quelqu'un en obtient un.
+
+**Doublons**
+- On tire d'abord la rareté, puis un objet que le joueur n'a pas.
+- S'il a déjà tous ceux de cette rareté, on lui rend des pièces : 100 (vert), 400 (bleu), 1 500 (violet).
+- Violet : quand il a les 3 légendaires, leur part passe aux mythiques, et inversement. S'il a tout, le coffre n'est
+  plus en vente pour lui. Un premier mythique demande donc 60 coffres au pire.
+- Vert et bleu : quand il a les 3 légendaires, leur part passe aux épiques.
+
+**Protections**
+- Nos pièces s'achètent en Robux : pour Roblox, ces coffres sont du
+  [hasard payant](https://create.roblox.com/docs/production/monetization/paid-random-items). Toutes les chances et la
+  garantie sont affichées avant l'achat, objet par objet, et suivent ce que le joueur possède déjà.
+- 5 coffres en pièces par jour et par joueur.
+- Là où le hasard payant est interdit, tous les coffres sont cachés. L'achat direct reste possible.
 
 ### L'offre de bienvenue
-- **99 R** = 1 500 pièces + traînée exclusive « Première étoile » (introuvable ailleurs). Valeur ~350 R.
+- **149 R** = 5 000 pièces + l'aura rare **Frost Aura**, introuvable ailleurs. Elle va avec la traînée Ice Breaker
+  (2 000 pièces).
 - Une fois par compte, dans les **7 jours** suivant la 1re partie. Limite affichée honnêtement, sans compte à
   rebours qui clignote.
 - Montrée **une seule fois** au récap de la 1re Coupe, ensuite seulement une icône en boutique.
@@ -1107,13 +1157,17 @@ quand il manque des pièces pour un achat.
 | Source | Fonctionnement |
 |---|---|
 | Creator Rewards (Roblox) | Roblox récompense les jeux où jouent chaque jour des joueurs qui dépensent (≥ 9,99 $). **Priorité business : faire revenir les joueurs chaque jour.** (Remplace l'ancien « revenu Premium », supprimé en juillet 2025) |
-| Cadeau Premium gratuit | Abonnés Roblox Premium : traînée exclusive « Premium » à la 1re connexion + 10 % de pièces + icône. Les autres voient « Exclusif abonnés Premium » |
-| Pubs vidéo récompensées | Au récap : pièces de la Coupe x2, 3 fois par jour, jamais forcées. Possibles seulement si jeu public, > 2 000 visiteurs/mois, questionnaire de maturité rempli, propriétaire 13+ vérifié par pièce d'identité, format natif Roblox. Roblox annonçait jusqu'à ~3 % des gains au début |
+| Pubs vidéo récompensées *(à revoir)* | L'idée « pièces de la Coupe x2 » ne passe pas : Roblox veut une récompense aussi vendue en Robux dans le jeu, jamais au hasard. Piste : un petit pack de pièces. Jamais forcées. Possibles seulement si jeu public, > 2 000 visiteurs/mois, questionnaire de maturité rempli, propriétaire 13+ vérifié par pièce d'identité, format natif Roblox |
 | Panneaux de pub dans le hub | MAJ, discrets |
 
 ### Plus tard (détail en section 10)
-Boutique du jour, caisse payante (quand ~50 cosmétiques, chances affichées, bloquée en Belgique), passe de saison
-(~399-499 R, voie gratuite + voie payante, rien à acheter palier par palier, quand le jeu tourne bien), objets de saison, voix d'annonceur alternatives.
+Coffres (première mise à jour), VIP, gros packs de pièces, boutique du jour, passe de saison payant à partir de la
+saison 2 (~399 R, voie gratuite + voie payante, rien à acheter palier par palier), objets de saison, voix d'annonceur
+alternatives.
+
+- **Variantes de couleurs** d'auras déjà possédées, 5 000 à 10 000 pièces : un but pour ceux qui ont tout, sans créer
+  de nouvel effet.
+- **Cadeaux et échanges entre joueurs** : non au lancement (arnaques, comptes secondaires).
 
 ---
 
@@ -1159,16 +1213,15 @@ Chaque mise à jour = **1 nouveauté de jeu + 1 nouveauté boutique**.
 
 | MAJ | Nouveauté de jeu | Nouveauté boutique |
 |---|---|---|
-| MAJ 1 (~1 mois) | Nouvelle balle + nouvel événement de sol | Boutique du jour (4 objets qui tournent) |
-| MAJ 2 | Obstacles (piliers qui sortent du sol) | Objets Robux + pack d'emotes |
+| MAJ 1 (~1 mois) | Nouvelle balle + nouvel événement de sol | Les coffres (section 9) |
+| MAJ 2 | Obstacles (piliers qui sortent du sol) | Variantes de couleurs d'auras + boutique du jour (4 objets qui tournent) |
 | MAJ 3 | PNJ rouleau (en ligne droite) + nouvelle figure | Objets Robux |
-| MAJ 4 | Course sur les murs | 1er passe de saison (~6 semaines) |
+| MAJ 4 | Course sur les murs | Nouvelle saison du passe (~6 semaines) |
 | MAJ 5 | Mode balle aux prisonniers (2e mode) | Objets du nouveau mode |
 
-- À chaque MAJ aussi : nouveaux objets Collection Robux, nouveau pack d'emotes, 2-3 nouveaux succès.
+- À chaque MAJ aussi : nouveaux cosmétiques, dont parfois un objet vendu en Robux, et 2-3 nouveaux succès.
 - Selon les besoins : mini-jeux en tribune (si l'attente est trop longue), défis de la semaine, voix d'annonceur
   alternatives, panneaux de pub.
-- Quand ~50 cosmétiques : caisse payante (chances affichées, bloquée en Belgique).
 - Fêtes : arène décorée + objets de saison limités.
 - **L'ordre est ajustable** selon les chiffres après la sortie.
 
