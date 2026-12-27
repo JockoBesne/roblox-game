@@ -75,7 +75,8 @@ local function track(player: Player, character: Model): Other
 	local items: { [Instance]: Item } = {}
 	local function add(item: Instance)
 		if item:IsA("BasePart") or item:IsA("Decal") then
-			items[item] = { effect = false, last = 0 }
+			local parent = item.Parent
+			items[item] = { effect = parent ~= nil and parent.Name == "AuraObjects", last = 0 } -- Controllers/AuraFx
 		elseif item:IsA("ParticleEmitter") or item:IsA("Trail") or item:IsA("Beam") then
 			items[item] = { effect = true, last = 0 }
 		end

@@ -7,13 +7,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-export type Stage = {
-	character: Model,
-	root: BasePart,
-	ground: number, -- à ajouter aux hauteurs, pour les avatars plus grands ou plus petits
-	folder: Folder,
-	places: { [string]: Attachment },
-}
+local AuraFx = require(script.Parent.AuraFx)
+local Kit = require(script.Parent.Auras.Kit)
+
+type Stage = Kit.Stage
 export type Scene = (stage: Stage) -> ((time: number) -> (), (() -> ())?)
 
 -- 0 avant a, 1 après b, tout droit entre les deux.
@@ -30,6 +27,13 @@ local function origin(stage: Stage): CFrame
 end
 
 local scenes: { [string]: Scene } = {}
+
+-- Les emotes des grandes auras : une par module du dossier Auras.
+for id, aura in AuraFx.auras do
+	scenes[id] = function(stage)
+		return aura.emote(stage, AuraFx.worns)
+	end
+end
 
 -- ------------------------------------------------------------------ Untouchable : six balles du jeu se figent autour de lui
 -- Mêmes places que BALLES dans art/emotes/effets.py (la première est au bout de son doigt).

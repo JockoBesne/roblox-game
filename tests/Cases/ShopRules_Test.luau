@@ -98,12 +98,25 @@ return function(t)
 				expect.equal(parts.Intro ~= "", published)
 			end
 			local model = ReplicatedStorage.Assets.Cosmetics.Emotes:FindFirstChild(id)
-			expect.equal(model ~= nil, Catalog.byId[id].rarity ~= "Common") -- une commune n'est qu'un geste
+			local item = Catalog.byId[id] -- nil : une grande aura pas encore en vente
+			if item and item.category == "Auras" then
+				expect.truthy(published) -- en vente : la touche Emote doit jouer son emote
+			end
+			expect.equal(model ~= nil, item == nil or item.rarity ~= "Common") -- une commune n'est qu'un geste
 			if model then
 				expect.equal(typeof(model:GetAttribute("Boucle")), "number") -- lu par Controllers/EmoteFx
 			end
-			for _, piece in if model then model:GetDescendants() else {} do
-				for _, property in { "Texture", "SoundId", "MeshId", "TextureId" } do
+			local pieces = if model then model:GetDescendants() else {}
+			local aura = ReplicatedStorage.Assets.Cosmetics.Auras:FindFirstChild(id)
+			for _, piece in if aura then aura:GetDescendants() else {} do -- l'emote copie les objets de son aura
+				table.insert(pieces, piece)
+			end
+			for _, piece in pieces do
+				if piece:IsA("BasePart") then
+					expect.truthy(piece.Anchored)
+					expect.falsy(piece.CanCollide or piece.CanTouch or piece.CanQuery)
+				end
+				for _, property in { "Texture", "SoundId", "MeshId", "TextureId", "TextureID" } do
 					local ok, address = pcall(function()
 						return (piece :: any)[property]
 					end)
