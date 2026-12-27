@@ -247,6 +247,7 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 		local reach = (if humanoid then humanoid.HipHeight else 2) + part.Size.Y / 2 + 0.5
 		local params = RaycastParams.new()
 		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.CollisionGroup = Config.PlayersGroup
 		params.FilterDescendantsInstances = { character }
 		onGround = workspace:Raycast(part.Position, Vector3.new(0, -reach, 0), params) ~= nil
 	end
@@ -298,7 +299,8 @@ function CharacterFx.dash(character: Model, own: boolean, grounded: boolean?)
 			glow:Destroy()
 		end
 		for item, before in faded do
-			item.LocalTransparencyModifier = before
+			-- Les autres : Controllers/NearFade remet aussitôt la sienne s'ils sont près de moi.
+			item.LocalTransparencyModifier = if owner == player then before else 0
 		end
 	end)
 end
