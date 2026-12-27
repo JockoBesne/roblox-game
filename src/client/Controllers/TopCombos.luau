@@ -179,7 +179,7 @@ local function makeRow(panel: Frame, player: Player, y: number): Row
 	Cartoon.corner(avatar, UDim.new(0.25, 0))
 	Cartoon.outline(avatar, 1.5)
 
-	local name = Cartoon.label(frame, "PlayerName", player.DisplayName, 16, WHITE, 1.5)
+	local name = Cartoon.label(frame, "PlayerName", player.DisplayName, 17, WHITE, 1.5)
 	name.TextScaled = false
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.TextTruncate = Enum.TextTruncate.AtEnd
