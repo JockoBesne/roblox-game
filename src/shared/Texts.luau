@@ -11,6 +11,8 @@ return {
 	Wave = "Wave %d",
 	Joker = "JOKER", -- case vide d'une carte joker
 	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
+	ThousandsSeparator = ",", -- 12,500 : un seul caractère, sans accent
+	TitleMark = "!", -- après le titre des fenêtres
 
 	-- Salle d'attente
 	NextRoundIn = "Starting in %d s",
@@ -346,6 +348,9 @@ return {
 		DragButtons = "Drag your buttons anywhere you want",
 		Done = "DONE",
 		Reset = "RESET",
+		Language = "Language",
+		LanguageAuto = "AUTO", -- langue du compte Roblox ; les autres sont écrites dans leur langue (Util/Settings)
+		LanguageNote = "The language changes next time you join or start a match",
 	},
 	Achievements = {
 		Open = "TROPHIES", -- bouton du hub

@@ -165,8 +165,8 @@ local function partName(attachment: Instance): string
 	return if typeof(name) == "string" then name else "UpperTorso"
 end
 
--- Pose les effets `equipped` (catégorie → id) sur un personnage R15 déjà chargé : celui d'un joueur, ou le sosie de
--- l'aperçu (Controllers/CosmeticDemo). Nil si aucun effet n'existe. À retirer avec Cosmetics.undress.
+-- Pose les effets `equipped` (catégorie → id) sur un personnage R15 déjà chargé : celui d'un joueur, un mannequin de
+-- la boutique (Controllers/Mannequins) ou le sosie de l'aperçu (Controllers/CosmeticDemo). Nil si aucun effet n'existe. À retirer avec Cosmetics.undress.
 function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Look?
 	local trailFolder = asset("Trails", equipped.Trails)
 	local auraFolder = asset("Auras", equipped.Auras)

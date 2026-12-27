@@ -273,7 +273,8 @@ function CosmeticDemo.new(): Demo?
 		end
 		local now = os.clock()
 		if began == 0 and (not loading() or now - chosenAt > LOAD_WAIT) then
-			began = now + 0.3
+			-- Figures : FigureFx ignore un bond relancé trop tôt après celui de l'objet montré juste avant.
+			began = now + (if legs[1].height > 0 then Config.Figures.Cooldown * 0.8 else 0.3)
 		end
 		if began == 0 or now < began then
 			stand(-legs[1].reach / 2, 0, FRONT)

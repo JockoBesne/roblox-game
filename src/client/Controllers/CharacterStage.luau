@@ -84,6 +84,7 @@ function CharacterStage.new(stage: GuiObject): Stage
 	local full: ScreenGui? = nil -- plein écran ouvert
 	local area = stage -- où se montre le sosie : le trou, ou tout l'écran
 	local hidden: { ScreenGui } = {} -- menus cachés par le plein écran
+	local before = CFrame.identity -- vue du joueur, rendue à la fermeture
 	local fov = 70 -- champ de vision du joueur, rendu en quittant le plein écran
 
 	-- Un seul doigt ou le bouton gauche ; le relâcher n'importe où arrête.
@@ -104,6 +105,7 @@ function CharacterStage.new(stage: GuiObject): Stage
 		if not full then
 			return
 		end
+		local selecting = GuiService.SelectedObject ~= nil -- manette ; lu avant de détruire le bouton choisi
 		ContextActionService:UnbindAction("StageBack")
 		full:Destroy()
 		full = nil
@@ -114,7 +116,7 @@ function CharacterStage.new(stage: GuiObject): Stage
 		end
 		table.clear(hidden)
 		workspace.CurrentCamera.FieldOfView = fov
-		if GuiService.SelectedObject then
+		if selecting then
 			GuiService.SelectedObject = viewButton
 		end
 	end
@@ -181,7 +183,7 @@ function CharacterStage.new(stage: GuiObject): Stage
 			return
 		end
 		demo = made
-		fov = cam.FieldOfView
+		fov, before = cam.FieldOfView, cam.CFrame
 		cam.CameraType = Enum.CameraType.Scriptable
 		table.insert(
 			connections,
@@ -198,7 +200,9 @@ function CharacterStage.new(stage: GuiObject): Stage
 				cam.CFrame = CFrame.lookAt(target + Vector3.new(0, 0.08, 1) * distance, target)
 				local center = area.AbsolutePosition + size / 2
 				local ray = cam:ScreenPointToRay(center.X, center.Y)
-				cam.CFrame = cam.CFrame.Rotation + (target - ray.Direction.Unit * distance)
+				-- Distance mesurée droit devant la caméra : le trou est sur le côté, le rayon qui y mène est plus long.
+				local along = ray.Direction / ray.Direction:Dot(cam.CFrame.LookVector)
+				cam.CFrame = cam.CFrame.Rotation + (target - along * distance)
 			end)
 		)
 		table.insert(connections, stage.InputBegan:Connect(grab))
@@ -243,6 +247,7 @@ function CharacterStage.new(stage: GuiObject): Stage
 		current.destroy()
 		local cam = workspace.CurrentCamera
 		if cam then
+			cam.CFrame = before
 			cam.CameraType = Enum.CameraType.Custom
 		end
 	end

@@ -916,7 +916,7 @@ function Profile.start()
 		for tab, b in tabs do
 			paintTab(b, tab == id)
 		end
-		title.Text = `{T.Titles[id]}!`
+		title.Text = T.Titles[id] .. Texts.TitleMark
 		-- Au vestiaire, la fenêtre est trouée : son fond et le voile sont faits par CharacterStage.
 		local hole = id == "Wardrobe"
 		window.BackgroundTransparency = if hole then 1 else 0
@@ -969,11 +969,11 @@ function Profile.start()
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
+			closePage() -- d'abord : quitter le plein écran du vestiaire choisit un bouton de la page
 			local chosen = GuiService.SelectedObject
-			if chosen and chosen:IsDescendantOf(window) then
-				GuiService.SelectedObject = nil -- manette : ne pas rester sur un bouton invisible
+			if chosen and (chosen:IsDescendantOf(window) or not chosen:IsDescendantOf(game)) then
+				GuiService.SelectedObject = nil -- manette : ne pas rester sur un bouton invisible ou détruit
 			end
-			closePage()
 			if removing then
 				removing:Disconnect()
 				removing = nil
