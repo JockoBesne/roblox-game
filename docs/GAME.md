@@ -955,8 +955,8 @@ complète et à jour est dans `Shared/Catalog`.
 | Ember Drift | Commun | 500 | Quelques braises orange flottent autour du joueur et montent doucement, comme au-dessus d'un feu de camp |
 | Battle Aura | Rare | 2 000 | Des flammes d'énergie violettes montent du sol autour des pieds et flambent d'un coup à chaque dash |
 | Frost Aura | Rare | Offre de bienvenue | Une brume glacée aux pieds avec de petits cristaux de givre ; à chaque dash, un éclat de givre jaillit autour du joueur |
-| Crimson Rage | Épique | idée, pas créée | Une vapeur d'énergie rouge s'échappe du corps et les yeux brillent, comme un guerrier en colère. Plus le combo monte, plus la vapeur est épaisse et rapide |
-| Divine Wrath | Légendaire | idée, pas créée | Toujours : halo blanc parcouru d'éclairs dorés, sol fissuré sous les pieds, morceaux de roche qui flottent autour des chevilles. Au dash : mur du son au départ (anneau d'air blanc et « boum »), sol arraché sur le trajet. Avec le combo : plus de roches et d'éclairs. Dernier survivant : la foudre tombe du ciel sur le joueur, le sol éclate en cratère, des ailes d'éclairs s'ouvrent dans son dos |
+| Crimson Rage | Épique | retirée (#303) | Une vapeur d'énergie rouge s'échappe du corps et les yeux brillent, comme un guerrier en colère. Plus le combo monte, plus la vapeur est épaisse et rapide |
+| Divine Wrath | Légendaire | retirée (#303) | Toujours : halo blanc parcouru d'éclairs dorés, sol fissuré sous les pieds, morceaux de roche qui flottent autour des chevilles. Au dash : mur du son au départ (anneau d'air blanc et « boum »), sol arraché sur le trajet. Avec le combo : plus de roches et d'éclairs. Dernier survivant : la foudre tombe du ciel sur le joueur, le sol éclate en cratère, des ailes d'éclairs s'ouvrent dans son dos |
 
 - Ensembles assortis : Flame Streak + Ember Drift (feu), Ice Breaker + Frost Aura (glace).
 - Une aura ne doit jamais faire paraître le joueur plus gros qu'il n'est (sinon les touches semblent injustes) :
