@@ -101,9 +101,22 @@ Catalog.items = {
 	item("CleanCut", "Clean Cut", "Emotes", "Legendary"),
 } :: { Item }
 
--- id → objet
+-- Objets pas encore proposés aux joueurs : absents de la boutique, et leur prix infini rend l'achat impossible. Seul le
+-- compte testeur les a (Systems/PlayerData). Ici, les 4 grandes auras (#332), en attendant les coffres (#172).
+local function reserved(id: string, name: string, category: Category, rarity: Rarity): Item
+	return { id = id, name = name, category = category, rarity = rarity, price = math.huge }
+end
+Catalog.reserved = {
+	reserved("KingsAura", "King's Aura", "Auras", "Legendary"),
+	reserved("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
+	reserved("Puppeteer", "Puppeteer", "Auras", "Legendary"),
+	reserved("EclipseAura", "Eclipse", "Auras", "Legendary"),
+} :: { Item }
+
+-- Tous les objets, réservés compris ; et id → objet
+Catalog.all = table.move(Catalog.reserved, 1, #Catalog.reserved, #Catalog.items + 1, table.clone(Catalog.items))
 Catalog.byId = {} :: { [string]: Item }
-for _, entry in Catalog.items do
+for _, entry in Catalog.all do
 	Catalog.byId[entry.id] = entry
 end
 

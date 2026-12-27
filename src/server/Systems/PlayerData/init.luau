@@ -32,6 +32,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local PlayerDataRules = require(script.PlayerDataRules)
+local Testers = require(script.Parent.Parent.Testers)
 local RunStatsRules = require(script.Parent.RunStats.RunStatsRules)
 
 local PlayerData = {
@@ -150,6 +151,8 @@ local function onPlayerAdded(player: Player)
 	local test = Catalog.studioTest
 	if test then
 		profile.Data.Coins = math.max(profile.Data.Coins, test.coins) -- essais de la boutique (Shared/Catalog)
+	elseif Testers[player.UserId] then -- jeu publié seulement : en Studio, on essaie les achats
+		PlayerDataRules.unlockAll(profile.Data)
 	end
 	publish(player, profile)
 	-- Hub : récap de la dernière Coupe, montré une seule fois.

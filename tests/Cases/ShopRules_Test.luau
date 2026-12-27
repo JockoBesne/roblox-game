@@ -91,6 +91,36 @@ return function(t)
 		return data
 	end
 
+	t.test("objets réservés : absents de la boutique, jamais achetables, portés seulement si possédés", function()
+		for _, item in Catalog.reserved do
+			expect.equal(table.find(Catalog.items, item), nil)
+			local data = PlayerDataRules.template()
+			data.Coins = 1e15
+			expect.falsy(ShopRules.buy(data, item.id))
+			expect.falsy(ShopRules.equip(data, item.id))
+			expect.equal(data.Coins, 1e15)
+		end
+	end)
+
+	t.test("compte testeur : tout est ouvert, rien n'est perdu, la sauvegarde reste valable", function()
+		local data = PlayerDataRules.template()
+		data.Coins, data.Wins = 5000000, 3
+		PlayerDataRules.sanitize(data) -- comme au chargement : convertit d'abord l'ancienne courbe d'XP
+		PlayerDataRules.unlockAll(data)
+		PlayerDataRules.unlockAll(data) -- à chaque connexion
+		expect.equal(data.Coins, 5000000)
+		expect.equal(data.Wins, 3)
+		for _, item in Catalog.all do
+			expect.truthy(ShopRules.equip(data, item.id))
+		end
+		expect.truthy(ShopRules.setEmote(data, 5, "Clap"))
+		expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 500))
+		PlayerDataRules.sanitize(data)
+		expect.equal(data.Equipped.Auras, "EclipseAura")
+		expect.equal(data.CardBorder, 500)
+		expect.truthy(data.Pass.Gold)
+	end)
+
 	t.test("emotes : équiper remplit les emplacements ouverts, puis remplace le premier", function()
 		local data = withEmotes()
 		for _, id in { "Clap", "PeaceSign", "Facepalm" } do
