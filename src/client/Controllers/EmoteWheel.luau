@@ -236,7 +236,7 @@ end
 
 local function onAction(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
 	-- Menu ouvert, ou bouton choisi avec la croix de la manette : la touche ne sert pas à l'emote.
-	if Freeze.held() or GuiService.SelectedObject then
+	if not wheel and (Freeze.held() or GuiService.SelectedObject) then
 		return Enum.ContextActionResult.Pass
 	end
 	local touch = input.UserInputType == Enum.UserInputType.Touch

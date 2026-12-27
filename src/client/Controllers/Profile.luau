@@ -740,7 +740,8 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			for i = 1, emoteSlots() do
 				if not all[Equipped.EMOTE_SLOTS[i]] then
 					slot = i
-					break
+					Net.fireServer("Equip", id) -- le serveur prend le premier libre : deux appuis rapides ne s'écrasent pas
+					return
 				end
 			end
 		end
