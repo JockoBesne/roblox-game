@@ -9,6 +9,8 @@ return {
 
 	-- Vagues et pauses
 	Wave = "Wave %d",
+	Joker = "JOKER", -- case vide d'une carte joker
+	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
 
 	-- Salle d'attente
 	NextRoundIn = "Starting in %d s",
@@ -163,6 +165,7 @@ return {
 	MoggedAura = "AURA", -- au-dessus des compteurs du joueur et du vampire
 	LastSurvivor = "Last one standing!",
 	RecapTitle = "Cup complete!",
+	RecapTiers = { "BRONZE", "SILVER", "GOLD", "AURA", "MYTHIC" }, -- pastille d'une ligne (Util/RecapTiers)
 	RecapWave = "Wave reached: %d",
 	RecapCoins = "Coins earned: %d",
 	-- Récap complet (partie : Controllers/Recap à l'élimination ou à la fin ; hub : HubRecap), Controllers/RunSummary
@@ -350,6 +353,7 @@ return {
 		Locked = "NOT UNLOCKED YET",
 		Wear = "WEAR TITLE",
 		Remove = "REMOVE TITLE",
+		Tiers = { Bronze = "BRONZE", Silver = "SILVER", Gold = "GOLD", Aura = "LEGENDARY", Hidden = "HIDDEN" },
 	},
 
 	-- Hub : fenêtre d'aide (Controllers/HelpMenu). icon : nom dans Controllers/HubButtons.
