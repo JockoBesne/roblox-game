@@ -25,7 +25,8 @@ Catalog.rarities = { "Common", "Rare", "Epic", "Legendary", "Mythic" } :: { Rari
 Catalog.prices = { Common = 500, Rare = 2000, Epic = 6000 } :: { [Rarity]: number }
 
 -- Coffres de l'onglet CHESTS (#172). EXEMPLES : prix et chances à fixer par Gwendal, rien n'est encore en vente.
--- TODO(Paul) : tirage et vente côté serveur, avec PolicyService (ArePaidRandomItemsRestricted).
+-- TODO(Paul) : tirage et vente côté serveur, avec PolicyService (ArePaidRandomItemsRestricted). La boutique affiche des
+-- chances égales entre les objets d'une rareté (Shop.oddsDetails) : un tirage qui écarte les doublons doit la changer aussi.
 Catalog.chests = {
 	{
 		id = "CommonChest",

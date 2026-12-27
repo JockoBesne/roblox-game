@@ -737,8 +737,9 @@ function Shop.start()
 		table.clear(outlines)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
-		if selected == nil then
+		if not selected or not table.find(list, selected) then -- rien de choisi, ou caché par le filtre
 			selected = list[1]
+			details = false
 		end
 		for order, item in list do
 			card(item, order, mine, equipped)

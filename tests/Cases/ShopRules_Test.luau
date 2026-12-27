@@ -44,7 +44,9 @@ return function(t)
 			end
 			expect.truthy(math.abs(total - 100) < 1e-9)
 			expect.truthy(chest.price < Catalog.prices[chest.rarity])
-			expect.falsy(ShopRules.buy(PlayerDataRules.template(), chest.id)) -- un coffre ne s'achète pas comme un objet
+			local data = PlayerDataRules.template()
+			data.Coins = 1000000
+			expect.falsy(ShopRules.buy(data, chest.id)) -- un coffre ne s'achète pas comme un objet
 		end
 	end)
 
