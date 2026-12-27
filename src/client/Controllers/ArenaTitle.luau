@@ -645,6 +645,9 @@ local function font(name: string, weight: Enum.FontWeight?): Font
 	return Font.new(`rbxasset://fonts/families/{name}.json`, weight or Enum.FontWeight.Regular)
 end
 
+-- Nom sous le personnage que montre la caméra (Controllers/Cinematic) : au tiers haut, il lui cacherait le visage.
+local LOW = 0.72
+
 local STYLES: { [string]: Style } = {
 	Sport = {
 		font = font("Oswald", Enum.FontWeight.Bold),
@@ -674,7 +677,7 @@ local STYLES: { [string]: Style } = {
 		depth = 0,
 		edge = Color3.fromHex("0d2a17"),
 		thickness = 2.2,
-		at = 0.3,
+		at = LOW,
 		height = 0.1,
 		margin = 1.6,
 		shade = 0.62,
@@ -691,7 +694,7 @@ local STYLES: { [string]: Style } = {
 		depth = 0,
 		edge = PANEL,
 		thickness = 1,
-		at = 0.3,
+		at = LOW,
 		height = 0.088,
 		margin = 1.4,
 		shade = 0.3,
@@ -708,7 +711,7 @@ local STYLES: { [string]: Style } = {
 		depth = 4.5,
 		edge = Color3.fromHex("261203"),
 		thickness = 2.2,
-		at = 0.3,
+		at = LOW,
 		height = 0.108,
 		margin = 2.6,
 		shade = 0.6,
@@ -725,7 +728,7 @@ local STYLES: { [string]: Style } = {
 		depth = 4.5,
 		edge = Color3.fromHex("120302"),
 		thickness = 2.2,
-		at = 0.7, -- sous le vampire : au tiers haut, le nom lui cacherait le visage
+		at = LOW,
 		height = 0.112,
 		margin = 1.6,
 		shade = 0.6,
