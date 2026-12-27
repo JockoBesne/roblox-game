@@ -21,6 +21,7 @@ local CharacterStage = require(script.Parent.CharacterStage)
 local Cosmetics = require(script.Parent.Cosmetics)
 local Emotes = require(script.Parent.Emotes)
 local Freeze = require(script.Parent.Freeze)
+local HubButtons = require(script.Parent.HubButtons)
 local Settings = require(script.Parent.Settings)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -130,13 +131,7 @@ function Shop.start()
 	gui.DisplayOrder = 12 -- au-dessus du porte-monnaie et du HUD du hub, sous les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Bouton SHOP toujours visible dans le hub, à gauche au milieu (le joystick mobile est en bas à gauche).
-	local openButton = Cartoon.button(gui, "OpenShop", Texts.ShopTitle, Cartoon.YELLOW, 24)
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.Position = UDim2.new(0, 12, 0.5, 0)
-	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	openButton.Size = UDim2.fromScale(if compact then 0.2 else 0.13, if compact then 0.12 else 0.075)
-	openButton.Rotation = -4
+	local openButton = HubButtons.new(gui, "Shop", Texts.ShopTitle, Cartoon.YELLOW, compact)
 
 	-- Voile plein écran derrière la fenêtre : un clic à côté ne lance pas de figure et ferme la boutique.
 	local backdrop = Instance.new("TextButton")
