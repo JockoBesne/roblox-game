@@ -114,7 +114,7 @@ function AchievementsMenu.start()
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title .. "!", 44, nil, 3)
+	local title = Cartoon.label(header, "Title", T.Title .. Texts.TitleMark, 44, nil, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	place(title, 0.03, 0.16, if compact then 0.28 else 0.35, 0.66)
 	local tabs: { [string]: TextButton } = {}
@@ -418,7 +418,7 @@ function AchievementsMenu.start()
 	local function showTab(id: string)
 		arenasPage.Visible = id == "Arenas"
 		badgesPage.Visible = not arenasPage.Visible
-		title.Text = (if arenasPage.Visible then Texts.Arenas.Title else T.Title) .. "!"
+		title.Text = (if arenasPage.Visible then Texts.Arenas.Title else T.Title) .. Texts.TitleMark
 		for tab, b in tabs do
 			local on = tab == id
 			local label = b:FindFirstChild("Label") :: TextLabel
