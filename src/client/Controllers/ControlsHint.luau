@@ -1,6 +1,6 @@
 --!strict
 -- Rappel des touches, en petit à droite de l'écran (hub et partie) : se déplacer, sauter, double saut, dash, figure,
--- boutique (hub), réglages ; à la manette, aussi le curseur (clic du stick droit, R3), qui sert à cliquer sur les
+-- emote (si une est équipée), boutique (hub), réglages ; à la manette, aussi le curseur (clic du stick droit, R3), qui sert à cliquer sur les
 -- boutons à l'écran. Caché si le joueur l'a décoché dans le menu Réglages (Settings.shown("Controls")).
 -- Clavier ou manette : sur téléphone, les boutons à l'écran suffisent. Suit UserInputService.PreferredInput (un
 -- joueur qui passe du clavier à la manette ou au tactile voit le rappel changer ou disparaître).
@@ -14,6 +14,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -23,7 +24,8 @@ local ControlsHint = {}
 local ROW_HEIGHT = 22 -- px
 local WIDTH = 206 -- px
 
-local function rows(gamepad: boolean): { { string } }
+-- Aussi pour la fenêtre d'aide (Controllers/HelpMenu) : { touche, action }.
+function ControlsHint.rows(gamepad: boolean): { { string } }
 	local t = Texts.Controls
 	local key = Settings.label
 	local keys = if gamepad then Settings.get().Pad else Settings.get().Keys
@@ -35,6 +37,9 @@ local function rows(gamepad: boolean): { { string } }
 		{ key(keys.Dash), t.Dash },
 		{ key(keys.Figure), t.Figure },
 	}
+	if Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped")).Emotes then
+		table.insert(list, { key(keys.Emote), t.Emote })
+	end
 	if Place == "Hub" then
 		table.insert(list, { key(keys.Interact), t.Shop })
 	end
@@ -51,7 +56,7 @@ local function build(gamepad: boolean): ScreenGui
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -1 -- sous les autres écrans (récap, cartes)
 
-	local list = rows(gamepad)
+	local list = ControlsHint.rows(gamepad)
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(1, 0.5)
 	panel.Position = UDim2.new(1, -10, 0.62, 0)
@@ -97,6 +102,7 @@ function ControlsHint.start()
 	rebuild()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(rebuild)
 	Settings.changed.connect(rebuild)
+	Players.LocalPlayer:GetAttributeChangedSignal("Equipped"):Connect(rebuild)
 
 	-- Manette : clic du stick droit = curseur virtuel de Roblox (stick pour viser, A pour cliquer), et retour.
 	-- Priorité au-dessus du blocage de Controllers/Freeze, pour s'en servir dans les menus.

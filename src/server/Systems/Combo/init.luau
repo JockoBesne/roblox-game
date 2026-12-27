@@ -11,8 +11,8 @@
 --   à Combo.performing si le joueur saute ou dashe, pour élargir la zone, et à Combo.trick s'il fait une figure :
 --   corps plus petit et esquive qui compte double).
 -- - Combo.hit(player) : le joueur est touché, le combo est perdu (à moitié avec Filet de sécurité).
--- - Signaux (Systems/RunStats) : Combo.grazed(player, combo, points) après chaque esquive comptée, Combo.tookOff(player)
---   quand le serveur voit le joueur quitter le sol pendant une vague (relevé toutes les 0,25 s).
+-- - Signaux (Systems/RunStats) : Combo.grazed(player, combo, points, trick) après chaque esquive comptée,
+--   Combo.tookOff(player) quand le serveur voit le joueur quitter le sol pendant une vague (relevé toutes les 0,25 s).
 -- - Bonus : Souffle long (attribut LongBreath = cartes) allonge le combo, Frôleur (Grazer = cartes) paie les frôlements,
 --   Aimant à frissons (StyleMagnet = cartes) élargit la zone d'esquive (Combo.margin), Artiste (Artist) augmente les
 --   points d'une esquive en figure.
@@ -31,7 +31,7 @@ local RoundRules = require(script.Parent.Round.RoundRules)
 
 local Combo = {
 	Place = "Match", -- partie seulement (Shared/Bootstrap)
-	grazed = Signal.new() :: Signal.Signal<Player, number, number>,
+	grazed = Signal.new() :: Signal.Signal<Player, number, number, boolean>,
 	tookOff = Signal.new() :: Signal.Signal<Player>,
 }
 
@@ -108,15 +108,12 @@ function Combo.trick(player: Player, rootY: number, floorY: number): boolean
 		and (since == nil or now - since < Config.Combo.MaxAirTime) -- pas de petit corps pour qui flotte
 end
 
--- Une balle vient de frôler le joueur sans le toucher : +1 au combo, ou TrickPoints en figure (ArtistPoints avec Artiste).
+-- Une balle vient de frôler le joueur sans le toucher : le combo monte (ComboRules.points).
 function Combo.graze(player: Player, trick: boolean)
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return
 	end
-	local points = if not trick
-		then 1
-		elseif player:GetAttribute("Artist") == true then Config.Combo.ArtistPoints
-		else Config.Combo.TrickPoints
+	local points = ComboRules.points(trick, player:GetAttribute("Artist") == true, number(player, "Level"))
 	local mine = paidFor(player)
 	local grazer = number(player, "Grazer")
 	if grazer > 0 then
@@ -132,7 +129,7 @@ function Combo.graze(player: Player, trick: boolean)
 		player:SetAttribute("LastTrickAt", now) -- avant Combo : le client affiche « FIGURE ! »
 	end
 	player:SetAttribute("Combo", combo) -- après ComboUntil : le client lit les deux quand Combo change
-	Combo.grazed.fire(player, combo, points)
+	Combo.grazed.fire(player, combo, points, trick)
 	if trick then
 		Score.figure(player, combo) -- esquive en figure : la figure est validée
 	end

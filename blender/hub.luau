@@ -34,17 +34,17 @@ local SPAWN_Z, PORTAL_Z = 45, -28
 -- Portails des arènes, de gauche à droite vu de l'arrivée : nom, couleur, angle sur la place (degrés, de +X vers +Z).
 -- L'Inferno est à part : perché au centre, derrière PLAY NOW (le but de la Coupe), et enchaîné.
 local ARENAS = {
-	{ "Sport", "2E9E4F", -154 },
-	{ "Forest", "5C8A2E", -122 },
-	{ "Neon", "00E5FF", -58 },
-	{ "Gladiator", "C9A15A", -26 },
+	{ "Sport", "2E9E4F", -146 },
+	{ "Forest", "5C8A2E", -118 },
+	{ "Neon", "00E5FF", -62 },
+	{ "Gladiator", "C9A15A", -34 },
 }
 local INFERNO = { "Inferno", "FF5A14" }
 -- Boutique à droite de l'arrivée : une maison, un mannequin par catégorie dans ses vitrines (x depuis le milieu du dos,
 -- +x = à gauche vu de face).
 local SHOP_ANGLE = 24
 local MANNEQUINS = { { "Trails", 21.5 }, { "Auras", 14 }, { "Figures", -14 }, { "Counters", -18.5 }, { "Emotes", -23 } }
-local LAMPS = { 68, 112, 140, -138, -42, -8 }
+local LAMPS = { 68, 112, 140, -132, -48, -19.7 }
 
 -- Point de la place à l'angle a (degrés) et au rayon r, à la hauteur y, tourné vers le centre.
 local function onRing(a: number, r: number, y: number): CFrame

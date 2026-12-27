@@ -155,6 +155,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
 | Figure | Clic gauche ou E | Bouton rond | Y |
+| Emote (hors manche, si équipée) | G | Bouton rond | Croix vers le bas |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -284,6 +285,9 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
   réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran : « Départ dans X s ».
+- **Menu de gauche** (choisi par Paul, 27/12/2026) : PASS, MA CARTE, SHOP et SUCCÈS l'un sous l'autre, chacun avec son
+  pictogramme, puis deux petites tuiles. **AIDE** ouvre « Comment jouer ? » (règles, touches, bonus, combos).
+  **TON AVIS** ouvre la fenêtre d'avis de Roblox : on lit les réponses dans le Creator Hub, Audience › Feedback.
 - **Boutique des skins** : le catalogue de la section 9, en pièces. **Pas d'essai gratuit** : chaque objet a un
   **aperçu animé** dans la boutique, sur l'avatar du joueur. Deux portes d'entrée vers la même interface :
   - **Un stand dans le hub** : un vendeur et 4 ou 5 mannequins, un par type d'objet, qui portent **nos plus beaux
@@ -540,7 +544,7 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
 | Onde de choc | Rare (1 max) | Un cœur perdu fait éclater les balles proches | ✅ |
 | Filet de sécurité | Rare (1 max) | Touché, on ne perd que la moitié du combo | ✅ |
 | Dos au mur | Rare (1 max) | À 1 cœur : +20 % de vitesse, dash rechargé 1 s plus vite | ✅ |
-| Artiste | Rare (1 max) | Une esquive en figure vaut 3 points de combo au lieu de 2 | ✅ |
+| Artiste | Rare (1 max) | Une esquive en figure donne 1 point de combo de plus | ✅ |
 | Bulle d'aura | Épique | Une bulle tous les 10 points de combo, 1 fois par vague | ✅ |
 | Pacte du vampire | Épique | 1 cœur perdu tout de suite, dash rechargé 2× plus vite ; jamais proposé à 1 cœur | ✅ |
 | Tempête d'aura | Légendaire | Toutes les balles éclatent tous les 15 points de combo, 1 fois par vague | ✅ |
@@ -562,6 +566,10 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
   | En sautant | 7 studs | +1 |
   | En dash | 10 studs | +1 |
   | Pendant une figure (clic gauche ou E) | 10 studs | **+2** |
+
+  Le niveau du joueur ajoute **+1 point par esquive tous les 100 niveaux** (décision de Paul, 27/12/2026) : +4 au
+  niveau 403, +5 au plus, au niveau 500. Le bonus s'ajoute aussi aux figures (+7 au lieu de +2) et s'affiche « +4/5 »
+  à côté de COMBO dans « Mes stats ».
 
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
@@ -679,7 +687,8 @@ Coupe, soit ~1 000-1 500 pièces par heure.
 - Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
 - Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
 - Petit avantage (décision de Paul, 22/12/2026) : +0,03 % par niveau, **+15 % au niveau 500**, sur la vitesse, le saut,
-  la longueur et la recharge du dash, et les chances de cartes épiques et légendaires.
+  la longueur et la recharge du dash, et les chances de cartes épiques et légendaires. Et +1 point de combo par esquive
+  tous les 100 niveaux (section 5).
 
 ### Le score et les records
 **Score d'une Coupe** (sans plafond, affiché au récap) :

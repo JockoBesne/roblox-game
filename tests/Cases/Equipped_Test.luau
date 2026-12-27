@@ -5,8 +5,8 @@ return function(t)
 
 	t.test("objets équipés du catalogue, dans leur catégorie", function()
 		expect.deepEqual(
-			Equipped.decode('{"Trails":"InkStroke","Auras":"SpiritGlow","Emotes":"Clap"}'),
-			{ Trails = "InkStroke", Auras = "SpiritGlow", Emotes = "Clap" }
+			Equipped.decode('{"Trails":"InkStroke","Figures":"Shinobi","Emotes":"Clap"}'),
+			{ Trails = "InkStroke", Figures = "Shinobi", Emotes = "Clap" }
 		)
 	end)
 

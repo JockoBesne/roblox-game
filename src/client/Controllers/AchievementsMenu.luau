@@ -3,7 +3,7 @@
 -- Familles à gauche avec leur avancement, médaillons de la famille au milieu, succès choisi en grand à droite :
 -- condition, avancée (barre), titre qu'il donne et bouton pour le porter. Données : Controllers/Achievements.
 -- Second onglet, ARÈNES : les 5 arènes, ce que leur entraînement rapporte et le niveau du joueur (Controllers/Arenas).
--- Ouverture : bouton SUCCÈS à gauche, sous le bouton SHOP. Menu ouvert : le joueur ne bouge plus (Freeze).
+-- Ouverture : bouton SUCCÈS du menu de gauche (Controllers/HubButtons). Menu ouvert : le joueur ne bouge plus (Freeze).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -17,6 +17,7 @@ local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Freeze = require(script.Parent.Freeze)
+local HubButtons = require(script.Parent.HubButtons)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local T = Texts.Achievements
@@ -72,13 +73,7 @@ function AchievementsMenu.start()
 	gui.DisplayOrder = 12 -- comme la boutique : au-dessus du HUD du hub
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Bouton SUCCÈS sous le bouton SHOP (Controllers/Shop).
-	local openButton = Cartoon.button(gui, "OpenAchievements", T.Open, Cartoon.VIOLET, 24)
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	openButton.Size = UDim2.fromScale(if compact then 0.24 else 0.16, if compact then 0.12 else 0.075)
-	openButton.Position = UDim2.new(0, 12, 0.5 + (if compact then 0.15 else 0.1), 0)
-	openButton.Rotation = 3
+	local openButton = HubButtons.new(gui, "Achievements", T.Open, Cartoon.VIOLET, compact)
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"

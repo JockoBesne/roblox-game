@@ -53,4 +53,11 @@ return function(t)
 		expect.truthy(Level.boost(2) < 0.001)
 		expect.truthy(math.abs(Level.boost(9999) - 0.15) < 1e-9)
 	end)
+
+	t.test("combo : +1 par esquive tous les 100 niveaux, +5 au plus", function()
+		for level, bonus in { [1] = 0, [99] = 0, [100] = 1, [199] = 1, [403] = 4, [499] = 4, [500] = 5, [9999] = 5 } do
+			expect.equal(Level.combo(level), bonus)
+		end
+		expect.equal(Level.maxCombo, 5)
+	end)
 end
