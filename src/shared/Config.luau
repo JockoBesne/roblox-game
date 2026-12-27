@@ -251,6 +251,10 @@ return {
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 	},
+	-- Roue d'emotes : Free emplacements offerts, puis un prix en pièces par emplacement en plus (5 en tout au plus,
+	-- Util/Equipped.EMOTE_SLOTS). Prix provisoires, à fixer avec Gwendal.
+	EmoteSlots = { Free = 3, Prices = { 2000, 6000 } },
+
 	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.
 	-- Faites par art/emotes/exporter.py, publiées par le groupe.
 	Emotes = {

@@ -24,10 +24,30 @@ return function(t)
 		expect.deepEqual(Equipped.decode(42), {})
 	end)
 
-	t.test("touche Emote : l'emote équipée, sinon celle de l'aura", function()
-		expect.equal(Equipped.emote({ Emotes = "Clap", Auras = "KingsAura" }), "Clap")
-		expect.equal(Equipped.emote({ Auras = "KingsAura" }), "KingsAura")
-		expect.equal(Equipped.emote({ Auras = "Wildfire" }), nil) -- une aura sans emote
-		expect.equal(Equipped.emote({}), nil)
+	t.test("emplacements d'emotes : lus comme des emotes, clé inconnue ignorée", function()
+		expect.deepEqual(
+			Equipped.decode('{"Emotes2":"Clap","Emotes5":"PeaceSign","Emotes3":"Static","Emotes6":"Clap"}'),
+			{ Emotes2 = "Clap", Emotes5 = "PeaceSign" }
+		)
+		expect.equal(Equipped.keyOf({ Trails = "Static", Emotes2 = "Clap" }, "Clap"), "Emotes2")
+		expect.equal(Equipped.keyOf({ Trails = "Static" }, "Clap"), nil)
+	end)
+
+	t.test("roue : emotes dans l'ordre des emplacements, puis celle de l'aura", function()
+		expect.deepEqual(
+			Equipped.wheel({ Emotes4 = "Facepalm", Emotes = "Clap", Auras = "KingsAura" }),
+			{ "Clap", "Facepalm", "KingsAura" }
+		)
+		expect.deepEqual(Equipped.wheel({ Auras = "Wildfire" }), {}) -- une aura sans emote
+		expect.deepEqual(Equipped.wheel({}), {})
+	end)
+
+	t.test("roue : part visée, la 1re en haut puis dans le sens des aiguilles d'une montre", function()
+		expect.equal(Equipped.sector(0, -10, 4), 1)
+		expect.equal(Equipped.sector(10, 0, 4), 2)
+		expect.equal(Equipped.sector(0, 10, 4), 3)
+		expect.equal(Equipped.sector(-10, 0, 4), 4)
+		expect.equal(Equipped.sector(-1, -10, 5), 1) -- juste à gauche du haut : encore la 1re
+		expect.equal(Equipped.sector(3, 7, 1), 1)
 	end)
 end

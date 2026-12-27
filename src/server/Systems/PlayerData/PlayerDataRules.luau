@@ -12,6 +12,7 @@ local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
 local TrainingRules = require(script.Parent.Parent.Training.TrainingRules)
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Pass = require(ReplicatedStorage.Shared.Pass)
@@ -53,7 +54,8 @@ export type Data = {
 	BestWave: number, -- meilleure vague atteinte
 	BestArena: number, -- arènes atteintes, 0 à #Config.Arena.Order (portails du hub, #157)
 	Owned: { [string]: boolean }, -- objets du catalogue possédés (id → true), boutique #158
-	Equipped: { [string]: string }, -- objet équipé par catégorie (catégorie → id)
+	Equipped: { [string]: string }, -- objet équipé par catégorie (catégorie → id ; emotes : Util/Equipped.EMOTE_SLOTS)
+	EmoteSlots: number, -- emplacements d'emotes achetés, en plus de Config.EmoteSlots.Free
 	BestScore: number, -- meilleur score d'une Coupe
 	XP: number, -- niveau calculé par Shared/Util/Level
 	XPVersion: number, -- 0 = ancienne courbe d'XP (avant le 22/12/2026), convertie au chargement (sanitize)
@@ -99,6 +101,7 @@ function PlayerDataRules.template(): Data
 		BestArena = 0,
 		Owned = {},
 		Equipped = {},
+		EmoteSlots = 0,
 		BestScore = 0,
 		XP = 0,
 		XPVersion = 0,
@@ -119,6 +122,11 @@ function PlayerDataRules.template(): Data
 		Training = TrainingRules.empty(),
 		Receipts = {},
 	}
+end
+
+-- Emplacements d'emotes ouverts : ceux offerts et ceux achetés.
+function PlayerDataRules.emoteSlots(data: Data): number
+	return Config.EmoteSlots.Free + data.EmoteSlots
 end
 
 local BORDERS = { "CardBorder", "BarBorder", "AvatarBorder" } -- champs que setBorder peut écrire
@@ -180,12 +188,19 @@ function PlayerDataRules.sanitize(data: Data)
 			raw.Owned[id] = nil
 		end
 	end
-	-- Équipé : un objet du catalogue, de cette catégorie, possédé (un id retiré du catalogue est déséquipé,
+	raw.EmoteSlots = math.min(math.floor(raw.EmoteSlots), #Config.EmoteSlots.Prices)
+	-- Équipé : un objet du catalogue, de cette catégorie, possédé, dans un emplacement ouvert (un id retiré du catalogue est déséquipé,
 	-- mais reste dans Owned : on ne reprend jamais un achat).
-	for category, id in raw.Equipped do
+	for key, id in raw.Equipped do
 		local entry = if typeof(id) == "string" then Catalog.byId[id] else nil
-		if not entry or entry.category ~= category or not raw.Owned[id] then
-			raw.Equipped[category] = nil
+		local slot = table.find(Equipped.EMOTE_SLOTS, key)
+		if
+			not entry
+			or entry.category ~= Equipped.category(key)
+			or not raw.Owned[id]
+			or (slot and slot > PlayerDataRules.emoteSlots(raw))
+		then
+			raw.Equipped[key] = nil
 		end
 	end
 end
