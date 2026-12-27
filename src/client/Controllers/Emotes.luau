@@ -1,27 +1,18 @@
 --!strict
 -- Joue une emote de la boutique (#160) sur son propre personnage : Roblox la montre d'elle-même aux autres, sans remote.
--- Lancée par la touche « Emote » (G, croix vers le bas à la manette, bouton rond sur téléphone ; menu Réglages) quand une
--- emote est équipée (ou une grande aura, qui a la sienne), hors des manches. Rappuyer l'arrête.
+-- Choisie dans la roue (Controllers/EmoteWheel), hors des manches.
 --   Emotes.play(id) : le personnage se tourne vers la caméra et joue l'emote ; rend false si ce n'est pas possible.
 --   Emotes.stop()   : l'arrête. Elle s'arrête aussi toute seule dès que le joueur bouge, saute, dashe ou entre dans l'arène.
 -- L'entrée (Intro) se joue une fois, puis la boucle (Loop) prend le relais pendant OVERLAP secondes où les deux ont les
 -- mêmes poses (art/emotes/exporter.py) : l'enchaînement ne se voit pas. Effets et sons : Controllers/EmoteFx.
 
 local ContentProvider = game:GetService("ContentProvider")
-local ContextActionService = game:GetService("ContextActionService")
-local GuiService = game:GetService("GuiService")
 local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
-local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
-local Freeze = require(script.Parent.Freeze)
-local Settings = require(script.Parent.Settings)
-local TouchButtons = require(script.Parent.TouchButtons)
-
-local ACTION = "Emote"
 
 local COOLDOWN = 0.8 -- secondes entre deux lancements (Controllers/EmoteFx coupe les effets à 0,5 s)
 local OVERLAP = 0.3 -- MARGE de art/emotes/exporter.py
@@ -146,62 +137,26 @@ local function step()
 	end
 end
 
--- Télécharge l'emote équipée d'avance : sinon, au premier lancement, le personnage reste figé le temps du chargement.
-local function preload(id: string)
-	local entry = Config.Emotes[id]
-	if not entry then
-		return
-	end
+-- Télécharge ces emotes d'avance : sinon, au premier lancement, le personnage reste figé le temps du chargement.
+function Emotes.preload(ids: { string })
 	local list = {}
-	for _, assetId in { entry.Loop, entry.Intro or entry.Loop } do
-		local animation = Instance.new("Animation")
-		animation.AnimationId = assetId
-		table.insert(list, animation)
+	for _, id in ids do
+		local entry = Config.Emotes[id] -- toujours là pour une emote de la roue
+		for _, assetId in { entry.Loop, entry.Intro or entry.Loop } do
+			local animation = Instance.new("Animation")
+			animation.AnimationId = assetId
+			table.insert(list, animation)
+		end
 	end
 	task.spawn(ContentProvider.PreloadAsync, ContentProvider, list)
 end
 
--- Relie la touche et le bouton tactile à l'emote équipée ; rien pendant une manche ou sans emote.
-local bound = ""
-local function bind()
-	local id = Equipped.emote(Equipped.decode(player:GetAttribute("Equipped")))
-	if player:GetAttribute("Alive") == true then
-		id = nil
-	end
-	local settings = Settings.get()
-	local wanted = if id then `{id} {settings.Keys.Emote} {settings.Pad.Emote}` else ""
-	if wanted == bound then
-		return
-	end
-	bound = wanted
-	if not id then
-		ContextActionService:UnbindAction(ACTION)
-		return
-	end
-	preload(id)
-	ContextActionService:BindAction(ACTION, function(_, state)
-		-- Menu ouvert, ou bouton choisi avec la croix de la manette : la touche ne sert pas à l'emote.
-		if Freeze.held() or GuiService.SelectedObject then
-			return Enum.ContextActionResult.Pass
-		elseif state == Enum.UserInputState.Begin then
-			if current then
-				Emotes.stop()
-			else
-				Emotes.play(id)
-			end
-		end
-		return Enum.ContextActionResult.Sink
-	end, true, table.unpack(Settings.inputs("Emote")))
-	ContextActionService:SetTitle(ACTION, "Emote")
-	TouchButtons.place(ACTION, 0.3, -0.75, 0.6) -- au-dessus du saut, à droite de la figure
+function Emotes.playing(): boolean
+	return current ~= nil
 end
 
 function Emotes.start()
 	RunService.Heartbeat:Connect(step)
-	bind()
-	Settings.changed.connect(bind)
-	player:GetAttributeChangedSignal("Equipped"):Connect(bind)
-	player:GetAttributeChangedSignal("Alive"):Connect(bind)
 end
 
 return Emotes

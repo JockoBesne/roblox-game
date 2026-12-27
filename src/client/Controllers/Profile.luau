@@ -3,7 +3,8 @@
 -- - CARTE : la carte du joueur (Controllers/ProfileCard) et, à droite, ses succès à mettre en vitrine, ses titres,
 --   le cadre de sa carte, la bordure de sa barre d'XP et celle de son portrait en partie.
 -- - STATS : l'hexagone (Controllers/Hexagon), la barre de niveau et tous les chiffres de sa carrière.
--- - VESTIAIRE : les cosmétiques possédés ; toucher équipe ou retire, vu tout de suite sur le vrai personnage.
+-- - VESTIAIRE : les cosmétiques possédés ; toucher équipe ou retire, vu tout de suite sur le vrai personnage. Emotes :
+--   les emplacements de la roue (Controllers/EmoteWheel) sont au-dessus de la grille.
 -- Données : attributs du joueur (Types.luau). Le client demande (SetShowcase, SetBorder, EquipTitle, Equip…), le serveur
 -- décide : l'écran ne change que quand les attributs changent.
 -- Une page est construite quand on l'ouvre et détruite quand on la quitte : fermée, la fenêtre ne coûte rien.
@@ -678,7 +679,8 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 	local middle = panel(page, "Items", view)
 	place(middle, gridX, view.bodyY, 0.65 - gridX, view.bodyH)
 	local grid = gridOf(middle, view, if compact then 2 else 3, 1.12)
-	place(grid, 0.01, 0.015, 0.98, 0.97)
+	local slotRow = box(middle, "Slots")
+	place(slotRow, 0.03, 0.03, 0.94, 0.2)
 	local empty = box(middle, "Empty")
 	place(empty, 0.1, 0.3, 0.8, 0.4)
 	local emptyText = Cartoon.label(empty, "Text", T.Empty, 24, Cartoon.MUTED, 0)
@@ -715,10 +717,108 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 	local category: Catalog.Category = Catalog.categories[1]
 	local worn: string? = nil -- équipé affiché dans cette catégorie, pour fêter un changement
 	local buttons: { [string]: TextButton } = {}
+	local slot = 1 -- emplacement d'emote montré
+	local slotTouched = false -- choisi par le joueur : la prochaine emote va là ; sinon, au premier emplacement libre
+	local confirmUntil = 0 -- 2e appui attendu pour acheter l'emplacement suivant (os.clock)
+	local refresh: () -> ()
 
-	local function refresh()
+	local function keyShown(): string
+		return if category == "Emotes" then Equipped.EMOTE_SLOTS[slot] else category
+	end
+
+	local function emoteSlots(): number
+		local open = player:GetAttribute("EmoteSlots")
+		return if typeof(open) == "number" then open else Config.EmoteSlots.Free
+	end
+
+	local function wear(id: string, all: { [string]: string })
+		if category ~= "Emotes" then
+			Net.fireServer("Equip", id)
+			return
+		end
+		if not slotTouched then
+			for i = 1, emoteSlots() do
+				if not all[Equipped.EMOTE_SLOTS[i]] then
+					slot = i
+					Net.fireServer("Equip", id) -- le serveur prend le premier libre : deux appuis rapides ne s'écrasent pas
+					return
+				end
+			end
+		end
+		slotTouched = false
+		Net.fireServer("SetEmote", slot, id)
+	end
+
+	local function drawSlots(all: { [string]: string })
+		slotRow.Visible = category == "Emotes"
+		place(grid, 0.01, if slotRow.Visible then 0.25 else 0.015, 0.98, if slotRow.Visible then 0.735 else 0.97)
+		clearButtons(slotRow)
+		if not slotRow.Visible then
+			return
+		end
+		local open = emoteSlots()
+		for i, key in Equipped.EMOTE_SLOTS do
+			local item = if all[key] then Catalog.byId[all[key]] else nil
+			local price = Config.EmoteSlots.Prices[i - Config.EmoteSlots.Free]
+			local locked = i > open
+			local nextOne = i == open + 1
+			local rich = nextOne and Shop.wallet(player) >= price
+			local asking = nextOne and os.clock() < confirmUntil
+			local colors = Cartoon.WINDOW
+			if locked then
+				colors = if asking and rich then Cartoon.YELLOW elseif rich then Cartoon.GREEN else Cartoon.GREY
+			elseif item then
+				colors = Shop.RARITY[item.rarity]
+			end
+			local text = if item then Cartoon.upper(item.name) else "+"
+			if locked then
+				text = tostring(price)
+				if asking then
+					text = if rich then Texts.ShopConfirm else Texts.ShopNotEnough
+				end
+			end
+			local cell = Cartoon.button(slotRow, key, text, colors, if item or asking then 16 else 24)
+			cell.AutoButtonColor = false
+			place(cell, (i - 1) * 0.204, 0, 0.184, 1)
+			local label = cell:FindFirstChild("Label") :: TextLabel
+			label.TextWrapped = not (asking and rich) -- « CONFIRMER ? » sur une ligne
+			local stroke = cell:FindFirstChildOfClass("UIStroke") :: UIStroke
+			if i == slot then
+				stroke.Color, stroke.Thickness = Color3.new(1, 1, 1), 5
+			end
+			if locked and not asking then -- la pièce au-dessus du prix
+				label.Position, label.Size = UDim2.fromScale(0.5, 0.63), UDim2.fromScale(0.86, 0.32)
+				local coin = Shop.coin(cell)
+				coin.AnchorPoint = Vector2.new(0.5, 0.5)
+				place(coin, 0.5, 0.29, 0.42, 0.42)
+			end
+			cell.Activated:Connect(function()
+				if not locked then
+					slot, slotTouched = i, true
+					worn = all[key]
+				elseif not nextOne then
+					return
+				elseif asking and rich then
+					confirmUntil = 0
+					Net.fireServer("BuyEmoteSlot", i)
+				else
+					confirmUntil = os.clock() + 3
+					task.delay(3.05, function()
+						if page.Parent then
+							refresh()
+						end
+					end)
+				end
+				refresh()
+			end)
+		end
+	end
+
+	function refresh()
 		local ownedIds = decode("Owned")
-		local equipped = Equipped.decode(player:GetAttribute("Equipped"))[category]
+		local all = Equipped.decode(player:GetAttribute("Equipped"))
+		local equipped = all[keyShown()]
+		drawSlots(all)
 		for id, b in buttons do
 			paintTab(b, id == category)
 		end
@@ -729,7 +829,8 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				continue
 			end
 			count += 1
-			local on = item.id == equipped
+			local wornKey = Equipped.keyOf(all, item.id)
+			local on = wornKey ~= nil
 			local colors = Shop.RARITY[item.rarity]
 			local cell = Instance.new("TextButton")
 			cell.Name = item.id
@@ -775,10 +876,10 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				place(Cartoon.label(tag, "Text", T.Equipped, 16, nil, 1.5), 0.06, 0.12, 0.88, 0.7)
 			end
 			cell.Activated:Connect(function()
-				if on then
-					Net.fireServer("Unequip", item.category)
+				if wornKey then
+					Net.fireServer("Unequip", wornKey)
 				else
-					Net.fireServer("Equip", item.id)
+					wear(item.id, all)
 				end
 			end)
 		end
@@ -803,7 +904,8 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 		b.Size = UDim2.fromScale(1, if compact then 0.15 else 0.12)
 		b.Activated:Connect(function()
 			category = id :: Catalog.Category
-			worn = Equipped.decode(player:GetAttribute("Equipped"))[category]
+			slot, slotTouched, confirmUntil = 1, false, 0
+			worn = Equipped.decode(player:GetAttribute("Equipped"))[keyShown()]
 			grid.CanvasPosition = Vector2.zero
 			refresh()
 		end)
@@ -1007,7 +1109,7 @@ function Profile.start()
 		end
 	end
 	Achievements.changed.connect(later)
-	for _, name in { "Showcase", "Title", "Owned", "Equipped", "CardBorder", "BarBorder", "AvatarBorder" } do
+	for _, name in { "Showcase", "Title", "Owned", "Equipped", "EmoteSlots", "CardBorder", "BarBorder", "AvatarBorder" } do
 		player:GetAttributeChangedSignal(name):Connect(later)
 	end
 end

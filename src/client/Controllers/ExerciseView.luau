@@ -3,7 +3,8 @@
 -- le suivant au bout. Le serveur compte des répétitions (Systems/Exercise, attributs Exercise* du Player) ; ici, les squats
 -- suivent la musique : chacun (repère « Rep » de l'animation) vaut Reps.perSquat, affiché en kilos, recalé sur le serveur.
 -- Le petit jeu des boutons et le mode furie : Controllers/ExerciseGame.
--- Bouger ou sauter arrête l'exercice. On le voit de dos au départ ; la caméra reste au joueur, qui tourne autour.
+-- Bouger ou sauter arrête l'exercice (au doigt, seulement ARRÊTER : Controllers/Freeze). On le voit de dos au départ ;
+-- la caméra reste au joueur, qui tourne autour.
 -- Roblox déconnecte après 20 min sans rien toucher : message à Config.Training.Free.IdleWarning.
 
 local Players = game:GetService("Players")
@@ -141,7 +142,7 @@ local function onRep()
 		gain = (if fury then gain else gain / FREE.FurySpeed) + extra
 	end
 	local hot = fury or boost > 0
-	ExerciseGame.kilos(math.max(1, math.round(gain * Reps.kilos(tier))), hot)
+	ExerciseGame.kilos(gain * Reps.kilos(theme(), tier), hot)
 	ExerciseFx.rep(character, tier, hot)
 	advance(character, gain)
 end
@@ -553,13 +554,9 @@ local function build(): ScreenGui
 			draw(now)
 			name.Text = string.format(T.GearName, now + 1, T.Gear[theme()][now + 1])
 		end
-		local kilos = Reps.kilos(now)
+		local kilos = Reps.kilos(theme(), now)
 		goal.Text = if nextAt
-			then string.format(
-				T.GearKilos,
-				XPBar.spaced(math.round((reps - before) * kilos)),
-				XPBar.spaced((nextAt - before) * kilos)
-			)
+			then `{ExerciseGame.weight((reps - before) * kilos)} / {ExerciseGame.weight((nextAt - before) * kilos)}`
 			else T.GearMax
 		local done = if nextAt then (reps - before) / (nextAt - before) else 1
 		TweenService:Create(fill, FILL, { Size = UDim2.fromScale(done, 1) }):Play()

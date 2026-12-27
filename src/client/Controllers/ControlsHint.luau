@@ -38,7 +38,7 @@ function ControlsHint.rows(gamepad: boolean): { { string } }
 		{ key(keys.Dash), t.Dash },
 		{ key(keys.Figure), t.Figure },
 	}
-	if Equipped.emote(Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped"))) then
+	if #Equipped.wheel(Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped"))) > 0 then
 		table.insert(list, { key(keys.Emote), t.Emote })
 	end
 	if Place == "Hub" then

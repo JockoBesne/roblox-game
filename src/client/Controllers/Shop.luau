@@ -60,7 +60,7 @@ local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
 local COIN_GOLD: Cartoon.Pair = { Color3.fromHex("fff3a0"), Color3.fromHex("ffa51f") }
 
--- IMAGES, RARITY, rarityTag et open servent aussi au vestiaire (Controllers/Profile).
+-- IMAGES, RARITY, rarityTag, wallet, coin et open servent aussi au vestiaire (Controllers/Profile).
 local Shop = { Place = "Hub", IMAGES = IMAGES, RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
 
 -- Ouvre la boutique. Remplie par start().
@@ -122,7 +122,7 @@ local function owned(player: Player): { [string]: true }
 	return result
 end
 
-local function wallet(player: Player): number
+function Shop.wallet(player: Player): number
 	local value = player:GetAttribute("Wallet")
 	return if typeof(value) == "number" and value == value then value else 0
 end
@@ -163,7 +163,7 @@ local function oddsDetails(chest: Catalog.Chest): string
 end
 
 -- Pièce d'or en relief, la même que le compteur de pièces (planche de Controllers/XPBar) ; taille en part de la hauteur.
-local function coin(parent: GuiObject): ImageLabel
+function Shop.coin(parent: GuiObject): ImageLabel
 	local image = XPBar.picture(parent, XPBar.COIN, Vector2.zero, 0, parent.ZIndex + 1, COIN_GOLD)
 	image.Name = "Coin"
 	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -243,7 +243,7 @@ function Shop.start()
 	Cartoon.paint(purse, Cartoon.ROW, true)
 	Cartoon.corner(purse, UDim.new(0.3, 0))
 	Cartoon.outline(purse, 3)
-	local purseCoin = coin(purse)
+	local purseCoin = Shop.coin(purse)
 	purseCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(purseCoin, 0.05, 0.45, 0.95, 0.95)
 	local purseText = Cartoon.label(purse, "Amount", "0", 26, Cartoon.YELLOW[1])
@@ -362,7 +362,7 @@ function Shop.start()
 	place(description, 0.06, infoY + (if compact then 0.19 else 0.16), 0.88, if compact then 0.09 else 0.08)
 	local action = Cartoon.button(preview, "Action", "", Cartoon.GREEN, 28)
 	place(action, 0.08, if compact then 0.85 else 0.86, 0.84, if compact then 0.12 else 0.1)
-	local actionCoin = coin(action)
+	local actionCoin = Shop.coin(action)
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(actionCoin, 0.05, 0.43, 0.8, 0.8)
 
@@ -480,7 +480,7 @@ function Shop.start()
 			end
 			return
 		end
-		local coins = wallet(player)
+		local coins = Shop.wallet(player)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if window.Visible then
@@ -492,7 +492,7 @@ function Shop.start()
 		tag.Size = UDim2.fromScale(1, 1)
 		description.Text = Texts.ShopDescriptions[item.category] or ""
 
-		if equipped[item.category] == item.id then
+		if Equipped.keyOf(equipped, item.id) then
 			setAction(Cartoon.WHITE, Texts.ShopUnequip, false)
 		elseif mine[item.id] then
 			setAction(Cartoon.BLUE, Texts.ShopEquip, false)
@@ -518,12 +518,12 @@ function Shop.start()
 		if not item then
 			return
 		end
-		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
-		if equipped[item.category] == item.id then
-			Net.fireServer("Unequip", item.category)
+		local key = Equipped.keyOf(Equipped.decode(player:GetAttribute("Equipped")), item.id)
+		if key then
+			Net.fireServer("Unequip", key)
 		elseif owned(player)[item.id] then
 			Net.fireServer("Equip", item.id)
-		elseif item.price and wallet(player) >= item.price then
+		elseif item.price and Shop.wallet(player) >= item.price then
 			if os.clock() < confirmUntil then
 				confirmUntil = 0
 				Net.fireServer("Buy", item.id)
@@ -609,7 +609,7 @@ function Shop.start()
 		Cartoon.outline(state, 2.5)
 		local stateText = Cartoon.label(state, "Text", "", 18, nil, 2)
 		place(stateText, 0.06, 0.12, 0.88, 0.66)
-		if item and equipped[item.category] == item.id then
+		if item and Equipped.keyOf(equipped, item.id) then
 			Cartoon.paint(state, Cartoon.WHITE, true)
 			stateText.Text = "✓ " .. Cartoon.upper(Texts.ShopStateEquipped)
 			stateText.TextColor3 = Cartoon.GREEN[2]
@@ -627,7 +627,7 @@ function Shop.start()
 			Cartoon.paint(state, Cartoon.GREEN, true)
 			stateText.Text = tostring(entry.price)
 			place(stateText, 0.3, 0.12, 0.64, 0.66)
-			local priceCoin = coin(state)
+			local priceCoin = Shop.coin(state)
 			priceCoin.AnchorPoint = Vector2.new(0, 0.5)
 			place(priceCoin, 0.03, 0.44, 1.05, 1.05)
 		end
@@ -708,7 +708,7 @@ function Shop.start()
 	end
 
 	function redraw()
-		purseText.Text = tostring(wallet(player))
+		purseText.Text = tostring(Shop.wallet(player))
 		for name, tab in tabButtons do
 			setActive(tab, name == currentTab)
 		end
