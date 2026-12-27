@@ -24,7 +24,7 @@ local T = Texts.Gift
 local box, place = PassArt.box, PassArt.place
 
 local PINK: Cartoon.Pair = { Color3.fromHex("ff9bcb"), Color3.fromHex("e0458c") }
-local ARRIVAL_DELAY = 1.5 -- s : le hub se montre avant que la fenêtre s'ouvre
+local ARRIVAL_DELAY = 1 -- s entre deux vérifications ; il en faut deux avant d'ouvrir : le hub se montre d'abord
 
 type Day = { frame: Frame, border: UIStroke, scale: UIScale, done: Frame }
 
@@ -220,17 +220,20 @@ function GiftMenu.start()
 		player:GetAttributeChangedSignal(name):Connect(redraw)
 	end
 
-	-- Arrivée : la fenêtre s'ouvre une seule fois, quand rien d'autre n'occupe l'écran.
+	-- Arrivée : la fenêtre s'ouvre une seule fois, quand rien d'autre n'occupe l'écran. Libre deux fois de suite : après
+	-- PLAY AGAIN, la récap est déjà fermée mais InQueue pas encore écrit.
 	task.spawn(function()
 		while not read(player) do
 			task.wait(0.5)
 		end
-		repeat
+		local free = 0
+		while free < 2 do
 			task.wait(ARRIVAL_DELAY)
-			if not redraw() then
-				return -- déjà pris (bouton ouvert avant nous)
+			if not redraw() or player:GetAttribute("InQueue") == true then
+				return -- déjà pris, ou le joueur part en partie : la pastille suffit
 			end
-		until not (Freeze.held() or playerGui:FindFirstChild("HubRecap") or player:GetAttribute("InQueue") == true)
+			free = if Freeze.held() or playerGui:FindFirstChild("HubRecap") then 0 else free + 1
+		end
 		setOpen(true)
 	end)
 
