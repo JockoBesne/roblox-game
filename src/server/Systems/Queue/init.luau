@@ -48,6 +48,12 @@ local joining: { [Player]: true } = {} -- inscription en cours (la MemoryStore r
 -- En route vers une partie : encore sur ce serveur quelques secondes, souvent toujours dans le portail. Pas de
 -- nouvelle file pour eux (sinon deux départs) ; libérés si le départ rate (Travel.onFailed).
 local departing: { [Player]: true } = {}
+local queued: { [Player]: true } = {} -- partis par la file (pas par TrainingGate) : à prévenir si ça rate
+
+-- Le bandeau du hub (Controllers/QueueView) affiche « le départ a raté ».
+local function warnFailed(player: Player)
+	player:SetAttribute("TravelFailedAt", workspace:GetServerTimeNow())
+end
 
 local function now(): number
 	return workspace:GetServerTimeNow()
@@ -224,8 +230,13 @@ function Queue.init()
 
 	local function onJoined(player: Player)
 		local data: any = player:GetJoinData().TeleportData
-		if typeof(data) == "table" and data.queue == true then
+		if typeof(data) ~= "table" then
+			return
+		end
+		if data.queue == true then
 			join(player)
+		elseif data.failed == true then -- renvoyé par une partie (Systems/HubReturn)
+			warnFailed(player)
 		end
 	end
 	Players.PlayerAdded:Connect(onJoined)
@@ -235,9 +246,15 @@ function Queue.init()
 	Players.PlayerRemoving:Connect(function(player)
 		leave(player)
 		departing[player] = nil
+		queued[player] = nil
 	end)
 	Travel.onFailed(function(player)
 		departing[player] = nil
+		if queued[player] then
+			queued[player] = nil
+			backOut(player, zone) -- sinon le portail le réinscrit aussitôt et cache le message
+			warnFailed(player)
+		end
 	end)
 	publish()
 end
@@ -266,6 +283,7 @@ function Queue.start()
 				tickets[player] = nil
 				player:SetAttribute("InQueue", false)
 				departing[player] = true
+				queued[player] = true
 			end
 			publish()
 			local options = Instance.new("TeleportOptions")

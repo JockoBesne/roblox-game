@@ -38,7 +38,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    Joker et Joker2 (string : ids des épiques ou légendaires tenues, "" = case vide)
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
---                                    (boolean). Voir Systems/Queue.
+--                                    (boolean), TravelFailedAt (number, temps serveur : un départ a raté). Voir Systems/Queue.
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
 --   Entraînement (#224) :             Training (boolean, ReplicatedStorage : ce serveur sert aux vagues infinies) ;
