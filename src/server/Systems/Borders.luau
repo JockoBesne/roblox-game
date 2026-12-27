@@ -1,7 +1,7 @@
 --!strict
--- Hub, « Ma carte » : le joueur choisit la bordure de sa carte et celle de sa barre d'XP, parmi celles de son niveau ou
--- d'en dessous. SetBorder(champ, niveau) ; le choix est sauvegardé et revient dans les attributs CardBorder et
--- BarBorder (Systems/PlayerData).
+-- Hub, « Ma carte » : le joueur choisit la bordure de sa carte, de sa barre d'XP et de son portrait, parmi celles de son niveau ou
+-- d'en dessous. SetBorder(champ, niveau) ; le choix est sauvegardé et revient dans les attributs CardBorder,
+-- BarBorder et AvatarBorder (Systems/PlayerData).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,7 +10,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local PlayerDataRules = require(script.Parent.PlayerData.PlayerDataRules)
 
-local MAX_FIELD = 20 -- octets : plus long que les deux noms de champ
+local MAX_FIELD = 20 -- octets : plus long que les trois noms de champ
 
 local Borders = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 

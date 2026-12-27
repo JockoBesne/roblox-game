@@ -27,6 +27,7 @@ local function entryOf(row: any): LeaderboardScreen.Entry?
 		name = row.n,
 		userId = if typeof(row.u) == "number" then row.u else nil,
 		value = row.v,
+		border = if typeof(row.b) == "number" then row.b else nil,
 	}
 end
 

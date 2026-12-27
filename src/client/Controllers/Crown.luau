@@ -229,7 +229,9 @@ local function onSurvivorChanged()
 	local id = ReplicatedStorage:GetAttribute("LastSurvivor")
 	local survivor = if typeof(id) == "number" and id ~= 0 then Players:GetPlayerByUserId(id) else nil
 	if survivor then
-		Announcer.show(Texts.LastSurvivor)
+		if survivor == Players.LocalPlayer then -- les autres voient sa lumière, sans phrase à l'écran
+			Announcer.show(Texts.LastSurvivor)
+		end
 		lightsOn(survivor)
 	end
 end
