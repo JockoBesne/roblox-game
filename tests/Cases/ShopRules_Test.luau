@@ -6,15 +6,13 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 37 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 37)
+	t.test("catalogue : 48 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 48)
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
 			seen[item.id] = true
-			local auraPrice = Catalog.testAuraPrice
-			local price = if auraPrice and item.category == "Auras" then auraPrice else Catalog.prices[item.rarity]
-			expect.equal(item.price, price)
+			expect.equal(item.price, Catalog.prices[item.rarity])
 			expect.truthy(table.find(Catalog.categories, item.category))
 		end
 	end)
@@ -76,12 +74,12 @@ return function(t)
 		local data = PlayerDataRules.template()
 		data.Owned.InkStroke = true
 		data.Owned.Static = true
-		data.Owned.SpiritGlow = true
-		data.Equipped = { Trails = "InkStroke", Auras = "SpiritGlow", Emotes = "Static", Figures = "Shinobi" }
+		data.Owned.DivineWrath = true
+		data.Equipped = { Trails = "InkStroke", Auras = "DivineWrath", Emotes = "Static", Figures = "Shinobi" }
 		PlayerDataRules.sanitize(data)
 		expect.equal(data.Equipped.Trails, "InkStroke")
 		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue…
-		expect.truthy(data.Owned.SpiritGlow) -- … mais l'achat reste noté
+		expect.truthy(data.Owned.DivineWrath) -- … mais l'achat reste noté
 		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
 	end)
