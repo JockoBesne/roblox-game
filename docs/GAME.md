@@ -347,7 +347,9 @@ vies, ses cartes et son combo** (#136) :
    - **L'Inferno (7 s)** : plan large face au vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
-Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
+Le visuel est celui de BBCypher : la caméra se place au bord de l'arène et regarde le trou, le ciel devient l'espace,
+chacun est aspiré en spirale (son propre personnage s'étire), le disque de lumière prend la couleur de la prochaine
+arène, la caméra plonge dans la boule, puis l'écran se rouvre en rond.
 
 **Le son** : un grondement grave qui monte pendant l'aspiration (comme un vent aspiré), un « whoosh » au passage au
 noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome to… Neon City! ». Pas de musique de

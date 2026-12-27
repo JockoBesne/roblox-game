@@ -22,6 +22,7 @@ local IRIS_FOR = 0.9 -- secondes pour que l'écran s'ouvre sur la nouvelle arèn
 
 local closeHole: (() -> ())? = nil
 local curtain: Frame? = nil
+local fading: Tween? = nil -- fondu en cours ou programmé
 local lastPhase: string? = nil
 
 local function phase(): string
@@ -52,7 +53,9 @@ end
 
 local function fade(to: number, duration: number, delay: number?)
 	local info = TweenInfo.new(duration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, false, delay or 0)
-	TweenService:Create(getCurtain(), info, { BackgroundTransparency = to }):Play()
+	local tween = TweenService:Create(getCurtain(), info, { BackgroundTransparency = to })
+	fading = tween
+	tween:Play()
 end
 
 local function theme(): string
@@ -87,6 +90,7 @@ local function openIris(color: Color3)
 	iris.AnchorPoint = Vector2.new(0.5, 0.5)
 	iris.Position = UDim2.fromScale(0.5, 0.5)
 	iris.BackgroundTransparency = 1
+	iris.Size = UDim2.fromOffset(2, 2) -- à 0, le contour noir ne serait pas dessiné
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
 	corner.Parent = iris
@@ -122,6 +126,9 @@ local function onRoundChanged()
 		return
 	end
 	lastPhase = current
+	if fading then
+		fading:Cancel() -- un noir programmé tomberait sur l'étape suivante
+	end
 	local t = Config.Round.TransitionDuration
 	if current == "Transition" then
 		openHole()

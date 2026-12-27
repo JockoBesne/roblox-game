@@ -136,6 +136,8 @@ local function copyBody(character: Model, root: BasePart, parent: Instance): { L
 		if
 			item:IsA("JointInstance")
 			or item:IsA("Constraint")
+			or item:IsA("WeldConstraint") -- n'est pas une Constraint pour Roblox
+			or item:IsA("NoCollisionConstraint")
 			or item:IsA("LuaSourceContainer")
 			or item:IsA("ParticleEmitter")
 			or item:IsA("Trail")
@@ -156,8 +158,11 @@ local function copyBody(character: Model, root: BasePart, parent: Instance): { L
 	for _, item in copy:GetDescendants() do
 		if item:IsA("BasePart") then
 			item.Anchored = true
+			item.LocalTransparencyModifier = 0 -- caché en première personne
 			item.CanCollide, item.CanTouch, item.CanQuery, item.CastShadow = false, false, false, false
 			table.insert(limbs, { part = item, offset = root.CFrame:ToObjectSpace(item.CFrame), size = item.Size })
+		elseif item:IsA("Decal") then
+			item.LocalTransparencyModifier = 0
 		end
 	end
 	copy.Name = "Stretched"
@@ -248,7 +253,12 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 	for i, layer in LAYERS do
 		local part = ghost("Disk", Vector3.one, holder)
 		local labels = {}
-		for _, face in { Enum.NormalId.Top, Enum.NormalId.Bottom } do
+		-- Le dessous ne se voit que si la caméra n'est pas placée par nous.
+		local faces = { Enum.NormalId.Top }
+		if not filmed then
+			table.insert(faces, Enum.NormalId.Bottom)
+		end
+		for _, face in faces do
 			table.insert(labels, picture(surface(part, face, layer[3]), DISK_IMAGE, VIOLET, layer[4]))
 		end
 		table.insert(disks, { part = part, labels = labels, size = layer[1], speed = layer[2], lift = i * 0.05 })
@@ -330,7 +340,7 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 		if character then
 			root, humanoid = gather(character)
 		end
-		if not root then
+		if not root or not root:IsDescendantOf(workspace) then
 			continue
 		end
 		local fall: AnimationTrack? = nil
@@ -424,6 +434,13 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 					shine.DepthMode = Enum.HighlightDepthMode.Occluded
 					shine.Parent = copy
 					glow = shine
+					-- La traînée continue sur la copie : le vrai personnage saute au centre du trou.
+					local copyRoot = copy:FindFirstChild("HumanoidRootPart")
+					for _, tip in { body.trail.Attachment0, body.trail.Attachment1 } do
+						if tip and copyRoot then
+							tip.Parent = copyRoot
+						end
+					end
 				end
 			end
 			stretch(mine, at, 1 + STRETCH * smooth((w - 0.3) / 0.55))
@@ -490,6 +507,8 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 			local position = at.Position:Lerp(center - view.LookVector * RADIUS * 1.02, dive)
 			camera.CFrame = CFrame.new(position) * at.Rotation * CFrame.Angles(0, 0, math.rad(28) * dive)
 			camera.FieldOfView = fov + (78 - fov) * fade + 25 * smooth((t - 0.66) / 0.3)
+		else
+			camera.CFrame = cameraFrom -- sinon elle suivrait le personnage dans sa spirale
 		end
 	end
 
