@@ -26,6 +26,7 @@ local Settings = require(script.Parent.Settings)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local XPBar = require(script.Parent.XPBar)
 
 -- Photos des objets (capturées dans Studio, envoyées sur Roblox), par id d'objet.
 local IMAGES: { [string]: string } = {}
@@ -47,6 +48,7 @@ local TAB: { [string]: Cartoon.Pair } = {
 local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
+local COIN_GOLD: Cartoon.Pair = { Color3.fromHex("fff3a0"), Color3.fromHex("ffa51f") }
 
 -- IMAGES, RARITY, rarityTag et open servent aussi au vestiaire (Controllers/Profile).
 local Shop = { Place = "Hub", IMAGES = IMAGES, RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
@@ -113,6 +115,14 @@ end
 local function wallet(player: Player): number
 	local value = player:GetAttribute("Wallet")
 	return if typeof(value) == "number" and value == value then value else 0
+end
+
+-- Pièce d'or en relief, la même que le compteur de pièces (planche de Controllers/XPBar) ; taille en part de la hauteur.
+local function coin(parent: GuiObject): ImageLabel
+	local image = XPBar.picture(parent, XPBar.COIN, Vector2.zero, 0, parent.ZIndex + 1, COIN_GOLD)
+	image.Name = "Coin"
+	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	return image
 end
 
 function Shop.start()
@@ -188,9 +198,9 @@ function Shop.start()
 	Cartoon.paint(purse, Cartoon.ROW, true)
 	Cartoon.corner(purse, UDim.new(0.3, 0))
 	Cartoon.outline(purse, 3)
-	local purseCoin = Cartoon.coin(purse)
+	local purseCoin = coin(purse)
 	purseCoin.AnchorPoint = Vector2.new(0, 0.5)
-	place(purseCoin, 0.1, 0.46, 0.5, 0.5)
+	place(purseCoin, 0.05, 0.45, 0.95, 0.95)
 	local purseText = Cartoon.label(purse, "Amount", "0", 26, Cartoon.YELLOW[1])
 	place(purseText, 0.36, 0.16, 0.58, 0.6)
 
@@ -307,9 +317,9 @@ function Shop.start()
 	place(description, 0.06, infoY + (if compact then 0.19 else 0.16), 0.88, if compact then 0.09 else 0.08)
 	local action = Cartoon.button(preview, "Action", "", Cartoon.GREEN, 28)
 	place(action, 0.08, if compact then 0.85 else 0.86, 0.84, if compact then 0.12 else 0.1)
-	local actionCoin = Cartoon.coin(action)
+	local actionCoin = coin(action)
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
-	place(actionCoin, 0.07, 0.44, 0.44, 0.44)
+	place(actionCoin, 0.05, 0.43, 0.8, 0.8)
 
 	local soon = Cartoon.label(catalog, "Soon", Texts.ShopEmpty, 34, Cartoon.MUTED, 0)
 	place(soon, 0.1, 0.4, 0.8, 0.15)
@@ -488,9 +498,9 @@ function Shop.start()
 			Cartoon.paint(state, Cartoon.GREEN, true)
 			stateText.Text = tostring(item.price)
 			place(stateText, 0.3, 0.12, 0.64, 0.66)
-			local priceCoin = Cartoon.coin(state)
+			local priceCoin = coin(state)
 			priceCoin.AnchorPoint = Vector2.new(0, 0.5)
-			place(priceCoin, 0.1, 0.46, 0.6, 0.6)
+			place(priceCoin, 0.03, 0.44, 1.05, 1.05)
 		end
 
 		c.Activated:Connect(function()
