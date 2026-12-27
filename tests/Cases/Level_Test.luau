@@ -54,6 +54,20 @@ return function(t)
 		expect.truthy(math.abs(Level.boost(9999) - 0.15) < 1e-9)
 	end)
 
+	t.test("paquets de pièces : tous les 5 niveaux, 200 puis +100, 1 000 au plus, une seule fois", function()
+		local data = { XP = Level.xpAt(4), Coins = 0 }
+		expect.equal(Level.gain(data, Level.xpAt(5) - data.XP - 1), 0)
+		expect.equal(Level.gain(data, 1), 200)
+		expect.equal(Level.gain(data, 1), 0)
+		expect.equal(Level.gain(data, Level.xpAt(15) - data.XP), 300 + 400) -- deux paquets d'un coup
+		data.XP = Level.xpAt(44)
+		expect.equal(Level.gain(data, Level.xpAt(45) - data.XP), 1000)
+		data.XP = Level.xpAt(499)
+		expect.equal(Level.gain(data, 1e9), 1000)
+		expect.equal(Level.gain(data, 1e9), 0) -- niveau maximum
+		expect.equal(data.Coins, 200 + 700 + 1000 + 1000)
+	end)
+
 	t.test("combo : +1 par esquive tous les 100 niveaux, +5 au plus", function()
 		for level, bonus in { [1] = 0, [99] = 0, [100] = 1, [199] = 1, [403] = 4, [499] = 4, [500] = 5, [9999] = 5 } do
 			expect.equal(Level.combo(level), bonus)

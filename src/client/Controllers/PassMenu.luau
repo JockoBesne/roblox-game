@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local DailyTab = require(script.Parent.DailyTab)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
@@ -102,11 +103,19 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 	coins.AnchorPoint = Vector2.new(0.5, 0.5)
 	coins.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	place(coins, if gold then 0.34 else 0.5, if gold then 0.48 else 0.54, if gold then 0.62 else 0.8, 0.8)
-	PassArt.coins(coins, big and not gold)
-
 	local reward = Pass.reward(tier, gold) :: Pass.Reward
-	local amount = Cartoon.label(button, "Amount", tostring(reward.coins), if gold then 30 else 40, nil, 2.5)
-	if gold then
+	local item = reward.item and Catalog.byId[reward.item]
+	if item then -- un objet : une couronne et son nom (King's Aura)
+		PassArt.sprite(coins, "Crown", PassArt.GOLD, 0.5, 0.5, 1.1)
+	else
+		PassArt.coins(coins, big and not gold)
+	end
+	local prize = if item then Cartoon.upper(item.name) else tostring(reward.coins)
+	local amount = Cartoon.label(button, "Amount", prize, if gold then 30 else 40, nil, 2.5)
+	if item then
+		amount.TextWrapped = true
+		place(amount, 0.56, 0.36, 0.42, 0.54)
+	elseif gold then
 		place(amount, 0.62, 0.4, 0.33, 0.42)
 	else
 		place(amount, 0.1, 0.57, 0.8, 0.18)
