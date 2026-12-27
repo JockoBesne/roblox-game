@@ -824,7 +824,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 		end
 		clearButtons(grid)
 		local count = 0
-		for i, item in Catalog.items do
+		for i, item in Catalog.all do
 			if item.category ~= category or not table.find(ownedIds, item.id) then
 				continue
 			end
