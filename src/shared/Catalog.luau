@@ -63,6 +63,12 @@ Catalog.items = {
 	item("SoulFire", "Soul Fire", "Auras", "Rare"),
 	item("Wildfire", "Wildfire", "Auras", "Rare"),
 	item("SakuraTwister", "Sakura Twister", "Auras", "Rare"),
+	item("BlackIce", "Black Ice", "Auras", "Epic"),
+	item("RavenMoon", "Raven Moon", "Auras", "Epic"),
+	item("AbyssCall", "Abyss Call", "Auras", "Epic"),
+	item("NineTails", "Nine Tails", "Auras", "Epic"),
+	item("Timekeeper", "Timekeeper", "Auras", "Epic"),
+	item("Sagittarius", "Sagittarius", "Auras", "Epic"),
 	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
