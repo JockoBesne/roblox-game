@@ -12,9 +12,7 @@ return function(t)
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
 			seen[item.id] = true
-			local auraPrice = Catalog.testAuraPrice
-			local price = if auraPrice and item.category == "Auras" then auraPrice else Catalog.prices[item.rarity]
-			expect.equal(item.price, price)
+			expect.equal(item.price, Catalog.prices[item.rarity])
 			expect.truthy(table.find(Catalog.categories, item.category))
 		end
 	end)
