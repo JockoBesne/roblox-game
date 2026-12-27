@@ -794,6 +794,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			end
 		end
 		worn = equipped
+		character.show(category, equipped)
 	end
 
 	for order, id in Catalog.categories do

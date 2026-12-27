@@ -1,24 +1,30 @@
 --!strict
--- Aperçu du vrai personnage dans une fenêtre du hub (boutique, vestiaire). Les particules ne se dessinent pas dans une
--- ViewportFrame : la fenêtre a donc un trou, et la caméra du jeu, fixe derrière le personnage (devant, elle passait
--- dans le décor), le place au centre de ce trou. Glisser dans le trou fait tourner le personnage, jamais la caméra
--- (une caméra qui tourne donnait le tournis).
+-- Aperçu d'un cosmétique dans une fenêtre du hub (boutique, vestiaire). Les particules ne se dessinent pas dans une
+-- ViewportFrame : la fenêtre a donc un trou, et la caméra du jeu, fixe, y cadre un sosie du personnage qui rejoue l'objet
+-- (Controllers/CosmeticDemo). Le bouton FULL VIEW cache tous les menus et le montre en plein écran. Glisser fait tourner
+-- la scène, jamais la caméra (une caméra qui tourne donnait le tournis).
 -- - surround(window, hole, radius) : fond de la fenêtre et jeu assombri tout autour du trou.
--- - new(stage) : `stage` est le bouton invisible posé sur le trou ; start() quand la fenêtre s'ouvre, stop() ensuite.
+-- - new(stage) : `stage` est le bouton invisible posé sur le trou ; start() quand la fenêtre s'ouvre, stop() ensuite ;
+--   show(catégorie, id) choisit l'objet montré (nil : seulement les objets équipés).
 -- Pas de init/start : une boîte à outils pour les écrans (Shop, Profile). ScreenGui en ZIndexBehavior.Global.
 
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local CosmeticDemo = require(script.Parent.CosmeticDemo)
+local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local CharacterStage = {}
 
-local HEIGHT = 14 -- studs visibles dans le trou : le personnage et son aura
+local FULL_FOV = 40 -- plein écran : caméra plus loin, sinon un dash tourné vers elle lui passerait au travers
 local TURN = 0.015 -- radians par pixel glissé
 
-export type Stage = { start: () -> (), stop: () -> () }
+export type Stage = { start: () -> (), stop: () -> (), show: (category: string?, id: string?) -> () }
 
 -- `hole` : le trou, en parts de la fenêtre. Renvoie le cadre qui contient le fond (à cacher ou détruire d'un coup).
 function CharacterStage.surround(window: GuiObject, hole: Rect, radius: number): Frame
@@ -72,65 +78,143 @@ end
 
 function CharacterStage.new(stage: GuiObject): Stage
 	local connections: { RBXScriptConnection } = {}
-	local drag: InputObject? = nil -- doigt ou clic qui fait tourner le personnage
+	local demo: CosmeticDemo.Demo? = nil
+	local drag: InputObject? = nil -- doigt ou clic qui fait tourner la scène
 	local dragX = 0 -- dernière position du pointeur (InputObject.Delta reste à 0 tant que la souris est libre)
+	local full: ScreenGui? = nil -- plein écran ouvert
+	local area = stage -- où se montre le sosie : le trou, ou tout l'écran
+	local hidden: { ScreenGui } = {} -- menus cachés par le plein écran
+	local fov = 70 -- champ de vision du joueur, rendu en quittant le plein écran
 
-	local function rootPart(): BasePart?
-		local character = Players.LocalPlayer.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		return if root and root:IsA("BasePart") then root else nil
+	-- Un seul doigt ou le bouton gauche ; le relâcher n'importe où arrête.
+	local function grab(input: InputObject)
+		local kind = input.UserInputType
+		if not drag and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
+			drag = input
+			dragX = input.Position.X
+		end
 	end
+
+	local viewButton = Cartoon.button(stage, "View", Texts.StageView, Cartoon.BLUE, 18)
+	viewButton.AnchorPoint = Vector2.new(1, 0)
+	viewButton.Position = UDim2.fromScale(0.97, 0.03)
+	viewButton.Size = UDim2.fromScale(0.46, 0.14)
+
+	local function leaveFull()
+		if not full then
+			return
+		end
+		ContextActionService:UnbindAction("StageBack")
+		full:Destroy()
+		full = nil
+		area = stage
+		drag = nil
+		for _, gui in hidden do
+			gui.Enabled = true
+		end
+		table.clear(hidden)
+		workspace.CurrentCamera.FieldOfView = fov
+		if GuiService.SelectedObject then
+			GuiService.SelectedObject = viewButton
+		end
+	end
+
+	local function enterFull()
+		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if full or not (demo and playerGui) then
+			return
+		end
+		local selecting = GuiService.SelectedObject ~= nil -- manette
+		for _, gui in playerGui:GetChildren() do
+			if gui:IsA("ScreenGui") and gui.Enabled then
+				gui.Enabled = false
+				table.insert(hidden, gui)
+			end
+		end
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "StageView"
+		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 20
+		local screen = Instance.new("TextButton")
+		screen.Name = "Drag"
+		screen.Text = ""
+		screen.AutoButtonColor = false
+		screen.Selectable = false
+		screen.BackgroundTransparency = 1
+		screen.Size = UDim2.fromScale(1, 1)
+		screen.InputBegan:Connect(grab)
+		screen.Parent = gui
+		local hint = Cartoon.label(gui, "Hint", Texts.ShopDrag, 22)
+		hint.AnchorPoint = Vector2.new(0.5, 1)
+		hint.Position = UDim2.fromScale(0.5, 0.84)
+		hint.Size = UDim2.fromScale(0.4, 0.05)
+		local back = Cartoon.button(gui, "Back", Texts.StageBack, Cartoon.RED, 28)
+		back.AnchorPoint = Vector2.new(0.5, 1)
+		back.Position = UDim2.fromScale(0.5, 0.95)
+		back.Size = UDim2.fromScale(0.18, 0.09)
+		back.Modal = true -- souris libre, comme dans les menus
+		back.Activated:Connect(leaveFull)
+		gui.Parent = playerGui
+		full, area, drag = gui, screen, nil
+		if selecting then
+			GuiService.SelectedObject = back
+		end
+		workspace.CurrentCamera.FieldOfView = FULL_FOV
+		-- B à la manette : quitte le plein écran, pas le menu (au-dessus de Controllers/Freeze).
+		ContextActionService:BindActionAtPriority("StageBack", function(_, state)
+			if state == Enum.UserInputState.Begin then
+				task.defer(leaveFull)
+			end
+			return Enum.ContextActionResult.Sink
+		end, false, Enum.ContextActionPriority.High.Value + 2, Enum.KeyCode.ButtonB)
+	end
+	viewButton.Activated:Connect(enterFull)
 
 	local function start()
 		local cam = workspace.CurrentCamera
-		local root = rootPart()
-		if not (cam and root) or #connections > 0 then
+		if not cam or demo then
 			return
 		end
+		local made = CosmeticDemo.new()
+		if not made then
+			return
+		end
+		demo = made
+		fov = cam.FieldOfView
 		cam.CameraType = Enum.CameraType.Scriptable
-		-- Côté d'où regardait la caméra du jeu à l'ouverture.
-		local back = -cam.CFrame.LookVector * Vector3.new(1, 0, 1)
-		local base = if back.Magnitude > 0.01 then back.Unit else -root.CFrame.LookVector
 		table.insert(
 			connections,
 			RunService.RenderStepped:Connect(function()
-				local target = root.Position + Vector3.new(0, 0.4, 0)
-				-- Distance pour que HEIGHT studs de haut remplissent le trou.
-				local holeHeight = math.max(stage.AbsoluteSize.Y, 1)
-				local distance = HEIGHT
+				local frame = made.frame()
+				local target = made.center + Vector3.new(0, frame.Up, 0)
+				local size = area.AbsoluteSize
+				local holeHeight = math.max(size.Y, 1)
+				-- Distance pour que toute la démonstration tienne dans le trou, en largeur comme en hauteur.
+				local height = math.max(frame.Height, frame.Width * holeHeight / math.max(size.X, 1))
+				local distance = height
 					* cam.ViewportSize.Y
 					/ (holeHeight * 2 * math.tan(math.rad(cam.FieldOfView) / 2))
-				cam.CFrame = CFrame.lookAt(target + base * distance + Vector3.new(0, distance * 0.08, 0), target)
-				local center = stage.AbsolutePosition + stage.AbsoluteSize / 2
+				cam.CFrame = CFrame.lookAt(target + Vector3.new(0, 0.08, 1) * distance, target)
+				local center = area.AbsolutePosition + size / 2
 				local ray = cam:ScreenPointToRay(center.X, center.Y)
 				cam.CFrame = cam.CFrame.Rotation + (target - ray.Direction.Unit * distance)
 			end)
 		)
-		-- Un seul doigt ou le bouton gauche ; le relâcher n'importe où arrête.
-		table.insert(
-			connections,
-			stage.InputBegan:Connect(function(input: InputObject)
-				local kind = input.UserInputType
-				if not drag and (kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch) then
-					drag = input
-					dragX = input.Position.X
-				end
-			end)
-		)
+		table.insert(connections, stage.InputBegan:Connect(grab))
 		table.insert(
 			connections,
 			UserInputService.InputChanged:Connect(function(input: InputObject)
-				local held, body = drag, rootPart()
-				if not (held and body) then
+				local held = drag
+				if not held then
 					return
 				end
 				local follows = if held.UserInputType == Enum.UserInputType.Touch
 					then input == held
 					else input.UserInputType == Enum.UserInputType.MouseMovement
 				if follows then
-					local angle = (input.Position.X - dragX) * TURN
+					made.turn((input.Position.X - dragX) * TURN)
 					dragX = input.Position.X
-					body.CFrame = CFrame.new(body.Position) * CFrame.Angles(0, angle, 0) * body.CFrame.Rotation
 				end
 			end)
 		)
@@ -145,21 +229,31 @@ function CharacterStage.new(stage: GuiObject): Stage
 	end
 
 	local function stop()
-		if #connections == 0 then
+		local current = demo
+		if not current then
 			return
 		end
+		leaveFull()
 		for _, connection in connections do
 			connection:Disconnect()
 		end
 		table.clear(connections)
 		drag = nil
+		demo = nil
+		current.destroy()
 		local cam = workspace.CurrentCamera
 		if cam then
 			cam.CameraType = Enum.CameraType.Custom
 		end
 	end
 
-	return { start = start, stop = stop }
+	local function show(category: string?, id: string?)
+		if demo then
+			demo.show(category, id)
+		end
+	end
+
+	return { start = start, stop = stop, show = show }
 end
 
 return CharacterStage

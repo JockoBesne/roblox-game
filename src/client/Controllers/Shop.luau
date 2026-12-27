@@ -6,8 +6,8 @@
 -- Le client demande (Buy, Equip, Unequip), le serveur décide (Systems/Shop) : l'écran se redessine seulement quand
 -- les attributs Wallet, Owned et Equipped du joueur changent, jamais en supposant que la demande a marché.
 -- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
--- Aperçu : le vrai personnage, vu à travers un trou de la fenêtre (Controllers/CharacterStage) ; l'objet choisi est essayé sur lui
--- (Cosmetics.tryOn, vu par le joueur seulement).
+-- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
+-- rejoue l'objet choisi en boucle.
 
 local HttpService = game:GetService("HttpService")
 local GuiService = game:GetService("GuiService")
@@ -18,8 +18,6 @@ local TweenService = game:GetService("TweenService")
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
-local Cosmetics = require(script.Parent.Cosmetics)
-local Emotes = require(script.Parent.Emotes)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Settings = require(script.Parent.Settings)
@@ -340,26 +338,14 @@ function Shop.start()
 			part.Visible = item ~= nil -- le personnage reste : son cadre bouche le trou de la fenêtre
 		end
 		if not item then -- onglet vide : plus rien à l'essai
-			Cosmetics.tryOn(nil, nil)
-			Emotes.stop()
+			character.show(nil, nil)
 			return
 		end
 		local coins = wallet(player)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if window.Visible then
-			Cosmetics.tryOn(item.category, item.id)
-			-- Une emote se joue sur l'aperçu, en boucle tant qu'elle est choisie.
-			if item.category ~= "Emotes" then
-				Emotes.stop()
-			elseif Emotes.playing() ~= item.id and not Emotes.play(item.id) then
-				Emotes.stop()
-				task.delay(0.85, function() -- refusée (clics rapides, joueur encore en marche) : un seul autre essai
-					if window.Visible and selected == item and Emotes.playing() ~= item.id then
-						Emotes.play(item.id)
-					end
-				end)
-			end
+			character.show(item.category, item.id)
 		end
 		itemName.Text = item.name
 		tagHolder:ClearAllChildren()
@@ -659,14 +645,12 @@ function Shop.start()
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
-			redraw()
 			character.start()
+			redraw()
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
 			character.stop()
-			Cosmetics.tryOn(nil, nil)
-			Emotes.stop()
 			local chosen = GuiService.SelectedObject -- manette : ne pas rester sur un bouton invisible
 			if chosen and chosen:IsDescendantOf(window) then
 				GuiService.SelectedObject = nil

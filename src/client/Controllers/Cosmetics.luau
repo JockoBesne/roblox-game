@@ -30,7 +30,7 @@ local WAIT_PART = 10 -- secondes d'attente des parties du personnage
 
 type Burst = { point: Attachment, offset: CFrame }
 
-type Look = {
+export type Look = {
 	created: { Instance }, -- tout ce qu'on a créé, détruit au changement, à la réapparition ou au départ
 	removeObjects: (() -> ())?, -- objets animés de l'aura (Controllers/AuraFx)
 	root: BasePart?,
@@ -49,7 +49,6 @@ local player = Players.LocalPlayer
 local looks: { [Player]: Look } = {}
 local versions: { [Player]: number } = {} -- une nouvelle application annule celle encore en attente des parties
 local connections: { [Player]: { RBXScriptConnection } } = {}
-local trying: { category: string, id: string }? = nil -- essayage dans la boutique, vu par soi seulement
 
 local function asset(category: string, id: string?): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -58,8 +57,7 @@ local function asset(category: string, id: string?): Instance?
 	return if folder and id then folder:FindFirstChild(id) else nil
 end
 
-local function clear(target: Player)
-	local look = looks[target]
+function Cosmetics.undress(look: Look?)
 	if look then
 		if look.removeObjects then
 			look.removeObjects()
@@ -67,8 +65,13 @@ local function clear(target: Player)
 		for _, instance in look.created do
 			instance:Destroy()
 		end
-		looks[target] = nil
+		look.root = nil -- un dash en cours s'arrête là
 	end
+end
+
+local function clear(target: Player)
+	Cosmetics.undress(looks[target])
+	looks[target] = nil
 end
 
 local function emit(bursts: { Burst }, cframe: CFrame)
@@ -147,7 +150,8 @@ local function addTrail(folder: Instance, root: BasePart, look: Look)
 	end
 end
 
-local function setTrail(look: Look, on: boolean)
+-- Allume ou éteint la traînée posée : son Trail et ses particules Along.
+function Cosmetics.setTrail(look: Look, on: boolean)
 	if look.trail then
 		look.trail.Enabled = on
 	end
@@ -161,6 +165,47 @@ local function partName(attachment: Instance): string
 	return if typeof(name) == "string" then name else "UpperTorso"
 end
 
+-- Pose les effets `equipped` (catégorie → id) sur un personnage R15 déjà chargé : celui d'un joueur, ou le sosie de
+-- l'aperçu (Controllers/CosmeticDemo). Nil si aucun effet n'existe. À retirer avec Cosmetics.undress.
+function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Look?
+	local trailFolder = asset("Trails", equipped.Trails)
+	local auraFolder = asset("Auras", equipped.Auras)
+	if not (trailFolder or auraFolder) then
+		return nil
+	end
+	local look: Look = {
+		created = {},
+		root = nil,
+		along = {},
+		start = {},
+		arrival = {},
+		ghosts = 0,
+		ghostColor = Color3.new(1, 1, 1),
+		dashes = 0,
+	}
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if trailFolder and root and root:IsA("BasePart") then
+		look.root = root
+		addTrail(trailFolder, root, look)
+		-- Une particule vit moins d'une seconde : sans ça, le premier dash finit avant l'arrivée de ses images.
+		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
+	end
+	if auraFolder then
+		local points: { Attachment } = {}
+		for _, source in auraFolder:GetChildren() do
+			local part = character:FindFirstChild(partName(source))
+			if source:IsA("Attachment") and part and part:IsA("BasePart") then
+				local copy = source:Clone()
+				copy.Parent = part
+				table.insert(look.created, copy)
+				table.insert(points, copy)
+			end
+		end
+		look.removeObjects = AuraFx.wear(character, auraFolder.Name, points)
+	end
+	return look
+end
+
 -- Applique les cosmétiques équipés au personnage actuel (attend ses parties, puis crée tout d'un coup).
 local function refresh(target: Player)
 	local version = (versions[target] or 0) + 1
@@ -171,17 +216,12 @@ local function refresh(target: Player)
 		return
 	end
 	local equipped = Equipped.decode(target:GetAttribute("Equipped"))
-	if target == player and trying then
-		equipped[trying.category] = trying.id
-	end
-	local trailFolder = asset("Trails", equipped.Trails)
 	local auraFolder = asset("Auras", equipped.Auras)
-	if not (trailFolder or auraFolder) then
+	if not (auraFolder or asset("Trails", equipped.Trails)) then
 		return
 	end
 	task.spawn(function()
-		local root = character:WaitForChild("HumanoidRootPart", WAIT_PART)
-		local auraParts: { [Attachment]: Instance? } = {}
+		character:WaitForChild("HumanoidRootPart", WAIT_PART)
 		if auraFolder then
 			-- À l'apparition, les parties arrivent une par une, après la racine : les attendre toutes.
 			character:WaitForChild("Humanoid", WAIT_PART)
@@ -189,88 +229,55 @@ local function refresh(target: Player)
 			character:WaitForChild("UpperTorso", WAIT_PART)
 			for _, child in auraFolder:GetChildren() do
 				if child:IsA("Attachment") then
-					auraParts[child] = character:WaitForChild(partName(child), WAIT_PART)
+					character:WaitForChild(partName(child), WAIT_PART)
 				end
 			end
 		end
 		if versions[target] ~= version or not character.Parent then
 			return -- changé, réapparu ou parti pendant l'attente
 		end
-		local look: Look = {
-			created = {},
-			root = nil,
-			along = {},
-			start = {},
-			arrival = {},
-			ghosts = 0,
-			ghostColor = Color3.new(1, 1, 1),
-			dashes = 0,
-		}
-		if trailFolder and root and root:IsA("BasePart") then
-			look.root = root
-			addTrail(trailFolder, root, look)
-			-- Une particule vit moins d'une seconde : sans ça, le premier dash finit avant l'arrivée de ses images.
-			task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
+		local look = Cosmetics.dress(character, equipped)
+		if look then
+			looks[target] = look
 		end
-		local points: { Attachment } = {}
-		for source, part in auraParts do
-			if part and part:IsA("BasePart") then
-				local copy = source:Clone()
-				copy.Parent = part
-				table.insert(look.created, copy)
-				table.insert(points, copy)
-			end
-		end
-		if auraFolder then
-			look.removeObjects = AuraFx.wear(character, auraFolder.Name, points)
-		end
-		looks[target] = look
 	end)
 end
 
--- Essaie un objet sur son propre personnage (boutique), sur l'écran du joueur seulement ; nil : retour à l'équipé.
-function Cosmetics.tryOn(category: string?, id: string?)
-	local wanted = if category and id then { category = category, id = id } else nil
-	local same = if wanted and trying
-		then wanted.category == trying.category and wanted.id == trying.id
-		else wanted == trying
-	if same then
-		return
-	end
-	trying = wanted
-	refresh(player)
-end
-
--- Dash de `target` pendant `duration` s : traînée allumée, éclat au départ puis à l'arrivée.
 -- Vrai si le joueur a une traînée achetée posée sur son personnage (CharacterFx cache alors la blanche).
 function Cosmetics.hasTrail(target: Player): boolean
 	local look = looks[target]
 	return look ~= nil and look.root ~= nil
 end
 
-function Cosmetics.dash(target: Player, duration: number)
-	local look = looks[target]
-	local root = look and look.root
-	if not (look and root) then
+-- Un dash de `duration` s avec la traînée de `look` : allumée, éclat au départ puis à l'arrivée.
+function Cosmetics.play(look: Look, character: Model, duration: number)
+	local root = look.root
+	if not root then
 		return
 	end
 	look.dashes += 1
 	local id = look.dashes
-	setTrail(look, true)
+	Cosmetics.setTrail(look, true)
 	emit(look.start, root.CFrame)
-	local character = target.Character
-	if look.ghosts > 0 and character then
+	if look.ghosts > 0 then
 		Ghosts.play(character, root, look.ghostColor, look.ghosts, duration)
 	end
 	task.delay(duration, function()
-		if looks[target] ~= look then
+		if look.root ~= root then
 			return -- effets retirés entre-temps
 		end
 		emit(look.arrival, root.CFrame)
 		if look.dashes == id then
-			setTrail(look, false)
+			Cosmetics.setTrail(look, false)
 		end
 	end)
+end
+
+function Cosmetics.dash(target: Player, duration: number)
+	local look, character = looks[target], target.Character
+	if look and character then
+		Cosmetics.play(look, character, duration)
+	end
 end
 
 local function watch(target: Player): { RBXScriptConnection }
