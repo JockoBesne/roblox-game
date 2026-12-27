@@ -76,12 +76,12 @@ return function(t)
 		local data = PlayerDataRules.template()
 		data.Owned.InkStroke = true
 		data.Owned.Static = true
-		data.Owned.SpiritGlow = true
-		data.Equipped = { Trails = "InkStroke", Auras = "SpiritGlow", Emotes = "Static", Figures = "Shinobi" }
+		data.Owned.DivineWrath = true
+		data.Equipped = { Trails = "InkStroke", Auras = "DivineWrath", Emotes = "Static", Figures = "Shinobi" }
 		PlayerDataRules.sanitize(data)
 		expect.equal(data.Equipped.Trails, "InkStroke")
 		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue…
-		expect.truthy(data.Owned.SpiritGlow) -- … mais l'achat reste noté
+		expect.truthy(data.Owned.DivineWrath) -- … mais l'achat reste noté
 		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
 	end)
