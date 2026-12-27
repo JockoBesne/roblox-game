@@ -64,6 +64,7 @@ local function ensureGui(): (TextLabel, UIScale, TextLabel)
 
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "Announcer"
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- le souffle reste derrière le texte
 	gui.ResetOnSpawn = false
 	-- Au-dessus du HUD et du récap : « Arène vaincue ! » reste visible quand le récap s'ouvre.
 	gui.DisplayOrder = 30

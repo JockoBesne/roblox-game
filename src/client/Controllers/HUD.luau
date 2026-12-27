@@ -528,6 +528,11 @@ end
 -- Cœur perdu : il gonfle et s'efface, éclate en petits cœurs, et le portrait encaisse le coup.
 local function loseHeart(ui: Gui, heart: Heart)
 	local ghost = heart.image:Clone()
+	for _, child in ghost:GetChildren() do
+		if child:IsA("ImageLabel") then
+			child:Destroy() -- étoiles d'un gain tout juste fini
+		end
+	end
 	local tint = ghost:FindFirstChildOfClass("UIGradient")
 	if tint then
 		tint.Color = ColorSequence.new(HEART_FULL[1], HEART_FULL[2])
@@ -625,6 +630,7 @@ function HUD.setTimer(seconds: number?)
 	-- Le temps qui remonte annonce une nouvelle étape (Vague → Pause sans pause du minuteur) : la barre repart pleine.
 	if timerMax == nil or left > shownLeft then
 		timerMax = left
+		ui.timeFill.Size = UDim2.fromScale(1, 1)
 	end
 	shownLeft = left
 	local total = timerMax :: number

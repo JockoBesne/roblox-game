@@ -60,11 +60,15 @@ local function makeSlot(row: Frame, index: number): Slot
 end
 
 -- Effets autour de la carte tenue, jusqu'à ce qu'elle s'en aille.
-local function aura(content: Frame, legendary: boolean, light: Cartoon.Pair)
+local function aura(content: Frame, legendary: boolean, light: Cartoon.Pair, shown: () -> boolean)
 	local around = box(content, "Aura", if legendary then 1 else 6)
 	around.BackgroundTransparency = 1
 	task.spawn(function()
 		while around.Parent do
+			if not shown() then
+				task.wait(0.5)
+				continue
+			end
 			local side = if math.random() < 0.5 then 0 else 1
 			if legendary then
 				Flipbook.play(around, "Flame", side, 0.15 + math.random() * 0.7, 0.42, 1, FIRE, 20)
@@ -77,7 +81,7 @@ local function aura(content: Frame, legendary: boolean, light: Cartoon.Pair)
 	end)
 end
 
-local function makeCard(slot: Slot, bonus: BonusData.Bonus): Frame
+local function makeCard(slot: Slot, bonus: BonusData.Bonus, shown: () -> boolean): Frame
 	local look = CardFace.LOOKS[bonus.rarity]
 	local content = box(slot.frame, "Card", 2)
 	content.BackgroundTransparency = 1
@@ -113,11 +117,12 @@ local function makeCard(slot: Slot, bonus: BonusData.Bonus): Frame
 	name.Position = UDim2.fromScale(0.5, 0.43)
 	name.Size = UDim2.new(1, -8, 0, 15)
 
-	aura(content, bonus.rarity == "Legendary", look.light)
+	aura(content, bonus.rarity == "Legendary", look.light, shown)
 	return content
 end
 
-local function update(slot: Slot, id: string, animated: boolean)
+local function update(slot: Slot, id: string, shown: () -> boolean)
+	local animated = shown()
 	if slot.id == id then
 		return
 	end
@@ -138,7 +143,7 @@ local function update(slot: Slot, id: string, animated: boolean)
 		end
 	end
 	if bonus then
-		local card = makeCard(slot, bonus)
+		local card = makeCard(slot, bonus, shown)
 		slot.light = CardFace.LOOKS[bonus.rarity].light
 		slot.content = card
 		if animated then
@@ -155,13 +160,13 @@ local function update(slot: Slot, id: string, animated: boolean)
 	end
 end
 
--- Pose les deux cases dans `row` et les tient à jour ; `animated` : dit si l'interface est à l'écran.
-function JokerCards.build(row: Frame, animated: () -> boolean)
+-- Pose les deux cases dans `row` et les tient à jour ; `shown` : dit si l'interface est à l'écran.
+function JokerCards.build(row: Frame, shown: () -> boolean)
 	local player = Players.LocalPlayer
 	local slots = { makeSlot(row, 1), makeSlot(row, 2) }
 	local function refresh()
 		for index, id in BonusData.heldJokers(player) do
-			update(slots[index], id, animated())
+			update(slots[index], id, shown)
 		end
 	end
 	for _, attribute in BonusData.jokerSlots do

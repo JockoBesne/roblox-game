@@ -69,8 +69,18 @@ local function dress(button: GuiObject, action: string, size: number)
 		label.Size = UDim2.fromScale(0.74, if action == "Jump" then 0.46 else 0.32)
 		local press = Instance.new("UIScale")
 		press.Parent = disk
-		button.InputBegan:Connect(function()
+		button.InputBegan:Connect(function(input)
 			press.Scale = 0.88
+			input
+				:GetPropertyChangedSignal("UserInputState")
+				:Connect(function() -- même si le doigt glisse hors du bouton
+					if
+						input.UserInputState == Enum.UserInputState.End
+						or input.UserInputState == Enum.UserInputState.Cancel
+					then
+						press.Scale = 1
+					end
+				end)
 		end)
 		button.InputEnded:Connect(function()
 			press.Scale = 1
