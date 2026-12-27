@@ -386,6 +386,14 @@ local function copyOf(s: Scene, character: Model): (BasePart?, number)
 	return root, humanoid.HipHeight + root.Size.Y / 2
 end
 
+local GESTURE_TRAILS: { [string]: boolean } = {
+	DashTrail = true,
+	DashPath = true,
+	MoveFxTrail = true,
+	AirStepRibbon = true,
+	FigureFxRibbon = true,
+}
+
 -- Cache tous les vrais personnages et ce qui brille sur eux, jusqu'à la fin de la scène.
 local function hideEveryone(s: Scene)
 	for _, other in Players:GetPlayers() do
@@ -403,8 +411,8 @@ local function hideEveryone(s: Scene)
 				) and item.Enabled
 			then
 				item.Enabled = false
-				-- traînée blanche ou achetée, dash fini pendant la scène : rallumée au prochain (CharacterFx, Cosmetics)
-				if item.Name ~= "DashTrail" and item.Name ~= "DashPath" then
+				-- traînée d'un geste fini pendant la scène : rallumée au prochain (CharacterFx, Cosmetics, MoveFx, AirStepFx)
+				if not GESTURE_TRAILS[item.Name] then
 					table.insert(s.undo, function()
 						item.Enabled = true
 					end)

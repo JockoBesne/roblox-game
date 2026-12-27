@@ -3,7 +3,7 @@
 -- Au décollage, il se creuse, puis se soulève en vague circulaire qui rebondit deux ou trois fois avant de redevenir plat.
 -- Vu par tous, au saut depuis le sol, seulement pour les joueurs qui ont la carte (JumpBonus > 0). Affichage seulement,
 -- aucun remote : chaque client regarde les animations jouées par tous les personnages (Roblox les montre déjà à tout le
--- monde) ; le saut (Animations.Jump, ou AirFlip pour le saut pendant un dash) déclenche l'effet. Son : pour soi seulement.
+-- monde) ; le saut (Animations.Jump ou JumpLeft) déclenche l'effet. Son : pour soi seulement.
 --
 -- Le vrai sol de l'arène ne peut pas se déformer : on pose dessus une « peau » de la même matière et de la même couleur
 -- (anneaux de cylindres à moitié enfoncés), qu'on soulève. Un creux ne peut pas descendre sous le sol : il se lit par
@@ -24,6 +24,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Animations = require(script.Parent.Animations)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Sounds = require(script.Parent.Sounds)
 
@@ -389,8 +390,8 @@ function SpringFx.shake(humanoid: Humanoid, factor: number?)
 end
 
 local JUMPS: { [string]: boolean } = {
-	[Config.Animations.Jump.Id] = true, -- saut depuis le sol
-	[Config.Animations.AirFlip.Id] = true, -- saut pendant un dash au sol
+	Jump = true, -- saut depuis le sol, un côté puis l'autre
+	JumpLeft = true,
 }
 
 local function onCharacter(target: Player, character: Model)
@@ -406,10 +407,10 @@ local function onCharacter(target: Player, character: Model)
 	local lastAt = 0
 	animator.AnimationPlayed:Connect(function(track)
 		local bonus = target:GetAttribute("JumpBonus")
-		if typeof(bonus) ~= "number" or bonus <= 0 or not JUMPS[track.Animation.AnimationId] then
+		if typeof(bonus) ~= "number" or bonus <= 0 or not JUMPS[Animations.nameOf(track) or ""] then
 			return
 		end
-		-- Un effet par saut : la même animation peut être relancée deux fois de suite (saut, puis salto du dash).
+		-- Un effet par saut : la même animation peut être relancée deux fois de suite.
 		local now = os.clock()
 		if now - lastAt < 0.3 then
 			return
