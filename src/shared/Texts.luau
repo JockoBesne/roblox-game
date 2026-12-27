@@ -234,7 +234,6 @@ return {
 
 	-- Choix des bonus (GAME.md, section 5)
 	BonusTitle = "Choisis un bonus (%d s)",
-	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
 	BonusFull = "Jokers pleins", -- carte joker (épique, légendaire) quand les deux cases sont prises
 	BonusReplaceTitle = "%s : à la place de laquelle ? (%d s)", -- nom de la nouvelle carte, secondes
