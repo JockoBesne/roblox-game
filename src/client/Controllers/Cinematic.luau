@@ -225,21 +225,38 @@ local function update()
 	end
 end
 
--- Passage, puis descente dans `untilDive` secondes.
-local function begin(untilDive: number)
+local function currentTheme(): string
+	return Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""
+end
+
+-- Passage, puis descente dans `untilDive` secondes. `planned` : durée prévue du trajet avant la descente.
+local function begin(untilDive: number, planned: number)
 	if active or Settings.get().CameraFx == 0 then
 		return
 	end
 	active = true
-	local theme = Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number] or ""
-	local planned = (Config.Arena.RevealDuration[theme] or Config.Round.RevealDuration) - DIVE - 0.5
 	local now = os.clock()
 	diveAt = now + untilDive
 	-- Prévenu en retard (connexion lente) : on prend le trajet en route, sinon la descente commencerait sous les gradins.
 	startedAt = now - math.max(planned - untilDive, 0)
 	turn = 0
-	flight = FLIGHTS[theme] or DEFAULT
+	flight = FLIGHTS[currentTheme()] or DEFAULT
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
+end
+
+-- 1re arène : le passage attend la fin de l'écran de chargement, sinon il se jouerait derrière. Retardataire : rien.
+local function flyOver()
+	if ReplicatedStorage:GetAttribute("Phase") ~= "Lobby" or player.Presence ~= Enum.PlayerPresence.Connected then
+		return
+	end
+	-- FlyoverEndsAt : absent tant que personne n'a chargé. L'attente du groupe peut finir avant (chargement très long).
+	local flyover = (ReplicatedStorage:GetAttribute("FlyoverEndsAt") :: number?) or math.huge
+	local waiting = (ReplicatedStorage:GetAttribute("EndsAt") :: number?) or math.huge
+	local left = math.min(flyover, waiting) - workspace:GetServerTimeNow()
+	if left > 0 then
+		begin(left, Config.Round.ArrivalDuration)
+		diveAt = math.huge -- c'est la phase Starting qui lance la descente
+	end
 end
 
 local function onRoundChanged()
@@ -249,19 +266,14 @@ local function onRoundChanged()
 		return
 	end
 	lastPhase = phase
-	local now = workspace:GetServerTimeNow()
 	if phase == "Lobby" then
-		local flyover = ReplicatedStorage:GetAttribute("FlyoverEndsAt") -- absent tant que personne n'a chargé
-		local left = if typeof(flyover) == "number" then flyover - now else math.huge
-		if left > 0 then
-			begin(left)
-			diveAt = math.huge -- c'est la phase Starting qui lance la descente
-		end
+		flyOver()
 	elseif phase == "Starting" then
 		diveAt = os.clock()
 	elseif phase == "Reveal" and previous ~= nil then
 		local endsAt = ReplicatedStorage:GetAttribute("EndsAt") :: number
-		begin(endsAt - now - DIVE - 0.5) -- la durée dépend de l'arène
+		local long = Config.Arena.RevealDuration[currentTheme()] or Config.Round.RevealDuration -- dépend de l'arène
+		begin(endsAt - workspace:GetServerTimeNow() - DIVE - 0.5, long - DIVE - 0.5)
 	elseif active then
 		stop()
 	end
@@ -274,6 +286,7 @@ function Cinematic.start()
 		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
+	player:GetPropertyChangedSignal("Presence"):Connect(flyOver)
 	onRoundChanged() -- arrivée pendant l'attente du groupe : le survol commence tout de suite
 end
 

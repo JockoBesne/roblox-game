@@ -749,7 +749,11 @@ end
 function ArenaTitle.show(theme: string, text: string, seconds: number)
 	ArenaTitle.hide()
 	local mine = latest
+	local ends = os.clock() + seconds
 	local style = STYLES[theme]
+	if not style then
+		return -- arène sans écriture à elle
+	end
 	local frame = Instance.new("Frame")
 	frame.Name = "Word"
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -776,6 +780,7 @@ function ArenaTitle.show(theme: string, text: string, seconds: number)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 	local began = os.clock()
+	seconds = ends - began -- l'attente de la police est prise sur la durée : la sortie se joue toujours en entier
 	local connection: RBXScriptConnection
 	local function remove()
 		connection:Disconnect()

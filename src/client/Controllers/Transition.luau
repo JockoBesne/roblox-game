@@ -5,6 +5,7 @@
 --   le survol de la caméra (Controllers/Cinematic) ;
 -- - 1re arène (Lobby) : pas de trou noir, seulement le nom pendant le survol d'arrivée.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
@@ -143,7 +144,8 @@ local function greet()
 		return
 	end
 	greeted = true
-	local left = endsAt - workspace:GetServerTimeNow() - 0.2
+	local waiting = ReplicatedStorage:GetAttribute("EndsAt") :: number -- finit avant, si le chargement a été très long
+	local left = math.min(endsAt, waiting) - workspace:GetServerTimeNow() - 0.2
 	local seconds = math.min(FIRST_FOR, left)
 	if seconds >= FIRST_MIN then
 		task.delay(left - seconds, function()
@@ -193,8 +195,9 @@ function Transition.start()
 	ReplicatedStorage:GetAttributeChangedSignal("FlyoverEndsAt"):Connect(greet)
 	Players.LocalPlayer:GetPropertyChangedSignal("Presence"):Connect(greet)
 	greet()
+	ArenaTitle.preload() -- sert en premier, dès l'arrivée
 	BlackHole.preload()
-	ArenaTitle.preload()
+	ContentProvider:PreloadAsync({ PortalWindow.SHEET })
 end
 
 return Transition
