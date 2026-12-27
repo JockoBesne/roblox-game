@@ -107,7 +107,7 @@ export type Face = {
 	art: ImageLabel,
 	bits: { ImageLabel },
 	fire: ImageLabel?,
-	shine: Frame, -- reflet, découpé par la carte
+	shine: Frame?, -- reflet, découpé par la carte (pas sur téléphone)
 	backGlow: ImageLabel,
 	look: Look,
 }
@@ -177,8 +177,8 @@ local function hinge(face: Frame, look: Look, side: number): Frame
 	return holder
 end
 
--- note : ligne du bas (cumul, jokers pleins).
-function CardFace.new(bonus: BonusData.Bonus, note: string?): Face
+-- note : ligne du bas (cumul, jokers pleins). lite : téléphone, sans reflet.
+function CardFace.new(bonus: BonusData.Bonus, note: string?, lite: boolean): Face
 	local look = LOOKS[bonus.rarity]
 	local ink = math.clamp(workspace.CurrentCamera.ViewportSize.Y / 250, 1.5, 4)
 
@@ -263,19 +263,23 @@ function CardFace.new(bonus: BonusData.Bonus, note: string?): Face
 	end
 
 	-- Reflet, découpé par la carte.
-	local gloss = clip(body, "Gloss", 0.5, 0.5, 1, 1, 6)
-	Cartoon.corner(gloss, UDim.new(0.09, 0))
-	local shine = box(gloss, "Shine", -0.4, 0.5, 0.26, 1.6, 1)
-	shine.BackgroundTransparency = 0
-	shine.BackgroundColor3 = Color3.new(1, 1, 1)
-	shine.Rotation = 18
-	local fade = Instance.new("UIGradient")
-	fade.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.5, 0.5),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	fade.Parent = shine
+	local shine: Frame? = nil
+	if not lite then
+		local gloss = clip(body, "Gloss", 0.5, 0.5, 1, 1, 6)
+		Cartoon.corner(gloss, UDim.new(0.09, 0))
+		local band = box(gloss, "Shine", -0.4, 0.5, 0.26, 1.6, 1)
+		band.BackgroundTransparency = 0
+		band.BackgroundColor3 = Color3.new(1, 1, 1)
+		band.Rotation = 18
+		local fade = Instance.new("UIGradient")
+		fade.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.5, 0.5),
+			NumberSequenceKeypoint.new(1, 1),
+		})
+		fade.Parent = band
+		shine = band
+	end
 
 	local emblem: ImageLabel? = nil
 	if look.emblem then

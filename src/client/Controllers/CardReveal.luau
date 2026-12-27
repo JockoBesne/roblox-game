@@ -17,6 +17,7 @@ local CardReveal = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 -- art/portails/portails.py : anneau et éclat (cases de 512, blanc à teinter).
 local WAVES = "rbxassetid://75490574423385"
+CardReveal.WAVES = WAVES
 local RING, FLASH = Vector2.new(0, 512), Vector2.new(512, 512)
 
 local DEAL = 0.32 -- secondes : la carte arrive de dos
@@ -73,6 +74,20 @@ local function tween(
 		end)
 	end
 	return t
+end
+
+-- Secousse : une valeur après l'autre, `time` secondes chacune. Pas de tweens retardés : sur une même propriété, le
+-- suivant annule aussitôt le précédent.
+local function shake(object: Instance, property: string, time: number, values: { any })
+	task.spawn(function()
+		for _, value in values do
+			if not object.Parent then
+				return
+			end
+			tween(object, time, { [property] = value }, Enum.EasingStyle.Sine)
+			task.wait(time)
+		end
+	end)
 end
 
 -- Aller-retour sans fin, tout en douceur.
@@ -137,6 +152,11 @@ local function burst(parent: Instance, look: CardFace.Look, count: number, reach
 	end
 end
 
+-- Écran fermé, ou choix déjà fait : la carte ne se retourne plus.
+local function gone(parts: Parts): boolean
+	return parts.slot.Parent == nil or parts.face.card:GetAttribute("Done") == true
+end
+
 -- Animations d'une carte posée face visible, jusqu'à la fermeture de l'écran.
 function CardReveal.idle(face: CardFace.Face, lite: boolean)
 	local look = face.look
@@ -153,16 +173,9 @@ function CardReveal.idle(face: CardFace.Face, lite: boolean)
 	if face.emblem then
 		sway(face.emblem, 1.4, { Position = face.emblem.Position - UDim2.fromScale(0, 0.012) })
 	end
-	-- Reflet, puis une pause : la suite est tenue par la répétition du tween.
-	tween(
-		face.shine,
-		2.6,
-		{ Position = UDim2.fromScale(4, 0.5) }, -- sort de la carte au quart du trajet
-		Enum.EasingStyle.Linear,
-		nil,
-		0.3,
-		-1
-	)
+	if face.shine then -- le reflet traverse la carte, sort au quart du trajet, puis une pause
+		tween(face.shine, 2.6, { Position = UDim2.fromScale(4, 0.5) }, Enum.EasingStyle.Linear, nil, 0.3, -1)
+	end
 	for i, bit in face.bits do
 		if lite and i % 2 == 0 then
 			bit:Destroy()
@@ -209,7 +222,7 @@ local function turn(rarity: BonusData.Rarity, parts: Parts)
 	local card, ornaments = face.card, face.ornaments
 	tween(card, TURN, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
 	task.wait(TURN)
-	if not slot.Parent then
+	if gone(parts) then
 		return
 	end
 	face.back.Visible = false
@@ -241,16 +254,11 @@ local function turn(rarity: BonusData.Rarity, parts: Parts)
 		tween(rays, 0.7, { Size = UDim2.fromScale(2.7, 2.7) }, Enum.EasingStyle.Back)
 		tween(rays, 30, { Rotation = 360 }, Enum.EasingStyle.Linear, nil, nil, -1)
 		tween(parts.veil, 0.8, { BackgroundTransparency = 0.4 }, Enum.EasingStyle.Sine, nil, 0.3)
-		for step, offset in { 10, -8, 6, -4, 2, 0 } do
-			tween(
-				parts.root,
-				0.04,
-				{ Position = parts.home + UDim2.fromOffset(offset, -offset * 0.5) },
-				Enum.EasingStyle.Sine,
-				nil,
-				step * 0.04
-			)
+		local places = {}
+		for _, offset in { 10, -8, 6, -4, 2, 0 } do
+			table.insert(places, parts.home + UDim2.fromOffset(offset, -offset * 0.5))
 		end
+		shake(parts.root, "Position", 0.04, places)
 	end
 	-- L'impact passé, une carte à halo passe derrière ses voisines : ses rayons et ses ailes ne les couvrent plus.
 	task.wait(0.7)
@@ -264,7 +272,7 @@ end
 
 -- Distribue la carte de dos après `delay` secondes, puis la retourne. Elle n'est cliquable qu'une fois visible.
 function CardReveal.play(rarity: BonusData.Rarity, parts: Parts, delay: number)
-	local face, slot = parts.face, parts.slot
+	local face = parts.face
 	local impact = IMPACTS[rarity]
 	local card = face.card
 	face.front.Visible = false
@@ -276,7 +284,7 @@ function CardReveal.play(rarity: BonusData.Rarity, parts: Parts, delay: number)
 	tween(card, DEAL, { Position = UDim2.fromScale(0.5, 0.5), Rotation = 0 }, Enum.EasingStyle.Back, nil, delay)
 	tween(face.scale, DEAL, { Scale = 0.94 }, nil, nil, delay)
 	task.delay(delay + DEAL, function()
-		if not slot.Parent then
+		if gone(parts) then
 			return
 		end
 		if impact.wait > 0 then -- la couleur du rang perce à travers le dos
@@ -295,15 +303,16 @@ function CardReveal.play(rarity: BonusData.Rarity, parts: Parts, delay: number)
 				tween(parts.veil, impact.wait, { BackgroundTransparency = 0.2 })
 				tween(face.scale, impact.wait, { Scale = 1.12 }, Enum.EasingStyle.Sine)
 			end
-			local steps = math.floor(impact.wait / 0.05)
 			if impact.shake > 0 then
+				local angles = {}
+				local steps = math.floor(impact.wait / 0.05) - 1
 				for step = 1, steps do
-					local angle = impact.shake * step / steps * (if step % 2 == 0 then 1 else -1)
-					tween(card, 0.05, { Rotation = if step == steps then 0 else angle }, nil, nil, (step - 1) * 0.05)
+					angles[step] = if step == steps then 0 else impact.shake * step / steps * (step % 2 * 2 - 1)
 				end
+				shake(card, "Rotation", 0.05, angles)
 			end
 			task.wait(impact.wait)
-			if not slot.Parent then
+			if gone(parts) then
 				return
 			end
 		end
@@ -316,15 +325,20 @@ end
 function CardReveal.pick(faces: { CardFace.Face }, chosen: CardFace.Face?, lite: boolean)
 	for _, face in faces do
 		face.card.Interactable = false
+		face.card:SetAttribute("Done", true)
+		local slot = face.card:FindFirstAncestorWhichIsA("Frame")
+		local behind = slot and slot.Parent and slot.Parent:FindFirstChild("Behind")
+		if behind then
+			behind:Destroy()
+		end
 		if face == chosen then
-			local slot = face.card.Parent
 			if slot then
 				local before = layer(slot :: Frame, "Pick", 4)
 				wave(before, FLASH, face.look.light[1], 2.2, 0.4)
 				burst(before, face.look, if lite then 10 else 20, 1.2)
 			end
 			tween(face.scale, 0.16, { Scale = 1.16 }, Enum.EasingStyle.Back)
-			tween(face.scale, 0.24, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In, 0.26)
+			task.delay(0.24, tween, face.scale, 0.24, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		else
 			tween(
 				face.card,

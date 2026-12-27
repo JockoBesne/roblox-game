@@ -21,8 +21,10 @@ local Cartoon = require(script.Parent.Cartoon)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
+local XPBar = require(script.Parent.XPBar)
 
 local APPEAR_GAP = 0.15 -- les cartes arrivent l'une après l'autre (apparition selon la rareté : CardReveal)
+local DOUBLE_TAP = 0.4 -- secondes : le même appui ne choisit pas aussi la carte à remplacer
 local LOW_TIME = 3 -- secondes : titre et barre passent en rouge
 local VEIL_TRANSPARENCY = 0.45 -- assombrit l'arène derrière les cartes
 
@@ -72,7 +74,7 @@ local function noteOf(bonus: BonusData.Bonus, owned: number): string?
 end
 
 -- Une carte = un emplacement (rangé par la liste, effets d'apparition autour) > un pivot (survol) > la carte.
-local function makeCard(bonus: BonusData.Bonus, order: number, note: string?): (Frame, CardFace.Face)
+local function makeCard(bonus: BonusData.Bonus, order: number, note: string?, lite: boolean): (Frame, CardFace.Face)
 	local slot = Instance.new("Frame")
 	slot.Name = bonus.id
 	slot.LayoutOrder = order
@@ -93,7 +95,7 @@ local function makeCard(bonus: BonusData.Bonus, order: number, note: string?): (
 	local zoom = Instance.new("UIScale")
 	zoom.Parent = pivot
 
-	local face = CardFace.new(bonus, note)
+	local face = CardFace.new(bonus, note, lite)
 	local card = face.card
 	card.Parent = pivot
 	local function focus(on: boolean): () -> ()
@@ -164,7 +166,7 @@ local function showReplace(
 	for index, id in held do
 		local bonus = BonusData.byId[id]
 		if bonus then
-			local slot, face = makeCard(bonus, index, nil)
+			local slot, face = makeCard(bonus, index, nil, lite)
 			slot.Parent = row
 			CardReveal.idle(face, lite)
 			face.card.Activated:Connect(function()
@@ -329,7 +331,7 @@ local function open(offer: Types.BonusOffer)
 	end
 
 	for index, bonus in bonuses do
-		local slot, face = makeCard(bonus, index, noteOf(bonus, owned[bonus.id] or 0))
+		local slot, face = makeCard(bonus, index, noteOf(bonus, owned[bonus.id] or 0), smallScreen)
 		slot.Parent = row
 		table.insert(cards, face.card)
 		table.insert(faces, face)
@@ -357,8 +359,10 @@ local function open(offer: Types.BonusOffer)
 			newName = bonus.name
 			title.Text = titleAt(offer.endsAt - workspace:GetServerTimeNow())
 			local replaced = false
+			local openedAt = os.clock()
+			TweenService:Create(veil, TweenInfo.new(0.3), { BackgroundTransparency = VEIL_TRANSPARENCY }):Play()
 			showReplace(root, row, held, smallScreen, function(place: number, group: { CardFace.Face })
-				if replaced then
+				if replaced or os.clock() - openedAt < DOUBLE_TAP then
 					return
 				end
 				replaced = true
@@ -397,7 +401,7 @@ end
 
 function BonusCards.start()
 	-- Dessins chargés d'avance : ils sont là dès la première apparition des cartes.
-	local images = {}
+	local images = { CardReveal.WAVES, table.unpack(XPBar.IMAGES) }
 	for id, image in CardArt do
 		if BonusData.byId[id] then -- seulement les cartes du jeu
 			table.insert(images, image)
