@@ -6,18 +6,19 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 41 objets (+11 auras de test en Studio), ids uniques, prix de leur rareté", function()
-		expect.equal(#Catalog.items, 52)
-		local seen = {}
-		for _, item in Catalog.items do
-			expect.falsy(seen[item.id])
-			seen[item.id] = true
-			local auraPrice = Catalog.testAuraPrice
-			local price = if auraPrice and item.category == "Auras" then auraPrice else Catalog.prices[item.rarity]
-			expect.equal(item.price, price)
-			expect.truthy(table.find(Catalog.categories, item.category))
+	t.test(
+		"catalogue : 48 objets (+4 auras de test en Studio), ids uniques, prix de leur rareté, catégories connues",
+		function()
+			expect.equal(#Catalog.items, 52)
+			local seen = {}
+			for _, item in Catalog.items do
+				expect.falsy(seen[item.id])
+				seen[item.id] = true
+				expect.equal(item.price, Catalog.prices[item.rarity])
+				expect.truthy(table.find(Catalog.categories, item.category))
+			end
 		end
-	end)
+	)
 
 	t.test("styles de figures : 2 animations et un modèle d'effets, publiés ensemble ou pas du tout", function()
 		local ReplicatedStorage = game:GetService("ReplicatedStorage")

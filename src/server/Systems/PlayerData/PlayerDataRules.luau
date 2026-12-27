@@ -66,6 +66,7 @@ export type Data = {
 	Showcase: { string }, -- ids des succès en vitrine sur la carte du joueur (AchievementRules.SHOWCASE)
 	CardBorder: number, -- cadre choisi pour sa carte : un niveau de Level.borders, 0 = suit son niveau
 	BarBorder: number, -- pareil pour la barre d'XP
+	AvatarBorder: number, -- pareil pour le portrait affiché en partie
 	Totals: RunStatsRules.Counts, -- cumul de toutes les Coupes finies depuis le 22/12/2026 (onglet STATS)
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
@@ -110,6 +111,7 @@ function PlayerDataRules.template(): Data
 		Showcase = { "", "", "" },
 		CardBorder = 0,
 		BarBorder = 0,
+		AvatarBorder = 0,
 		Totals = RunStatsRules.empty(),
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
@@ -118,6 +120,8 @@ function PlayerDataRules.template(): Data
 		Receipts = {},
 	}
 end
+
+local BORDERS = { "CardBorder", "BarBorder", "AvatarBorder" } -- champs que setBorder peut écrire
 
 -- Même type que la valeur de départ ; un nombre est fini et positif ou nul (tous les compteurs de la sauvegarde).
 local function valid(value: any, default: any): boolean
@@ -142,7 +146,7 @@ function PlayerDataRules.sanitize(data: Data)
 		raw.XP = math.floor(Level.xpAt(level) + (old - level) * (Level.xpAt(level + 1) - Level.xpAt(level)))
 		raw.XPVersion = 1
 	end
-	for _, field in { "CardBorder", "BarBorder" } do
+	for _, field in BORDERS do
 		if not Level.canWear(raw[field], Level.of(raw.XP)) then
 			raw[field] = 0
 		end
@@ -191,6 +195,7 @@ function PlayerDataRules.card(data: Data): Leaderboard.Card
 	return {
 		l = Level.of(data.XP),
 		b = data.CardBorder,
+		a = data.AvatarBorder,
 		t = data.Title,
 		s = table.clone(data.Showcase),
 		k = {
@@ -201,9 +206,9 @@ function PlayerDataRules.card(data: Data): Leaderboard.Card
 	}
 end
 
--- Bordure choisie pour la carte ou la barre d'XP (0 = suivre le niveau). Vrai si ça change quelque chose.
+-- Bordure choisie pour la carte, la barre d'XP ou le portrait (0 = suivre le niveau). Vrai si ça change quelque chose.
 function PlayerDataRules.setBorder(data: Data, field: string, border: number): boolean
-	if (field ~= "CardBorder" and field ~= "BarBorder") or not Level.canWear(border, Level.of(data.XP)) then
+	if not table.find(BORDERS, field) or not Level.canWear(border, Level.of(data.XP)) then
 		return false
 	end
 	local saved = data :: any

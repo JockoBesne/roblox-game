@@ -5,6 +5,7 @@
 -- - Fin de Coupe : après le récap (EndDuration, VictoryEndDuration si la vague 25 est survécue), tout le monde retourne au hub. End est la dernière étape de Round.
 -- - Entraînement (#224) : « Rejouer » relance sur place une fois la partie finie ; LeaveTraining (bouton HUB) repart au
 --   hub à tout moment ; sans clic après une défaite, retour au bout de Config.Training.EndDuration.
+-- - Entraînement demandé mais ticket illisible : retour au hub avec { failed = true }, au lieu d'une Coupe normale.
 -- - Serveur de partie non réservé (quelqu'un a rejoint la place de partie directement) : renvoyé au hub.
 
 local Players = game:GetService("Players")
@@ -19,9 +20,11 @@ local Travel = require(script.Parent.Parent.Travel)
 
 local HubReturn = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
+local RETRY_DELAY = 5 -- secondes
+
 local leaving: { [Player]: true } = {} -- déjà en route : pas de deuxième téléportation
 
-local function toHub(players: { Player }, queue: boolean, why: string)
+local function toHub(players: { Player }, queue: boolean, why: string, failed: boolean?)
 	local group = {}
 	for _, player in players do
 		if not leaving[player] then
@@ -32,6 +35,8 @@ local function toHub(players: { Player }, queue: boolean, why: string)
 	local options = Instance.new("TeleportOptions")
 	if queue then
 		options:SetTeleportData({ queue = true })
+	elseif failed then
+		options:SetTeleportData({ failed = true })
 	end
 	Travel.send(Config.Places.Hub, group, options, why)
 end
@@ -39,6 +44,23 @@ end
 -- Partie publique (pas un serveur réservé ni privé) : on n'y joue pas, on part au hub.
 local function isPublicServer(): boolean
 	return game.PrivateServerId == "" and not RunService:IsStudio()
+end
+
+local function checkTraining(player: Player)
+	local data: any = player:GetJoinData().TeleportData
+	if typeof(data) ~= "table" or data.training ~= true then
+		return
+	end
+	while not Round.modeKnown() do
+		task.wait(0.1)
+	end
+	if not Round.isTraining() and player.Parent == Players then
+		-- Seul sur ce serveur (un entraînement) : aucune Coupe ne démarre, même si le retour tarde.
+		if #Players:GetPlayers() == 1 then
+			Round.cancel()
+		end
+		toHub({ player }, false, "entraînement introuvable", true)
+	end
 end
 
 function HubReturn.init()
@@ -77,11 +99,17 @@ function HubReturn.init()
 		end
 	end)
 
-	Players.PlayerAdded:Connect(function(player)
+	local function onPlayerAdded(player: Player)
 		if isPublicServer() then
 			toHub({ player }, false, "serveur de partie public")
+		else
+			checkTraining(player)
 		end
-	end)
+	end
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
 	Players.PlayerRemoving:Connect(function(player)
 		leaving[player] = nil
 	end)
@@ -89,6 +117,13 @@ function HubReturn.init()
 	Travel.onFailed(function(player)
 		leaving[player] = nil
 		player:SetAttribute("ReplayFailedAt", workspace:GetServerTimeNow())
+		if Round.isCancelled() then -- pas de bouton pour réessayer : on le fait pour lui
+			task.delay(RETRY_DELAY, function()
+				if player.Parent == Players then
+					toHub({ player }, false, "entraînement introuvable", true)
+				end
+			end)
+		end
 	end)
 end
 
