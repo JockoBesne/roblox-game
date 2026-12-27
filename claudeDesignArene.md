@@ -95,8 +95,8 @@ repère du type (forme, traînée ou son) restent communs.
      par File › Import 3D) : une arche par arène avec son accessoire, chaînes et cadenas de l'Inferno, maison,
      fontaine, lampadaires, bancs, bannières, braseros, guirlandes, jardinières, panneau d'infos, îles, îlots,
      cristaux, brume. Il range les maillages importés dans `ServerStorage.DecorSources`.
-- Noms du contrat #129 : `Spawn`, `PlayNow.Zone`, `Shop.Seller`, `Mannequins.{Trails, Auras, Figures, Counters,
-  Emotes}`, `Leaderboards.{BestScore, Wins}.Screen`, `ArenaPortals.<Arène>.Glow`, `ArenaPortals.Inferno.Chains`.
+- Noms du contrat #129 : `Spawn`, `PlayNow.Zone`, `Shop.Seller`, `Mannequins.{Trails, Counters, MannequinGolden,
+  MannequinFire, MannequinElectric}` (#161), `Leaderboards.{BestScore, Wins}.Screen`, `ArenaPortals.<Arène>.Glow`, `ArenaPortals.Inferno.Chains`.
   Nouveau : `InfoPanel.Screen`, écran vide pour les nouvelles (question posée à Paul et Gwendal sur #175).
 - Le code de `Queue` garde une zone provisoire au cas où `PlayNow.Zone` manquerait : c'est à Paul de la retirer.
 

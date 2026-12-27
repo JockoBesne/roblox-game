@@ -3,7 +3,7 @@
 -- les noms et les prix sont du game design (côté marketing). Lisible par les joueurs : jamais de secret ici.
 -- - id : identifiant stable, gardé dans les sauvegardes (Owned, Equipped) et nom des effets dans
 --   ReplicatedStorage.Assets.Cosmetics.<Catégorie>.<id> (#160). Ne jamais renommer un id.
--- - category : le nom des mannequins du hub (Workspace.Hub.Mannequins.<Catégorie>) et de l'onglet de la boutique.
+-- - category : le nom de l'onglet de la boutique et du dossier d'effets.
 -- Le serveur reprend toujours le prix d'ici (Systems/Shop) : celui affiché par le client ne compte pas.
 
 export type Category = "Trails" | "Auras" | "Figures" | "Counters" | "Emotes"
