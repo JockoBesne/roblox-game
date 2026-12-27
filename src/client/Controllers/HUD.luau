@@ -1,6 +1,6 @@
 --!strict
 -- Interface pendant la manche (GAME.md, sections 2, 4 et 5), style cartoon (Controllers/Cartoon) :
--- - en haut à gauche, mon portrait dans l'anneau de mon rang (couleurs de la barre d'XP), mes cœurs, et mes cartes
+-- - en haut à gauche, mon portrait dans sa bordure (Controllers/AvatarFrame), mes cœurs, et mes cartes
 --   Joker dessous (Controllers/JokerCards) ;
 -- - en haut au centre, le médaillon de la vague, le minuteur et la barre du temps, qui prend feu à la fin ;
 -- - en haut à droite, les pièces (Controllers/CoinPill) ; en bas au centre, la jauge ronde du dash.
@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local AvatarFrame = require(script.Parent.AvatarFrame)
 local Cartoon = require(script.Parent.Cartoon)
 local CoinPill = require(script.Parent.CoinPill)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -45,10 +46,10 @@ local DASH_READY = Color3.fromHex("4df0ff")
 local DASH_SECOND = Color3.fromHex("c06bff") -- 2e charge du Double dash : violet
 
 -- Tailles en px, pour un écran de 780 px de haut ; UIScale fait le reste (fit).
-local PORTRAIT = 82
+local PORTRAIT = AvatarFrame.SIZE
 local HEART = 47
 local HEART_STEP = 39
-local LIVES_LEFT = 54 -- début des cœurs dans leur plaque : le portrait passe devant
+local LIVES_LEFT = 62 -- début des cœurs dans leur plaque : le portrait passe devant
 local LIVES_HEIGHT = 50
 local WAVE = Vector2.new(336, 52)
 local MEDAL = 84
@@ -169,12 +170,12 @@ local function fit(): number
 	return math.clamp(workspace.CurrentCamera.ViewportSize.Y / 780, 0.68, 1.3)
 end
 
--- Portrait et cœurs. Le numéro du niveau est au pied du portrait, l'anneau a les couleurs de la bordure choisie.
+-- Portrait et cœurs.
 local function buildLives(screen: ScreenGui): any
 	local me = Players.LocalPlayer
 	local lives = group(screen, "Lives", 14, 8, 400, 180, 2)
 
-	local livesPlate = box(lives, "Plate", 42, 18, 200, LIVES_HEIGHT, 1)
+	local livesPlate = box(lives, "Plate", 54, 28, 200, LIVES_HEIGHT, 1)
 	plate(livesPlate, Cartoon.WINDOW, UDim.new(0, 18), 3.5)
 	local hearts: { Heart } = {}
 	for i = 1, MAX_HEARTS do
@@ -192,50 +193,35 @@ local function buildLives(screen: ScreenGui): any
 	Cartoon.paint(recoveryFill, PINK, true)
 	Cartoon.corner(recoveryFill, ROUND)
 
-	local portrait = group(lives, "Portrait", PORTRAIT / 2, PORTRAIT / 2 + 2, PORTRAIT, PORTRAIT, 5)
+	local portrait = group(lives, "Portrait", PORTRAIT / 2 + 12, PORTRAIT / 2 + 12, PORTRAIT, PORTRAIT, 5)
 	portrait.AnchorPoint = Vector2.new(0.5, 0.5)
-	local ring = box(portrait, "Ring", 0, 0, PORTRAIT, PORTRAIT, 1)
-	plate(ring, Cartoon.WHITE, ROUND, 3.5)
-	local face = Instance.new("ImageLabel")
-	face.Name = "Face"
-	face.AnchorPoint = Vector2.new(0.5, 0.5)
-	face.Position = UDim2.fromScale(0.5, 0.5)
-	face.Size = UDim2.new(1, -16, 1, -16)
-	face.BackgroundColor3 = Cartoon.BLUE[1]
-	face.BorderSizePixel = 0
-	face.Image = `rbxthumb://type=AvatarHeadShot&id={me.UserId}&w=150&h=150`
-	face.ZIndex = 2
-	face.Parent = portrait
-	Cartoon.corner(face, ROUND)
-	Cartoon.outline(face, 2.5)
-	local flash = box(face, "Flash", 0, 0, 0, 0, 2)
-	flash.Size = UDim2.fromScale(1, 1)
+	-- Éclair rouge quand on est touché : devant le portrait entier, qui se redessine sans lui.
+	local flash = box(portrait, "Flash", 8, 8, PORTRAIT - 16, PORTRAIT - 16, 2)
 	flash.BackgroundColor3 = Cartoon.RED[1]
 	flash.BackgroundTransparency = 1
 	Cartoon.corner(flash, ROUND)
-
-	local badge = box(portrait, "Level", PORTRAIT / 2, PORTRAIT - 5, 44, 24, 3)
-	badge.AnchorPoint = Vector2.new(0.5, 0.5)
-	plate(badge, Cartoon.YELLOW, ROUND, 2.5, true)
-	local level = Cartoon.label(badge, "Label", "1", 18, WHITE, 2)
-	level.AnchorPoint = Vector2.new(0.5, 0.5)
-	level.Position = UDim2.fromScale(0.5, 0.44)
-	level.Size = UDim2.new(1, -10, 0, 18)
-	local function refreshLevel()
+	-- Refait seulement quand le niveau ou la bordure changent ; sauvegarde pas encore chargée : pas de faux « 1 ».
+	local avatar: Frame? = nil
+	local drawnBorder, drawnLevel = -1, -1
+	local function refreshAvatar()
 		local xp = me:GetAttribute("XP")
-		badge.Visible = typeof(xp) == "number" -- sauvegarde pas encore chargée : pas de faux « 1 »
-		local reached = Level.of(if typeof(xp) == "number" then xp else 0)
-		level.Text = tostring(reached)
-		local border = me:GetAttribute("CardBorder")
-		local rim, accent = XPBar.colors(if typeof(border) == "number" and border > 0 then border else reached)
-		Cartoon.paint(ring, rim, true)
-		Cartoon.paint(badge, accent, true)
+		local level = if typeof(xp) == "number" then Level.of(xp) else 0
+		local border = Level.border(me:GetAttribute("AvatarBorder"), math.max(level, 1))
+		if border == drawnBorder and level == drawnLevel then
+			return
+		end
+		drawnBorder, drawnLevel = border, level
+		if avatar then
+			avatar:Destroy()
+		end
+		local small = workspace.CurrentCamera.ViewportSize.Y < 500 -- téléphone
+		avatar = AvatarFrame.build(portrait, border, if level > 0 then level else nil, if small then "Lite" else "Full")
 	end
-	me:GetAttributeChangedSignal("XP"):Connect(refreshLevel)
-	me:GetAttributeChangedSignal("CardBorder"):Connect(refreshLevel)
-	refreshLevel()
+	me:GetAttributeChangedSignal("XP"):Connect(refreshAvatar)
+	me:GetAttributeChangedSignal("AvatarBorder"):Connect(refreshAvatar)
+	refreshAvatar()
 
-	local jokers = group(lives, "Jokers", 6, 104, 210, 72, 2)
+	local jokers = group(lives, "Jokers", 10, 116, 210, 72, 2)
 	JokerCards.build(jokers, function()
 		return visible
 	end)

@@ -306,6 +306,11 @@ function XPBar.colors(level: number): (Cartoon.Pair, Cartoon.Pair, boolean)
 	return RANKS[rank + 1].rim, RANKS[rank + 1].accent, rank == #RANKS - 1
 end
 
+-- Dessins et couleurs du rang d'un niveau (Controllers/AvatarFrame).
+function XPBar.look(level: number): Rank
+	return RANKS[Level.rank(level) + 1]
+end
+
 local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
 	ColorSequenceKeypoint.new(0.2, Color3.fromHex("ffe14d")),
@@ -314,6 +319,8 @@ local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0.8, Color3.fromHex("b77bff")),
 	ColorSequenceKeypoint.new(1, Color3.fromHex("ff5a5a")),
 })
+
+XPBar.RAINBOW = RAINBOW
 
 -- Mesures en px avant mise à l'échelle (UIScale) : le médaillon est posé au milieu du bord haut de la barre.
 local WIDTH, HEIGHT = 460, 150

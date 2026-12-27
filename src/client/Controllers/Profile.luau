@@ -1,7 +1,7 @@
 --!strict
 -- Hub : fenêtre « Ma carte », ouverte par le bouton MA CARTE à gauche, au-dessus du SHOP. Trois onglets :
 -- - CARTE : la carte du joueur (Controllers/ProfileCard) et, à droite, ses succès à mettre en vitrine, ses titres,
---   le cadre de sa carte et la bordure de sa barre d'XP.
+--   le cadre de sa carte, la bordure de sa barre d'XP et celle de son portrait en partie.
 -- - STATS : l'hexagone (Controllers/Hexagon), la barre de niveau et tous les chiffres de sa carrière.
 -- - VESTIAIRE : les cosmétiques possédés ; toucher équipe ou retire, vu tout de suite sur le vrai personnage.
 -- Données : attributs du joueur (Types.luau). Le client demande (SetShowcase, SetBorder, EquipTitle, Equip…), le serveur
@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
+local AvatarFrame = require(script.Parent.AvatarFrame)
 local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -187,7 +188,26 @@ local function barSample(cell: TextButton, view: View, level: number)
 	cell:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
 end
 
--- Choix d'une bordure (`field` : attribut CardBorder ou BarBorder). La première case suit le niveau ; celles des niveaux
+-- Case de la bordure du portrait : le vrai portrait, animé si le joueur peut le porter.
+local function avatarSample(cell: TextButton, view: View, level: number, owned: boolean, text: string?)
+	Cartoon.paint(cell, Cartoon.WINDOW)
+	local avatar = AvatarFrame.build(cell, level, level, if owned then "Lite" else "Still")
+	avatar.Position = UDim2.fromScale(0.5, if text then 0.46 else 0.53)
+	local fit = Instance.new("UIScale")
+	fit.Parent = avatar
+	local function size()
+		fit.Scale = cell.AbsoluteSize.X / math.max(view.scale.Scale, 0.1) / (AvatarFrame.SIZE + 40)
+	end
+	size()
+	cell:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
+	if text then
+		local auto = Cartoon.label(cell, "Auto", text, 16)
+		auto.ZIndex = FRONT
+		place(auto, 0.05, 0.84, 0.9, 0.14)
+	end
+end
+
+-- Choix d'une bordure (`field` : attribut CardBorder, BarBorder ou AvatarBorder). La première case suit le niveau ; celles des niveaux
 -- pas encore atteints sont grisées. Renvoie la fonction qui remet le ✓ à jour.
 local function borderCells(grid: ScrollingFrame, view: View, field: string): () -> ()
 	local level = Level.of(number("XP"))
@@ -208,6 +228,8 @@ local function borderCells(grid: ScrollingFrame, view: View, field: string): () 
 		Cartoon.outline(cell, 3)
 		if field == "CardBorder" then
 			cardSample(cell, view, shown, if choice == 0 then T.BorderAuto else string.format(T.Level, choice))
+		elseif field == "AvatarBorder" then
+			avatarSample(cell, view, shown, choice <= level, if choice == 0 then T.BorderAuto else nil)
 		else
 			barSample(cell, view, shown)
 			if choice == 0 then
@@ -246,7 +268,7 @@ local function borderCells(grid: ScrollingFrame, view: View, field: string): () 
 	end
 end
 
-type Picker = string -- "Badges", "Titles", "CardBorder" ou "BarBorder"
+type Picker = string -- "Badges", "Titles", "CardBorder", "BarBorder" ou "AvatarBorder"
 
 local function cardPage(page: Frame, view: View): () -> ()
 	local holder = box(page, "CardHolder")
@@ -261,11 +283,12 @@ local function cardPage(page: Frame, view: View): () -> ()
 		{ id = "Titles", text = T.Ranks },
 		{ id = "CardBorder", text = T.Borders.CardBorder },
 		{ id = "BarBorder", text = T.Borders.BarBorder },
+		{ id = "AvatarBorder", text = T.Borders.AvatarBorder },
 	}
 	local tabs: { [Picker]: TextButton } = {}
 	for i, picker in pickers do
 		local b = Cartoon.button(right, picker.id, picker.text, Cartoon.ROW, 22)
-		place(b, 0.03 + (i - 1) * 0.24, 0.03, 0.22, 0.1)
+		place(b, 0.03 + (i - 1) * 0.19, 0.03, 0.175, 0.1)
 		tabs[picker.id] = b
 	end
 	local hint = Cartoon.label(right, "Hint", "", 18, Cartoon.MUTED, 0)
@@ -279,6 +302,7 @@ local function cardPage(page: Frame, view: View): () -> ()
 		Titles = titles,
 		CardBorder = gridOf(right, view, if view.compact then 4 else 5, 1.25),
 		BarBorder = gridOf(right, view, 2, 0.4),
+		AvatarBorder = gridOf(right, view, if view.compact then 3 else 4, 1),
 	}
 	for _, grid in grids do
 		place(grid, 0.015, 0.21, 0.97, 0.77)
@@ -404,10 +428,16 @@ local function cardPage(page: Frame, view: View): () -> ()
 			grid.Visible = id == showing
 			paintTab(tabs[id], id == showing)
 		end
+		if showing ~= "AvatarBorder" and borderMarks.AvatarBorder then
+			clearButtons(grids.AvatarBorder) -- portraits animés : ils ne tournent pas derrière un autre onglet
+				(borderMarks :: any)
+				.AvatarBorder =
+				nil
+		end
 		if showing == "Titles" then
 			hint.Text = T.TitlesHint
 			drawTitles()
-		elseif showing == "CardBorder" or showing == "BarBorder" then
+		elseif (T.BorderHints :: { [string]: string })[showing] then
 			hint.Text = (T.BorderHints :: { [string]: string })[showing]
 			local update = borderMarks[showing] or borderCells(grids[showing], view, showing)
 			borderMarks[showing] = update
@@ -982,7 +1012,7 @@ function Profile.start()
 		end
 	end
 	Achievements.changed.connect(later)
-	for _, name in { "Showcase", "Title", "Owned", "Equipped", "CardBorder", "BarBorder" } do
+	for _, name in { "Showcase", "Title", "Owned", "Equipped", "CardBorder", "BarBorder", "AvatarBorder" } do
 		player:GetAttributeChangedSignal(name):Connect(later)
 	end
 end

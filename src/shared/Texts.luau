@@ -358,10 +358,11 @@ return {
 		Titles = { Card = "MA CARTE", Stats = "MES STATS", Wardrobe = "MON VESTIAIRE" },
 		Badges = "SUCCÈS",
 		Ranks = "TITRES",
-		Borders = { CardBorder = "CADRE", BarBorder = "BARRE XP" },
+		Borders = { CardBorder = "CADRE", BarBorder = "BARRE XP", AvatarBorder = "AVATAR" },
 		BorderHints = {
 			CardBorder = "Choisis le cadre de ta carte parmi ceux que tu as débloqués",
 			BarBorder = "Choisis l'ornement de ta barre d'XP parmi ceux que tu as débloqués",
+			AvatarBorder = "Choisis la bordure de ton portrait : tu la vois à côté de tes cœurs en partie",
 		},
 		BorderAuto = "MON NIVEAU", -- la bordure change toute seule avec le niveau
 		BadgesHint = "Choisis 3 succès : tout le monde les voit si tu montes sur le podium du hub !",
