@@ -372,7 +372,7 @@ function Shop.start()
 	local chestPanel = box(preview, "Chest", Cartoon.WINDOW[1]:Lerp(Cartoon.WINDOW[2], 0.5), 0)
 	chestPanel.Position = UDim2.new(0.04, -2, stageY, -2)
 	chestPanel.Size = UDim2.new(0.92, 4, 0.81, 4)
-	local photoH = if compact then 0.3 else 0.42
+	local photoH, oddsH = if compact then 0.2 else 0.36, if compact then 0.13 else 0.09
 	local chestPhoto = Instance.new("ImageLabel")
 	chestPhoto.Name = "Photo"
 	chestPhoto.BackgroundTransparency = 1
@@ -386,11 +386,11 @@ function Shop.start()
 	local oddsY = photoH + 0.13
 	local oddsTitle = Cartoon.label(chestPanel, "OddsTitle", Texts.ShopOdds, 20, Cartoon.YELLOW[1])
 	oddsTitle.TextXAlignment = Enum.TextXAlignment.Left
-	place(oddsTitle, 0.03, oddsY + 0.01, 0.54, 0.07)
+	place(oddsTitle, 0.03, oddsY + 0.01, 0.54, oddsH - 0.02)
 	local oddsButton = Cartoon.button(chestPanel, "Details", "", Cartoon.BLUE, 16)
-	place(oddsButton, 0.62, oddsY, 0.36, 0.09)
+	place(oddsButton, 0.62, oddsY, 0.36, oddsH)
 	local oddsRows = box(chestPanel, "Rows", Color3.new(), 1)
-	place(oddsRows, 0.02, oddsY + 0.11, 0.96, 0.99 - oddsY - 0.11)
+	place(oddsRows, 0.02, oddsY + oddsH + 0.02, 0.96, 0.97 - oddsY - oddsH)
 	local oddsList = Instance.new("ScrollingFrame")
 	oddsList.Name = "List"
 	oddsList.BackgroundTransparency = 1
@@ -423,15 +423,18 @@ function Shop.start()
 		oddsRows.Visible, oddsList.Visible = not details, details
 		oddsText.Text = oddsDetails(chest)
 		oddsRows:ClearAllChildren()
-		local n = 0
+		local count, n = 0, 0
+		for _ in chest.odds do
+			count += 1
+		end
 		for _, rarity: Catalog.Rarity in Catalog.rarities do
 			local chance = chest.odds[rarity]
 			if chance then
 				local row = box(oddsRows, rarity, Color3.new(1, 1, 1), 0)
-				place(row, 0, n / #Catalog.rarities, 1, 0.88 / #Catalog.rarities)
+				place(row, 0, n / count, 1, 0.88 / count)
 				Cartoon.paint(row, Cartoon.ROW)
 				Cartoon.corner(row, UDim.new(0.3, 0))
-				place(Shop.rarityTag(row, rarity), 0.03, 0.14, 0.46, 0.72)
+				place(Shop.rarityTag(row, rarity), 0.03, 0.08, 0.5, 0.84)
 				local value = Cartoon.label(row, "Chance", `{chance}%`, 22)
 				value.TextXAlignment = Enum.TextXAlignment.Right
 				place(value, 0.54, 0.1, 0.42, 0.8)
