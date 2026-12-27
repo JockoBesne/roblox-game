@@ -40,7 +40,18 @@ Catalog.items = {
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
 	item("Eclipse", "Eclipse", "Trails", "Legendary"),
-	-- Auras (0) : les nôtres arrivent avec la PR #201
+	-- Auras (11), toutes de BBCypher ; Ember Drift, Zen Mist, Frost Aura et Jungle Twister attendent leurs images (#201)
+	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
+	item("GhostFog", "Ghost Fog", "Auras", "Common"),
+	item("LuckySpark", "Lucky Spark", "Auras", "Common"),
+	item("LiveWire", "Live Wire", "Auras", "Common"),
+	item("CosmicHaze", "Cosmic Haze", "Auras", "Common"),
+	item("ToxicCloud", "Toxic Cloud", "Auras", "Common"),
+	item("BattleAura", "Battle Aura", "Auras", "Rare"),
+	item("Overcharged", "Overcharged", "Auras", "Rare"),
+	item("SoulFire", "Soul Fire", "Auras", "Rare"),
+	item("Wildfire", "Wildfire", "Auras", "Rare"),
+	item("SakuraTwister", "Sakura Twister", "Auras", "Rare"),
 	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
