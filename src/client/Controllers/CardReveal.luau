@@ -289,6 +289,9 @@ local function enterCommon(parts: Parts, behind: Frame, before: Frame)
 	tween(face.card, 0.45, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Back)
 	tween(face.scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back)
 	spin(parts, 3, 0.5)
+	if gone(parts) then
+		return
+	end
 	Flipbook.play(before, "Slash", 0.5, 0.5, 1.7, 1, light, 34)
 	burst(before, face.look, if parts.lite then 7 else 14, 0.75)
 end
@@ -365,6 +368,9 @@ local function enterEpic(parts: Parts, behind: Frame, before: Frame)
 	tween(face.card, 0.42, { Rotation = 0 }, Enum.EasingStyle.Back)
 	blast(behind, light, 2.6, 0.7)
 	spin(parts, 3, 0.38)
+	if gone(parts) then
+		return
+	end
 	for _, smoke in smokes do
 		tween(smoke, 0.6, { ImageTransparency = 1, Size = UDim2.fromScale(2.2, 2.2) })
 		Debris:AddItem(smoke, 0.7)
@@ -463,7 +469,9 @@ function CardReveal.play(rarity: BonusData.Rarity, parts: Parts, delay: number)
 		task.wait(1.2)
 		behind:Destroy()
 		before:Destroy()
-		slot.ZIndex = 1
+		if not gone(parts) then -- choisie entre-temps : elle reste devant
+			slot.ZIndex = 1
+		end
 	end)
 end
 

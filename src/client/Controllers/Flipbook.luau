@@ -76,7 +76,7 @@ function Flipbook.play(
 	show(label, first)
 	task.spawn(function()
 		local start = os.clock()
-		while label:IsDescendantOf(game) do
+		while label.Parent do -- pas IsDescendantOf(game) : la carte est dessinée avant d'être posée à l'écran
 			local step = math.floor((os.clock() - start) * rate)
 			if step >= COUNT and not loop then
 				label:Destroy()
