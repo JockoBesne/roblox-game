@@ -14,6 +14,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Announcer = require(script.Parent.Announcer)
+local Cartoon = require(script.Parent.Cartoon)
 local HUD = require(script.Parent.HUD)
 local Recap = require(script.Parent.Recap)
 local TribuneDraw = require(script.Parent.TribuneDraw)
@@ -46,7 +47,7 @@ local function announce(current: string)
 	if current == "Starting" then
 		-- Les annonces ont leurs fondus : durées raccourcies pour finir avant l'étape suivante.
 		Announcer.show(Texts.Ready, Config.Round.StartingDuration * 0.4)
-		Announcer.show(Texts.Go, Config.Round.StartingDuration * 0.2)
+		Announcer.show(Texts.Go, Config.Round.StartingDuration * 0.2, Cartoon.GREEN)
 	elseif current == "Intro" then
 		Announcer.show(string.format(Texts.Wave, wave), Config.Round.IntroDuration * 0.6)
 	end -- End gagnée : « Arène vaincue ! » est dans la scène de Controllers/Mogged
@@ -84,7 +85,7 @@ end
 
 local function onAliveChanged()
 	if not playing() and RUNNING[phase()] then
-		Announcer.show(Texts.Eliminated)
+		Announcer.show(Texts.Eliminated, nil, Cartoon.RED)
 	end
 end
 
