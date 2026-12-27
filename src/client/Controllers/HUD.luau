@@ -28,9 +28,6 @@ local XPBar = require(script.Parent.XPBar)
 
 local MAX_HEARTS = Config.Lives.Max
 local LOW_TIME = 5 -- secondes : le minuteur passe en rouge, bat, et la barre prend feu
--- « Wave %d » → « WAVE » : le numéro est dans le médaillon.
-local WAVE_TAG = Cartoon.upper((string.gsub(Texts.Wave, "%s*%%d%s*", "")))
-
 local WHITE = Color3.new(1, 1, 1)
 local function pair(light: string, dark: string): Cartoon.Pair
 	return { Color3.fromHex(light), Color3.fromHex(dark) }
@@ -245,7 +242,7 @@ local function buildWave(screen: ScreenGui): any
 	local back = box(wave, "Plate", 0, 14, WAVE.X, WAVE.Y, 1)
 	plate(back, Cartoon.WINDOW, UDim.new(0, 18), 3.5)
 	local side = (WAVE.X - MEDAL) / 2
-	local tag = Cartoon.label(back, "Tag", WAVE_TAG, 27, Cartoon.YELLOW[1], 2.5)
+	local tag = Cartoon.label(back, "Tag", Texts.WaveTag, 27, Cartoon.YELLOW[1], 2.5)
 	tag.Position = UDim2.fromOffset(12, 7)
 	tag.Size = UDim2.fromOffset(side - 20, 30)
 	tag.ZIndex = 2

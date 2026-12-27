@@ -92,13 +92,10 @@ local function build(gamepad: boolean): ScreenGui
 		space.Parent = letter
 
 		local action = Cartoon.label(panel, "Action", row[2], 15, nil, 1.5)
-		action.TextScaled = false
-		action.TextSize = 15
 		action.AnchorPoint = Vector2.new(0, 0.5)
 		action.Position = UDim2.fromOffset(102, y)
 		action.Size = UDim2.fromOffset(WIDTH - 108, ROW_HEIGHT)
 		action.TextXAlignment = Enum.TextXAlignment.Left
-		action.TextTruncate = Enum.TextTruncate.AtEnd
 	end
 	return gui
 end
