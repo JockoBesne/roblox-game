@@ -51,16 +51,13 @@ function DailyRules.emptyChallenges(): Challenges
 	return { Day = 0, Ids = {}, Progress = {}, Claimed = {} }
 end
 
-function DailyRules.giftReady(data: Data, today: number): boolean
-	return data.Gift.Last ~= today -- une date future (sauvegarde abîmée) ne bloque pas le cadeau
-end
-
 -- Récupère le cadeau du jour. Renvoie les pièces données, 0 si déjà récupéré aujourd'hui.
 function DailyRules.claimGift(data: Data, today: number): number
-	if not DailyRules.giftReady(data, today) then
+	local taken, ready = Daily.giftState(data.Gift.Streak, data.Gift.Last, today)
+	if not ready then
 		return 0
 	end
-	local day = data.Gift.Streak % #Daily.gift + 1
+	local day = taken + 1
 	local coins = Daily.gift[day]
 	data.Coins += coins
 	data.Gift = { Streak = day, Last = today }
