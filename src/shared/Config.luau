@@ -81,10 +81,6 @@ return {
 		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
 		DoubleJumpHeight = 8.5, -- double saut : 2e bond 2 studs plus haut que le 1er ; voir Movement.MaxHeight
 		AirMomentum = 1, -- après un dash, on garde jusqu'à cette fraction de la vitesse de marche (élan, saut + dash fluides)
-		-- Salto du double saut (Animations.SaltoAvant) : sa vitesse est calée sur le temps en l'air, d'après la hauteur
-		-- au-dessus du sol (Util/JumpMath). Sans sol sous les pieds (vide), on prend cette hauteur par défaut.
-		SaltoDefaultAbove = 3,
-		AirStepPitch = 0.05, -- son d'appui sur l'air : hauteur qui varie de ±5 % à chaque saut
 	},
 
 	-- Combos de style et frôlements (GAME.md, sections 5 et 7). Utilisé par Server.Systems.Combo.
@@ -129,22 +125,13 @@ return {
 		-- Recharge minimale (bonus Dash rapide) : jamais sous 1 / limite du remote Dash (2/s), sinon des dashs seraient coupés.
 		MinCooldown = 0.5,
 		-- Dash en l'air (après un ou deux sauts) : un bond, comme si l'air comprimé sous les pieds le propulsait. Il
-		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s. Animation PasDAir de Gwendal jouée
-		-- depuis AnimFrom (sa poussée, repère Poussee à 0,48, tombe avec le dash) à AnimSpeed : plus lente.
+		-- remonte de Pop studs, puis flotte (gravité × Gravity) pendant Hang s.
 		-- Hauteur max ≈ 18 + Pop (saut, double saut, dash en l'air, dans n'importe quel ordre : le double saut et les
 		-- figures retirent le flottement), sous Movement.MaxHeight.
-		-- Le temps en l'air change avec la hauteur (0,5 à 1 s) : après le dash (repère FinDash, AnimHoldAt), la pose en
-		-- vol ralentit à AnimHoldSpeed ; au vrai contact avec le sol, elle accélère (AnimLandSpeed) :
-		-- fin du vol puis réception (repère Atterrissage, 0,86), sans saut brusque de pose.
 		Air = {
 			Pop = 1.5,
 			Gravity = 0.4,
 			Hang = 0.7,
-			AnimFrom = 0.4,
-			AnimSpeed = 0.7,
-			AnimHoldAt = 0.66,
-			AnimHoldSpeed = 0.1,
-			AnimLandSpeed = 1.8,
 		},
 	},
 
@@ -159,7 +146,6 @@ return {
 	Camera = {
 		MinZoom = 0.5, -- studs : zoom au plus près = première personne (le jeu démarre dézoomé au maximum)
 		Fov = 70, -- champ de vision au repos (degrés)
-		DashKick = 8, -- degrés de champ de vision en plus à son propre dash
 		FigureKick = 5, -- degrés en plus pour une figure vers l'avant
 		FigureRoll = 4, -- degrés de penché du côté d'une roue (pas en première personne)
 		MaxKick = 14, -- impulsions cumulées au plus
@@ -186,12 +172,21 @@ return {
 		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
-		-- Appui sur l'air du double saut (Gwendal) : « pouf » fait maison, source art/sons/pouf_double_saut.wav.
-		-- Entendu par le seul joueur qui saute (comme les autres sons) : pas de vacarme quand tout le serveur saute.
-		AirStep = { Id = "rbxassetid://74412846880831", Volume = 0.25, Speed = 1.15 }, -- Speed : plus aigu (et un peu plus court)
-		-- Pas d'air (dash en l'air, Controllers/Dash), choisi par Gwendal à l'essai en jeu. Start : on saute le blanc
-		-- du début du fichier, pour que le souffle tombe pile à l'appui.
-		AirDash = { Id = "rbxassetid://9126229710", Volume = 0.5, Speed = 1, Start = 0.08 },
+		-- Gestes (Controllers/MoveFx, Jump et Footsteps), famille « Impact » choisie par Gwendal le 27/12 : sons maison
+		-- (art/sons/gestes), publiés au nom du groupe. Entendus par le seul joueur qui fait le geste.
+		Moves = {
+			Jump = { Id = "rbxassetid://95854532148511", Volume = 0.4, Speed = 1 }, -- saut depuis le sol
+			Salto = { Id = "rbxassetid://139220394446708", Volume = 0.45, Speed = 1 }, -- double saut
+			AirDash = { Id = "rbxassetid://89150086950345", Volume = 0.6, Speed = 1 }, -- dash en l'air
+			Dash = { Id = "rbxassetid://108322910395007", Volume = 0.7, Speed = 1 }, -- dash au sol, dérapage compris
+			Roll = { Id = "rbxassetid://116989430195268", Volume = 0.55, Speed = 1 }, -- roulade après une grande chute
+			Land = { Id = "rbxassetid://99633263530607", Volume = 0.6, Speed = 1 }, -- réception (légère après un saut normal)
+			Step = { Id = "rbxassetid://80657320041677", Volume = 0.2, Speed = 1 }, -- chaque pas de course
+			Dive = { Id = "rbxassetid://89655010097223", Volume = 0.5, Speed = 1 }, -- plongeon
+			DiveLand = { Id = "rbxassetid://134205101233314", Volume = 0.55, Speed = 1 }, -- mains, dos puis pieds au sol
+			Wheel = { Id = "rbxassetid://77923126600454", Volume = 0.5, Speed = 1 }, -- roue
+			WheelLand = { Id = "rbxassetid://74037145649224", Volume = 0.5, Speed = 1 }, -- un pied puis l'autre
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
 		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
 		Spring = { Id = "rbxassetid://12222124", Volume = 0.6, Speed = 1, Start = 0.1 },
@@ -230,20 +225,20 @@ return {
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
 	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
-	-- AirFlip, Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
+	-- Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
 	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne.
 	Animations = {
-		-- Dash : course ninja faite à la main (AnimationsAPublier.Dash, à publier) ; en attendant, l'ancienne.
-		Dash = { Id = "rbxassetid://112978874402185", Speed = 1 },
-		-- Saut depuis le sol (Gwendal, #91) : 0,70 s jouée à 1,36 pour finir pile à la réception d'un saut de 6,5.
-		Jump = { Id = "rbxassetid://137116816423337", Speed = 1.36 },
-		-- Course (Gwendal, #91) : remplace la course de Roblox (script Animate), en boucle, calée sur WalkSpeed 16.
-		Run = { Id = "rbxassetid://95806154032681", Speed = 1 }, -- Speed non utilisé : Animate règle la course
-		AirFlip = { Id = "rbxassetid://97663389321800", Speed = 1.1 }, -- salto : saut pendant un dash au sol
-		-- Double saut (Gwendal) : salto avant groupé qui prend appui sur l'air (0,70 s, repère Poussee), joué à la vitesse
-		-- qui le fait durer le temps en l'air (Jump.SaltoDefaultAbove), puis petite flexion à l'atterrissage (0,22 s).
-		SaltoAvant = { Id = "rbxassetid://87755517899125", Speed = 1 },
-		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
+		-- Gestes de Gwendal (27/12), publiés au nom du groupe.
+		Run = { Id = "rbxassetid://114577946929226", Speed = 1 }, -- course, en boucle, calée sur 20 studs/s ; Speed non utilisé : Animate la règle
+		Dash = { Id = "rbxassetid://86952165279728", Speed = 1 }, -- dash au sol et son dérapage
+		-- Gestes en l'air : la pose de chute est tenue jusqu'au sol (Controllers/Jump les y arrête).
+		Jump = { Id = "rbxassetid://100770774608293", Speed = 1 }, -- saut depuis le sol…
+		JumpLeft = { Id = "rbxassetid://127836539752710", Speed = 1 }, -- …et le même de l'autre côté, un saut sur deux
+		SaltoAvant = { Id = "rbxassetid://114622395706843", Speed = 1 }, -- double saut
+		PasDAir = { Id = "rbxassetid://89256542494697", Speed = 1 }, -- dash en l'air
+		Fall = { Id = "rbxassetid://110817497849777", Speed = 1 }, -- tombé d'un bord sans sauter
+		Roll = { Id = "rbxassetid://134111211179389", Speed = 1 }, -- grande chute en courant (0,44 s)
+		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 }, -- grande chute sans bouger
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
 		Curl = { Id = "rbxassetid://91097615742113", Speed = 1 }, -- arène libre du Néon, pareil (art/animations/Curl.json)
@@ -256,7 +251,6 @@ return {
 		-- Au sol, la vitesse est recalculée pour finir à la réception du saut ; Speed sert si la durée est inconnue.
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
-		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
 	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.
 	-- Faites par art/emotes/exporter.py, publiées par le groupe.

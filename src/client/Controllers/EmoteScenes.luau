@@ -191,7 +191,10 @@ function scenes.CleanCut(stage)
 	silhouette.FillColor, silhouette.FillTransparency = Color3.new(), 0
 	silhouette.OutlineColor, silhouette.Enabled = Color3.new(1, 1, 1), false
 	silhouette.Adornee = stage.character
-	silhouette.Parent = folder
+	silhouette.Parent = stage.character -- le contour blanc de Controllers/MoveFx le voit et s'efface
+	folder.Destroying:Once(function()
+		silhouette:Destroy()
+	end)
 	local grey: ColorCorrectionEffect? = nil
 	if stage.character == (Players.LocalPlayer :: Player).Character then -- l'écran des autres joueurs ne change pas
 		local effect = Instance.new("ColorCorrectionEffect")
