@@ -84,7 +84,7 @@ function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoo
 		icon.Position = UDim2.fromScale(0.5, 0.3)
 		icon.Size = UDim2.fromScale(0.95, 0.95)
 		label.Position = UDim2.fromScale(0.5, 0.74)
-		label.Size = UDim2.fromScale(1, 0.32)
+		label.Size = UDim2.fromScale(0.84, 0.32)
 	else
 		icon.Position = UDim2.fromScale(0.15, 0.42)
 		icon.Size = UDim2.fromScale(1.5, 1.5)

@@ -28,7 +28,7 @@ local XPBar = require(script.Parent.XPBar)
 
 local MAX_HEARTS = Config.Lives.Max
 local LOW_TIME = 5 -- secondes : le minuteur passe en rouge, bat, et la barre prend feu
--- « Vague %d » → « VAGUE » : le numéro est dans le médaillon.
+-- « Wave %d » → « WAVE » : le numéro est dans le médaillon.
 local WAVE_TAG = Cartoon.upper((string.gsub(Texts.Wave, "%s*%%d%s*", "")))
 
 local WHITE = Color3.new(1, 1, 1)
@@ -237,7 +237,7 @@ local function buildLives(screen: ScreenGui): any
 	}
 end
 
--- Vague : médaillon d'or au milieu d'une plaque, « VAGUE » à gauche, minuteur à droite, barre du temps à cheval dessous.
+-- Vague : médaillon d'or au milieu d'une plaque, « WAVE » à gauche, minuteur à droite, barre du temps à cheval dessous.
 local function buildWave(screen: ScreenGui): any
 	local wave = group(screen, "Wave", 0, 0, WAVE.X, 92, 2)
 	wave.AnchorPoint = Vector2.new(0.5, 0)

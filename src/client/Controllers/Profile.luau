@@ -462,14 +462,14 @@ end
 
 -- STATS ------------------------------------------------------------------------------------------------------------
 
--- 3,2 (une décimale, virgule).
+-- 3.2 (une décimale).
 local function percent(share: number): string
-	return (string.format("%.1f", share * 100):gsub("%.", ","))
+	return string.format("%.1f", share * 100)
 end
 
 local function duration(seconds: number): string
 	local minutes = math.floor(seconds / 60)
-	return if minutes < 60 then `{minutes} min` else `{minutes // 60} h {string.format("%02d", minutes % 60)}`
+	return if minutes < 60 then `{minutes}m` else `{minutes // 60}h {string.format("%02d", minutes % 60)}m`
 end
 
 type Stat = { id: string, icon: string, colors: Cartoon.Pair, value: number, format: ((number) -> string)? }
@@ -508,7 +508,7 @@ local function career(): { Stat }
 			colors = green,
 			value = if cups > 0 then wins / cups * 100 else 0,
 			format = function(n)
-				return `{math.round(n)} %`
+				return `{math.round(n)}%`
 			end,
 		},
 		{ id = "BestScore", icon = "⭐", colors = gold, value = number("BestScore") },
@@ -518,7 +518,7 @@ local function career(): { Stat }
 			colors = violet,
 			value = rank,
 			format = function(n)
-				return if n >= 1 then `n°{math.round(n)}` else "—"
+				return if n >= 1 then `#{math.round(n)}` else "—"
 			end,
 		},
 		{ id = "BestWave", icon = "🌊", colors = blue, value = value("Wave") },
@@ -915,7 +915,7 @@ function Profile.start()
 		for tab, b in tabs do
 			paintTab(b, tab == id)
 		end
-		title.Text = `{T.Titles[id]} !`
+		title.Text = `{T.Titles[id]}!`
 		-- Au vestiaire, la fenêtre est trouée : son fond et le voile sont faits par CharacterStage.
 		local hole = id == "Wardrobe"
 		window.BackgroundTransparency = if hole then 1 else 0

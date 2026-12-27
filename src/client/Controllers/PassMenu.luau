@@ -226,7 +226,7 @@ function PassMenu.start()
 	local headerH = if compact then 0.15 else 0.13
 	local yellow = Cartoon.YELLOW
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title .. " !", 44, nil, 3)
+	local title = Cartoon.label(header, "Title", T.Title .. "!", 44, nil, 3)
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	place(title, 0.03, 0.16, 0.36, 0.66)
 	local tabs: { [string]: TextButton } = {}
@@ -652,7 +652,7 @@ function PassMenu.start()
 	local function showTab(id: string)
 		trackPage.Visible = id == "Track"
 		dailyPage.Visible = id == "Daily"
-		title.Text = (if id == "Track" then T.Title else Texts.Daily.Title) .. " !"
+		title.Text = (if id == "Track" then T.Title else Texts.Daily.Title) .. "!"
 		for name, b in tabs do
 			local on = name == id
 			local label = b:FindFirstChild("Label") :: TextLabel

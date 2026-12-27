@@ -40,18 +40,18 @@ Daily.difficulties = { "Easy", "Medium", "Hard" } :: { Difficulty }
 -- Ne jamais retirer un id ni changer sa difficulté : les défis du jour des joueurs repartiraient de zéro (sauvegarde).
 -- Changer le but ou le texte, ou ajouter des défis, est sans risque.
 Daily.challenges = {
-	{ id = "Grazes30", difficulty = "Easy", stat = "Grazes", goal = 30, description = "Esquiver 30 balles" },
-	{ id = "Wave5", difficulty = "Easy", stat = "Wave", goal = 5, description = "Atteindre la vague 5" },
-	{ id = "Figures5", difficulty = "Easy", stat = "Figures", goal = 5, description = "Réussir 5 figures" },
-	{ id = "Cups2", difficulty = "Easy", stat = "Cups", goal = 2, description = "Jouer 2 Coupes" },
-	{ id = "Grazes100", difficulty = "Medium", stat = "Grazes", goal = 100, description = "Esquiver 100 balles" },
-	{ id = "Wave10", difficulty = "Medium", stat = "Wave", goal = 10, description = "Atteindre la vague 10" },
-	{ id = "Combo15", difficulty = "Medium", stat = "BestCombo", goal = 15, description = "Faire un combo de 15" },
-	{ id = "Cards8", difficulty = "Medium", stat = "Cards", goal = 8, description = "Prendre 8 cartes bonus" },
-	{ id = "Wave20", difficulty = "Hard", stat = "Wave", goal = 20, description = "Atteindre la vague 20" },
-	{ id = "Combo30", difficulty = "Hard", stat = "BestCombo", goal = 30, description = "Faire un combo de 30" },
-	{ id = "Figures40", difficulty = "Hard", stat = "Figures", goal = 40, description = "Réussir 40 figures" },
-	{ id = "Win1", difficulty = "Hard", stat = "Wins", goal = 1, description = "Gagner une Coupe" },
+	{ id = "Grazes30", difficulty = "Easy", stat = "Grazes", goal = 30, description = "Dodge 30 balls" },
+	{ id = "Wave5", difficulty = "Easy", stat = "Wave", goal = 5, description = "Reach wave 5" },
+	{ id = "Figures5", difficulty = "Easy", stat = "Figures", goal = 5, description = "Land 5 tricks" },
+	{ id = "Cups2", difficulty = "Easy", stat = "Cups", goal = 2, description = "Play 2 Cups" },
+	{ id = "Grazes100", difficulty = "Medium", stat = "Grazes", goal = 100, description = "Dodge 100 balls" },
+	{ id = "Wave10", difficulty = "Medium", stat = "Wave", goal = 10, description = "Reach wave 10" },
+	{ id = "Combo15", difficulty = "Medium", stat = "BestCombo", goal = 15, description = "Reach a x15 combo" },
+	{ id = "Cards8", difficulty = "Medium", stat = "Cards", goal = 8, description = "Pick 8 bonus cards" },
+	{ id = "Wave20", difficulty = "Hard", stat = "Wave", goal = 20, description = "Reach wave 20" },
+	{ id = "Combo30", difficulty = "Hard", stat = "BestCombo", goal = 30, description = "Reach a x30 combo" },
+	{ id = "Figures40", difficulty = "Hard", stat = "Figures", goal = 40, description = "Land 40 tricks" },
+	{ id = "Win1", difficulty = "Hard", stat = "Wins", goal = 1, description = "Win a Cup" },
 } :: { Challenge }
 
 Daily.byId = {} :: { [string]: Challenge }
