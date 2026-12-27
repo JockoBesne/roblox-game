@@ -8,6 +8,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local AvatarFrame = require(script.Parent.AvatarFrame)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
@@ -74,7 +75,8 @@ local PODIUM: { Look } = {
 	},
 }
 
-export type Entry = { name: string, userId: number?, value: number }
+-- border : niveau de la bordure du portrait (podium seulement ; nil = pas encore lue).
+export type Entry = { name: string, userId: number?, value: number, border: number? }
 type Star = { image: ImageLabel, angle: number, reach: number, size: number }
 type Score = {
 	holder: Frame,
@@ -95,7 +97,7 @@ type Row = {
 	look: Look?,
 	content: Frame?, -- caché quand la place est libre
 	free: TextLabel?,
-	avatar: ImageLabel?,
+	avatar: Frame?,
 	crown: ImageLabel?,
 	fire: ImageLabel?, -- sur le nom
 	shine: UIGradient?,
@@ -215,27 +217,28 @@ local function buildPodium(parent: Frame, rank: number, lite: boolean): Row
 	local number = Cartoon.label(content, "Rank", tostring(rank), h * 0.62, WHITE, 4)
 	place(number, 6, h * 0.13, 44, h * 0.62)
 	local a = h - 26
-	local photo = Instance.new("ImageLabel")
-	photo.Name = "Avatar"
-	photo.BorderSizePixel = 0
-	photo.BackgroundColor3 = Cartoon.BLUE[1]
+	-- Portrait et bordure incrustés au début de l'écran sombre : rien ne passe sur le numéro, le nom ni la ligne voisine.
+	local left, start = 54 + a + 12, 50
+	local tall = h - 22
+	local ring = tall * 0.8
+	local middle = (start + left) / 2 + 2
+	local photo = box(content, "Avatar", middle - ring / 2, 9 + (tall - ring) / 2, ring, ring)
+	photo.BackgroundTransparency = 1
 	photo.ZIndex = 2
-	place(photo, 54, 8, a, a)
-	photo.Parent = content
-	Cartoon.corner(photo, UDim.new(0.2, 0))
-	Cartoon.outline(photo, 4)
 	local crown: ImageLabel? = nil
 	if rank == 1 then
-		crown = sprite(content, XPBar.CROWN, 54 + a / 2, -4, a * 0.85, 4, Cartoon.YELLOW[1])
+		crown = sprite(content, XPBar.CROWN, middle, 14, a * 0.5, 4, Cartoon.YELLOW[1])
 	end
 
 	-- Écran sombre dans la ligne : les flammes et les chiffres y ressortent.
-	local left = 54 + a + 12
-	local inner, tall = WIDE - left - 9, h - 22
-	local dark = box(content, "Dark", left, 7, inner, tall)
-	Cartoon.paint(dark, { look.fire[1]:Lerp(Cartoon.INK, 0.6), Cartoon.INK }) -- teinté par le rang
-	Cartoon.corner(dark, UDim.new(0, 12))
-	Cartoon.outline(dark, 3)
+	local inner = WIDE - left - 9
+	local screen = box(content, "Dark", start, 7, WIDE - start - 9, tall)
+	Cartoon.paint(screen, { look.fire[1]:Lerp(Cartoon.INK, 0.6), Cartoon.INK }) -- teinté par le rang
+	Cartoon.corner(screen, UDim.new(0, 12))
+	Cartoon.outline(screen, 3)
+	local dark = box(content, "Texts", left, 7, inner, tall) -- nom et score, après le portrait
+	dark.BackgroundTransparency = 1
+	dark.ZIndex = 3
 	local names = inner * 0.42
 	local top = (tall - look.name) / 2 + 3
 	local name = text(dark, "Name", look.name, 3.5, 12, top, names - 12)
@@ -459,9 +462,9 @@ function LeaderboardScreen.show(screen: Screen, period: string, entries: { Entry
 			row.free.Visible = entry == nil
 			row.free.Text = nobody
 			Cartoon.paint(row.root, if entry then look.plate else Cartoon.ROW, true)
-			row.avatar.Image = if entry and entry.userId
-				then `rbxthumb://type=AvatarHeadShot&id={entry.userId}&w=150&h=150`
-				else ""
+			if entry and entry.userId then
+				AvatarFrame.mini(row.avatar, entry.userId, entry.border or 1)
+			end
 		end
 	end
 end

@@ -60,7 +60,7 @@ function Level.canWear(border: unknown, level: number): boolean
 	return border == 0 or (typeof(border) == "number" and border <= level and table.find(Level.borders, border) ~= nil)
 end
 
--- Niveau dont on montre la bordure : celle que le joueur a choisie (attributs CardBorder et BarBorder), sinon la sienne.
+-- Niveau dont on montre la bordure : celle que le joueur a choisie (attributs CardBorder, BarBorder, AvatarBorder), sinon la sienne.
 function Level.border(choice: unknown, level: number): number
 	return if typeof(choice) == "number" and choice ~= 0 and Level.canWear(choice, level) then choice else level
 end

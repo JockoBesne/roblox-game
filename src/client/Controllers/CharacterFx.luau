@@ -8,7 +8,7 @@
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
 -- - Double saut : plateforme d'air et ruban des pieds, dans Controllers/AirStepFx.
 -- - Bonus : corps translucide et bleuté au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
---   de l'arène, annonce à tout le serveur quand quelqu'un prend une légendaire.
+--   de l'arène. Aucune phrase : ce qu'un joueur obtient ne s'affiche pas chez les autres (décision de Paul).
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
 local Debris = game:GetService("Debris")
@@ -16,12 +16,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
-local Announcer = require(script.Parent.Announcer)
-local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Camera = require(script.Parent.Camera)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Cosmetics = require(script.Parent.Cosmetics)
-local Texts = require(ReplicatedStorage.Shared.Texts)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -389,23 +386,15 @@ local function updateAura(target: Player)
 	end
 end
 
-local function announceLegendary(target: Player, attribute: string, id: string)
-	if target:GetAttribute(attribute) == true then
-		local bonus = BonusData.byId[id]
-		Announcer.show(string.format(Texts.LegendaryTaken, target.DisplayName, bonus and bonus.name or id))
-	end
-end
-
 local function watch(target: Player): { RBXScriptConnection }
 	local wasAlive = target:GetAttribute("Alive") == true
 	task.spawn(updateAura, target) -- arrivé en cours de manche : le roi a déjà son aura
 	return {
 		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
-			if target:GetAttribute("Phoenix") == true then
-				announceLegendary(target, "Phoenix", "Phoenix")
-			elseif
+			if
+				target:GetAttribute("Phoenix") ~= true
 				-- sinon : Phénix remplacé par une autre carte joker
-				(target:GetAttribute("Joker") == "Phoenix" or target:GetAttribute("Joker2") == "Phoenix")
+				and (target:GetAttribute("Joker") == "Phoenix" or target:GetAttribute("Joker2") == "Phoenix")
 				and target:GetAttribute("Lives") == 1
 				and target:GetAttribute("Alive") == true
 			then
@@ -414,14 +403,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			end
 		end),
 		target:GetAttributeChangedSignal("ArenaKing"):Connect(function()
-			announceLegendary(target, "ArenaKing", "ArenaKing")
 			updateAura(target)
-		end),
-		target:GetAttributeChangedSignal("EternalShield"):Connect(function()
-			announceLegendary(target, "EternalShield", "EternalShield")
-		end),
-		target:GetAttributeChangedSignal("AuraStorm"):Connect(function()
-			announceLegendary(target, "AuraStorm", "AuraStorm")
 		end),
 		target.CharacterAdded:Connect(function(character)
 			character:WaitForChild("UpperTorso", 10)

@@ -142,19 +142,6 @@ function Cartoon.upper(value: string): string
 	return (string.gsub(value:upper(), "\195[\160-\191]", ACCENTS))
 end
 
--- Pièce dorée (petite, à côté des prix et du solde).
-function Cartoon.coin(parent: Instance): Frame
-	local c = Instance.new("Frame")
-	c.Name = "Coin"
-	c.BorderSizePixel = 0
-	c.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	c.Parent = parent
-	Cartoon.paint(c, Cartoon.YELLOW)
-	Cartoon.corner(c, UDim.new(0.5, 0))
-	Cartoon.outline(c, 2)
-	return c
-end
-
 -- Bandeau jaune du haut d'une fenêtre (hauteur en part de la fenêtre), coins du bas droits et trait foncé dessous.
 function Cartoon.header(window: GuiObject, height: number, radius: number): Frame
 	-- Frame.Active n'arrête pas un clic vers un bouton placé derrière (le voile, qui ferme la fenêtre) : un bouton, si.

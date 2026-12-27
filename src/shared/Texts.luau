@@ -235,7 +235,6 @@ return {
 
 	-- Choix des bonus (GAME.md, section 5)
 	BonusTitle = "Choisis un bonus (%d s)",
-	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
 	BonusFull = "Jokers pleins", -- carte joker (épique, légendaire) quand les deux cases sont prises
 	BonusReplaceTitle = "%s : à la place de laquelle ? (%d s)", -- nom de la nouvelle carte, secondes
@@ -281,6 +280,7 @@ return {
 	},
 	ComboBroken = "Combo brisé !",
 	TopCombos = "TOP COMBOS", -- classement en direct, à droite de l'écran (Controllers/TopCombos)
+	TopCombosFirst = "TU ES N°1 !", -- à la place du titre quand je suis premier
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 
 	-- Rappel des touches, à droite de l'écran (Controllers/ControlsHint), clavier et souris seulement.
@@ -352,6 +352,59 @@ return {
 		Remove = "RETIRER LE TITRE",
 	},
 
+	-- Hub : fenêtre d'aide (Controllers/HelpMenu). icon : nom dans Controllers/HubButtons.
+	Help = {
+		Open = "AIDE", -- tuiles du hub
+		Feedback = "TON AVIS",
+		Title = "COMMENT JOUER ?",
+		Tabs = { Rules = "RÈGLES", Keys = "TOUCHES", Bonuses = "BONUS", Combos = "COMBOS" },
+		Ask = "Une idée ? Un bug ? Dis-nous tout !",
+		Send = "DONNER MON AVIS",
+		Rules = {
+			{ icon = "Ball", name = "ESQUIVE LES BALLES", text = "Cours, saute et dashe pour ne pas être touché." },
+			{ icon = "Heart", name = "TU AS 3 VIES", text = "À zéro, tu passes en tribune comme spectateur." },
+			{ icon = "Cards", name = "CHOISIS UN BONUS", text = "Une carte parmi 3 entre deux vagues." },
+			{ icon = "Flame", name = "FAIS MONTER TON COMBO", text = "Laisse passer les balles tout près de toi." },
+			{ icon = "Achievements", name = "SOIS LE DERNIER DEBOUT", text = "Ou tiens jusqu'à la vague 25 !" },
+		},
+		Combos = {
+			{
+				icon = "Ball",
+				name = "FRÔLE LES BALLES",
+				text = "Une balle passe tout près sans te toucher : ton combo monte.",
+			},
+			{
+				icon = "Keys",
+				name = "SAUTE ET DASHE",
+				text = "En plein saut ou en dash, tu frôles les balles de plus loin.",
+			},
+			{
+				icon = "Star",
+				name = "FAIS DES FIGURES",
+				text = "Une balle frôlée en pleine figure rapporte 1 point de plus.",
+			},
+			{
+				icon = "Achievements",
+				name = "MONTE DE NIVEAU",
+				text = "+1 point par esquive tous les 100 niveaux, jusqu'à +5.",
+			},
+			{
+				icon = "Heart",
+				name = "NE LE PERDS PAS",
+				text = "Touché, ou 8 secondes sans rien frôler : retour à zéro.",
+			},
+		},
+		BonusTitle = "UNE CARTE PARMI 3",
+		BonusText = "Entre deux vagues. Tes bonus restent jusqu'à la fin de la Coupe.",
+		Touch = { -- téléphone : les boutons à l'écran
+			{ "JOYSTICK", "Se déplacer" },
+			{ "BOUTON SAUT", "Sauter" },
+			{ "BOUTON SAUT ×2", "Double saut" },
+			{ "BOUTON DASH", "Dash" },
+			{ "BOUTON FIGURE", "Figure" },
+		},
+	},
+
 	-- Hub : carte du joueur (Controllers/Profile)
 	Profile = {
 		Open = "MA CARTE", -- bouton du hub
@@ -359,10 +412,11 @@ return {
 		Titles = { Card = "MA CARTE", Stats = "MES STATS", Wardrobe = "MON VESTIAIRE" },
 		Badges = "SUCCÈS",
 		Ranks = "TITRES",
-		Borders = { CardBorder = "CADRE", BarBorder = "BARRE XP" },
+		Borders = { CardBorder = "CADRE", BarBorder = "BARRE XP", AvatarBorder = "AVATAR" },
 		BorderHints = {
 			CardBorder = "Choisis le cadre de ta carte parmi ceux que tu as débloqués",
 			BarBorder = "Choisis l'ornement de ta barre d'XP parmi ceux que tu as débloqués",
+			AvatarBorder = "Choisis la bordure de ton portrait : tu la vois à côté de tes cœurs en partie",
 		},
 		BorderAuto = "MON NIVEAU", -- la bordure change toute seule avec le niveau
 		BadgesHint = "Choisis 3 succès : tout le monde les voit si tu montes sur le podium du hub !",
