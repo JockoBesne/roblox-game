@@ -2,6 +2,9 @@
 -- Valeurs partagées entre serveur et client. Une table par sujet : chacun ne modifie que la sienne.
 return {
 	GameName = "Aura Dodge",
+	-- Groupe de collision des personnages : ils se traversent (Systems/Collisions). Un rayon vers le sol le prend aussi,
+	-- pour ne pas s'arrêter sur un joueur.
+	PlayersGroup = "Players",
 
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
