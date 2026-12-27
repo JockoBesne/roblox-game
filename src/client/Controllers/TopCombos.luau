@@ -1,6 +1,7 @@
 --!strict
--- Classement des combos en direct, en haut à droite pendant la manche (façon agar.io) : les plus gros combos en
--- cours parmi les joueurs encore en jeu, puis ma ligne avec mon rang si je suis plus loin.
+-- Classement des combos en direct, en haut à droite pendant la manche (façon agar.io) : les 3 plus gros combos en
+-- cours parmi les joueurs encore en jeu, puis ma ligne verte avec mon rang si je suis plus loin.
+-- Le vert, c'est moi : dans le top 3, une flèche verte pointe ma plaque et son contour vert bat.
 -- Style cartoon (Controllers/Cartoon), comme les classements du hub (LeaderboardScreen) : plaques or, argent et bronze
 -- avec le visage du joueur, couronne, reflet et flammes sur le combo, à la couleur de son palier (Controllers/Combo).
 -- Un combo à 0 n'a pas de médaille : la plaque s'allume à la première esquive. Quand je suis premier devant d'autres
@@ -24,8 +25,7 @@ local XPBar = require(script.Parent.XPBar)
 local TopCombos = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Tailles en pixels, sur ordinateur.
-local TOP = 5
-local PHONE_TOP = 3 -- petit écran : avec ma ligne, s'arrête au-dessus des boutons de saut, de dash et de figure
+local TOP = 3 -- avec ma ligne, s'arrête sur téléphone au-dessus des boutons de saut, de dash et de figure
 local REFRESH = 0.25 -- secondes entre deux mises à jour
 local WIDTH = 216
 local FIRST = 33 -- hauteur de la première ligne, la plus grande
@@ -59,6 +59,7 @@ type Row = {
 	avatar: ImageLabel,
 	name: TextLabel,
 	crown: ImageLabel,
+	arrow: TextLabel?, -- sur ma ligne
 	stars: Frame?, -- étoiles qui scintillent sur la plaque du premier
 	shine: UIGradient,
 	score: Frame,
@@ -179,7 +180,7 @@ local function makeRow(panel: Frame, player: Player, y: number): Row
 	Cartoon.corner(avatar, UDim.new(0.25, 0))
 	Cartoon.outline(avatar, 1.5)
 
-	local name = Cartoon.label(frame, "PlayerName", player.DisplayName, 17, WHITE, 1.5)
+	local name = Cartoon.label(frame, "PlayerName", player.DisplayName, 16, WHITE, 1.5)
 	name.TextScaled = false
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.TextTruncate = Enum.TextTruncate.AtEnd
@@ -201,6 +202,16 @@ local function makeRow(panel: Frame, player: Player, y: number): Row
 	local paint = Instance.new("UIGradient")
 	paint.Rotation = 90
 	paint.Parent = combo
+
+	-- Flèche à cheval sur le bord gauche du panneau : elle montre ma ligne sans rien cacher.
+	local arrow: TextLabel? = nil
+	if mine then
+		local a = Cartoon.label(frame, "Me", "▶", 20, Cartoon.GREEN[1], 2.5)
+		a.AnchorPoint = Vector2.new(0.5, 0.5)
+		a.Size = UDim2.fromOffset(20, 20)
+		a.ZIndex = 6
+		arrow = a
+	end
 	return {
 		frame = frame,
 		scale = scaleOf(frame),
@@ -209,6 +220,7 @@ local function makeRow(panel: Frame, player: Player, y: number): Row
 		avatar = avatar,
 		name = name,
 		crown = XPBar.picture(frame, XPBar.CROWN, Vector2.zero, 0, 5, Cartoon.YELLOW),
+		arrow = arrow,
 		shine = shine,
 		score = score,
 		combo = combo,
@@ -249,10 +261,13 @@ local function dress(row: Row, rank: number, medal: number)
 		Sparkles.twinkle(stars, STARS, { WHITE, GLEAM }, 1)
 		row.stars = stars
 	end
-	row.name.TextSize = if rank == 1 then 17 else 14
+	row.name.TextSize = if rank == 1 then 16 else 14
 	put(row.name, 32 + face, 0, PLATE - SCORE - face - 38, h - 3)
 	put(row.score, PLATE - SCORE - 3, 2, SCORE, h - 6)
 	row.outline.Color = Cartoon.INK
+	if row.arrow then
+		row.arrow.Visible = rank <= TOP -- plus loin, ma ligne est à part : elle se voit déjà
+	end
 	row.shine.Offset = Vector2.new(-1, 0)
 end
 
@@ -268,7 +283,6 @@ local function refresh(panel: Panel)
 	end
 	-- Téléphone : même seuil que Controllers/HUD. Relu à chaque fois : au démarrage, la caméra n'a pas encore sa taille.
 	local phone = workspace.CurrentCamera.ViewportSize.Y < 500
-	local top = if phone then PHONE_TOP else TOP
 	panel.scale.Scale = if phone then PHONE_SCALE else 1
 	local inCorner = me:GetAttribute("Alive") == true and ReplicatedStorage:GetAttribute("Training") ~= true
 	panel.frame.Position = UDim2.new(1, -MARGIN, 0, if inCorner then MARGIN else UNDER_REPLAY)
@@ -287,11 +301,11 @@ local function refresh(panel: Panel)
 
 	local shown: { [number]: true } = {}
 	local bottom, first = HEAD, false
-	for i, entry in Leaderboard.live(combos, me.UserId, top) do
+	for i, entry in Leaderboard.live(combos, me.UserId, TOP) do
 		local userId, rank = entry.userId, entry.rank
 		local value = combos[userId]
 		shown[userId] = true
-		local y = bottom + (if i > top then GAP else 0)
+		local y = bottom + (if i > TOP then GAP else 0)
 		bottom = y + (if rank == 1 then FIRST else ROW)
 		local row = rows[userId]
 		if not row then
@@ -353,6 +367,9 @@ local function animate(panel: Panel)
 	shownStep = step
 	local beat = 0.5 + 0.5 * math.sin(now * 4)
 	for _, row in rows do
+		if row.arrow then
+			row.arrow.Position = UDim2.new(0, -8 + 3 * beat, 0.5, 0)
+		end
 		if row.medal == 0 then
 			continue
 		end
@@ -370,7 +387,7 @@ local function animate(panel: Panel)
 			row.crown.Rotation = -14 + 6 * math.sin(now * 2.2)
 		end
 		if row.mine then
-			row.outline.Color = Cartoon.INK:Lerp(WHITE, 0.5 + 0.5 * beat)
+			row.outline.Color = Cartoon.GREEN[1]:Lerp(WHITE, 0.6 * beat)
 		end
 	end
 	if tick and panel.first then
