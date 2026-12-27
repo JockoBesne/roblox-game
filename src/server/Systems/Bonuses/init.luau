@@ -6,7 +6,7 @@
 -- - Fin de pause sans choix : une carte au hasard, jamais une qui en remplacerait une autre.
 -- - Effets : Pieds légers (vitesse), Dash rapide (recharge), Tirelire (pièces), Vie en plus, Bouclier bulle,
 --   Réflexes (InvincibleBonus), Fantôme (Ghost), Phénix (Phoenix),
---   Roi de l'arène (ArenaKing, pièces ×2)… Vitesse et recharge du dash : refresh. Cartes qui réagissent à une
+--   Roi de l'arène (ArenaKing, pièces +100 %)… Vitesse et recharge du dash : refresh. Cartes qui réagissent à une
 --   esquive, une touche ou une fin de vague : Systems/CardReactions. Attributs lus par Lives et par les contrôleurs client.
 --   Tout est remis à zéro au départ de la manche suivante et au retour en salle d'attente.
 -- Signal Bonuses.cardTaken(player, id, count) : une carte est prise (count : combien de fois pendant la Coupe) (choisie, ou tirée au hasard faute de choix).
