@@ -26,6 +26,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Place = require(ReplicatedStorage.Shared.Place)
+local Testers = require(script.Parent.Parent.Testers)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 type Board = Leaderboard.Board
@@ -104,6 +105,9 @@ end
 -- Partie, fin de Coupe d'un joueur (Systems/PlayerData), avec la sauvegarde déjà à jour (record, victoires).
 -- Au plus 4 écritures par joueur et par Coupe (budget des classements : 30 + 5 par joueur et par minute).
 function Leaderboards.submit(userId: number, score: number, won: boolean, bestScore: number, wins: number)
+	if Testers[userId] then
+		return
+	end
 	local function to(board: Board, period: Period, transform: (number) -> number?)
 		send(Leaderboard.storeName(board, period, os.time()), userId, transform)
 	end
@@ -126,6 +130,9 @@ end
 
 -- Partie, vagues infinies (Systems/Training) : record du joueur dans l'arène `theme`.
 function Leaderboards.submitWave(userId: number, theme: string, wave: number)
+	if Testers[userId] then
+		return
+	end
 	send(Leaderboard.waveStore(theme), userId, atLeast(wave))
 end
 

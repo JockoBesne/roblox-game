@@ -205,6 +205,21 @@ function PlayerDataRules.sanitize(data: Data)
 	end
 end
 
+-- Compte testeur (Systems/PlayerData) : tout ce qui s'achète ou se débloque est ouvert. Ne retire jamais rien ; les
+-- victoires, records et répétitions de l'arène libre restent ceux du joueur.
+function PlayerDataRules.unlockAll(data: Data)
+	for _, item in Catalog.all do
+		data.Owned[item.id] = true
+	end
+	data.EmoteSlots = #Config.EmoteSlots.Prices
+	data.Coins = math.max(data.Coins, 1000000)
+	data.XP = math.max(data.XP, Level.xpAt(Config.Level.Max))
+	data.BestArena = #Config.Arena.Order
+	PassRules.refresh(data)
+	data.Pass.Gold = true
+	data.Pass.Stars = Pass.tiers * Pass.starsPerTier
+end
+
 -- Carte publique du joueur (podium du hub), d'après une sauvegarde déjà nettoyée.
 function PlayerDataRules.card(data: Data): Leaderboard.Card
 	return {
