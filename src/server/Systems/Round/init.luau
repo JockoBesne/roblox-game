@@ -305,9 +305,29 @@ local function trainingArena(): (number?, boolean)
 	return TrainingTicket.read(game.PrivateServerId)
 end
 
+local modeKnown = false
+
+-- Vrai une fois le ticket d'entraînement lu : avant, isTraining() ne veut encore rien dire.
+function Round.modeKnown(): boolean
+	return modeKnown
+end
+
+local cancelled = false
+
+-- La manche n'avance plus : ce serveur attend de renvoyer son joueur au hub (Systems/HubReturn). Elle reprend si un
+-- autre joueur arrive : c'est donc une Coupe, et un tricheur arrivé premier ne doit pas la bloquer.
+function Round.cancel()
+	cancelled = true
+end
+
+function Round.isCancelled(): boolean
+	return cancelled
+end
+
 function Round.start()
 	-- Rien n'est publié avant de connaître le mode : le survol du client partirait dans la mauvaise arène.
 	local arena, free = trainingArena()
+	modeKnown = true
 	if arena then
 		state = RoundRules.initial(arena, free)
 		showArena(Config.Arena.Order[arena])
@@ -317,6 +337,13 @@ function Round.start()
 	end
 	publish()
 	while true do
+		if cancelled and #Players:GetPlayers() > 1 then
+			cancelled = false
+		end
+		if cancelled then
+			task.wait(TICK)
+			continue
+		end
 		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
 		local ok, err = pcall(function()
 			local counts = {

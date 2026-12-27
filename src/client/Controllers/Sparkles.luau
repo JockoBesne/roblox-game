@@ -2,7 +2,7 @@
 -- Petites étoiles d'interface (les ParticleEmitter ne se dessinent pas dans un écran) : des images de la planche de
 -- Controllers/XPBar, animées par TweenService.
 -- - twinkle(parent, count, colors, zindex) : étoiles qui scintillent en boucle ; arrêtées quand le parent est détruit.
--- - burst(parent, at, colors, zindex) : gerbe unique qui part d'un point (en parts du parent).
+-- - burst(parent, at, colors, zindex, sprite?) : gerbe unique qui part d'un point (en parts du parent).
 -- Pas de init/start : une boîte à outils pour les écrans (ProfileCard, Profile).
 
 local TweenService = game:GetService("TweenService")
@@ -40,10 +40,10 @@ function Sparkles.twinkle(parent: GuiObject, count: number, colors: Cartoon.Pair
 	end)
 end
 
-function Sparkles.burst(parent: GuiObject, at: Vector2, colors: Cartoon.Pair, zindex: number)
+function Sparkles.burst(parent: GuiObject, at: Vector2, colors: Cartoon.Pair, zindex: number, sprite: { number }?)
 	local reach = math.max(parent.AbsoluteSize.Y * 0.35, 60)
 	for i = 1, BURST do
-		local star = XPBar.picture(parent, XPBar.STAR, Vector2.zero, 16 + i * 5 % 14, zindex, colors)
+		local star = XPBar.picture(parent, sprite or XPBar.STAR, Vector2.zero, 16 + i * 5 % 14, zindex, colors)
 		star.Position = UDim2.fromScale(at.X, at.Y)
 		local angle = i / BURST * 2 * math.pi
 		local far = reach * (0.6 + i * 37 % 40 / 100)

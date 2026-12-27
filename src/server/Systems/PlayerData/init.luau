@@ -75,6 +75,7 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("BestScore", profile.Data.BestScore)
 	player:SetAttribute("CardBorder", profile.Data.CardBorder)
 	player:SetAttribute("BarBorder", profile.Data.BarBorder)
+	player:SetAttribute("AvatarBorder", profile.Data.AvatarBorder)
 	if Place == "Hub" then
 		player:SetAttribute("Crown", profile.Data.Crown) -- en partie : Systems/Crown
 		player:SetAttribute("WaveBest", HttpService:JSONEncode(profile.Data.Training.Best))
