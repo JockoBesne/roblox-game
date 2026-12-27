@@ -1,31 +1,50 @@
 --!strict
--- Apparition d'une carte bonus selon sa rareté (écran de BonusCards). Affichage seulement, sans texture importée :
--- formes en Frame + UIGradient, légères pour le téléphone. Plus la carte est rare, plus l'arrivée est forte.
---   Commune : monte et rebondit, reflet qui balaie la carte, petite poussière.
---   Rare : anneau qui se resserre puis la carte se retourne, éclair blanc, étincelles bleues ; lueur qui respire.
---   Épique : lumière aspirée, la carte arrive en tournoyant, onde de choc, traits de lumière ; rayons violets.
---   Légendaire : l'écran s'assombrit, un rayon doré tombe du ciel, la carte descend dans la lumière, grand éclair,
---   rayons de soleil qui tournent et poussière d'or qui monte (« rencontre divine »).
--- Tout vit sous la carte ou l'écran : quand l'écran se ferme, les effets disparaissent avec lui.
+-- Vie d'une carte bonus (dessinée par Controllers/CardFace) : arrivée, retournement, animations, choix.
+--   Toutes arrivent de dos, distribuées depuis le bas. Puis, selon la rareté :
+--   Commune : se retourne aussitôt, petite gerbe de feuilles. Rare : la lumière monte, bulles et étoiles.
+--   Épique : la carte tremble, onde et grande gerbe violette. Légendaire : l'arène s'assombrit, la carte grandit et
+--   s'illumine, puis éclat d'or, plumes, et l'écran tremble.
+-- Tout vit sous l'emplacement ou l'écran : quand l'écran se ferme, les effets disparaissent avec lui.
 
 local Debris = game:GetService("Debris")
 local TweenService = game:GetService("TweenService")
 
 local BonusData = require(game:GetService("ReplicatedStorage").Shared.BonusData)
-
-local WHITE = Color3.new(1, 1, 1)
-local GOLD_LIGHT = Color3.fromRGB(255, 244, 196)
+local CardFace = require(script.Parent.CardFace)
+local XPBar = require(script.Parent.XPBar)
 
 local CardReveal = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
+-- art/portails/portails.py : anneau et éclat (cases de 512, blanc à teinter).
+local WAVES = "rbxassetid://75490574423385"
+local RING, FLASH = Vector2.new(0, 512), Vector2.new(512, 512)
+
+local DEAL = 0.32 -- secondes : la carte arrive de dos
+local TURN = 0.11 -- demi-tour, jusqu'au profil
+
 export type Parts = {
-	screen: ScreenGui, -- écran des cartes (éclair plein écran)
 	root: GuiObject, -- bloc titre + cartes (secousse)
 	veil: Frame, -- voile sombre derrière (assombri par la légendaire)
-	slot: Frame, -- emplacement de la carte : les effets s'y accrochent, hors du découpage de la carte
-	card: GuiObject, -- la carte elle-même (centrée dans l'emplacement)
-	art: GuiObject, -- le dessin du bonus (flotte une fois la carte posée)
+	slot: Frame, -- emplacement de la carte : les effets s'y accrochent
+	face: CardFace.Face,
 	home: UDim2, -- position de repos de root (la secousse y revient, même si deux légendaires se suivent)
+	lite: boolean, -- petit écran : moitié moins de particules
+}
+
+type Impact = {
+	wait: number, -- suspense, de dos
+	shake: number, -- tremblement pendant le suspense, en degrés
+	stars: number,
+	reach: number, -- en largeurs de carte
+	ring: number,
+	flash: number,
+	rest: number, -- rang de profondeur une fois posée
+}
+local IMPACTS: { [BonusData.Rarity]: Impact } = {
+	Common = { wait = 0, shake = 0, stars = 8, reach = 0.8, ring = 0, flash = 1.3, rest = 1 },
+	Rare = { wait = 0.12, shake = 0, stars = 12, reach = 0.95, ring = 1.9, flash = 1.8, rest = 1 },
+	Epic = { wait = 0.32, shake = 2.5, stars = 18, reach = 1.15, ring = 2.5, flash = 2.4, rest = 0 },
+	Legendary = { wait = 0.65, shake = 4, stars = 26, reach = 1.5, ring = 3.2, flash = 3.2, rest = -1 },
 }
 
 local function tween(
@@ -56,7 +75,11 @@ local function tween(
 	return t
 end
 
--- Calque d'effets posé sur l'emplacement (même taille), devant ou derrière la carte.
+-- Aller-retour sans fin, tout en douceur.
+local function sway(object: Instance, time: number, props: { [string]: any }, delay: number?)
+	tween(object, time, props, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, delay, -1, true)
+end
+
 local function layer(slot: Frame, name: string, z: number): Frame
 	local frame = Instance.new("Frame")
 	frame.Name = name
@@ -67,536 +90,259 @@ local function layer(slot: Frame, name: string, z: number): Frame
 	return frame
 end
 
--- Disque ou anneau carré (taille en fraction de la largeur de la carte), centré en (x, y).
-local function round(parent: Instance, size: number, x: number?, y: number?): Frame
-	local frame = Instance.new("Frame")
-	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	frame.Position = UDim2.fromScale(x or 0.5, y or 0.5)
-	frame.Size = UDim2.fromScale(size, size)
-	frame.BorderSizePixel = 0
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = frame
-	local square = Instance.new("UIAspectRatioConstraint")
-	square.Parent = frame
-	frame.Parent = parent
-	return frame
-end
-
-local function fadeEnds(parent: Instance, rotation: number, middle: number)
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = rotation
-	gradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1),
-		NumberSequenceKeypoint.new(0.5, middle),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	gradient.Parent = parent
-end
-
--- Étincelle à quatre branches : deux traits fins qui s'éteignent vers leurs pointes.
-local function sparkle(parent: Instance, color: Color3, size: number): Frame
-	local holder = round(parent, size)
-	holder.BackgroundTransparency = 1
-	for _, rotation in { 0, 90 } do
-		local bar = Instance.new("Frame")
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = UDim2.fromScale(0.5, 0.5)
-		bar.Size = UDim2.fromScale(1, 0.16)
-		bar.Rotation = rotation
-		bar.BackgroundColor3 = color
-		bar.BorderSizePixel = 0
-		fadeEnds(bar, 0, 0)
-		bar.Parent = holder
-	end
-	return holder
-end
-
--- Gerbe d'étincelles qui part du centre (distance en largeurs de carte ; la carte est 4/3 plus haute que large).
-local function burst(parent: Instance, count: number, colors: { Color3 }, distance: number, size: number, time: number)
-	for i = 1, count do
-		local angle = (i / count + math.random() * 0.08) * math.pi * 2
-		local reach = distance * (0.6 + math.random() * 0.5)
-		local spark = sparkle(parent, colors[(i - 1) % #colors + 1], size * (0.6 + math.random() * 0.6))
-		spark.Rotation = math.random(0, 45)
-		local target = UDim2.fromScale(0.5 + math.cos(angle) * reach, 0.5 + math.sin(angle) * reach * 0.75)
-		tween(spark, time, { Position = target, Rotation = spark.Rotation + 120 }, Enum.EasingStyle.Quart)
-		tween(
-			spark,
-			time * 0.6,
-			{ Size = UDim2.fromScale(0, 0) },
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.In,
-			time * 0.4
-		)
-		Debris:AddItem(spark, time + 0.1)
-	end
-end
-
--- Onde qui s'élargit et s'efface.
-local function ring(
-	parent: Instance,
-	color: Color3,
-	from: number,
-	to: number,
-	time: number,
-	thickness: number,
-	delay: number?
-)
-	local frame = round(parent, from)
-	frame.BackgroundTransparency = 1
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
-	stroke.Thickness = thickness
-	stroke.Parent = frame
-	tween(frame, time, { Size = UDim2.fromScale(to, to) }, Enum.EasingStyle.Quart, nil, delay)
-	tween(stroke, time, { Thickness = 0, Transparency = 1 }, Enum.EasingStyle.Quad, nil, delay)
-	Debris:AddItem(frame, time + (delay or 0) + 0.1)
-end
-
--- Voile blanc qui couvre la carte puis s'efface (impact).
-local function flash(card: GuiObject, color: Color3, time: number)
-	local frame = Instance.new("Frame")
-	frame.Name = "Flash"
-	frame.Size = UDim2.fromScale(1, 1)
-	frame.BackgroundColor3 = color
-	frame.BorderSizePixel = 0
-	frame.ZIndex = 10
-	Instance.new("UICorner").Parent = frame
-	frame.Parent = card
-	tween(frame, time, { BackgroundTransparency = 1 })
-	Debris:AddItem(frame, time + 0.1)
-end
-
--- Reflet en diagonale qui traverse la carte (la carte découpe ce qui dépasse).
-local function sheen(card: GuiObject, delay: number)
-	local band = Instance.new("Frame")
-	band.Name = "Sheen"
-	band.AnchorPoint = Vector2.new(0.5, 0.5)
-	band.Position = UDim2.fromScale(-0.4, 0.5)
-	band.Size = UDim2.fromScale(0.35, 1.6)
-	band.Rotation = 18
-	band.BackgroundColor3 = WHITE
-	band.BorderSizePixel = 0
-	band.ZIndex = 9
-	fadeEnds(band, 0, 0.55)
-	band.Parent = card
+-- Onde ou éclat qui grandit et s'efface.
+local function wave(parent: Instance, cell: Vector2, color: Color3, to: number, time: number, delay: number?)
+	local image = Instance.new("ImageLabel")
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.5, 0.5)
+	image.Size = UDim2.fromScale(0.3, 0.3)
+	image.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	image.BackgroundTransparency = 1
+	image.Image = WAVES
+	image.ImageRectOffset = cell
+	image.ImageRectSize = Vector2.new(512, 512)
+	image.ImageColor3 = color
+	image.Rotation = math.random(0, 360)
+	image.Parent = parent
 	tween(
-		band,
-		0.45,
-		{ Position = UDim2.fromScale(1.4, 0.5) },
-		Enum.EasingStyle.Quad,
-		Enum.EasingDirection.InOut,
+		image,
+		time,
+		{ Size = UDim2.fromScale(to, to), Rotation = image.Rotation + 40 },
+		Enum.EasingStyle.Quart,
+		nil,
 		delay
 	)
-	Debris:AddItem(band, delay + 0.6)
+	tween(image, time, { ImageTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, delay)
+	Debris:AddItem(image, time + (delay or 0) + 0.1)
 end
 
--- Halo derrière la carte : trois cadres arrondis de plus en plus grands et pâles, qui respirent.
-local function glow(back: Frame, color: Color3, strength: number)
-	local group = Instance.new("CanvasGroup")
-	group.Name = "Glow"
-	group.BackgroundTransparency = 1
-	group.AnchorPoint = Vector2.new(0.5, 0.5)
-	group.Position = UDim2.fromScale(0.5, 0.5)
-	group.Size = UDim2.fromScale(1.5, 1.4)
-	group.GroupTransparency = 1
-	group.Parent = back
-	for i, grow in { 0.04, 0.09, 0.16 } do
-		local frame = Instance.new("Frame")
-		frame.AnchorPoint = Vector2.new(0.5, 0.5)
-		frame.Position = UDim2.fromScale(0.5, 0.5)
-		frame.Size = UDim2.fromScale((1 + grow) / 1.5, (1 + grow * 0.75) / 1.4)
-		frame.BackgroundColor3 = color
-		frame.BackgroundTransparency = 1 - strength / (i + 0.5)
-		frame.BorderSizePixel = 0
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0.08 + grow * 0.6, 0)
-		corner.Parent = frame
-		frame.Parent = group
-	end
-	tween(group, 0.3, { GroupTransparency = 0 })
-	tween(group, 1.1, { GroupTransparency = 0.45 }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0.3, -1, true)
-end
-
--- Rayons de soleil derrière la carte, qui tournent lentement. Chaque rayon part du centre vers le bord.
-local function rays(back: Frame, color: Color3, count: number, size: number, opacity: number): Frame
-	local wheel = round(back, size)
-	wheel.Name = "Rays"
-	wheel.BackgroundTransparency = 1
+-- Gerbe qui part du centre et retombe un peu : une étoile, puis une particule du rang.
+local function burst(parent: Instance, look: CardFace.Look, count: number, reach: number)
 	for i = 1, count do
-		local arm = Instance.new("Frame")
-		arm.BackgroundTransparency = 1
-		arm.Size = UDim2.fromScale(1, 1)
-		arm.Rotation = i * 360 / count
-		arm.Parent = wheel
-		local beam = Instance.new("Frame")
-		beam.AnchorPoint = Vector2.new(0.5, 0)
-		beam.Position = UDim2.fromScale(0.5, 0)
-		beam.Size = UDim2.fromScale(if i % 2 == 0 then 0.05 else 0.09, 0.5)
-		beam.BackgroundColor3 = color
-		beam.BorderSizePixel = 0
-		local fade = Instance.new("UIGradient")
-		fade.Rotation = 90 -- transparent au bout, plein près du centre
-		fade.Transparency = NumberSequence.new(1, opacity)
-		fade.Parent = beam
-		beam.Parent = arm
-	end
-	tween(wheel, 24, { Rotation = 360 }, Enum.EasingStyle.Linear, nil, nil, -1)
-	return wheel
-end
-
--- Une fois l'impact passé, la carte passe derrière ses voisines : ses rayons et son halo restent, sans les couvrir.
-local function behindNeighbours(slot: Frame, after: number)
-	task.delay(after, function()
-		slot.ZIndex = 0
-	end)
-end
-
-local function common(parts: Parts, delay: number, _color: Color3)
-	local card, slot = parts.card, parts.slot
-	local scale = card:FindFirstChildOfClass("UIScale") :: UIScale
-	card.Position = UDim2.fromScale(0.5, 0.68)
-	scale.Scale = 0.8
-	tween(card, 0.4, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Back, nil, delay)
-	tween(scale, 0.4, { Scale = 1 }, Enum.EasingStyle.Back, nil, delay)
-	sheen(card, delay + 0.3)
-	task.delay(delay + 0.3, function()
-		if slot.Parent then
-			local front = layer(slot, "Dust", 3)
-			for i = 1, 5 do
-				local puff = round(front, 0.08, 0.2 + i * 0.12, 0.98)
-				puff.BackgroundColor3 = Color3.fromRGB(220, 226, 236)
-				puff.BackgroundTransparency = 0.4
-				tween(puff, 0.45, {
-					Position = UDim2.fromScale(0.2 + i * 0.12 + (i - 3) * 0.04, 1.02),
-					Size = UDim2.fromScale(0.16, 0.16),
-					BackgroundTransparency = 1,
-				})
-			end
-			Debris:AddItem(front, 0.6)
-		end
-	end)
-end
-
-local function rare(parts: Parts, delay: number, color: Color3)
-	local card, slot = parts.card, parts.slot
-	local back, front = layer(slot, "Back", 1), layer(slot, "Front", 3)
-	card.Size = UDim2.fromScale(0, 1) -- de profil : la carte se retourne vers le joueur
-	-- Anticipation : un anneau bleu se resserre sur la place de la carte.
-	local gather = round(front, 1.6)
-	gather.BackgroundTransparency = 1
-	gather.Visible = false
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = color
-	stroke.Thickness = 2
-	stroke.Transparency = 0.6
-	stroke.Parent = gather
-	task.delay(delay, function()
-		gather.Visible = true
-	end)
-	tween(gather, 0.22, { Size = UDim2.fromScale(0.2, 0.2) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, delay)
-	tween(stroke, 0.22, { Transparency = 0, Thickness = 6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, delay)
-	Debris:AddItem(gather, delay + 0.25)
-	tween(card, 0.35, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back, nil, delay + 0.18)
-	task.delay(delay + 0.25, function()
-		if not slot.Parent then
-			return
-		end
-		flash(card, WHITE, 0.35)
-		ring(front, color, 0.4, 1.7, 0.5, 6)
-		burst(front, 10, { color, WHITE, Color3.fromRGB(150, 205, 255) }, 0.85, 0.16, 0.55)
-		glow(back, color, 0.5)
-		sheen(card, 0.15)
-	end)
-end
-
-local function epic(parts: Parts, delay: number, color: Color3)
-	local card, slot = parts.card, parts.slot
-	local light = Color3.fromRGB(226, 190, 255)
-	local scale = card:FindFirstChildOfClass("UIScale") :: UIScale
-	local back, front = layer(slot, "Back", 1), layer(slot, "Front", 3)
-	scale.Scale = 0
-	card.Rotation = -200
-	-- Anticipation : des points de lumière violette sont aspirés vers le centre.
-	for i = 1, 10 do
-		local angle = i / 10 * math.pi * 2
-		local dot = round(front, 0.07, 0.5 + math.cos(angle) * 0.9, 0.5 + math.sin(angle) * 0.68)
-		dot.BackgroundColor3 = if i % 2 == 0 then WHITE else light
-		dot.BackgroundTransparency = 1
-		tween(dot, 0.05, { BackgroundTransparency = 0 }, nil, nil, delay)
+		local angle = (i + math.random() * 0.6) / count * math.pi * 2
+		local far = reach * (0.55 + math.random() * 0.45)
+		local size = 0.1 + math.random() * 0.1
+		local bit = CardFace.picture(parent, if i % 2 == 0 then look.bit else XPBar.STAR, 0.5, 0.5, size, 1, look.light)
+		bit.Rotation = math.random(0, 360)
+		local time = 0.6 + math.random() * 0.4
+		local x, y = 0.5 + math.cos(angle) * far, 0.5 + math.sin(angle) * far * CardFace.RATIO
 		tween(
-			dot,
-			0.3,
-			{ Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.02, 0.02) },
-			Enum.EasingStyle.Quad,
-			Enum.EasingDirection.In,
-			delay
+			bit,
+			time,
+			{ Position = UDim2.fromScale(x, y + 0.08), Rotation = bit.Rotation + 150 },
+			Enum.EasingStyle.Quart
 		)
-		Debris:AddItem(dot, delay + 0.32)
+		tween(bit, time * 0.5, { Size = UDim2.new() }, nil, Enum.EasingDirection.In, time * 0.5)
+		Debris:AddItem(bit, time + 0.1)
 	end
-	-- La carte jaillit en tournoyant, dépasse un peu sa taille et se pose.
-	tween(card, 0.38, { Rotation = 0 }, Enum.EasingStyle.Quart, nil, delay + 0.22)
-	tween(scale, 0.45, { Scale = 1 }, Enum.EasingStyle.Back, nil, delay + 0.22) -- dépasse un peu puis se pose
-	task.delay(delay + 0.5, function()
-		if not slot.Parent then
-			return
-		end
-		flash(card, light, 0.4)
-		ring(front, color, 0.5, 2.1, 0.55, 8)
-		ring(front, light, 0.3, 1.5, 0.45, 4, 0.08)
-		burst(front, 16, { color, WHITE, light }, 1.05, 0.2, 0.65)
-		-- Traits de lumière qui filent vers l'extérieur.
-		for i = 1, 8 do
-			local arm = Instance.new("Frame")
-			arm.BackgroundTransparency = 1
-			arm.AnchorPoint = Vector2.new(0.5, 0.5)
-			arm.Position = UDim2.fromScale(0.5, 0.5)
-			arm.Size = UDim2.fromScale(0.6, 0.6)
-			arm.Rotation = i * 45 + 22
-			arm.Parent = front
-			local streak = Instance.new("Frame")
-			streak.AnchorPoint = Vector2.new(0.5, 1)
-			streak.Position = UDim2.fromScale(0.5, 0.4)
-			streak.Size = UDim2.fromScale(0.025, 0.25)
-			streak.BackgroundColor3 = WHITE
-			streak.BorderSizePixel = 0
-			fadeEnds(streak, 90, 0)
-			streak.Parent = arm
-			tween(
-				streak,
-				0.4,
-				{ Position = UDim2.fromScale(0.5, -0.9), Size = UDim2.fromScale(0.01, 0.6), BackgroundTransparency = 1 },
-				Enum.EasingStyle.Quart
-			)
-			Debris:AddItem(arm, 0.5)
-		end
-		-- Secousse qui s'amortit.
-		for step, angle in { 4, -3, 2, -1, 0 } do
-			tween(card, 0.05, { Rotation = angle }, Enum.EasingStyle.Sine, nil, step * 0.05)
-		end
-		glow(back, color, 0.6)
-		local wheel = rays(back, light, 8, 1.8, 0.7)
-		wheel.Size = UDim2.fromScale(0, 0)
-		tween(wheel, 0.5, { Size = UDim2.fromScale(1.8, 1.8) }, Enum.EasingStyle.Back)
-		behindNeighbours(slot, 0.7)
-		sheen(card, 0.35) -- après la secousse : une carte tournée ne découpe plus le reflet
-	end)
 end
 
-local function legendary(parts: Parts, delay: number, color: Color3)
-	local card, slot, screen = parts.card, parts.slot, parts.screen
-	local scale = card:FindFirstChildOfClass("UIScale") :: UIScale
-	local back, front = layer(slot, "Back", 1), layer(slot, "Front", 3)
-	card.Position = UDim2.fromScale(0.5, -0.9)
-	scale.Scale = 1.3
-	card.Visible = false
-	-- 1. Le monde retient son souffle : l'arène s'assombrit.
-	tween(parts.veil, 0.35, { BackgroundTransparency = 0.2 }, nil, nil, delay)
-	-- 2. Un rayon de lumière dorée tombe du ciel sur la place de la carte.
-	local shaft = Instance.new("Frame")
-	shaft.Name = "Shaft"
-	shaft.AnchorPoint = Vector2.new(0.5, 1)
-	shaft.Position = UDim2.fromScale(0.5, 0.55) -- le bas du rayon reste caché derrière la carte
-	shaft.Size = UDim2.fromScale(0, 8)
-	shaft.BackgroundColor3 = GOLD_LIGHT
-	shaft.BackgroundTransparency = 0.15
-	shaft.BorderSizePixel = 0
-	shaft.ZIndex = 0
-	fadeEnds(shaft, 0, 0)
-	shaft.Parent = back
-	tween(shaft, 0.3, { Size = UDim2.fromScale(0.95, 8) }, Enum.EasingStyle.Quart, nil, delay + 0.15)
-	-- 3. La carte descend dans la lumière, lentement, plus grande qu'à la fin.
-	task.delay(delay + 0.3, function()
-		card.Visible = true
-	end)
-	tween(card, 0.55, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Quint, nil, delay + 0.3)
-	tween(scale, 0.55, { Scale = 1 }, Enum.EasingStyle.Quint, nil, delay + 0.3)
-	-- 4. Elle touche : éclair sur tout l'écran, ondes, gerbe d'or, l'écran tremble.
-	task.delay(delay + 0.75, function()
-		if not slot.Parent then
-			return
+-- Animations d'une carte posée face visible, jusqu'à la fermeture de l'écran.
+function CardReveal.idle(face: CardFace.Face, lite: boolean)
+	local look = face.look
+	tween(face.rays, 26, { Rotation = 360 }, Enum.EasingStyle.Linear, nil, nil, -1)
+	sway(face.glow, 1.3, { ImageTransparency = 0.35 })
+	face.art.Rotation = -2
+	sway(face.art, 1.7, { Position = UDim2.fromScale(0.5, 0.43) })
+	sway(face.art, 2.4, { Rotation = 2 })
+	for i, hinge in face.hinges do
+		local side = if i == 1 then 1 else -1
+		hinge.Rotation = side * 4
+		sway(hinge, 1.2, { Rotation = side * -5 })
+	end
+	if face.emblem then
+		sway(face.emblem, 1.4, { Position = face.emblem.Position - UDim2.fromScale(0, 0.012) })
+	end
+	-- Reflet, puis une pause : la suite est tenue par la répétition du tween.
+	tween(
+		face.shine,
+		2.6,
+		{ Position = UDim2.fromScale(4, 0.5) }, -- sort de la carte au quart du trajet
+		Enum.EasingStyle.Linear,
+		nil,
+		0.3,
+		-1
+	)
+	for i, bit in face.bits do
+		if lite and i % 2 == 0 then
+			bit:Destroy()
+			continue
 		end
-		local blind = Instance.new("Frame")
-		blind.Name = "HolyFlash"
-		blind.Size = UDim2.new(1, 0, 1, 80)
-		blind.Position = UDim2.fromOffset(0, -80)
-		blind.BackgroundColor3 = GOLD_LIGHT
-		blind.BackgroundTransparency = 0.05
-		blind.BorderSizePixel = 0
-		blind.ZIndex = 50
-		blind.Parent = screen
-		tween(blind, 0.7, { BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
-		Debris:AddItem(blind, 0.8)
-		flash(card, WHITE, 0.5)
-		ring(front, color, 0.5, 2.6, 0.7, 10)
-		ring(front, WHITE, 0.3, 2, 0.55, 5, 0.06)
-		ring(front, color, 0.3, 3.2, 0.9, 4, 0.16)
-		burst(front, 24, { color, WHITE, GOLD_LIGHT }, 1.3, 0.24, 0.85)
-		local root = parts.root
-		local home = parts.home
+		local x = 0.06 + 0.88 * (i * 0.618 % 1)
+		local size = 0.06 + i * 0.37 % 1 * 0.06
+		local from, to = 1.12, -0.12
+		if look.falls then
+			from, to = to, from
+		end
+		bit.Position = UDim2.fromScale(x, from)
+		bit.Size = UDim2.fromScale(size, size)
+		bit.Rotation = i * 47 % 360
+		local drift = if i % 2 == 0 then 0.12 else -0.12
+		tween(
+			bit,
+			2.6 + i * 0.29 % 1.4,
+			{ Position = UDim2.fromScale(x + drift, to), Rotation = bit.Rotation + drift * 900 },
+			Enum.EasingStyle.Linear,
+			nil,
+			i * 0.43 % 2,
+			-1
+		)
+	end
+	local flames = face.fire
+	if flames then
+		task.spawn(function()
+			local step = 0
+			while flames:IsDescendantOf(game) do
+				step += 1
+				XPBar.fireStep(flames, step)
+				task.wait(1 / XPBar.FIRE_RATE)
+			end
+		end)
+	end
+end
+
+-- La carte se met de profil, montre sa face et s'ouvre ; ses ornements jaillissent, l'éclat part.
+local function turn(rarity: BonusData.Rarity, parts: Parts)
+	local face, slot = parts.face, parts.slot
+	local impact, look = IMPACTS[rarity], face.look
+	slot.ZIndex = 2
+	local card, ornaments = face.card, face.ornaments
+	tween(card, TURN, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Sine, Enum.EasingDirection.In)
+	task.wait(TURN)
+	if not slot.Parent then
+		return
+	end
+	face.back.Visible = false
+	face.front.Visible = true
+	card.Interactable = true
+	ornaments.Size = UDim2.fromScale(0.3, 0.3)
+	tween(card, 0.36, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back)
+	tween(face.scale, 0.36, { Scale = 1 }, Enum.EasingStyle.Back)
+	tween(ornaments, 0.5, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Back, nil, 0.12)
+
+	local behind, before = layer(slot, "Behind", 1), layer(slot, "Before", 3)
+	wave(behind, FLASH, look.light[1], impact.flash, 0.55)
+	if impact.ring > 0 then
+		wave(behind, RING, look.light[2], impact.ring, 0.7)
+	end
+	burst(before, look, if parts.lite then impact.stars // 2 else impact.stars, impact.reach)
+	Debris:AddItem(before, 1.2)
+
+	if rarity == "Epic" or rarity == "Legendary" then -- ce qui reste derrière : un halo qui respire
+		local halo = CardFace.picture(behind, XPBar.GLOW, 0.5, 0.5, 0, 1, look.light)
+		halo.ImageTransparency = 0.25
+		tween(halo, 0.6, { Size = UDim2.fromScale(2.1, 2.1) }, Enum.EasingStyle.Back)
+		sway(halo, 1.4, { ImageTransparency = 0.6 }, 0.6)
+	end
+	if rarity == "Legendary" then
+		wave(behind, RING, look.light[1], impact.ring * 0.8, 0.8, 0.12)
+		local rays = CardFace.picture(behind, XPBar.RAYS, 0.5, 0.5, 0, 1, look.light)
+		rays.ImageTransparency = 0.35
+		tween(rays, 0.7, { Size = UDim2.fromScale(2.7, 2.7) }, Enum.EasingStyle.Back)
+		tween(rays, 30, { Rotation = 360 }, Enum.EasingStyle.Linear, nil, nil, -1)
+		tween(parts.veil, 0.8, { BackgroundTransparency = 0.4 }, Enum.EasingStyle.Sine, nil, 0.3)
 		for step, offset in { 10, -8, 6, -4, 2, 0 } do
 			tween(
-				root,
+				parts.root,
 				0.04,
-				{ Position = home + UDim2.fromOffset(offset, -offset * 0.5) },
+				{ Position = parts.home + UDim2.fromOffset(offset, -offset * 0.5) },
 				Enum.EasingStyle.Sine,
 				nil,
 				step * 0.04
 			)
 		end
-		-- 5. Ce qui reste : rayons de soleil qui tournent, halo qui respire, rayon adouci, poussière d'or qui monte.
-		tween(shaft, 0.8, { BackgroundTransparency = 0.7, Size = UDim2.fromScale(0.8, 8) }, Enum.EasingStyle.Sine)
-		tween(parts.veil, 0.8, { BackgroundTransparency = 0.35 }, Enum.EasingStyle.Sine, nil, 0.3)
-		glow(back, color, 0.8)
-		local wheel = rays(back, GOLD_LIGHT, 10, 2.1, 0.5)
-		wheel.Size = UDim2.fromScale(0, 0)
-		tween(wheel, 0.6, { Size = UDim2.fromScale(2.1, 2.1) }, Enum.EasingStyle.Back)
-		behindNeighbours(slot, 1)
-		for i = 1, 9 do
-			local x = if i % 2 == 0 then -0.1 + i * 0.012 else 1.1 - i * 0.012 -- de part et d'autre de la carte
-			local mote = round(back, 0.035 + (i % 3) * 0.012, x, 1.05)
-			mote.BackgroundColor3 = if i % 2 == 0 then GOLD_LIGHT else color
-			local rise = 1.6 + (i % 4) * 0.35
-			tween(
-				mote,
-				rise,
-				{ Position = UDim2.fromScale(x + (i % 2 - 0.5) * 0.15, -0.1), BackgroundTransparency = 1 },
-				Enum.EasingStyle.Sine,
-				nil,
-				(i * 0.37) % 1.2,
-				-1
-			)
-		end
-		sheen(card, 0.25)
-	end)
-end
-
-local PLAY = { Common = common, Rare = rare, Epic = epic, Legendary = legendary }
-
--- Après l'apparition, la carte vit selon son rang : bord où court la lumière, étincelles qui scintillent sur le
--- bord, dessin qui flotte. Commune : seulement le dessin qui flotte, doucement.
-type Life = {
-	settle: number, -- secondes avant que la carte soit posée
-	lights: { Color3 }?, -- couleurs qui tournent sur le bord (nil : bord fixe)
-	spin: number, -- durée d'un tour de lumière
-	thickness: number,
-	sparks: number, -- étincelles sur le bord
-	float: number, -- amplitude du flottement du dessin (fraction de sa hauteur)
-	sway: number, -- balancement du dessin, en degrés
-}
-local LIFE: { [BonusData.Rarity]: Life } = {
-	Common = { settle = 0.5, spin = 0, thickness = 3, sparks = 0, float = 0.03, sway = 0 },
-	Rare = {
-		settle = 0.6,
-		lights = { Color3.fromRGB(60, 140, 255), WHITE, Color3.fromRGB(60, 140, 255) },
-		spin = 3,
-		thickness = 4,
-		sparks = 3,
-		float = 0.04,
-		sway = 0,
-	},
-	Epic = {
-		settle = 0.8,
-		lights = { Color3.fromRGB(170, 80, 255), Color3.fromRGB(255, 170, 240), WHITE, Color3.fromRGB(170, 80, 255) },
-		spin = 2.4,
-		thickness = 5,
-		sparks = 6,
-		float = 0.05,
-		sway = 2,
-	},
-	Legendary = {
-		settle = 1.2,
-		lights = {
-			Color3.fromRGB(255, 195, 40),
-			WHITE,
-			Color3.fromRGB(255, 140, 30),
-			GOLD_LIGHT,
-			Color3.fromRGB(255, 195, 40),
-		},
-		spin = 1.8,
-		thickness = 6,
-		sparks = 10,
-		float = 0.05,
-		sway = 3,
-	},
-}
-
--- Point au hasard sur le bord de la carte (coordonnées de l'emplacement).
-local function edgePoint(): (number, number)
-	local t = math.random() * 3.5 -- les côtés comptent plus que le haut et le bas (carte en hauteur)
-	if t < 1 then
-		return t, 0
-	elseif t < 2 then
-		return t - 1, 1
-	elseif t < 2.75 then
-		return 0, (t - 2) / 0.75
 	end
-	return 1, (t - 2.75) / 0.75
+	-- L'impact passé, une carte à halo passe derrière ses voisines : ses rayons et ses ailes ne les couvrent plus.
+	task.wait(0.7)
+	slot.ZIndex = impact.rest
 end
 
-local function live(rarity: BonusData.Rarity, parts: Parts, delay: number, color: Color3)
-	local life = LIFE[rarity]
-	task.delay(delay + life.settle, function()
-		local slot, card, art = parts.slot, parts.card, parts.art
+-- Durée entre le départ de la carte et sa face visible.
+function CardReveal.time(rarity: BonusData.Rarity): number
+	return DEAL + IMPACTS[rarity].wait + TURN + 0.36
+end
+
+-- Distribue la carte de dos après `delay` secondes, puis la retourne. Elle n'est cliquable qu'une fois visible.
+function CardReveal.play(rarity: BonusData.Rarity, parts: Parts, delay: number)
+	local face, slot = parts.face, parts.slot
+	local impact = IMPACTS[rarity]
+	local card = face.card
+	face.front.Visible = false
+	face.back.Visible = true
+	card.Interactable = false
+	card.Position = UDim2.fromScale(0.5, 1.9)
+	card.Rotation = 24
+	face.scale.Scale = 0.7
+	tween(card, DEAL, { Position = UDim2.fromScale(0.5, 0.5), Rotation = 0 }, Enum.EasingStyle.Back, nil, delay)
+	tween(face.scale, DEAL, { Scale = 0.94 }, nil, nil, delay)
+	task.delay(delay + DEAL, function()
 		if not slot.Parent then
 			return
 		end
-		local stroke = card:FindFirstChildOfClass("UIStroke")
-		local lights = life.lights
-		if stroke and lights then
-			stroke.Color = WHITE -- la couleur vient du dégradé qui tourne
-			stroke.Thickness = life.thickness
-			local keys = {}
-			for i, c in lights do
-				table.insert(keys, ColorSequenceKeypoint.new((i - 1) / (#lights - 1), c))
+		if impact.wait > 0 then -- la couleur du rang perce à travers le dos
+			local tint = face.backGlow:FindFirstChildOfClass("UIGradient")
+			if tint then
+				tint.Color = ColorSequence.new(face.look.light[1], face.look.light[2])
 			end
-			local run = Instance.new("UIGradient")
-			run.Color = ColorSequence.new(keys)
-			run.Parent = stroke
-			tween(run, life.spin, { Rotation = 360 }, Enum.EasingStyle.Linear, nil, nil, -1)
-		end
-		if life.sparks > 0 then
-			local edge = layer(slot, "Edge", 3)
-			for i = 1, life.sparks do
-				local x, y = edgePoint()
-				local spark = sparkle(edge, if i % 3 == 0 then color else WHITE, 0)
-				spark.Position = UDim2.fromScale(x, y)
-				local size = 0.08 + math.random() * 0.07
-				tween(
-					spark,
-					0.5 + math.random() * 0.4,
-					{ Size = UDim2.fromScale(size, size), Rotation = 90 },
-					Enum.EasingStyle.Sine,
-					Enum.EasingDirection.InOut,
-					math.random() * 1.5,
-					-1,
-					true
-				)
+			tween(
+				face.backGlow,
+				impact.wait,
+				{ Size = UDim2.fromScale(1.7, 1.7), ImageTransparency = 0 },
+				nil,
+				Enum.EasingDirection.In
+			)
+			if rarity == "Legendary" then
+				tween(parts.veil, impact.wait, { BackgroundTransparency = 0.2 })
+				tween(face.scale, impact.wait, { Scale = 1.12 }, Enum.EasingStyle.Sine)
+			end
+			local steps = math.floor(impact.wait / 0.05)
+			if impact.shake > 0 then
+				for step = 1, steps do
+					local angle = impact.shake * step / steps * (if step % 2 == 0 then 1 else -1)
+					tween(card, 0.05, { Rotation = if step == steps then 0 else angle }, nil, nil, (step - 1) * 0.05)
+				end
+			end
+			task.wait(impact.wait)
+			if not slot.Parent then
+				return
 			end
 		end
-		tween(
-			art,
-			1.6,
-			{ Position = UDim2.fromScale(0.5, 0.5 - life.float) },
-			Enum.EasingStyle.Sine,
-			Enum.EasingDirection.InOut,
-			nil,
-			-1,
-			true
-		)
-		if life.sway > 0 then
-			art.Rotation = -life.sway
-			tween(art, 2.3, { Rotation = life.sway }, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, nil, -1, true)
-		end
+		CardReveal.idle(face, parts.lite)
+		turn(rarity, parts)
 	end)
 end
 
--- Lance l'apparition de la carte après `delay` secondes.
-function CardReveal.play(rarity: BonusData.Rarity, parts: Parts, delay: number)
-	local color = BonusData.rarityColors[rarity]
-	PLAY[rarity](parts, delay, color)
-	live(rarity, parts, delay, color)
+-- La carte choisie bondit et éclate ; les autres tombent.
+function CardReveal.pick(faces: { CardFace.Face }, chosen: CardFace.Face?, lite: boolean)
+	for _, face in faces do
+		face.card.Interactable = false
+		if face == chosen then
+			local slot = face.card.Parent
+			if slot then
+				local before = layer(slot :: Frame, "Pick", 4)
+				wave(before, FLASH, face.look.light[1], 2.2, 0.4)
+				burst(before, face.look, if lite then 10 else 20, 1.2)
+			end
+			tween(face.scale, 0.16, { Scale = 1.16 }, Enum.EasingStyle.Back)
+			tween(face.scale, 0.24, { Scale = 0 }, Enum.EasingStyle.Back, Enum.EasingDirection.In, 0.26)
+		else
+			tween(
+				face.card,
+				0.35,
+				{ Position = UDim2.fromScale(0.5, 1.8), Rotation = 14 },
+				Enum.EasingStyle.Back,
+				Enum.EasingDirection.In
+			)
+			tween(face.scale, 0.35, { Scale = 0.5 }, nil, Enum.EasingDirection.In)
+		end
+	end
+end
+CardReveal.PICK = 0.5 -- secondes avant de fermer l'écran
+
+-- Survol ou sélection à la manette : la carte grandit et penche un peu.
+function CardReveal.focus(pivot: GuiObject, scale: UIScale, on: boolean)
+	tween(scale, 0.16, { Scale = if on then 1.08 else 1 }, Enum.EasingStyle.Back)
+	tween(pivot, 0.16, { Rotation = if on then -2 else 0 }, Enum.EasingStyle.Back)
 end
 
 return CardReveal
