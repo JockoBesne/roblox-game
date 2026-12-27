@@ -135,6 +135,11 @@ local function split(entry: Entry?): (Catalog.Item?, Catalog.Chest?)
 	return entry :: any, nil
 end
 
+-- 1.89, ou 1,89 selon la langue.
+local function decimal(value: number): string
+	return (string.format("%.6g", value):gsub("%.", Texts.DecimalSeparator))
+end
+
 -- Chance de chaque objet d'un coffre, à lire avant l'achat (règles Roblox). Dans une rareté, tous ont la même chance.
 local function oddsDetails(chest: Catalog.Chest): string
 	local lines = {}
@@ -148,9 +153,9 @@ local function oddsDetails(chest: Catalog.Chest): string
 				end
 			end
 			local color = RARITY[rarity][1]:ToHex()
-			table.insert(lines, `<font color="#{color}">{Texts.ShopRarities[rarity]}  {chance}%</font>`)
+			table.insert(lines, `<font color="#{color}">{Texts.ShopRarities[rarity]}  {decimal(chance)}%</font>`)
 			if #names > 0 then
-				table.insert(lines, Texts.ShopOddsEach:format(string.format("%.6g", chance / #names)))
+				table.insert(lines, Texts.ShopOddsEach:format(decimal(chance / #names)))
 				table.insert(lines, table.concat(names, ", "))
 			else
 				table.insert(lines, Texts.ShopEmpty)
@@ -433,7 +438,7 @@ function Shop.start()
 				Cartoon.paint(row, Cartoon.ROW)
 				Cartoon.corner(row, UDim.new(0.3, 0))
 				place(Shop.rarityTag(row, rarity), 0.03, 0.08, 0.5, 0.84)
-				local value = Cartoon.label(row, "Chance", `{chance}%`, 22)
+				local value = Cartoon.label(row, "Chance", `{decimal(chance)}%`, 22)
 				value.TextXAlignment = Enum.TextXAlignment.Right
 				place(value, 0.54, 0.1, 0.42, 0.8)
 				n += 1

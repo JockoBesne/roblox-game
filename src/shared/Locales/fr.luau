@@ -378,6 +378,18 @@ return {
 	["ShopRarities.Common"] = "COMMUN",
 	["ShopRarities.Epic"] = "ÉPIQUE",
 	["ShopRarities.Legendary"] = "LÉGENDAIRE",
+	["ShopRarities.Mythic"] = "MYTHIQUE",
+
+	["ShopChests"] = "COFFRES",
+	["ShopExclusive"] = "COFFRE OU ROBUX",
+	["ShopOdds"] = "CHANCES",
+	["ShopOddsDetails"] = "DÉTAILS",
+	["ShopOddsBack"] = "RETOUR",
+	["ShopOddsEach"] = "Chaque objet : %s %%",
+	["ShopOddsRounded"] = "Les chances sont arrondies : le total peut ne pas faire exactement 100 %.",
+	["Chests.CommonChest.name"] = "Coffre commun",
+	["Chests.RareChest.name"] = "Coffre rare",
+	["Chests.EpicChest.name"] = "Coffre épique",
 
 	["ShopDescriptions.Trails"] = "Une traînée qui suit chacun de tes dashs.",
 	["ShopDescriptions.Auras"] = "Une aura qui entoure ton personnage, au hub et dans l'arène.",
