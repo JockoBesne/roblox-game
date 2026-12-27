@@ -403,7 +403,8 @@ local function hideEveryone(s: Scene)
 				) and item.Enabled
 			then
 				item.Enabled = false
-				if item.Name ~= "DashTrail" then -- dash fini pendant la scène : CharacterFx la rallume au prochain
+				-- traînée blanche ou achetée, dash fini pendant la scène : rallumée au prochain (CharacterFx, Cosmetics)
+				if item.Name ~= "DashTrail" and item.Name ~= "DashPath" then
 					table.insert(s.undo, function()
 						item.Enabled = true
 					end)

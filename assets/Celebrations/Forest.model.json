@@ -1,0 +1,233 @@
+{
+	"className": "Attachment",
+	"children": [
+		{
+			"name": "Petales",
+			"className": "ParticleEmitter",
+			"attributes": {
+				"EmitCount": 14
+			},
+			"properties": {
+				"Enabled": false,
+				"Rate": 0,
+				"Texture": "rbxassetid://139957058917378",
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0.0,
+								"color": [
+									1.0,
+									0.6078,
+									0.8314
+								]
+							},
+							{
+								"time": 1.0,
+								"color": [
+									1.0,
+									0.3843,
+									0.7216
+								]
+							}
+						]
+					}
+				},
+				"Lifetime": {
+					"NumberRange": [
+						2.7,
+						2.9
+					]
+				},
+				"Speed": {
+					"NumberRange": [
+						13,
+						26
+					]
+				},
+				"SpreadAngle": [
+					38,
+					38
+				],
+				"Acceleration": [
+					0,
+					-18,
+					0
+				],
+				"Drag": 1,
+				"Size": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 1.2,
+								"envelope": 0.1
+							},
+							{
+								"time": 0.15,
+								"value": 2.1,
+								"envelope": 0.4
+							},
+							{
+								"time": 1,
+								"value": 1.8,
+								"envelope": 0.4
+							}
+						]
+					}
+				},
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.93,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 1,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"LightInfluence": 0,
+				"LightEmission": 0.25,
+				"Brightness": 2.3,
+				"Rotation": {
+					"NumberRange": [
+						0,
+						360
+					]
+				},
+				"RotSpeed": {
+					"NumberRange": [
+						-90,
+						90
+					]
+				},
+				"FlipbookLayout": "Grid4x4",
+				"FlipbookMode": "Loop",
+				"FlipbookFramerate": {
+					"NumberRange": [
+						10,
+						16
+					]
+				},
+				"FlipbookStartRandom": true
+			}
+		},
+		{
+			"name": "Lucioles",
+			"className": "ParticleEmitter",
+			"attributes": {
+				"EmitCount": 9
+			},
+			"properties": {
+				"Enabled": false,
+				"Rate": 0,
+				"Texture": "rbxasset://textures/particles/explosion01_implosion_main.dds",
+				"Color": {
+					"ColorSequence": {
+						"keypoints": [
+							{
+								"time": 0.0,
+								"color": [
+									1.0,
+									0.902,
+									0.502
+								]
+							},
+							{
+								"time": 1.0,
+								"color": [
+									1.0,
+									0.7608,
+									0.102
+								]
+							}
+						]
+					}
+				},
+				"Lifetime": {
+					"NumberRange": [
+						2.2,
+						2.9
+					]
+				},
+				"Speed": {
+					"NumberRange": [
+						10,
+						24
+					]
+				},
+				"SpreadAngle": [
+					40,
+					40
+				],
+				"Acceleration": [
+					0,
+					-12,
+					0
+				],
+				"Drag": 1.2,
+				"Size": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 0.15,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 0.5,
+								"value": 0.8,
+								"envelope": 0
+							},
+							{
+								"time": 0.7,
+								"value": 1.4,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 0,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"Transparency": {
+					"NumberSequence": {
+						"keypoints": [
+							{
+								"time": 0,
+								"value": 0,
+								"envelope": 0
+							},
+							{
+								"time": 1,
+								"value": 0,
+								"envelope": 0
+							}
+						]
+					}
+				},
+				"LightInfluence": 0,
+				"LightEmission": 1,
+				"Brightness": 2
+			}
+		}
+	]
+}

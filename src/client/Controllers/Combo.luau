@@ -12,8 +12,8 @@
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
 -- - Grand titre à l'écran à x5, 10, 20, 35, 75 et tous les 50 (Texts.ComboStreaks), dans la couleur du combo,
---   avec une arrivée de plus en plus spectaculaire selon le rang (rayons, flash, tremblement). Ceux des autres joueurs
---   seulement à partir de x100. « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
+--   avec une arrivée de plus en plus spectaculaire selon le rang (rayons, flash, tremblement). Jamais ceux des
+--   autres joueurs (décision de Paul : le panneau Top combos suffit). « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
 -- Lit les attributs Combo et ComboUntil écrits par le serveur (Systems/Combo). Affichage seulement.
 
 local Debris = game:GetService("Debris")
@@ -28,6 +28,7 @@ local ComboFx = require(script.Parent.ComboFx)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local ComboSteps = require(ReplicatedStorage.Shared.Util.ComboSteps)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -39,7 +40,6 @@ local SIZE = Vector2.new(4.5, 2.4) -- studs, au combo 1
 local GROW = 0.02 -- taille en plus par point de combo…
 local GROW_CAP = 25 -- …jusqu'à ce combo
 local OTHERS = 0.6 -- compteur des autres joueurs plus petit que le mien : lisible à 12 sans gêner
-local ANNOUNCE_OTHERS = 100 -- les paliers des autres joueurs ne sont annoncés qu'à partir de là
 local WARN = 2 -- secondes restantes où la barre clignote
 -- Paliers du grand titre, dans l'ordre. Sert aussi au saut du compteur.
 local STREAKS: { number } = {} -- les clés de Texts.ComboStreaks, triées
@@ -50,7 +50,7 @@ table.sort(STREAKS)
 local LAST = STREAKS[#STREAKS]
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
-local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace le titre
+local FIGURE_SHOWN = 1 -- secondes où « FIGURE +2 ! » remplace le titre
 local DARK = Color3.fromRGB(25, 10, 30) -- contour du texte
 local SHAKE = 2 -- pixels : tremblement du texte machiavélique
 
@@ -471,10 +471,10 @@ end
 
 local figureShownAt: { [Player]: number } = {}
 
--- « FIGURE ×2 ! » (×3 avec la carte Artiste).
+-- « FIGURE +2 ! » : points gagnés (+3 avec la carte Artiste), bonus du niveau compris.
 local function figureText(player: Player): string
 	local points = if player:GetAttribute("Artist") == true then Config.Combo.ArtistPoints else Config.Combo.TrickPoints
-	return string.format(Texts.ComboFigure, points)
+	return string.format(Texts.ComboFigure, points + Level.combo(number(player, "Level")))
 end
 
 -- Ce texte à la place du titre un court instant.
@@ -620,7 +620,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 				if milestone then
 					Sounds.play("Milestone")
 				elseif trick then
-					Sounds.play("Figure")
+					Sounds.figure()
 				else
 					Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
 				end
@@ -676,7 +676,6 @@ type Title = {
 	holder: Frame,
 	scale: UIScale,
 	label: TextLabel,
-	who: TextLabel,
 	stroke: UIStroke,
 	gradient: UIGradient,
 	rays: ImageLabel,
@@ -684,7 +683,7 @@ type Title = {
 }
 local title: Title? = nil
 local titleToken = 0
-local mineUntil = 0 -- mon titre est à l'écran jusque-là : celui d'un autre joueur ne le remplace pas
+local titleUntil = 0 -- le titre est à l'écran jusque-là
 
 local function titleGui(): Title
 	if title then
@@ -754,24 +753,10 @@ local function titleGui(): Title
 	gradient.Rotation = 90
 	gradient.Parent = label
 
-	-- Nom d'un autre joueur, en petit sous son titre : le titre reste court et lisible sur téléphone.
-	local who = Instance.new("TextLabel")
-	who.Name = "Who"
-	who.BackgroundTransparency = 1
-	who.AnchorPoint = Vector2.new(0.5, 0)
-	who.Position = UDim2.fromScale(0.5, 1)
-	who.Size = UDim2.fromScale(1, 0.45)
-	who.Font = Enum.Font.GothamBold
-	who.TextScaled = true
-	who.TextColor3 = Color3.new(1, 1, 1)
-	who.TextStrokeTransparency = 0.3
-	who.Parent = holder
-
 	local made: Title = {
 		holder = holder,
 		scale = scale,
 		label = label,
-		who = who,
 		stroke = stroke,
 		gradient = gradient,
 		rays = rays,
@@ -783,10 +768,9 @@ end
 
 -- Rang 1 (x5) à 9 (x200), puis un de plus tous les 100 (12 à x500). Rang 1 : simple saut. Plus le rang monte : saut plus fort, reflet, rayons de plus en plus grands, flash
 -- (rang 7+ : x100 et plus), tremblement au machiavélique, geste du palier dès x150 (ComboFx). Durée qui s'allonge un peu avec le rang.
--- `who` : nom d'un autre joueur (nil = mon titre).
-local function showTitle(milestone: number, who: string?)
-	if not Settings.shown("Combo") or (who and os.clock() < mineUntil) then
-		return -- combos masqués dans les Réglages (rien à animer), ou mon titre est encore à l'écran
+local function showTitle(milestone: number)
+	if not Settings.shown("Combo") then
+		return -- combos masqués dans les Réglages : rien à animer
 	end
 	local rank = if milestone > 200
 		then 9 + (math.min(milestone, LAST) - 200) / 100
@@ -796,24 +780,19 @@ local function showTitle(milestone: number, who: string?)
 	titleToken += 1
 	local token = titleToken
 	local duration = 1.1 + 0.12 * rank
-	if not who then
-		mineUntil = os.clock() + duration
-	end
+	titleUntil = os.clock() + duration
 
 	-- Des tweens (et pas des affectations) : ils remplacent le fondu du titre précédent s'il tourne encore.
 	local snap = TweenInfo.new(0.05)
 	t.label.Text = Texts.ComboStreaks[milestone] or `{Texts.ComboStreaks[LAST]} x{milestone}`
-	t.who.Text = who or ""
-	t.who.Visible = who ~= nil
 	t.gradient.Color = sequence(tier)
 	t.stroke.Color = tier.stroke
 	ComboFx.set(t.holder, nil) -- même palier que le titre précédent : l'effet repart du début (ailes qui s'ouvrent)
 	ComboFx.set(t.holder, tier.style)
 	TweenService:Create(t.label, snap, { TextTransparency = 0 }):Play()
-	TweenService:Create(t.who, snap, { TextTransparency = 0 }):Play()
 	TweenService:Create(t.stroke, snap, { Transparency = 0 }):Play()
 	t.holder.Position = UDim2.fromScale(0.5, 0.22)
-	t.holder.Rotation = if rank >= 4 and not who then (if math.random() < 0.5 then -6 else 6) else 0
+	t.holder.Rotation = if rank >= 4 then (if math.random() < 0.5 then -6 else 6) else 0
 	t.holder.Visible = true
 	t.scale.Scale = 0.3 + 0.25 * rank -- les grands rangs arrivent de plus près (de plus gros)
 	TweenService
@@ -873,7 +852,6 @@ local function showTitle(milestone: number, who: string?)
 		end
 		local fade = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		TweenService:Create(t.label, fade, { TextTransparency = 1 }):Play()
-		TweenService:Create(t.who, fade, { TextTransparency = 1 }):Play()
 		TweenService:Create(t.stroke, fade, { Transparency = 1 }):Play()
 		TweenService:Create(t.rays, fade, { ImageTransparency = 1 }):Play()
 		TweenService:Create(t.scale, fade, { Scale = 1.15 }):Play()
@@ -887,9 +865,9 @@ end
 
 -- Mon combo retombe : mon titre s'en va tout de suite (il ne chevauche pas « Combo brisé ! »).
 local function hideTitle()
-	if title and os.clock() < mineUntil then
+	if title and os.clock() < titleUntil then
 		titleToken += 1
-		mineUntil = 0
+		titleUntil = 0
 		title.holder.Visible = false
 		ComboFx.set(title.holder, nil)
 	end
@@ -922,15 +900,10 @@ local function watch(player: Player)
 				view.startAt = workspace:GetServerTimeNow()
 				view.endsAt = endsAt
 			end
-			-- Rejoué si le joueur perd son combo et remonte. Les autres joueurs : seulement les grands paliers (pas de
-			-- spam à 12).
+			-- Rejoué si le joueur perd son combo et remonte.
 			local best = ComboSteps.crossed(STREAKS, previous, combo)
-			if best > 0 then
-				if player == Players.LocalPlayer then
-					showTitle(best)
-				elseif best >= ANNOUNCE_OTHERS then
-					showTitle(best, player.DisplayName)
-				end
+			if best > 0 and player == Players.LocalPlayer then
+				showTitle(best)
 			end
 		elseif combo == 0 and player == Players.LocalPlayer then
 			hideTitle()
@@ -951,10 +924,10 @@ local function watch(player: Player)
 	end)
 end
 
--- Couleurs du palier de ce combo (Controllers/TopCombos).
-function Combo.colors(combo: number): ColorSequence
+-- Couleurs du palier de ce combo (Controllers/TopCombos) : le texte, puis ses flammes.
+function Combo.colors(combo: number): (ColorSequence, ColorSequence)
 	local tier = tierOf(combo)
-	return ColorSequence.new(tier.top, tier.middle)
+	return ColorSequence.new(tier.top, tier.middle), ColorSequence.new(tier.middle, tier.bottom)
 end
 
 function Combo.start()

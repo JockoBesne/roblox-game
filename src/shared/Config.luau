@@ -2,6 +2,9 @@
 -- Valeurs partagées entre serveur et client. Une table par sujet : chacun ne modifie que la sienne.
 return {
 	GameName = "Aura Dodge",
+	-- Groupe de collision des personnages : ils se traversent (Systems/Collisions). Un rayon vers le sol le prend aussi,
+	-- pour ne pas s'arrêter sur un joueur.
+	PlayersGroup = "Players",
 
 	-- Déroulé d'une manche (GAME.md, section 4). Durées en secondes.
 	Round = {
@@ -170,6 +173,16 @@ return {
 		GrazeRise = 0.02, -- vitesse en plus par point de combo…
 		GrazeRiseCap = 20, -- …jusqu'à ce combo
 		Figure = { Id = "rbxassetid://9126076030", Volume = 0.8, Speed = 1 }, -- esquive en figure (×2)
+		-- Le même moment avec un style rare ou plus : son propre son (art/sons/figures.py ; vide = celui du dessus).
+		FigureStyles = {
+			MartialSpirit = { Id = "rbxassetid://103131201786323", Volume = 0.8, Speed = 1 },
+			PrimaDonna = { Id = "rbxassetid://76898937260596", Volume = 0.8, Speed = 1 },
+			ZeroGravity = { Id = "rbxassetid://140041167544895", Volume = 0.8, Speed = 1 },
+			Showstopper = { Id = "rbxassetid://124395582903107", Volume = 0.8, Speed = 1 },
+			SkySurfer = { Id = "rbxassetid://128869008470135", Volume = 0.8, Speed = 1 },
+			TigerInstinct = { Id = "rbxassetid://90769109958196", Volume = 0.8, Speed = 1 },
+			TotalEclipse = { Id = "rbxassetid://83582096453096", Volume = 0.8, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
@@ -188,6 +201,11 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
+		-- Trou noir entre deux arènes (Controllers/BlackHole, Controllers/Transition) : sons maison, art/sons/trou_noir.py.
+		-- Publiés au nom du groupe.
+		HoleRumble = { Id = "rbxassetid://102470919576395", Volume = 0.55, Speed = 1 }, -- grondement qui monte, pendant toute l'aspiration
+		HoleWhoosh = { Id = "rbxassetid://71761080318953", Volume = 0.8, Speed = 1 }, -- souffle de la plongée, au plus fort quand l'écran devient noir
+		HoleBoom = { Id = "rbxassetid://78356072455158", Volume = 0.75, Speed = 1 }, -- coup sourd quand l'écran se rouvre
 		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
 		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
 		Exercise = {
@@ -245,6 +263,10 @@ return {
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 },
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
+		Curl = { Id = "rbxassetid://91097615742113", Speed = 1 }, -- arène libre du Néon, pareil (art/animations/Curl.json)
+		Deadlift = { Id = "rbxassetid://110740552392089", Speed = 1 }, -- arène libre d'Inferno (art/animations/Deadlift.json)
+		PushUp = { Id = "rbxassetid://109872141823331", Speed = 1 }, -- arène libre de la Forest (art/animations/PushUp.json)
+		PullUp = { Id = "rbxassetid://86119122650622", Speed = 1 }, -- arène libre du Gladiateur (art/animations/PullUp.json)
 		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
 		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
@@ -253,6 +275,44 @@ return {
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 		PasDAir = { Id = "rbxassetid://105924430833652", Speed = 1 }, -- dash en l'air (Controllers/Dash)
 	},
+	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.
+	-- Faites par art/emotes/exporter.py, publiées par le groupe.
+	Emotes = {
+		PeaceSign = { Loop = "rbxassetid://80995982838727" },
+		Clap = { Loop = "rbxassetid://114705536164542" },
+		LetsGo = { Loop = "rbxassetid://138351466543234" },
+		StadiumWave = { Loop = "rbxassetid://109669608798173" },
+		Facepalm = { Intro = "rbxassetid://77465615555434", Loop = "rbxassetid://94557328050495" },
+		Jawline = { Loop = "rbxassetid://83140791734058" },
+		DustOff = { Loop = "rbxassetid://96001046958501" },
+		TooCool = { Intro = "rbxassetid://72882985379016", Loop = "rbxassetid://85112324991833" },
+		HypeHorn = { Loop = "rbxassetid://132815175564266" },
+		VillainArc = { Intro = "rbxassetid://78360787411888", Loop = "rbxassetid://90764201263628" },
+		AboveYou = { Intro = "rbxassetid://75571950734544", Loop = "rbxassetid://80876082171599" },
+		AuraFarmer = { Loop = "rbxassetid://122685491856689" },
+		PowerUp = { Intro = "rbxassetid://116250195965548", Loop = "rbxassetid://95554514597204" },
+		DontLookBack = { Intro = "rbxassetid://112977073453434", Loop = "rbxassetid://73137685000702" },
+		Untouchable = { Intro = "rbxassetid://139180132261326", Loop = "rbxassetid://75805092869962" },
+		CleanCut = { Intro = "rbxassetid://102120555390719", Loop = "rbxassetid://86550421847801" },
+	} :: { [string]: { Intro: string?, Loop: string } },
+
+	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).
+	-- Mêmes durées et mêmes repères que les figures de base : Figures.Airborne et le serveur ne changent pas.
+	-- Id vide = pas encore publiée : la figure de base est jouée.
+	FigureStyles = {
+		Shinobi = { JumpOverCourt = "rbxassetid://136398673711614", RoueSautee = "rbxassetid://128197593770063" },
+		FreeRunner = { JumpOverCourt = "rbxassetid://120444244310768", RoueSautee = "rbxassetid://132771225150777" },
+		BBoy = { JumpOverCourt = "rbxassetid://138216572761075", RoueSautee = "rbxassetid://133924723155691" },
+		PerfectTen = { JumpOverCourt = "rbxassetid://137741845945662", RoueSautee = "rbxassetid://113111739206047" },
+		CrashDummy = { JumpOverCourt = "rbxassetid://107313201650447", RoueSautee = "rbxassetid://127973877860730" },
+		MartialSpirit = { JumpOverCourt = "rbxassetid://89171832970420", RoueSautee = "rbxassetid://127816655783945" },
+		PrimaDonna = { JumpOverCourt = "rbxassetid://133491709772440", RoueSautee = "rbxassetid://119315277358216" },
+		ZeroGravity = { JumpOverCourt = "rbxassetid://118729911248712", RoueSautee = "rbxassetid://111013558844056" },
+		Showstopper = { JumpOverCourt = "rbxassetid://127396004358781", RoueSautee = "rbxassetid://74573805004025" },
+		SkySurfer = { JumpOverCourt = "rbxassetid://112566702383737", RoueSautee = "rbxassetid://135723106458763" },
+		TigerInstinct = { JumpOverCourt = "rbxassetid://122931069960956", RoueSautee = "rbxassetid://80376344673429" },
+		TotalEclipse = { JumpOverCourt = "", RoueSautee = "" }, -- gestes refaits le 26/12 : à publier de nouveau
+	} :: { [string]: { [string]: string } },
 
 	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
 	-- (Controllers/Figures). En l'air, la touche ne fait rien : le pas d'air est l'animation du dash en l'air (GAME.md).
@@ -352,6 +412,8 @@ return {
 		-- Au niveau Max : vitesse, saut, longueur et recharge du dash, chances d'épique et légendaire améliorées de 15 %.
 		-- En ligne droite : +0,03 % par niveau (Util/Level.boost, appliqué par Systems/Bonuses).
 		MaxBoost = 0.15,
+		-- Combo : +1 point par esquive tous les ComboEvery niveaux, soit +5 au niveau Max (Util/Level.combo).
+		ComboEvery = 100,
 	},
 
 	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
@@ -372,7 +434,16 @@ return {
 		-- vite jusqu'à RepFastest s avec le dernier ; le matériel change à chaque palier (Util/Reps).
 		-- Arenas : arènes dont l'exercice est prêt (son animation est dans Animations) ; les autres disent « BIENTÔT ».
 		Free = {
-			Arenas = { Sport = "Squat" } :: { [string]: string },
+			Arenas = { Sport = "Squat", Forest = "PushUp", Neon = "Curl", Gladiator = "PullUp", Inferno = "Deadlift" } :: { [string]: string },
+			-- Objets hauts (ou charges pendues bas) : recul de caméra en plus, par stud entre la prise et leur centre.
+			CameraRise = { Forest = 1.4, Neon = 1.4, Gladiator = 1.3, Inferno = 1 } :: { [string]: number },
+			-- Recul maximum, en studs, pour rester dans l'arène avec un objet plus large qu'elle (l'île du dernier palier).
+			CameraMax = { Inferno = 60 } :: { [string]: number },
+			-- Objet plus grand que l'arène : dès ce Tier (0 = premier), le joueur s'entraîne sur un rocher de Height studs, et
+			-- son objet passe au-dessus des tribunes. Le géant et ce qui vole (Hide : début de leur nom) disparaissent, chez lui seulement.
+			Giant = {
+				Inferno = { Tier = 59, Height = 16, Hide = { "Inferno_Vampire", "Inferno_Bat" } },
+			} :: { [string]: { Tier: number, Height: number, Hide: { string } } },
 			RepSeconds = 2,
 			RepFastest = 1,
 			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
@@ -412,8 +483,8 @@ return {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
 		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
-		-- Découvertes plus longues : entrée dans le Colisée par une arcade, « 6-7 » du vampire. Par Theme.
-		RevealDuration = { Gladiator = 9, Inferno = 7 } :: { [string]: number },
+		-- Découvertes plus longues, le temps de passer devant les personnages du décor (Controllers/Cinematic). Par Theme.
+		RevealDuration = { Forest = 7, Neon = 9, Gladiator = 11, Inferno = 8.5 } :: { [string]: number },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.

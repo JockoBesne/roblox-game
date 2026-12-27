@@ -155,6 +155,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
 | Figure | Clic gauche ou E | Bouton rond | Y |
+| Emote (hors manche, si équipée) | G | Bouton rond | Croix vers le bas |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -284,6 +285,9 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
   réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran : « Départ dans X s ».
+- **Menu de gauche** (choisi par Paul, 27/12/2026) : PASS, MA CARTE, SHOP et SUCCÈS l'un sous l'autre, chacun avec son
+  pictogramme, puis deux petites tuiles. **AIDE** ouvre « Comment jouer ? » (règles, touches, bonus, combos).
+  **TON AVIS** ouvre la fenêtre d'avis de Roblox : on lit les réponses dans le Creator Hub, Audience › Feedback.
 - **Boutique des skins** : le catalogue de la section 9, en pièces. **Pas d'essai gratuit** : chaque objet a un
   **aperçu animé** dans la boutique, sur l'avatar du joueur. Deux portes d'entrée vers la même interface :
   - **Un stand dans le hub** : un vendeur et 4 ou 5 mannequins, un par type d'objet, qui portent **nos plus beaux
@@ -336,29 +340,41 @@ Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre
 vies, ses cartes et son combo** (#136) :
 1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
 2. Pendant le noir, l'arène change.
-3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra
-   survole l'arène en plongée, puis descend derrière le joueur. Pas de tirs. Deux arènes ont la leur :
-   - **Le Colisée (9 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, et
-     débouche sur le terrain ;
-   - **L'Inferno (7 s)** : plan large face au vampire géant, qui fait son « 6-7 ».
+3. **Découverte (7 à 11 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra passe
+   devant les personnages du décor, puis descend derrière le joueur. Pas de tirs. Chaque arène a la sienne :
+   - **La Forêt (7 s)** : la caméra s'approche du grand cerf lumineux, puis recule au-dessus du terrain ;
+   - **Néon City (9 s)** : gros plan sur l'androïde DJ, vol au-dessus des gradins, gros plan sur sa partenaire en face ;
+   - **Le Colisée (11 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, débouche sur
+     le terrain et monte jusqu'à César, qui danse dans sa loge ;
+   - **L'Inferno (8,5 s)** : un zombie qui grimpe au bord des gradins, puis le vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
-Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
+Le visuel est celui de BBCypher : la caméra se place au bord de l'arène et regarde le trou, le ciel devient l'espace,
+chacun est aspiré en spirale (son propre personnage s'étire), le disque de lumière prend la couleur de la prochaine
+arène, la caméra plonge dans la boule, puis l'écran se rouvre en rond.
+
+Le nom de l'arène se joue par-dessus la cinématique d'arrivée, dans toutes les arènes, Le Stade compris au début de la
+Coupe : il apparaît au début du survol (au Stade, dans ses 5 dernières secondes) et s'efface quand la caméra redescend
+vers le joueur. Il se place sous les personnages, pour ne pas les cacher (en haut de l'écran au Stade). Chaque arène a
+son écriture et son animation : au Stade, les lettres rebondissent comme des ballons et font la ola sous les confettis ; dans la
+Forêt, elles poussent au-dessus d'un rinceau entre les lucioles, puis le vent les emporte ; à Néon City, une enseigne
+s'allume, grésille et s'éteint ; au Colisée, des lettres d'or s'abattent dans la poussière entre deux lauriers, puis
+s'effondrent ; dans l'Inferno, elles sortent de la lave, s'embrasent et finissent en cendres.
 
 **Le son** : un grondement grave qui monte pendant l'aspiration (comme un vent aspiré), un « whoosh » au passage au
 noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome to… Neon City! ». Pas de musique de
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
-**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 7 s de découverte de
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 8,5 s de découverte de
 l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
 l'écran rougissent un instant. Une fois par Coupe (à l'arrivée dans l'Inferno, vague 21), jamais pendant les
 tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
 
 ### Le début de la Coupe
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
-2. **Survol de l'arène** *(Prototype)* : la caméra tourne en plongée au-dessus de l'arène pendant qu'on attend que
-   tout le groupe ait **fini de charger** : 7 s au moins, 15 s au plus. **Pas de cinématique pour les retardataires**
+2. **Survol de l'arène** *(Prototype)* : au Stade, la caméra longe le public, passe devant la grande coupe, puis
+   recule au-dessus du terrain, pendant qu'on attend que tout le groupe ait **fini de charger** : 7 s au moins, 15 s au plus. **Pas de cinématique pour les retardataires**
    (prêts après ces 7 s) : ils arrivent derrière leur personnage et la partie part aussitôt.
 3. « Prêt… Partez ! » en 3 s : la caméra descend derrière le joueur.
 
@@ -540,7 +556,7 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
 | Onde de choc | Rare (1 max) | Un cœur perdu fait éclater les balles proches | ✅ |
 | Filet de sécurité | Rare (1 max) | Touché, on ne perd que la moitié du combo | ✅ |
 | Dos au mur | Rare (1 max) | À 1 cœur : +20 % de vitesse, dash rechargé 1 s plus vite | ✅ |
-| Artiste | Rare (1 max) | Une esquive en figure vaut 3 points de combo au lieu de 2 | ✅ |
+| Artiste | Rare (1 max) | Une esquive en figure donne 1 point de combo de plus | ✅ |
 | Bulle d'aura | Épique | Une bulle tous les 10 points de combo, 1 fois par vague | ✅ |
 | Pacte du vampire | Épique | 1 cœur perdu tout de suite, dash rechargé 2× plus vite ; jamais proposé à 1 cœur | ✅ |
 | Tempête d'aura | Légendaire | Toutes les balles éclatent tous les 15 points de combo, 1 fois par vague | ✅ |
@@ -562,6 +578,10 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
   | En sautant | 7 studs | +1 |
   | En dash | 10 studs | +1 |
   | Pendant une figure (clic gauche ou E) | 10 studs | **+2** |
+
+  Le niveau du joueur ajoute **+1 point par esquive tous les 100 niveaux** (décision de Paul, 27/12/2026) : +4 au
+  niveau 403, +5 au plus, au niveau 500. Le bonus s'ajoute aussi aux figures (+7 au lieu de +2) et s'affiche « +4/5 »
+  à côté de COMBO dans « Mes stats ».
 
   Sauter une balle roulante au dernier moment compte aussi. Un saut de palier (4 → 6) paie quand même le palier 5.
 - « Combo xN » au-dessus de la tête, nouvelle couleur à chaque palier, annonce à tout le serveur à x5, x10 et x15
@@ -679,7 +699,8 @@ Coupe, soit ~1 000-1 500 pièces par heure.
 - Tous les 5 niveaux : un paquet de pièces (200 au début, de plus en plus).
 - Tous les 10 niveaux : un cosmétique exclusif, impossible à acheter.
 - Petit avantage (décision de Paul, 22/12/2026) : +0,03 % par niveau, **+15 % au niveau 500**, sur la vitesse, le saut,
-  la longueur et la recharge du dash, et les chances de cartes épiques et légendaires.
+  la longueur et la recharge du dash, et les chances de cartes épiques et légendaires. Et +1 point de combo par esquive
+  tous les 100 niveaux (section 5).
 
 ### Le score et les records
 **Score d'une Coupe** (sans plafond, affiché au récap) :

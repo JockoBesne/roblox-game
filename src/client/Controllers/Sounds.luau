@@ -1,7 +1,7 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
 -- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash), saut avec la carte Ressort
--- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), ouverture
+-- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), ouverture
 -- d'un coffre (Controllers/ChestOpening), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 -- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
@@ -13,6 +13,7 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Settings = require(script.Parent.Settings)
 
 export type Name =
@@ -28,6 +29,9 @@ export type Name =
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
+	| "HoleRumble"
+	| "HoleWhoosh"
+	| "HoleBoom"
 	| "Lift"
 	| "Pop"
 	| "Blast"
@@ -86,6 +90,20 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player.TimePosition = starts[name]
 	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
 	player:Play()
+end
+
+function Sounds.stop(name: Name)
+	local player = players[name]
+	if player then
+		player:Stop()
+	end
+end
+
+-- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon celui de base.
+function Sounds.figure()
+	local style = Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped")).Figures
+	local name = `Figure{style or ""}`
+	Sounds.play((if players[name :: any] then name else "Figure") :: any)
 end
 
 local function fade(name: Name, gain: number, seconds: number)
@@ -175,10 +193,16 @@ function Sounds.init()
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
+	make(output, "HoleRumble", Config.Sounds.HoleRumble)
+	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
+	make(output, "HoleBoom", Config.Sounds.HoleBoom)
 	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest } do
 		for name, setting in group do
 			make(output, name :: any, setting)
 		end
+	end
+	for style, setting in Config.Sounds.FigureStyles do
+		make(output, `Figure{style}` :: any, setting)
 	end
 end
 

@@ -12,6 +12,7 @@
 --   ou au départ du joueur ; lu au hub, une arène toutes les WaveSeconds : attribut Waves_<Theme> (top 100).
 -- - Podium (ReplicatedStorage) = les 3 meilleurs scores de la semaine avec leur carte (niveau, titre, vitrine…), lue dans
 --   leur sauvegarde par Systems/PlayerData (setCardReader) après la publication du top, et gardée CARD_LIFE secondes.
+--   Les 3 premiers des autres classements passent par là aussi, pour la bordure de leur portrait.
 -- - Studio sans accès aux API : les appels échouent, un seul avertissement, les panneaux restent vides.
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -23,6 +24,7 @@ local UserService = game:GetService("UserService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -175,12 +177,19 @@ function Leaderboards.setCardReader(reader: (number) -> Card?)
 	readCard = reader
 end
 
--- Lignes à afficher : les `count` premiers, avec leur pseudo.
+-- Lignes à afficher : les `count` premiers, avec leur pseudo ; les 3 premiers ont la bordure de leur portrait.
 local function rowsOf(top: { Entry }, count: number): { Leaderboard.Row }
 	local rows: { Leaderboard.Row } = {}
 	for i = 1, math.min(count, #top) do
 		local userId = tonumber(top[i].key)
-		table.insert(rows, { n = userId and names[userId] or Texts.LeaderboardEmpty, u = userId, v = top[i].value })
+		local known = if i <= PODIUM and userId then cards[userId] else nil
+		local card = known and known.card
+		table.insert(rows, {
+			n = userId and names[userId] or Texts.LeaderboardEmpty,
+			u = userId,
+			v = top[i].value,
+			b = card and Level.border(card.a, card.l),
+		})
 	end
 	return rows
 end
@@ -208,12 +217,13 @@ local function publishPodium(anyway: boolean)
 		if not known and not anyway then
 			return
 		end
-		local card: Card = known and known.card or { l = 1, b = 0, t = "", s = {}, k = {} }
+		local card: Card = known and known.card or { l = 1, b = 0, a = 0, t = "", s = {}, k = {} }
 		table.insert(rows, {
 			u = userId,
 			n = names[userId] or Texts.LeaderboardEmpty,
 			l = card.l,
 			b = card.b,
+			a = card.a,
 			t = card.t,
 			s = card.s,
 			k = card.k,
@@ -224,13 +234,13 @@ end
 
 -- Relit à part les cartes pas encore lues ou trop vieilles, puis publie. ProfileStore réessaie sans fin quand Roblox est
 -- en panne : une lecture bloquée ne retient ni les autres cartes, ni les classements. Un joueur présent est relu à
--- chaque fois (en mémoire, sans appel réseau).
-local function refreshPodium()
+-- chaque fois (en mémoire, sans appel réseau). `done` : appelée après chaque carte lue.
+local function readCards(userIds: { number }, done: () -> ())
 	local reader = readCard
 	if not reader then
 		return
 	end
-	for _, userId in podium do
+	for _, userId in userIds do
 		local known = cards[userId]
 		local old = not known or os.clock() - known.at > CARD_LIFE or Players:GetPlayerByUserId(userId) ~= nil
 		if old and not reading[userId] then
@@ -241,12 +251,39 @@ local function refreshPodium()
 					cards[userId] = { at = os.clock(), card = card }
 				end
 				reading[userId] = nil
-				publishPodium(false)
+				done()
 			end)
 		end
 	end
+end
+
+local function refreshPodium()
+	readCards(podium, function()
+		publishPodium(false)
+	end)
 	publishPodium(false)
 	task.delay(CARD_WAIT, publishPodium, true)
+end
+
+-- UserId des 3 premiers d'un top, ajoutés à `list`.
+local function addFirst(list: { number }, top: { Entry })
+	for i = 1, math.min(PODIUM, #top) do
+		local userId = tonumber(top[i].key)
+		if userId and not table.find(list, userId) then
+			table.insert(list, userId)
+		end
+	end
+end
+
+-- Lit les cartes manquantes et attend leur arrivée, CARD_WAIT secondes au plus.
+local function loadCards(userIds: { number })
+	readCards(userIds, function() end)
+	local deadline = os.clock() + CARD_WAIT
+	for _, userId in userIds do
+		while reading[userId] and os.clock() < deadline do
+			task.wait(0.2)
+		end
+	end
 end
 
 local function refresh()
@@ -277,13 +314,18 @@ local function refresh()
 	publishTops()
 	podium = {}
 	local week = entries["BestScore.Week"]
-	for i = 1, if week then math.min(PODIUM, #week) else 0 do
-		local userId = week and tonumber(week[i].key)
-		if userId then
-			table.insert(podium, userId)
-		end
+	if week then
+		addFirst(podium, week)
 	end
 	refreshPodium()
+	local first: { number } = {}
+	for _, top in entries do
+		addFirst(first, top :: { Entry })
+	end
+	task.spawn(function() -- les classements sont déjà affichés : les bordures les rejoignent
+		loadCards(first)
+		publishTops()
+	end)
 	for _, player in Players:GetPlayers() do
 		publishRanks(player)
 	end
@@ -302,6 +344,9 @@ local function refreshWaves(theme: string)
 		end
 	end
 	resolveNames(shown)
+	local first: { number } = {}
+	addFirst(first, top)
+	loadCards(first)
 	ReplicatedStorage:SetAttribute(`Waves_{theme}`, HttpService:JSONEncode(rowsOf(top, #top)))
 end
 

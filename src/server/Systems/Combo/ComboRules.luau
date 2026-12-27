@@ -3,8 +3,15 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 
 local ComboRules = {}
+
+-- Points de combo d'une esquive : 1, ou TrickPoints en figure (ArtistPoints avec Artiste), plus le bonus du niveau.
+function ComboRules.points(trick: boolean, artist: boolean, level: number): number
+	local base = if not trick then 1 elseif artist then Config.Combo.ArtistPoints else Config.Combo.TrickPoints
+	return base + Level.combo(level)
+end
 
 -- Secondes pendant lesquelles le combo tient sans nouvelle figure (bonus Souffle long : +2 s par carte).
 function ComboRules.duration(longBreath: number): number

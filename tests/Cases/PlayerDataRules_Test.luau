@@ -60,6 +60,7 @@ return function(t)
 		data.Showcase = { "Wave5", "", "NPC" }
 		data.CardBorder = 90
 		data.BarBorder = 10
+		data.AvatarBorder = 30
 		data.Owned = { InkStroke = true }
 		data.Equipped = { Trails = "InkStroke" }
 		data.Settings.Volume = 0.3
@@ -93,6 +94,8 @@ return function(t)
 			data.XP = Level.xpAt(110)
 			t.expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 90))
 			t.expect.falsy(PlayerDataRules.setBorder(data, "CardBorder", 90)) -- rien ne change
+			t.expect.truthy(PlayerDataRules.setBorder(data, "AvatarBorder", 100))
+			t.expect.falsy(PlayerDataRules.setBorder(data, "AvatarBorder", 105)) -- pas une bordure
 			t.expect.falsy(PlayerDataRules.setBorder(data, "BarBorder", 150)) -- pas atteinte
 			t.expect.falsy(PlayerDataRules.setBorder(data, "BarBorder", 0 / 0))
 			t.expect.falsy(PlayerDataRules.setBorder(data, "Coins", 100)) -- un autre champ de la sauvegarde
@@ -100,9 +103,11 @@ return function(t)
 			PlayerDataRules.sanitize(data)
 			t.expect.equal(data.CardBorder, 90)
 			t.expect.equal(data.BarBorder, 0)
-			data.BarBorder = 500
+			t.expect.equal(data.AvatarBorder, 100)
+			data.BarBorder, data.AvatarBorder = 500, 450
 			PlayerDataRules.sanitize(data)
 			t.expect.equal(data.BarBorder, 0)
+			t.expect.equal(data.AvatarBorder, 0)
 		end
 	)
 
@@ -267,12 +272,14 @@ return function(t)
 			data.XPVersion = 1
 			data.XP = Level.xpAt(20)
 			data.CardBorder = 10
+			data.AvatarBorder = 20
 			data.Wins, data.BestWave = 3, 12
 			data.Progress.BestCombo = 40
 			PlayerDataRules.sanitize(data)
 			local card = PlayerDataRules.card(data)
 			t.expect.equal(card.l, 20)
 			t.expect.equal(card.b, 10)
+			t.expect.equal(card.a, 20)
 			t.expect.equal(table.concat(card.k, " "), "3 40 12")
 			card.s[1] = "x"
 			t.expect.equal(data.Showcase[1], "") -- une copie : la sauvegarde ne bouge pas

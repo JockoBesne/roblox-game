@@ -60,7 +60,7 @@ function Level.canWear(border: unknown, level: number): boolean
 	return border == 0 or (typeof(border) == "number" and border <= level and table.find(Level.borders, border) ~= nil)
 end
 
--- Niveau dont on montre la bordure : celle que le joueur a choisie (attributs CardBorder et BarBorder), sinon la sienne.
+-- Niveau dont on montre la bordure : celle que le joueur a choisie (attributs CardBorder, BarBorder, AvatarBorder), sinon la sienne.
 function Level.border(choice: unknown, level: number): number
 	return if typeof(choice) == "number" and choice ~= 0 and Level.canWear(choice, level) then choice else level
 end
@@ -69,5 +69,12 @@ end
 function Level.boost(level: number): number
 	return Config.Level.MaxBoost * math.clamp((level - 1) / (Config.Level.Max - 1), 0, 1)
 end
+
+-- Points de combo en plus à chaque esquive : 0 avant le niveau 100, 4 au niveau 403, Level.maxCombo (5) au niveau 500.
+function Level.combo(level: number): number
+	return math.clamp(level, 0, Config.Level.Max) // Config.Level.ComboEvery
+end
+
+Level.maxCombo = Level.combo(Config.Level.Max)
 
 return Level

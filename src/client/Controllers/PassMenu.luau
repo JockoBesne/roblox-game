@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Cartoon = require(script.Parent.Cartoon)
 local DailyTab = require(script.Parent.DailyTab)
 local Freeze = require(script.Parent.Freeze)
+local HubButtons = require(script.Parent.HubButtons)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local PassArt = require(script.Parent.PassArt)
@@ -186,13 +187,7 @@ function PassMenu.start()
 	gui.DisplayOrder = 13 -- au-dessus du HUD du hub et des boutons des autres menus (12), sous les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Bouton PASS, en haut de la colonne de gauche (SHOP est au milieu, une place reste libre entre les deux).
-	local openButton = Cartoon.button(gui, "OpenPass", T.Open, Cartoon.GREEN, 24)
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	openButton.Size = UDim2.fromScale(if compact then 0.24 else 0.16, if compact then 0.12 else 0.075)
-	openButton.Position = UDim2.new(0, 12, 0.5 - (if compact then 0.3 else 0.2), 0)
-	openButton.Rotation = -3
+	local openButton = HubButtons.new(gui, "Pass", T.Open, Cartoon.GREEN, compact)
 	local setOpenBadge = PassArt.badge(openButton)
 
 	local backdrop = Instance.new("TextButton")
