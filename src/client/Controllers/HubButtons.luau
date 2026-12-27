@@ -8,7 +8,7 @@ local Cartoon = require(script.Parent.Cartoon)
 
 local HubButtons = {}
 
-local SHEET = "rbxassetid://0" -- art/menu-hub/pictogrammes.png
+local SHEET = "rbxassetid://123335073308502" -- art/menu-hub/pictogrammes.png
 local CELL = 256 -- px
 local COLUMNS = 4
 local ICONS = { -- même ordre que ORDRE dans exporter.py
