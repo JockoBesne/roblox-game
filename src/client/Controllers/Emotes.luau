@@ -118,9 +118,18 @@ function Emotes.play(id: string): boolean
 	return true
 end
 
--- L'emote en cours, ou nil.
-function Emotes.playing(): string?
-	return current and current.id
+-- L'entrée laisse la place à la boucle : à appeler à chaque image (aussi par l'aperçu, Controllers/CosmeticDemo).
+function Emotes.follow(intro: AnimationTrack, loop: AnimationTrack)
+	if loop.IsPlaying then
+		return
+	end
+	local over = intro.TimePosition - (intro.Length - OVERLAP)
+	if not intro.IsPlaying then
+		loop:Play(0.1) -- image très longue : l'entrée est déjà finie
+	elseif intro.Length > 0 and over >= 0 then
+		loop:Play(OVERLAP / 2)
+		loop.TimePosition = over
+	end
 end
 
 local function step()
@@ -132,15 +141,8 @@ local function step()
 		Emotes.stop()
 		return
 	end
-	local intro, loop = playing.intro, playing.loop
-	if intro and not loop.IsPlaying then
-		local over = intro.TimePosition - (intro.Length - OVERLAP)
-		if not intro.IsPlaying then
-			loop:Play(0.1) -- image très longue : l'entrée est déjà finie
-		elseif intro.Length > 0 and over >= 0 then
-			loop:Play(OVERLAP / 2)
-			loop.TimePosition = over
-		end
+	if playing.intro then
+		Emotes.follow(playing.intro, playing.loop)
 	end
 end
 

@@ -71,7 +71,7 @@ end
 -- Studio seulement : une animation pas encore publiée, rangée dans ReplicatedStorage.AnimationsAPublier
 -- (copie locale de la place, hors git) sous le même nom, remplace celle de Config. Permet d'essayer une
 -- animation avant de la publier.
-local function source(name: string, published: string): string
+function Animations.source(name: string, published: string): string
 	local drafts = RunService:IsStudio() and ReplicatedStorage:FindFirstChild("AnimationsAPublier")
 	local draft = drafts and drafts:FindFirstChild(name)
 	return if draft and draft:IsA("KeyframeSequence")
@@ -98,11 +98,11 @@ local function track(name: Name): AnimationTrack?
 	local styled = style and Config.FigureStyles[style] and Config.FigureStyles[style][name]
 	if styled then
 		animation.Name = `{style}_{name}`
-		animation.AnimationId = source(animation.Name, styled)
+		animation.AnimationId = Animations.source(animation.Name, styled)
 	end
 	if animation.AnimationId == "" then
 		animation.Name = name
-		animation.AnimationId = source(name, Config.Animations[name].Id)
+		animation.AnimationId = Animations.source(name, Config.Animations[name].Id)
 	end
 	if animation.AnimationId == "" then
 		return nil -- pas encore publiée : on garde l'animation de Roblox
@@ -222,7 +222,7 @@ end
 -- ses animations que quand un enfant est ajouté ou retiré : on ajoute la nouvelle, puis on retire l'ancienne.
 local runId: string? = nil
 local function useRun(character: Model)
-	local id = runId or source("Run", Config.Animations.Run.Id)
+	local id = runId or Animations.source("Run", Config.Animations.Run.Id)
 	runId = id
 	local animate = character:WaitForChild("Animate", 10)
 	local run = animate and animate:WaitForChild("run", 5)

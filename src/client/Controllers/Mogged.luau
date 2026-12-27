@@ -121,7 +121,7 @@ local function spaced(value: number): string
 	local text = tostring(math.floor(math.abs(value)))
 	local count = 1
 	while count > 0 do
-		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1,%2")
+		text, count = string.gsub(text, "^(%d+)(%d%d%d)", "%1" .. Texts.ThousandsSeparator .. "%2")
 	end
 	return text
 end
