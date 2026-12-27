@@ -253,7 +253,7 @@ function AchievementsMenu.start()
 		big.Size = UDim2.fromScale(1, 1)
 		name.Text = if entry.secret then T.Secret else Cartoon.upper(a.name)
 		Cartoon.paint(tierTag, if entry.unlocked then Cartoon.YELLOW else Cartoon.GREY, true)
-		tierText.Text = Badge.TIERS[a.tier]
+		tierText.Text = (T.Tiers :: any)[a.tier]
 		description.Text = if entry.secret then T.SecretDescription else a.description
 		bar.Visible = not entry.unlocked and not entry.secret
 		fill.Size = UDim2.fromScale(math.clamp(entry.progress, 0, 1), 1)
