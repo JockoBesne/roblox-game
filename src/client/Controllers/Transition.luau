@@ -1,7 +1,7 @@
 --!strict
 -- Changement d'arène (issue #72), côté affichage. Le serveur aspire les personnages et change d'arène ; ici :
 -- - Transition : un trou noir s'ouvre au-dessus de l'arène et avale tout le monde (Controllers/BlackHole) ;
--- - Reveal : l'écran s'ouvre en rond sur la nouvelle arène et son nom s'affiche en grand.
+-- - Reveal : l'écran s'ouvre en rond sur la nouvelle arène et son nom s'affiche en grand (Controllers/ArenaTitle).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -9,10 +9,11 @@ local Players = game:GetService("Players")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
-local Announcer = require(script.Parent.Announcer)
+local ArenaTitle = require(script.Parent.ArenaTitle)
 local Arenas = require(script.Parent.Arenas)
 local BlackHole = require(script.Parent.BlackHole)
 local PortalWindow = require(script.Parent.PortalWindow)
+local Sounds = require(script.Parent.Sounds)
 
 local Transition = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -30,7 +31,7 @@ local function phase(): string
 	return if typeof(value) == "string" then value else "Lobby"
 end
 
--- Écran noir, sous les annonces (DisplayOrder 30) pour que le nom de l'arène passe devant.
+-- Écran noir, sous le nom de l'arène (DisplayOrder 30), qui passe devant.
 local function getCurtain(): Frame
 	if curtain then
 		return curtain
@@ -118,6 +119,7 @@ local function openIris(color: Color3)
 		iris:Destroy()
 	end)
 	open:Play()
+	Sounds.play("HoleBoom")
 end
 
 local function onRoundChanged()
@@ -139,12 +141,12 @@ local function onRoundChanged()
 		task.delay(0.3, function() -- le temps que la nouvelle arène arrive
 			if lastPhase == "Reveal" then
 				openIris(Arenas.color(ReplicatedStorage:GetAttribute("Arena") :: number))
+				local name = Texts.ArenaNames[theme()]
+				if name then
+					ArenaTitle.show(theme(), name, Config.Round.RevealDuration * 0.76)
+				end
 			end
 		end)
-		local name = Texts.ArenaNames[theme()]
-		if name then
-			Announcer.show(name, Config.Round.RevealDuration * 0.6)
-		end
 	else
 		removeHole()
 		if curtain and curtain.BackgroundTransparency < 1 then
@@ -157,6 +159,7 @@ function Transition.start()
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
 	lastPhase = phase() -- arrivée en cours de route : pas d'effet rejoué
 	BlackHole.preload()
+	ArenaTitle.preload()
 end
 
 return Transition

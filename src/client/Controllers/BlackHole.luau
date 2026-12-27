@@ -19,6 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Settings = require(script.Parent.Settings)
+local Sounds = require(script.Parent.Sounds)
 
 local BlackHole = {}
 
@@ -383,6 +384,8 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 	local limbs: { Limb }? = nil
 	local glow: Highlight? = nil
 	local waved = false
+	local dived = false
+	Sounds.play("HoleRumble")
 	local began = os.clock()
 	local cameraFrom = camera.CFrame
 	local fov = camera.FieldOfView
@@ -455,6 +458,10 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 
 	local function update()
 		local t = (os.clock() - began) / duration
+		if t >= DIVE_AT and not dived then
+			dived = true
+			Sounds.play("HoleWhoosh")
+		end
 		-- Ouverture : dépasse sa taille puis se pose.
 		local x = math.clamp((t - OPEN_AT) / OPEN_FOR, 0, 1) - 1
 		local open = math.max(1 + 2.2 * x ^ 3 + 1.2 * x ^ 2, 0.001)
@@ -517,6 +524,10 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 
 	return function()
 		RunService:UnbindFromRenderStep(STEP)
+		if os.clock() - began < duration * 0.9 then -- la partie finit en route ; sinon le souffle s'éteint dans le noir
+			Sounds.stop("HoleRumble")
+			Sounds.stop("HoleWhoosh")
+		end
 		for _, body in bodies do
 			if body.root.Parent then
 				listen(body)

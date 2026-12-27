@@ -351,6 +351,11 @@ Le visuel est celui de BBCypher : la caméra se place au bord de l'arène et reg
 chacun est aspiré en spirale (son propre personnage s'étire), le disque de lumière prend la couleur de la prochaine
 arène, la caméra plonge dans la boule, puis l'écran se rouvre en rond.
 
+Le nom de l'arène a ses propres lettres et sa propre animation : au Stade, elles rebondissent comme des ballons et font
+la ola sous les confettis ; dans la Forêt, elles poussent sur une liane entre les lucioles, puis le vent les emporte ; à
+Néon City, c'est une enseigne qui s'allume, grésille et s'éteint ; au Colisée, des lettres d'or s'abattent dans la
+poussière, puis s'effondrent ; dans l'Inferno, elles sortent de la lave, prennent feu et finissent en cendres.
+
 **Le son** : un grondement grave qui monte pendant l'aspiration (comme un vent aspiré), un « whoosh » au passage au
 noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome to… Neon City! ». Pas de musique de
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
