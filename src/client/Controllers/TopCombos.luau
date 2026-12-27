@@ -3,7 +3,7 @@
 -- cours parmi les joueurs encore en jeu, puis ma ligne verte avec mon rang si je suis plus loin.
 -- Le vert, c'est moi : dans le top 3, une flèche verte pointe ma plaque et son contour vert bat.
 -- Style cartoon (Controllers/Cartoon), comme les classements du hub (LeaderboardScreen) : plaques or, argent et bronze
--- avec le visage du joueur, couronne, reflet et flammes sur le combo, à la couleur de son palier (Controllers/Combo).
+-- avec le visage du joueur dans sa bordure (Controllers/AvatarFrame), couronne, reflet et flammes sur le combo, à la couleur de son palier (Controllers/Combo).
 -- Un combo à 0 n'a pas de médaille : la plaque s'allume à la première esquive. Quand je suis premier devant d'autres
 -- joueurs, le titre et le contour du panneau le disent ; une gerbe d'étoiles à chaque place gagnée dans le top 3.
 -- Lit les attributs Combo et Alive écrits par le serveur ; affichage seulement. Tri : Shared/Util/Leaderboard.live.
@@ -15,9 +15,11 @@ local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 
+local AvatarFrame = require(script.Parent.AvatarFrame)
 local Cartoon = require(script.Parent.Cartoon)
 local Combo = require(script.Parent.Combo)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
@@ -56,7 +58,7 @@ type Row = {
 	scale: UIScale,
 	outline: UIStroke,
 	rank: TextLabel,
-	avatar: ImageLabel,
+	avatar: Frame,
 	name: TextLabel,
 	crown: ImageLabel,
 	arrow: TextLabel?, -- sur ma ligne
@@ -170,15 +172,8 @@ local function makeRow(panel: Frame, player: Player, y: number): Row
 
 	local rank = Cartoon.label(frame, "Rank", "", 22, WHITE, 2)
 	rank.ZIndex = 3
-	local avatar = Instance.new("ImageLabel")
-	avatar.Name = "Avatar"
-	avatar.BorderSizePixel = 0
-	avatar.BackgroundColor3 = Cartoon.BLUE[1]
-	avatar.Image = `rbxthumb://type=AvatarHeadShot&id={player.UserId}&w=60&h=60`
-	avatar.ZIndex = 3
-	avatar.Parent = frame
-	Cartoon.corner(avatar, UDim.new(0.25, 0))
-	Cartoon.outline(avatar, 1.5)
+	local avatar = box(frame, "Avatar", 3)
+	avatar.BackgroundTransparency = 1
 
 	local name = Cartoon.label(frame, "PlayerName", player.DisplayName, 16, WHITE, 1.5)
 	name.TextScaled = false
@@ -248,7 +243,7 @@ local function dress(row: Row, rank: number, medal: number)
 	row.rank.TextColor3 = if bright then WHITE else Cartoon.MUTED
 	put(row.rank, 3, 1, 20, h - 5)
 	put(row.avatar, 26, 2, face, face)
-	put(row.crown, 25 + face / 2, 2, face * 0.9, face * 0.9)
+	put(row.crown, 26 + face / 2, 4, face * 0.6, face * 0.6)
 	row.crown.Visible = medal == 1
 	if row.stars then
 		row.stars:Destroy()
@@ -315,6 +310,10 @@ local function refresh(panel: Panel)
 			row.y = y
 			TweenService:Create(row.frame, BOUNCE, { Position = UDim2.fromOffset(WIDTH / 2, y) }):Play()
 		end
+		local level = players[userId]:GetAttribute("Level")
+		local border =
+			Level.border(players[userId]:GetAttribute("AvatarBorder"), if typeof(level) == "number" then level else 1)
+		AvatarFrame.mini(row.avatar, userId, border, true)
 		local medal = if value > 0 and METALS[rank] then rank else 0
 		if row.place ~= rank or row.medal ~= medal then
 			local gained = medal > 0 and (row.medal == 0 or medal < row.medal)

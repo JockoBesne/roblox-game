@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Arenas = require(script.Parent.Arenas)
+local AvatarFrame = require(script.Parent.AvatarFrame)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
@@ -157,25 +158,34 @@ function WaveBoard.build(parent: Instance, i: number, m: Size): Frame
 			return
 		end
 		local a = at.h * 0.72
-		local photo = Instance.new("ImageLabel")
+		local photo = Instance.new("Frame")
 		photo.Name = "Avatar"
-		photo.BorderSizePixel = 0
-		photo.BackgroundColor3 = Cartoon.BLUE[1]
-		photo.Image = if row.u then `rbxthumb://type=AvatarHeadShot&id={row.u}&w=100&h=100` else ""
-		inside(photo, at.h * 0.6, at.h * 0.1, a, a)
+		photo.BackgroundTransparency = 1
+		photo.ZIndex = 3
+		-- Portrait et bordure incrustés au début de l'écran sombre : rien ne passe sur le numéro ni sur le nom.
+		local left, start = at.h * 0.6 + a + 6, at.h * 0.56
+		local ring = a * 0.8
+		local middle = (start + left) / 2 + 1
+		inside(photo, middle - ring / 2, at.h * 0.12 + (a - ring) / 2, ring, ring)
 		photo.Parent = root
-		Cartoon.corner(photo, UDim.new(0.2, 0))
-		Cartoon.outline(photo, 2)
+		if row.u then
+			AvatarFrame.mini(photo, row.u, row.b or 1)
+		end
 		if rank == 1 then
 			local image = sprite(root, XPBar.CROWN, 5, Cartoon.YELLOW[1])
-			inside(image, at.h * 0.6 + a / 2, 0, a * 0.8, a * 0.8)
+			inside(image, middle, at.h * 0.17, a * 0.5, a * 0.5)
 			crown = image
 		end
 		-- Écran sombre dans la ligne : les flammes et le nombre y ressortent.
-		local left = at.h * 0.6 + a + 6
 		local shade = { look.fire[1]:Lerp(Cartoon.INK, 0.6), Cartoon.INK }
-		local dark = Arenas.panel(root, "Dark", shade, UDim.new(0.2, 0), 2)
+		local screen = Arenas.panel(root, "Dark", shade, UDim.new(0.2, 0), 2)
+		inside(screen, start, at.h * 0.1, wide - start - 7, at.h * 0.72)
+		local dark = Instance.new("Frame") -- nom et nombre, après le portrait
+		dark.Name = "Texts"
+		dark.BackgroundTransparency = 1
+		dark.ZIndex = 4
 		inside(dark, left, at.h * 0.1, wide - left - 7, at.h * 0.72)
+		dark.Parent = root
 		local fire = XPBar.fire(dark, look.fire)
 		fire.AnchorPoint = Vector2.new(0, 1)
 		fire.Position = UDim2.fromScale(0.03, 0.86)

@@ -31,6 +31,7 @@ return {
 	QueueSearching = "Recherche de joueurs… %d/%d",
 	QueueStartsIn = "Départ dans %d s",
 	QueueLeave = "Quitter",
+	TravelFailed = "Le départ a raté, réessaie",
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Rejouer",
@@ -234,7 +235,6 @@ return {
 
 	-- Choix des bonus (GAME.md, section 5)
 	BonusTitle = "Choisis un bonus (%d s)",
-	LegendaryTaken = "%s obtient %s !", -- pseudo, nom du bonus légendaire (annoncé à tout le serveur)
 	BonusOwned = "Déjà pris : %d/%d",
 	BonusFull = "Jokers pleins", -- carte joker (épique, légendaire) quand les deux cases sont prises
 	BonusReplaceTitle = "%s : à la place de laquelle ? (%d s)", -- nom de la nouvelle carte, secondes
@@ -412,10 +412,11 @@ return {
 		Titles = { Card = "MA CARTE", Stats = "MES STATS", Wardrobe = "MON VESTIAIRE" },
 		Badges = "SUCCÈS",
 		Ranks = "TITRES",
-		Borders = { CardBorder = "CADRE", BarBorder = "BARRE XP" },
+		Borders = { CardBorder = "CADRE", BarBorder = "BARRE XP", AvatarBorder = "AVATAR" },
 		BorderHints = {
 			CardBorder = "Choisis le cadre de ta carte parmi ceux que tu as débloqués",
 			BarBorder = "Choisis l'ornement de ta barre d'XP parmi ceux que tu as débloqués",
+			AvatarBorder = "Choisis la bordure de ton portrait : tu la vois à côté de tes cœurs en partie",
 		},
 		BorderAuto = "MON NIVEAU", -- la bordure change toute seule avec le niveau
 		BadgesHint = "Choisis 3 succès : tout le monde les voit si tu montes sur le podium du hub !",

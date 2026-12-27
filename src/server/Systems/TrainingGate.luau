@@ -58,7 +58,7 @@ function TrainingGate.init()
 		end
 		local options = Instance.new("TeleportOptions")
 		options.ReservedServerId = serverId
-		options:SetTeleportData({ group = 1 }) -- départ dès qu'il a chargé (Systems/Round)
+		options:SetTeleportData({ group = 1, training = true }) -- départ dès qu'il a chargé (Systems/Round)
 		Travel.send(Config.Places.Match, { player }, options, "départ vers l'entraînement")
 	end, { rate = 1, burst = 2 })
 
