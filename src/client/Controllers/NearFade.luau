@@ -17,16 +17,19 @@ local NEAR = 5 -- studs : translucide au maximum en dessous
 local FAR = 12 -- studs : entier au-delà
 local LINE_NEAR, LINE_FAR = 2, 4.5 -- pareil, de part et d'autre de la ligne entre la caméra et moi
 local MAX = 0.7 -- transparence du corps, tout près
-local EFFECTS = 0.85 -- celle de ses effets (aura, traînée) : ce sont eux qui cachent le plus les balles
+-- Ses effets (aura, traînée, bulle) cachent le plus les balles : ils s'effacent plus tôt, et presque entièrement.
+local EFFECTS_NEAR, EFFECTS_FAR = 9, 20
+local EFFECTS_MAX = 31 / 32
 local SPEED = 9 -- vitesse du fondu (environ 0,3 s)
 local STEPS = 32 -- paliers de transparence : peu d'écritures, et des valeurs relues à l'identique
 local RUNNING = { Starting = true, Intro = true, Wave = true, Pause = true } -- comme le HUD (Controllers/RoundView)
 
-type Item = { max: number, last: number } -- transparence la plus forte, dernière valeur écrite
+type Item = { effect: boolean, last: number } -- dernière valeur écrite
 type Other = {
 	character: Model,
 	items: { [Instance]: Item },
-	shown: number, -- fondu en cours, 0 à 1
+	body: number, -- fondus en cours, 0 à 1
+	effects: number,
 	links: { RBXScriptConnection },
 }
 
@@ -42,7 +45,8 @@ end
 local function paint(other: Other)
 	for instance, item in other.items do
 		local target = instance :: any
-		local wanted = math.round(other.shown * item.max * STEPS) / STEPS
+		local wanted = math.round((if item.effect then other.effects * EFFECTS_MAX else other.body * MAX) * STEPS)
+			/ STEPS
 		local now = target.LocalTransparencyModifier
 		-- Plus transparent que ce qu'on avait écrit : un autre effet s'en sert en ce moment, on le laisse.
 		if now ~= wanted and (now < wanted or now == item.last) then
@@ -71,9 +75,9 @@ local function track(player: Player, character: Model): Other
 	local items: { [Instance]: Item } = {}
 	local function add(item: Instance)
 		if item:IsA("BasePart") or item:IsA("Decal") then
-			items[item] = { max = MAX, last = 0 }
+			items[item] = { effect = false, last = 0 }
 		elseif item:IsA("ParticleEmitter") or item:IsA("Trail") or item:IsA("Beam") then
-			items[item] = { max = EFFECTS, last = 0 }
+			items[item] = { effect = true, last = 0 }
 		end
 	end
 	for _, item in character:GetDescendants() do
@@ -82,7 +86,8 @@ local function track(player: Player, character: Model): Other
 	local other: Other = {
 		character = character,
 		items = items,
-		shown = 0,
+		body = 0,
+		effects = 0,
 		links = {
 			character.DescendantAdded:Connect(add), -- aura ou accessoire arrivé après coup
 			character.DescendantRemoving:Connect(function(item)
@@ -99,19 +104,26 @@ local function smooth(distance: number, near: number, far: number): number
 	return x * x * (3 - 2 * x)
 end
 
--- Fondu voulu, de 0 à 1 : tout près de moi, ou sur la ligne entre la caméra et moi.
-local function closeness(at: Vector3, from: Vector3, camera: Vector3): number
+-- Fondus voulus (corps, effets), de 0 à 1 : tout près de moi, ou sur la ligne entre la caméra et moi.
+local function closeness(at: Vector3, from: Vector3, camera: Vector3): (number, number)
 	local line = camera - from
 	local along = math.clamp((at - from):Dot(line) / math.max(line:Dot(line), 0.01), 0, 1)
 	local aside = (at - from - line * along).Magnitude
-	return math.max(smooth((at - from).Magnitude, NEAR, FAR), smooth(aside, LINE_NEAR, LINE_FAR))
+	local distance, between = (at - from).Magnitude, smooth(aside, LINE_NEAR, LINE_FAR)
+	return math.max(smooth(distance, NEAR, FAR), between),
+		math.max(smooth(distance, EFFECTS_NEAR, EFFECTS_FAR), between)
+end
+
+local function approach(now: number, wanted: number, blend: number): number
+	local new = now + (wanted - now) * blend
+	return if wanted == 0 and new < 0.02 then 0 else new
 end
 
 -- Tout de suite, sans fondu : les scènes entre les vagues (trou noir, vampire) règlent elles-mêmes ce qu'on voit.
 local function clear()
 	for player, other in others do
-		if other.shown > 0 then
-			other.shown = 0
+		if other.effects > 0 then
+			other.body, other.effects = 0, 0
 			paint(other)
 		end
 		forget(player)
@@ -145,17 +157,14 @@ function NearFade.start()
 				continue
 			end
 			local other = track(player, player.Character :: Model)
-			local wanted = closeness(at.Position, root.Position, camera.CFrame.Position)
-			local before = other.shown
-			other.shown += (wanted - before) * blend
-			if wanted == 0 and other.shown < 0.02 then
-				other.shown = 0
-			end
+			local body, effects = closeness(at.Position, root.Position, camera.CFrame.Position)
+			local before = other.effects -- les effets s'effacent toujours avant le corps
+			other.body, other.effects = approach(other.body, body, blend), approach(other.effects, effects, blend)
 			local bubble = BonusFx.bubble(player)
 			if bubble and not other.items[bubble] then
-				other.items[bubble] = { max = EFFECTS, last = 0 }
+				other.items[bubble] = { effect = true, last = 0 }
 			end
-			if other.shown > 0 or before > 0 then
+			if other.effects > 0 or before > 0 then
 				paint(other)
 			end
 		end
