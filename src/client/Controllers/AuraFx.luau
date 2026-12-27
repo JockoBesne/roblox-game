@@ -56,11 +56,17 @@ function AuraFx.wear(character: Model, id: string, points: { Attachment }): (() 
 	}
 	AuraFx.worns[character] = worn
 	updates[worn] = aura.wear(worn)
+	-- Contour éteint : celui de Controllers/MoveFx s'efface dès qu'il en voit un autre. Sinon il cernerait de blanc le dragon,
+	-- les ailes ou la couronne.
+	local plain = Instance.new("Highlight")
+	plain.Name, plain.Enabled = "AuraPlain", false
+	plain.Parent = character
 	return function()
 		updates[worn] = nil
 		if AuraFx.worns[character] == worn then
 			AuraFx.worns[character] = nil
 		end
+		plain:Destroy()
 		model:Destroy()
 	end
 end

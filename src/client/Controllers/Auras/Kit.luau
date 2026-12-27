@@ -141,9 +141,13 @@ function Kit.silhouette(stage: Stage, objects: Model, outline: Color3): (Color3?
 		highlight.OutlineColor = outline
 		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 		highlight.Adornee = target
-		highlight.Parent = stage.folder
+		-- Dans le personnage : le contour blanc de Controllers/MoveFx le voit et s'efface.
+		highlight.Parent = if target == stage.character then target else stage.folder
 		table.insert(made, highlight)
 	end
+	stage.folder.Destroying:Once(function()
+		made[1]:Destroy()
+	end)
 	return function(fill)
 		for _, highlight in made do
 			highlight.Enabled = fill ~= nil
