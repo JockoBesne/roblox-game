@@ -24,6 +24,7 @@ local CharacterStage = require(script.Parent.CharacterStage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Freeze = require(script.Parent.Freeze)
+local HubButtons = require(script.Parent.HubButtons)
 local Hexagon = require(script.Parent.Hexagon)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -829,13 +830,7 @@ function Profile.start()
 	gui.DisplayOrder = 12 -- comme la boutique
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Au-dessus du bouton SHOP (Controllers/Shop).
-	local openButton = Cartoon.button(gui, "OpenProfile", T.Open, Cartoon.BLUE, 24)
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	openButton.Size = UDim2.fromScale(if compact then 0.26 else 0.17, if compact then 0.12 else 0.075)
-	openButton.Position = UDim2.new(0, 12, 0.5 - (if compact then 0.15 else 0.1), 0)
-	openButton.Rotation = 3
+	local openButton = HubButtons.new(gui, "Profile", T.Open, Cartoon.BLUE, compact)
 	if player:GetAttribute("XP") == nil then -- sauvegarde pas encore chargée : la carte serait vide
 		openButton.Visible = false
 		player:GetAttributeChangedSignal("XP"):Once(function()
