@@ -24,7 +24,8 @@ local ControlsHint = {}
 local ROW_HEIGHT = 22 -- px
 local WIDTH = 206 -- px
 
-local function rows(gamepad: boolean): { { string } }
+-- Aussi pour la fenêtre d'aide (Controllers/HelpMenu) : { touche, action }.
+function ControlsHint.rows(gamepad: boolean): { { string } }
 	local t = Texts.Controls
 	local key = Settings.label
 	local keys = if gamepad then Settings.get().Pad else Settings.get().Keys
@@ -55,7 +56,7 @@ local function build(gamepad: boolean): ScreenGui
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = -1 -- sous les autres écrans (récap, cartes)
 
-	local list = rows(gamepad)
+	local list = ControlsHint.rows(gamepad)
 	local panel = Instance.new("Frame")
 	panel.AnchorPoint = Vector2.new(1, 0.5)
 	panel.Position = UDim2.new(1, -10, 0.62, 0)

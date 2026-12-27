@@ -285,6 +285,9 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
   réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran : « Départ dans X s ».
+- **Menu de gauche** (choisi par Paul, 27/12/2026) : PASS, MA CARTE, SHOP et SUCCÈS l'un sous l'autre, chacun avec son
+  pictogramme, puis deux petites tuiles. **AIDE** ouvre « Comment jouer ? » (règles, touches, bonus, combos).
+  **TON AVIS** ouvre la fenêtre d'avis de Roblox : on lit les réponses dans le Creator Hub, Audience › Feedback.
 - **Boutique des skins** : le catalogue de la section 9, en pièces. **Pas d'essai gratuit** : chaque objet a un
   **aperçu animé** dans la boutique, sur l'avatar du joueur. Deux portes d'entrée vers la même interface :
   - **Un stand dans le hub** : un vendeur et 4 ou 5 mannequins, un par type d'objet, qui portent **nos plus beaux

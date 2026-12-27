@@ -352,6 +352,59 @@ return {
 		Remove = "RETIRER LE TITRE",
 	},
 
+	-- Hub : fenêtre d'aide (Controllers/HelpMenu). icon : nom dans Controllers/HubButtons.
+	Help = {
+		Open = "AIDE", -- tuiles du hub
+		Feedback = "TON AVIS",
+		Title = "COMMENT JOUER ?",
+		Tabs = { Rules = "RÈGLES", Keys = "TOUCHES", Bonuses = "BONUS", Combos = "COMBOS" },
+		Ask = "Une idée ? Un bug ? Dis-nous tout !",
+		Send = "DONNER MON AVIS",
+		Rules = {
+			{ icon = "Ball", name = "ESQUIVE LES BALLES", text = "Cours, saute et dashe pour ne pas être touché." },
+			{ icon = "Heart", name = "TU AS 3 VIES", text = "À zéro, tu passes en tribune comme spectateur." },
+			{ icon = "Cards", name = "CHOISIS UN BONUS", text = "Une carte parmi 3 entre deux vagues." },
+			{ icon = "Flame", name = "FAIS MONTER TON COMBO", text = "Laisse passer les balles tout près de toi." },
+			{ icon = "Achievements", name = "SOIS LE DERNIER DEBOUT", text = "Ou tiens jusqu'à la vague 25 !" },
+		},
+		Combos = {
+			{
+				icon = "Ball",
+				name = "FRÔLE LES BALLES",
+				text = "Une balle passe tout près sans te toucher : ton combo monte.",
+			},
+			{
+				icon = "Keys",
+				name = "SAUTE ET DASHE",
+				text = "En plein saut ou en dash, tu frôles les balles de plus loin.",
+			},
+			{
+				icon = "Star",
+				name = "FAIS DES FIGURES",
+				text = "Une balle frôlée en pleine figure rapporte 1 point de plus.",
+			},
+			{
+				icon = "Achievements",
+				name = "MONTE DE NIVEAU",
+				text = "+1 point par esquive tous les 100 niveaux, jusqu'à +5.",
+			},
+			{
+				icon = "Heart",
+				name = "NE LE PERDS PAS",
+				text = "Touché, ou 8 secondes sans rien frôler : retour à zéro.",
+			},
+		},
+		BonusTitle = "UNE CARTE PARMI 3",
+		BonusText = "Entre deux vagues. Tes bonus restent jusqu'à la fin de la Coupe.",
+		Touch = { -- téléphone : les boutons à l'écran
+			{ "JOYSTICK", "Se déplacer" },
+			{ "BOUTON SAUT", "Sauter" },
+			{ "BOUTON SAUT ×2", "Double saut" },
+			{ "BOUTON DASH", "Dash" },
+			{ "BOUTON FIGURE", "Figure" },
+		},
+	},
+
 	-- Hub : carte du joueur (Controllers/Profile)
 	Profile = {
 		Open = "MA CARTE", -- bouton du hub
