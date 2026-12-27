@@ -431,9 +431,8 @@ local function cardPage(page: Frame, view: View): () -> ()
 		end
 		if showing ~= "AvatarBorder" and borderMarks.AvatarBorder then
 			clearButtons(grids.AvatarBorder) -- portraits animés : ils ne tournent pas derrière un autre onglet
-				(borderMarks :: any)
-				.AvatarBorder =
-				nil
+			local cells: { [string]: any } = borderMarks :: any
+			cells.AvatarBorder = nil
 		end
 		if showing == "Titles" then
 			hint.Text = T.TitlesHint
