@@ -125,8 +125,11 @@ local function showArena(theme: string)
 	applyAmbiance(nextArena)
 end
 
+local pulls: { Tween } = {} -- montées en cours vers le trou noir
+
 -- Les joueurs montent vers le trou noir, au-dessus du centre de l'arène.
 local function suckUp()
+	table.clear(pulls)
 	local floor = findPart("Arena", "Floor")
 	local hole = (if floor then floor.Position else Vector3.zero) + Vector3.new(0, Config.Arena.BlackHoleHeight, 0)
 	local info = TweenInfo.new(Config.Round.TransitionDuration * 0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -134,7 +137,9 @@ local function suckUp()
 		local root = rootOf(player)
 		if root then
 			root.Anchored = true
-			TweenService:Create(root, info, { CFrame = CFrame.new(hole) * root.CFrame.Rotation }):Play()
+			local pull = TweenService:Create(root, info, { CFrame = CFrame.new(hole) * root.CFrame.Rotation })
+			table.insert(pulls, pull)
+			pull:Play()
 		end
 	end
 end
@@ -183,6 +188,21 @@ local function loadedCount(): number
 	return count
 end
 
+-- Le dernier en vie est parti pendant le trou noir : pas d'arène suivante (Reveal) pour relâcher les spectateurs.
+local function dropToTribune()
+	for _, pull in pulls do
+		pull:Cancel()
+	end
+	table.clear(pulls)
+	for _, player in Players:GetPlayers() do
+		moveTo(player, Round.tribuneSpawn())
+		local root = rootOf(player)
+		if root then
+			root.Anchored = false
+		end
+	end
+end
+
 local function onPhaseChanged(previous: RoundRules.State)
 	if state.phase == "Starting" then
 		spawnIndex = {}
@@ -206,6 +226,8 @@ local function onPhaseChanged(previous: RoundRules.State)
 				end
 			end)
 		end
+	elseif state.phase == "End" and previous.phase == "Transition" then
+		dropToTribune()
 	elseif state.phase == "Lobby" and previous.phase ~= "Lobby" then
 		-- Tout le monde est parti avant la fin : on repart de zéro (1re arène, ou celle de l'entraînement) si quelqu'un
 		-- revient.

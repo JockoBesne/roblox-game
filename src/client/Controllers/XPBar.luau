@@ -397,10 +397,10 @@ function XPBar.fireStep(flames: ImageLabel, step: number, flip: boolean?)
 	flames.ImageRectSize = if flip then Vector2.new(-size.X, size.Y) else size
 end
 
--- 12500 → « 12 500 ».
+-- 12500 → « 12,500 ».
 function XPBar.spaced(value: number): string
-	local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1 "):reverse()
-	return (text:gsub("^ ", ""))
+	local text = tostring(math.floor(value)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (text:gsub("^,", ""))
 end
 
 -- lite (téléphone) : moitié moins de particules ; la ronde (5 dessins au plus) reste entière.

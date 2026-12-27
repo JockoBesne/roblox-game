@@ -1,6 +1,7 @@
 --!strict
 -- Hub : menu de gauche. Quatre boutons l'un sous l'autre (PASS, MA CARTE, SHOP, SUCCÈS), puis deux petites tuiles
--- côte à côte (AIDE, TON AVIS), chacun avec son pictogramme. Chaque fenêtre crée le sien : HubButtons.new(gui, "Shop", …).
+-- côte à côte (AIDE, TON AVIS), chacun avec son pictogramme. Le cadeau est à droite de PASS.
+-- Chaque fenêtre crée le sien : HubButtons.new(gui, "Shop", …).
 -- Pas de init/start : une boîte à outils, comme Controllers/Cartoon.
 -- Pictogrammes : une seule planche, faite par art/menu-hub/exporter.py.
 
@@ -32,9 +33,10 @@ local PILL = 0.087 -- hauteur d'un bouton
 local TILE = 0.113 -- hauteur d'une tuile
 local COMPACT = 1.22 -- téléphone en paysage : plus gros, pour le doigt
 local HEIGHT = 0.598 -- du haut de PASS au bas des tuiles
-type Slot = { y: number, right: boolean?, tile: boolean? } -- y : milieu du bouton, 0 = haut du menu
+type Slot = { y: number, right: boolean?, tile: boolean?, beside: boolean? } -- y : milieu du bouton, 0 = haut du menu
 local SLOTS: { [string]: Slot } = {
 	Pass = { y = 0.044 },
+	Gift = { y = 0.044, beside = true }, -- petit carré à droite de PASS ; son texte est un émoji
 	Profile = { y = 0.163 },
 	Shop = { y = 0.282 },
 	Achievements = { y = 0.401 },
@@ -70,11 +72,19 @@ function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoo
 	line.Size = UDim2.fromScale(WIDTH * zoom, (if at.tile then TILE else PILL) * zoom)
 	line.Position = UDim2.new(0, 14, middle + (at.y - HEIGHT / 2) * zoom, 0)
 	line.Parent = gui
-	local b = Cartoon.button(line, "Open" .. slot, text, pair, 24)
+	local b = Cartoon.button(line, "Open" .. slot, text, pair, if at.beside then 48 else 24)
 	local x = if at.right then 1 else 0
 	b.AnchorPoint = Vector2.new(x, 0)
 	b.Position = UDim2.fromScale(x, 0)
 	b.Size = UDim2.fromScale(if at.tile then 0.47 else 1, 1)
+
+	if at.beside then
+		b.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		b.Position = UDim2.fromScale(1.08, 0)
+		local emoji = b:FindFirstChild("Label") :: TextLabel
+		emoji.Size = UDim2.fromScale(0.9, 0.72)
+		return b
+	end
 
 	local label = b:FindFirstChild("Label") :: TextLabel
 	label.Parent = nil
@@ -84,7 +94,7 @@ function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoo
 		icon.Position = UDim2.fromScale(0.5, 0.3)
 		icon.Size = UDim2.fromScale(0.95, 0.95)
 		label.Position = UDim2.fromScale(0.5, 0.74)
-		label.Size = UDim2.fromScale(1, 0.32)
+		label.Size = UDim2.fromScale(0.84, 0.32)
 	else
 		icon.Position = UDim2.fromScale(0.15, 0.42)
 		icon.Size = UDim2.fromScale(1.5, 1.5)

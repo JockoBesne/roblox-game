@@ -7,6 +7,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Animations = require(script.Parent.Animations)
 local CharacterFx = require(script.Parent.CharacterFx)
@@ -21,6 +22,13 @@ local Sounds = require(script.Parent.Sounds)
 local TouchButtons = require(script.Parent.TouchButtons)
 
 local ACTION = "Dash"
+local SKID_END = 0.5 -- secondes après l'appui : fin du dérapage si le joueur court
+local SKID_SOUND_END = 0.45 -- le bruit du dash est fini après ça
+local SKID_RISE_SPEED = 2 -- vitesse du redressement…
+local SKID_FADE = 0.3 -- …fondu dans la course pendant ce temps (secondes)
+-- Dash au sol : part plus vite que sa vitesse moyenne et finit plus lentement (1 ± EASE), même distance et même durée.
+-- L'arrivée raccorde mieux avec la course qu'un arrêt net.
+local EASE = 0.35
 
 local Dash = {}
 
@@ -88,51 +96,29 @@ local function hang(root: BasePart, humanoid: Humanoid, attachment: Attachment)
 	task.delay(air.Hang, stop)
 end
 
--- Pas d'air calé sur le vrai vol : pose en vol tenue après le dash, réception accélérée au contact avec le sol.
-local airAnimationId = 0 -- un nouveau pas d'air (Double dash) prend la main : les minuteries du précédent se taisent
-local function airAnimation(humanoid: Humanoid)
-	local air = Config.Dash.Air
-	Animations.play("PasDAir", air.AnimSpeed, air.AnimFrom)
-	airAnimationId += 1
-	local id = airAnimationId
-	local start = os.clock()
-	local done = false
-	local landed: RBXScriptConnection
-	local function finish()
-		done = true
-		landed:Disconnect()
-	end
-	landed = humanoid.StateChanged:Connect(function(_, new)
-		if
-			os.clock() - start > 0.1
-			and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running)
-		then
-			finish()
-			if id == airAnimationId then
-				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
-			end
-		end
-	end)
-	task.delay((air.AnimHoldAt - air.AnimFrom) / air.AnimSpeed, function()
-		if done or id ~= airAnimationId then
+-- Arrivée du dash au sol : dérapage de profil. À l'arrêt, la pose est tenue jusqu'au bout. En courant, le perso dérape
+-- sur sa lancée jusqu'à SKID_END, puis se redresse vite en repartant dans la foulée (jamais de glissade figée, demande de
+-- Gwendal). Un saut, une chute ou un vrai changement de direction coupent le dérapage tout de suite.
+local function skid(humanoid: Humanoid, direction: Vector3)
+	local id = lastDashAt
+	task.wait(Config.Dash.Duration)
+	while lastDashAt == id and humanoid.Parent and Animations.isPlaying("Dash") do
+		local move = humanoid.MoveDirection
+		local running = move.Magnitude > 0.1
+		if humanoid.FloorMaterial == Enum.Material.Air or (running and move.Unit:Dot(direction) < 0.5) then
+			Animations.setSpeed("Dash", 0) -- sinon la suite de la pose apparaît pendant le fondu
+			Animations.stop("Dash")
+			break
+		elseif running and os.clock() - id >= SKID_END then
+			Animations.setSpeed("Dash", SKID_RISE_SPEED)
+			Animations.stop("Dash", SKID_FADE)
 			return
 		end
-		if humanoid.FloorMaterial == Enum.Material.Air then
-			Animations.setSpeed("PasDAir", air.AnimHoldSpeed)
-		else
-			-- Dash tout près du sol : la réception est passée avant qu'on l'écoute, on finit l'animation tout de suite.
-			finish()
-			Animations.setSpeed("PasDAir", air.AnimLandSpeed)
-		end
-	end)
-	task.delay(3, function() -- jamais retombé (élimination, téléportation) : on lâche l'écoute
-		if not done then
-			finish()
-			if id == airAnimationId then
-				Animations.setSpeed("PasDAir", air.AnimLandSpeed)
-			end
-		end
-	end)
+		task.wait()
+	end
+	if lastDashAt == id and os.clock() - id < SKID_SOUND_END then
+		Sounds.cut("Dash", 0.08) -- saut, virage ou autre geste : le dérapage n'a plus lieu, son bruit non plus
+	end
 end
 
 local function dash()
@@ -172,9 +158,23 @@ local function dash()
 	local force = root.AssemblyMass * 2000 -- assez pour la vitesse voulue en 1 ou 2 images, sans projeter le décor
 	push.MaxAxesForce = Vector3.new(force, 0, force) -- horizontal seulement : la gravité reste
 	local distance = number("DashDistance", Config.Dash.Distance) -- bonus Dash long, écrit par le serveur
-	push.VectorVelocity = direction * (distance / Config.Dash.Duration)
+	local average = distance / Config.Dash.Duration
+	local onGround = humanoid.FloorMaterial ~= Enum.Material.Air
+	push.VectorVelocity = direction * average * (if onGround then 1 + EASE else 1)
 	push.Parent = root
+	local easing: RBXScriptConnection? = nil
+	if onGround then
+		local elapsed = 0
+		easing = RunService.PreSimulation:Connect(function(dt: number)
+			local progress = math.min((elapsed + dt / 2) / Config.Dash.Duration, 1)
+			elapsed += dt
+			push.VectorVelocity = direction * average * (1 + EASE - 2 * EASE * progress)
+		end)
+	end
 	task.delay(Config.Dash.Duration, function()
+		if easing then
+			easing:Disconnect()
+		end
 		push:Destroy()
 		-- Ramène l'élan à la vitesse de marche (pas à zéro) : en l'air, le dash ne porte pas plus loin que prévu,
 		-- mais saut + dash reste fluide au lieu de tomber comme une pierre.
@@ -187,15 +187,15 @@ local function dash()
 		root.AssemblyLinearVelocity = Vector3.new(after.X, v.Y, after.Z)
 	end)
 
-	CharacterFx.dash(character, true, humanoid.FloorMaterial ~= Enum.Material.Air)
+	CharacterFx.dash(character, true, onGround)
 	Cosmetics.dash(player, Config.Dash.Duration) -- traînée équipée (#160)
-	if humanoid.FloorMaterial == Enum.Material.Air then
-		-- Dash en l'air : le pas d'air de Gwendal (#91).
+	if not onGround then
+		-- Dash en l'air (Gwendal, #91) : la pose de chute est tenue jusqu'au sol (Controllers/Jump l'y arrête).
 		hang(root, humanoid, attachment)
-		airAnimation(humanoid)
-		Sounds.play("AirDash")
+		Animations.play("PasDAir")
 	else
 		Animations.play("Dash")
+		task.spawn(skid, humanoid, direction)
 	end
 	Net.fireServer("Dash", direction)
 end
