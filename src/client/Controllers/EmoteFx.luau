@@ -110,15 +110,19 @@ local function build(character: Model, show: Show)
 	local places: { [string]: Attachment } = {}
 	for _, child in template:GetChildren() do
 		local copy = child:Clone()
+		for _, layer in copy:GetDescendants() do
+			local when = layer:GetAttribute("Quand")
+			if typeof(when) == "string" then
+				local read = HttpService:JSONDecode(when) -- une des deux listes peut manquer
+				table.insert(props.layers, {
+					instance = layer,
+					when = { salves = read.salves or {}, marches = read.marches or {} },
+				})
+			end
+		end
 		if copy:IsA("Attachment") then
 			local wanted = copy:GetAttribute("Part")
 			local part = if typeof(wanted) == "string" then character:FindFirstChild(wanted) else nil
-			for _, layer in copy:GetChildren() do
-				local when = layer:GetAttribute("Quand")
-				if typeof(when) == "string" then
-					table.insert(props.layers, { instance = layer, when = HttpService:JSONDecode(when) })
-				end
-			end
 			if not part then
 				part = root
 				copy.Position += Vector3.new(0, ground, 0)
@@ -167,7 +171,11 @@ local function play(props: Props, loopStart: number, last: number, now: number, 
 		end
 	end
 	if props.update then
-		props.update(now)
+		local ok, problem = (pcall :: any)(props.update, now)
+		if not ok then -- une scène abîmée ne bloque pas les emotes des autres
+			warn(`[EmoteFx] {problem}`)
+			props.update = nil
+		end
 	end
 end
 
