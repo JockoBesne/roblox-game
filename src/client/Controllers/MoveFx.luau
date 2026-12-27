@@ -19,12 +19,12 @@ local Animations = require(script.Parent.Animations)
 local Camera = require(script.Parent.Camera)
 local Sounds = require(script.Parent.Sounds)
 
--- Images peintes à la main, à publier au nom du groupe. Vide : la couche n'apparaît pas.
+-- Images dessinées par calcul (art/gestes), publiées au nom du groupe.
 local IMAGES = {
-	ring = "",
-	middle = "",
-	heart = "",
-	crescent = "",
+	ring = "rbxassetid://134224374188427",
+	middle = "rbxassetid://80862844852763",
+	heart = "rbxassetid://91939583376632",
+	crescent = "rbxassetid://106444514902396",
 }
 
 -- Réglages visuels.

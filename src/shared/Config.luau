@@ -173,19 +173,19 @@ return {
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
 		-- Gestes (Controllers/MoveFx, Jump et Footsteps), famille « Impact » choisie par Gwendal le 27/12 : sons maison
-		-- (art/sons/gestes), à publier au nom du groupe. Entendus par le seul joueur qui fait le geste.
+		-- (art/sons/gestes), publiés au nom du groupe. Entendus par le seul joueur qui fait le geste.
 		Moves = {
-			Jump = { Id = "", Volume = 0.4, Speed = 1 }, -- saut depuis le sol
-			Salto = { Id = "", Volume = 0.45, Speed = 1 }, -- double saut
-			AirDash = { Id = "", Volume = 0.6, Speed = 1 }, -- dash en l'air
-			Dash = { Id = "", Volume = 0.7, Speed = 1 }, -- dash au sol, dérapage compris
-			Roll = { Id = "", Volume = 0.55, Speed = 1 }, -- roulade après une grande chute
-			Land = { Id = "", Volume = 0.6, Speed = 1 }, -- réception (légère après un saut normal)
-			Step = { Id = "", Volume = 0.2, Speed = 1 }, -- chaque pas de course
-			Dive = { Id = "", Volume = 0.5, Speed = 1 }, -- plongeon
-			DiveLand = { Id = "", Volume = 0.55, Speed = 1 }, -- mains, dos puis pieds au sol
-			Wheel = { Id = "", Volume = 0.5, Speed = 1 }, -- roue
-			WheelLand = { Id = "", Volume = 0.5, Speed = 1 }, -- un pied puis l'autre
+			Jump = { Id = "rbxassetid://95854532148511", Volume = 0.4, Speed = 1 }, -- saut depuis le sol
+			Salto = { Id = "rbxassetid://139220394446708", Volume = 0.45, Speed = 1 }, -- double saut
+			AirDash = { Id = "rbxassetid://89150086950345", Volume = 0.6, Speed = 1 }, -- dash en l'air
+			Dash = { Id = "rbxassetid://108322910395007", Volume = 0.7, Speed = 1 }, -- dash au sol, dérapage compris
+			Roll = { Id = "rbxassetid://116989430195268", Volume = 0.55, Speed = 1 }, -- roulade après une grande chute
+			Land = { Id = "rbxassetid://99633263530607", Volume = 0.6, Speed = 1 }, -- réception (légère après un saut normal)
+			Step = { Id = "rbxassetid://80657320041677", Volume = 0.2, Speed = 1 }, -- chaque pas de course
+			Dive = { Id = "rbxassetid://89655010097223", Volume = 0.5, Speed = 1 }, -- plongeon
+			DiveLand = { Id = "rbxassetid://134205101233314", Volume = 0.55, Speed = 1 }, -- mains, dos puis pieds au sol
+			Wheel = { Id = "rbxassetid://77923126600454", Volume = 0.5, Speed = 1 }, -- roue
+			WheelLand = { Id = "rbxassetid://74037145649224", Volume = 0.5, Speed = 1 }, -- un pied puis l'autre
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		-- Carte Ressort (Controllers/SpringFx), « boing » publié par Roblox, choisi par Gwendal à l'essai en jeu.
 		-- Start : on saute le blanc du début, pour que le pic tombe sur la vague du sol.
@@ -228,16 +228,16 @@ return {
 	-- Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
 	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne.
 	Animations = {
-		-- Gestes de Gwendal (27/12), à publier au nom du groupe. Vide : l'animation de Roblox.
-		Run = { Id = "", Speed = 1 }, -- course, en boucle, calée sur 20 studs/s ; Speed non utilisé : Animate la règle
-		Dash = { Id = "", Speed = 1 }, -- dash au sol et son dérapage
+		-- Gestes de Gwendal (27/12), publiés au nom du groupe.
+		Run = { Id = "rbxassetid://114577946929226", Speed = 1 }, -- course, en boucle, calée sur 20 studs/s ; Speed non utilisé : Animate la règle
+		Dash = { Id = "rbxassetid://86952165279728", Speed = 1 }, -- dash au sol et son dérapage
 		-- Gestes en l'air : la pose de chute est tenue jusqu'au sol (Controllers/Jump les y arrête).
-		Jump = { Id = "", Speed = 1 }, -- saut depuis le sol…
-		JumpLeft = { Id = "", Speed = 1 }, -- …et le même de l'autre côté, un saut sur deux
-		SaltoAvant = { Id = "", Speed = 1 }, -- double saut
-		PasDAir = { Id = "", Speed = 1 }, -- dash en l'air
-		Fall = { Id = "", Speed = 1 }, -- tombé d'un bord sans sauter
-		Roll = { Id = "", Speed = 1 }, -- grande chute en courant (0,44 s)
+		Jump = { Id = "rbxassetid://100770774608293", Speed = 1 }, -- saut depuis le sol…
+		JumpLeft = { Id = "rbxassetid://127836539752710", Speed = 1 }, -- …et le même de l'autre côté, un saut sur deux
+		SaltoAvant = { Id = "rbxassetid://114622395706843", Speed = 1 }, -- double saut
+		PasDAir = { Id = "rbxassetid://89256542494697", Speed = 1 }, -- dash en l'air
+		Fall = { Id = "rbxassetid://110817497849777", Speed = 1 }, -- tombé d'un bord sans sauter
+		Roll = { Id = "rbxassetid://134111211179389", Speed = 1 }, -- grande chute en courant (0,44 s)
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 }, -- grande chute sans bouger
 		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
 		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
