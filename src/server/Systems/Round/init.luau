@@ -314,7 +314,8 @@ end
 
 local cancelled = false
 
--- La manche n'avance plus : ce serveur attend de renvoyer son joueur au hub (Systems/HubReturn).
+-- La manche n'avance plus : ce serveur attend de renvoyer son joueur au hub (Systems/HubReturn). Elle reprend si un
+-- autre joueur arrive : c'est donc une Coupe, et un tricheur arrivé premier ne doit pas la bloquer.
 function Round.cancel()
 	cancelled = true
 end
@@ -335,7 +336,14 @@ function Round.start()
 		end
 	end
 	publish()
-	while not cancelled do
+	while true do
+		if cancelled and #Players:GetPlayers() > 1 then
+			cancelled = false
+		end
+		if cancelled then
+			task.wait(TICK)
+			continue
+		end
 		-- Une erreur ne doit pas figer la partie dans sa phase : on la signale et on continue.
 		local ok, err = pcall(function()
 			local counts = {
