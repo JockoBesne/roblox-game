@@ -54,6 +54,7 @@ local IN_AIR: { [Enum.HumanoidStateType]: boolean } = {
 local function feetAboveGround(character: Model, root: BasePart, humanoid: Humanoid): number?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.CollisionGroup = Config.PlayersGroup
 	params.FilterDescendantsInstances = { character }
 	local hit = workspace:Raycast(root.Position, Vector3.new(0, -60, 0), params)
 	if not hit then

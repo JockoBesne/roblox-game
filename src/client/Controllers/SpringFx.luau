@@ -347,6 +347,7 @@ end
 local function groundUnder(character: Model, root: BasePart, humanoid: Humanoid): (CFrame?, Look?)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.CollisionGroup = Config.PlayersGroup
 	params.FilterDescendantsInstances = { character }
 	local hit = workspace:Raycast(root.Position, Vector3.new(0, -(MAX_ABOVE + 8), 0), params)
 	if not hit then
