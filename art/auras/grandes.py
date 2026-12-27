@@ -3,6 +3,7 @@ Usage, depuis la racine du dépôt : python art/auras/grandes.py   (il faut rojo
 À publier avec le groupe : les images de ce dossier, objets/*.obj, et les animations de AnimationsAuras.rbxm (emotes.py). Tous les
 numéros vont dans images.json (nom -> rbxassetid://…). Ce qui n'a pas encore de numéro garde son adresse d'aperçu (vfx-preview),
 visible sur le PC du graphiste seulement, et le script le dit.
+images.json contient aussi les 50 images des 20 autres auras (issue #160) : ce script ne s'en sert pas.
 Il ajoute aussi ce que Studio n'enregistre pas dans les sources : les peaux qui luisent, et les moments des effets du roi.
 Les numéros des animations sont recopiés dans Config.Emotes."""
 import base64
