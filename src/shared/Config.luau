@@ -431,7 +431,34 @@ return {
 			} :: { [string]: { Tier: number, Height: number, Hide: { string } } },
 			RepSeconds = 2,
 			RepFastest = 1,
-			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
+			-- Poids affichés, sans effet sur la progression : { numéro de l'objet, kilos } pour quelques repères de chaque
+			-- arène, les autres sont calculés entre les deux (Util/Reps.weight). Un objet change de rang : revoir ses repères.
+			Weights = {
+				Sport = { { 1, 40 }, { 42, 1200 }, { 60, 5000 } }, -- des haltères, du bois à l'aura suprême
+				Forest = { { 1, 50 }, { 40, 5000 }, { 50, 50000 }, { 60, 1e11 } }, -- rochers, puis montagnes dès le 51
+				-- barre, juke-box, voiture, zeppelin, maison, gratte-ciel, planète
+				Neon = {
+					{ 1, 20 },
+					{ 25, 150 },
+					{ 37, 1500 },
+					{ 44, 60000 },
+					{ 45, 100000 },
+					{ 58, 1e9 },
+					{ 60, 1e11 },
+				},
+				-- amphore pleine, éléphant, colonne Trajane, Colisée, Rome
+				Gladiator = { { 1, 50 }, { 28, 6000 }, { 44, 1.1e6 }, { 58, 2.4e8 }, { 60, 1e11 } },
+				-- chaudron, moto, monster truck, train, tour de l'horloge, cathédrale, les Enfers
+				Inferno = {
+					{ 1, 60 },
+					{ 18, 250 },
+					{ 32, 5500 },
+					{ 36, 100000 },
+					{ 49, 8.7e6 },
+					{ 56, 2e8 },
+					{ 60, 1e11 },
+				},
+			} :: { [string]: { { number } } },
 			-- À l'écran, les squats suivent la musique (art/haltere/sons.py) : un tous les SquatBeats temps de Beat s, et
 			-- deux fois plus vite en bonus. Elle accélère avec les haltères, jusqu'à TempoMax.
 			Beat = 0.6,
