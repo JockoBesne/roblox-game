@@ -67,8 +67,11 @@ local DRAWN = {
 	[PLANET] = true,
 	[COMET] = true,
 }
+XPBar.IMAGES = { SHEET, FIRE, PARTICLES } -- à charger d'avance par les autres écrans
 XPBar.STAR, XPBar.RAYS, XPBar.GLOW, XPBar.CROWN = STAR, RAYS, GLOW, CROWN
 XPBar.LEAF, XPBar.BOLT, XPBar.EMBER, XPBar.DIAMOND = LEAF, BOLT, EMBER, DIAMOND
+XPBar.LAUREL, XPBar.CRYSTAL, XPBar.SWIRL, XPBar.FEATHERS = LAUREL, CRYSTAL, SWIRL, FEATHERS
+XPBar.BUBBLE, XPBar.GEM, XPBar.FEATHER, XPBar.COIN = BUBBLE, GEM, FEATHER, COIN
 local ROOT = Vector2.new(0.1, 0.72)
 local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true, [FEATHER] = true } -- les autres particules montent
 
