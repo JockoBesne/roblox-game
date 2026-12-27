@@ -83,6 +83,68 @@ return function(t)
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
 	end)
 
+	local function withEmotes()
+		local data = PlayerDataRules.template()
+		for _, id in { "Clap", "PeaceSign", "Facepalm", "Jawline" } do
+			data.Owned[id] = true
+		end
+		return data
+	end
+
+	t.test("emotes : équiper remplit les emplacements ouverts, puis remplace le premier", function()
+		local data = withEmotes()
+		for _, id in { "Clap", "PeaceSign", "Facepalm" } do
+			expect.truthy(ShopRules.equip(data, id))
+		end
+		expect.falsy(ShopRules.equip(data, "Facepalm")) -- déjà dans la roue
+		expect.deepEqual(data.Equipped, { Emotes = "Clap", Emotes2 = "PeaceSign", Emotes3 = "Facepalm" })
+		expect.truthy(ShopRules.equip(data, "Jawline"))
+		expect.equal(data.Equipped.Emotes, "Jawline")
+		expect.truthy(ShopRules.unequip(data, "Emotes2"))
+		expect.equal(data.Equipped.Emotes2, nil)
+	end)
+
+	t.test("emotes : choisir l'emplacement, échange, refus", function()
+		local data = withEmotes()
+		data.Owned.InkStroke = true
+		expect.truthy(ShopRules.setEmote(data, 3, "Clap"))
+		expect.truthy(ShopRules.setEmote(data, 1, "PeaceSign"))
+		expect.truthy(ShopRules.setEmote(data, 1, "Clap"))
+		expect.deepEqual(data.Equipped, { Emotes = "Clap", Emotes3 = "PeaceSign" })
+		expect.truthy(ShopRules.setEmote(data, 2, "Clap")) -- déplacée vers un emplacement vide
+		expect.deepEqual(data.Equipped, { Emotes2 = "Clap", Emotes3 = "PeaceSign" })
+		expect.falsy(ShopRules.setEmote(data, 4, "Facepalm")) -- fermé
+		expect.falsy(ShopRules.setEmote(data, 6, "Facepalm"))
+		expect.falsy(ShopRules.setEmote(data, 1, "InkStroke")) -- pas une emote
+		expect.falsy(ShopRules.setEmote(data, 1, "DustOff")) -- pas possédée
+	end)
+
+	t.test("emplacements d'emotes payants : dans l'ordre, une seule fois, jamais à découvert", function()
+		local prices = require(game:GetService("ReplicatedStorage").Shared.Config).EmoteSlots.Prices
+		local data = withEmotes()
+		data.Coins = prices[1] - 1
+		expect.equal(ShopRules.buyEmoteSlot(data, 4), nil)
+		data.Coins = prices[1] + prices[2]
+		expect.equal(ShopRules.buyEmoteSlot(data, 5), nil) -- pas avant le 4e
+		expect.equal(ShopRules.buyEmoteSlot(data, 4), prices[1])
+		expect.equal(ShopRules.buyEmoteSlot(data, 4), nil) -- double envoi
+		expect.truthy(ShopRules.setEmote(data, 4, "Clap"))
+		expect.equal(ShopRules.buyEmoteSlot(data, 5), prices[2])
+		expect.equal(ShopRules.buyEmoteSlot(data, 6), nil)
+		expect.equal(data.Coins, 0)
+	end)
+
+	t.test("sauvegarde : ancienne emote gardée au 1er emplacement, emplacement fermé vidé", function()
+		local data = withEmotes()
+		data.Equipped = { Emotes = "Clap", Emotes4 = "PeaceSign", Emotes5 = "Facepalm" }
+		data.EmoteSlots = 1
+		PlayerDataRules.sanitize(data)
+		expect.deepEqual(data.Equipped, { Emotes = "Clap", Emotes4 = "PeaceSign" })
+		data.EmoteSlots = 99
+		PlayerDataRules.sanitize(data)
+		expect.equal(data.EmoteSlots, 2)
+	end)
+
 	t.test("emotes : gestes, effets et sons publiés ensemble ou pas du tout", function()
 		local ReplicatedStorage = game:GetService("ReplicatedStorage")
 		local emotes = require(ReplicatedStorage.Shared.Config).Emotes
