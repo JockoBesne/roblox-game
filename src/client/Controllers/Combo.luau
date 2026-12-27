@@ -28,6 +28,7 @@ local ComboFx = require(script.Parent.ComboFx)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local ComboSteps = require(ReplicatedStorage.Shared.Util.ComboSteps)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -50,7 +51,7 @@ table.sort(STREAKS)
 local LAST = STREAKS[#STREAKS]
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
-local FIGURE_SHOWN = 1 -- secondes où « FIGURE ×2 ! » remplace le titre
+local FIGURE_SHOWN = 1 -- secondes où « FIGURE +2 ! » remplace le titre
 local DARK = Color3.fromRGB(25, 10, 30) -- contour du texte
 local SHAKE = 2 -- pixels : tremblement du texte machiavélique
 
@@ -471,10 +472,10 @@ end
 
 local figureShownAt: { [Player]: number } = {}
 
--- « FIGURE ×2 ! » (×3 avec la carte Artiste).
+-- « FIGURE +2 ! » : points gagnés (+3 avec la carte Artiste), bonus du niveau compris.
 local function figureText(player: Player): string
 	local points = if player:GetAttribute("Artist") == true then Config.Combo.ArtistPoints else Config.Combo.TrickPoints
-	return string.format(Texts.ComboFigure, points)
+	return string.format(Texts.ComboFigure, points + Level.combo(number(player, "Level")))
 end
 
 -- Ce texte à la place du titre un court instant.
@@ -620,7 +621,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 				if milestone then
 					Sounds.play("Milestone")
 				elseif trick then
-					Sounds.play("Figure")
+					Sounds.figure()
 				else
 					Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
 				end
@@ -951,10 +952,10 @@ local function watch(player: Player)
 	end)
 end
 
--- Couleurs du palier de ce combo (Controllers/TopCombos).
-function Combo.colors(combo: number): ColorSequence
+-- Couleurs du palier de ce combo (Controllers/TopCombos) : le texte, puis ses flammes.
+function Combo.colors(combo: number): (ColorSequence, ColorSequence)
 	local tier = tierOf(combo)
-	return ColorSequence.new(tier.top, tier.middle)
+	return ColorSequence.new(tier.top, tier.middle), ColorSequence.new(tier.middle, tier.bottom)
 end
 
 function Combo.start()

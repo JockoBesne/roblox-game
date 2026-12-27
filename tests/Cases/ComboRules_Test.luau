@@ -3,6 +3,15 @@ return function(t)
 	local ComboRules = require(game:GetService("ServerScriptService").Server.Systems.Combo.ComboRules)
 	local expect = t.expect
 
+	t.test("points d'une esquive : 1, 2 en figure, 3 avec Artiste, plus le bonus du niveau", function()
+		expect.equal(ComboRules.points(false, false, 1), 1)
+		expect.equal(ComboRules.points(false, true, 99), 1) -- Artiste ne compte qu'en figure
+		expect.equal(ComboRules.points(true, false, 1), 2)
+		expect.equal(ComboRules.points(true, true, 1), 3)
+		expect.equal(ComboRules.points(false, false, 403), 5)
+		expect.equal(ComboRules.points(true, true, 500), 8)
+	end)
+
 	t.test("durée : 8 s, +2 s par carte Souffle long", function()
 		expect.equal(ComboRules.duration(0), 8)
 		expect.equal(ComboRules.duration(1), 10)

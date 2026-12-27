@@ -389,8 +389,8 @@ function ExerciseGame.setTier(tier: number)
 	gearTier = tier
 end
 
--- Un palier franchi : le nouvel haltère sort de la lumière.
-function ExerciseGame.reveal(tier: number)
+-- Un palier franchi : le nouvel haltère (son nom : `name`) sort de la lumière.
+function ExerciseGame.reveal(tier: number, name: string)
 	gearTier = tier
 	local parent = root
 	if not parent then
@@ -402,7 +402,7 @@ function ExerciseGame.reveal(tier: number)
 	burst(parent, ExerciseGear.BURST, BAR, Cartoon.YELLOW[1], 900 * power, 0.9, 37)
 	stars(parent, Vector2.new(0, 60), 26, 1050)
 	word(parent, T.NewGear, Vector2.new(0, -270), 46, Cartoon.YELLOW[1], 1.9)
-	word(parent, T.Gear[tier + 1], Vector2.new(0, -215), 66, pair[1], 1.9)
+	word(parent, name, Vector2.new(0, -215), 66, pair[1], 1.9)
 	shake(14 * power)
 	Sounds.tuned("Level", 1, true)
 end

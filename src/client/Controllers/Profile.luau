@@ -23,6 +23,7 @@ local CharacterStage = require(script.Parent.CharacterStage)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Freeze = require(script.Parent.Freeze)
+local HubButtons = require(script.Parent.HubButtons)
 local Hexagon = require(script.Parent.Hexagon)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -465,6 +466,10 @@ local function career(): { Stat }
 		return `x{XPBar.spaced(n)}`
 	end
 	local gold, red, blue, green, violet = Cartoon.YELLOW, Cartoon.RED, Cartoon.BLUE, Cartoon.GREEN, Cartoon.VIOLET
+	local cosmetics = 0 -- possédés et encore au catalogue : un objet retiré de la vente ne compte pas
+	for _, id in decode("Owned") do
+		cosmetics += if Catalog.byId[id] then 1 else 0
+	end
 	return {
 		{ id = "Wins", icon = "🏆", colors = gold, value = wins },
 		{ id = "Cups", icon = "🎮", colors = blue, value = cups },
@@ -516,7 +521,7 @@ local function career(): { Stat }
 			id = "Owned",
 			icon = "👕",
 			colors = green,
-			value = value("Owned"),
+			value = cosmetics,
 			format = function(n)
 				return `{math.round(n)} / {#Catalog.items}`
 			end,
@@ -547,7 +552,7 @@ local function statsPage(page: Frame, view: View): () -> ()
 		{ name = T.Axes.Speed, value = boostText, share = share, colors = Cartoon.BLUE },
 		{
 			name = T.Axes.Combo,
-			value = `x{XPBar.spaced(combo)}`,
+			value = string.format(T.ComboBoost, XPBar.spaced(combo), Level.combo(level), Level.maxCombo),
 			share = math.sqrt(math.min(combo / BEST_COMBO, 1)), -- racine : les premiers paliers se voient aussi
 			colors = Cartoon.RED,
 		},
@@ -678,8 +683,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 	plateTag.AnchorPoint = Vector2.new(0.5, 0)
 	place(plateTag, 0.5, 0.6, 0.4, 0.28)
 
-	-- On ouvre sur les auras : ce qui se voit le mieux sur le personnage.
-	local category: Catalog.Category = "Auras"
+	local category: Catalog.Category = Catalog.categories[1]
 	local worn: string? = nil -- équipé affiché dans cette catégorie, pour fêter un changement
 	local buttons: { [string]: TextButton } = {}
 
@@ -796,13 +800,7 @@ function Profile.start()
 	gui.DisplayOrder = 12 -- comme la boutique
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	-- Au-dessus du bouton SHOP (Controllers/Shop).
-	local openButton = Cartoon.button(gui, "OpenProfile", T.Open, Cartoon.BLUE, 24)
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	openButton.Size = UDim2.fromScale(if compact then 0.26 else 0.17, if compact then 0.12 else 0.075)
-	openButton.Position = UDim2.new(0, 12, 0.5 - (if compact then 0.15 else 0.1), 0)
-	openButton.Rotation = 3
+	local openButton = HubButtons.new(gui, "Profile", T.Open, Cartoon.BLUE, compact)
 	if player:GetAttribute("XP") == nil then -- sauvegarde pas encore chargée : la carte serait vide
 		openButton.Visible = false
 		player:GetAttributeChangedSignal("XP"):Once(function()

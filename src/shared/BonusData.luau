@@ -152,7 +152,7 @@ local list: { Bonus } = {
 		rarity = "Rare",
 		max = 1,
 		name = "Artiste",
-		description = "Une esquive en figure vaut 3 points de combo au lieu de 2",
+		description = "Une esquive en figure donne 1 point de combo de plus",
 	},
 	{
 		id = "AuraBubble",

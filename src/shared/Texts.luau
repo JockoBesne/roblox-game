@@ -52,18 +52,75 @@ return {
 		GearKilos = "%s / %s KG", -- kilos levés pour remplir cet haltère
 		Kilos = "+%s KG", -- à chaque levée
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
-		-- Un par palier de Config.Training.Free.Tiers, plus le premier ; dessinés par Controllers/ExerciseGear.
+		-- Par arène ouverte (Config.Training.Free.Arenas) : un nom par palier de Free.Tiers, plus le premier.
+		-- Modèles : assets/Training/<Theme>.rbxm.
 		-- stylua: ignore
 		Gear = {
-			"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
-			"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
-			"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
-			"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
-			"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
-			"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
-			"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
-			"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
-		},
+			Sport = {
+				"BOIS", "PIERRE", "FER ROUILLÉ", "FONTE", "ACIER", "CUIVRE", "BRONZE", "CHROME",
+				"ARGENT", "OR", "MARBRE", "NÉON", "BONBON", "ÉMERAUDE", "SAPHIR", "AMÉTHYSTE",
+				"RUBIS", "TOPAZE", "DIAMANT", "QUARTZ ROSE", "GIVRE", "GLACIER", "OCÉAN", "ABYSSES",
+				"TOXIQUE", "RADIOACTIF", "BRAISE", "LAVE", "MAGMA", "VOLCAN", "FOUDRE", "TEMPÊTE",
+				"OURAGAN", "PLASMA", "SAMOURAÏ", "FANTÔME", "SPECTRE", "MAUDIT", "DÉMON", "ENFER",
+				"DRAGON", "DRAGON D'OR", "PHÉNIX", "TITAN", "ANGE", "DIVIN", "LUNE", "MARS",
+				"SATURNE", "COMÈTE", "SOLEIL", "ÉCLIPSE", "SUPERNOVA", "NÉBULEUSE", "GALAXIE", "TROU NOIR",
+				"TROU BLANC", "BIG BANG", "INFINI", "AURA SUPRÊME",
+			},
+			Forest = {
+				"CRAIE", "GRÈS", "ARGILE", "SCHISTE", "GRANIT", "GRANIT ROSE", "ARDOISE", "BASALTE",
+				"JASPE", "JADE", "MOUSSE TENDRE", "MOUSSE ÉPAISSE", "LICHEN", "FOUGÈRE", "BRUYÈRE", "AUTOMNE",
+				"FEUILLES ROUGES", "PÉTALES", "ROSÉE", "GIVRE", "BOLETS", "GIROLLES", "AMANITES", "PIEDS BLEUS",
+				"MORILLES", "CORAIL", "ENCRE", "FEU FOLLET", "CLAIR DE LUNE", "BRAISE", "RUNES DE CRAIE", "RUNES D'OCRE",
+				"RUNES D'EAU", "RUNES DE SÈVE", "RUNES D'AMBRE", "RUNES DE SANG", "RUNES DE BRUME", "RUNES D'ORAGE", "RUNES DE NUIT", "RUNES ANCIENNES",
+				"QUARTZ", "CITRINE", "AMBRE", "GRENAT", "QUARTZ ROSE", "AMÉTHYSTE", "SAPHIR", "TURQUOISE",
+				"ÉMERAUDE", "OPALE", "MONT VERT", "MONT D'AUTOMNE", "MONT CERISIER", "MONT DES NEIGES", "MONT DES BRUMES", "ARBRE D'ORAGE",
+				"ARBRE D'OR", "ARBRE DE MINUIT", "ARBRE DE L'AURORE", "CŒUR DE LA FORÊT",
+			},
+			Neon = {
+				"ÉTEINT", "VEILLE", "CYAN", "MAGENTA", "ACIDE", "ULTRAVIOLET", "ÉLECTRIQUE", "SODIUM",
+				"DOUBLE TUBE", "CHROME", "45 TOURS", "33 TOURS", "HOUSE", "TECHNO", "ACID", "TRANCE",
+				"SYNTHWAVE", "HARDSTYLE", "DISQUE D'ARGENT", "DISQUE D'OR", "GRAPPE", "ESSAIM", "ALVÉOLES", "RUCHE DORÉE",
+				"JUKE-BOX", "DINER", "ROCK", "MILKSHAKE", "BORNE", "PIXEL", "HIGH SCORE", "BOSS FINAL",
+				"NOUILLES", "SUSHI", "THÉ AUX PERLES", "CANTINE DE MINUIT", "COUPÉ", "TAXI", "PATROUILLE", "PROTOTYPE",
+				"RÉCLAME", "DERNIÈRE HEURE", "CROISIÈRE", "ZEPPELIN D'OR", "PAVILLON", "MAISON BLEUE", "MAISON DE PLAGE", "MAISON HANTÉE",
+				"VILLA", "PAGODE", "PAGODE DE JADE", "PAGODE DE GLACE", "PAGODE CÉLESTE", "PAGODE D'OR", "RUELLE", "MARCHÉ DE NUIT",
+				"PORT SPATIAL", "CENTRE D'AFFAIRES", "VILLE HAUTE", "PLANÈTE NÉON",
+			},
+			Gladiator = {
+				"AMPHORE", "LYRE DE NÉRON", "BOUCLIER ET GLAIVES", "CASQUE DE GLADIATEUR",
+				"TONNEAU DE VIN", "CUIRASSE DE CENTURION", "MOULIN À GRAIN", "COR DE GUERRE",
+				"COFFRE AU BUTIN", "ANCRE DE GALÈRE", "TRÉPIED DE L'ORACLE", "MANNEQUIN D'ENTRAÎNEMENT",
+				"TRÔNE DE CÉSAR", "ENSEIGNE DE LA LÉGION", "TABLE DU BANQUET", "TAMBOUR DES RAMEURS",
+				"BALISTE", "CAGE AU LION", "STATUE DU CHAMPION", "CHARIOT DE BLÉ",
+				"CATAPULTE", "TAUREAU DE BRONZE", "CHAR DE COURSE", "TENTE DU GÉNÉRAL",
+				"TRIDENT DE NEPTUNE", "CADRAN SOLAIRE", "FOUR À PAIN", "ÉLÉPHANT DE GUERRE",
+				"ROUE À EAU", "GRUE DES BÂTISSEURS", "PORTE DE L'ARÈNE", "BÉLIER DE SIÈGE",
+				"OBÉLISQUE", "FONTAINE AUX DAUPHINS", "TOUR DE SIÈGE", "RHINOCÉROS DE L'ARÈNE",
+				"PYRAMIDE DE CESTIUS", "TAVERNE ROMAINE", "GALÈRE DE COMBAT", "COLLINE DE VIGNES",
+				"CHEVAL DE TROIE", "IMMEUBLE ROMAIN", "AQUEDUC", "COLONNE TRAJANE",
+				"TEMPLE DE MARS", "PHARE D'ALEXANDRIE", "THÉÂTRE ANTIQUE", "ARC DE TRIOMPHE",
+				"CAMP DE LA LÉGION", "THERMES", "COLOSSE DE NÉRON", "CIRCUS MAXIMUS",
+				"PANTHÉON", "PORT D'OSTIE", "PALAIS DE CÉSAR", "FORUM ROMAIN",
+				"JARDINS SUSPENDUS", "COLISÉE", "MONT OLYMPE", "ROME ÉTERNELLE",
+			},
+			Inferno = {
+				"CHAUDRON DE SORCIÈRE", "BOULE DE CRISTAL", "GRIMOIRE INTERDIT", "ENCLUME DU DIABLE",
+				"ŒUF DE DRAGON", "GRAMOPHONE HANTÉ", "SABLIER DU DESTIN", "BARBECUE DU DIABLE",
+				"ÉPÉE MAUDITE", "CERCUEIL DU COMTE", "CANON À LAVE", "BALANCE DES ÂMES",
+				"MIROIR MAUDIT", "CAGE AUX ÂMES", "PLANTE CARNIVORE", "TRÔNE DES ENFERS",
+				"CRÂNE DE DRAGON", "MOTO D'ENFER", "CLOCHE MAUDITE", "LIT DU VAMPIRE",
+				"FORGE INFERNALE", "SCORPION DE FEU", "FONTAINE DE LAVE", "NICHE DE CERBÈRE",
+				"BARQUE DU PASSEUR", "ARAIGNÉE GÉANTE", "CORBILLARD", "GRAND ORGUE",
+				"LABO DU SAVANT FOU", "MAIN DU DIABLE", "CHAMPIGNONS VÉNÉNEUX", "MONSTER TRUCK",
+				"MAUSOLÉE", "ARBRE MAUDIT", "CARROUSEL HANTÉ", "TRAIN INFERNAL",
+				"KRAKEN DES LAVES", "MOULIN HANTÉ", "CIMETIÈRE", "FOREUSE DES ABYSSES",
+				"CERCLE DES SORCIÈRES", "PHARE DES NAUFRAGÉS", "CHAPITEAU MAUDIT", "BATEAU FANTÔME",
+				"VER DES LAVES", "MANOIR HANTÉ", "PONT DU DIABLE", "PAGODE DES ONIS",
+				"TOUR DE L'HORLOGE", "PORTE DES ENFERS", "DIRIGEABLE FANTÔME", "GRANDE ROUE INFERNALE",
+				"USINE À LAVE", "TOUR DU NÉCROMANCIEN", "DRAGON D'OS", "CATHÉDRALE MAUDITE",
+				"MINE DES DAMNÉS", "CHÂTEAU DU VAMPIRE", "VOLCAN", "L'ENFER ENTIER",
+			},
+		} :: { [string]: { string } },
 		GearMax = "AU MAXIMUM !",
 		Fury = "MODE FURIE !",
 		Perfect = "PARFAIT !",
@@ -137,6 +194,7 @@ return {
 	-- Style repris de la maquette Figma « Cosmic Store ».
 	ShopTitle = "SHOP", -- bouton du hub, vendeur et titre de la fenêtre (« SHOP ! »)
 	ShopAll = "ALL",
+	ShopEmpty = "COMING SOON", -- onglet sans objet pour l'instant
 	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
 	ShopBuy = "BUY",
 	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
@@ -184,7 +242,7 @@ return {
 
 	-- Combos (GAME.md, section 4 « Les annonces »)
 	ComboMultiplier = "x%d",
-	ComboFigure = "FIGURE ×%d !", -- remplace « COMBO » un instant après une esquive en figure
+	ComboFigure = "FIGURE +%d !", -- remplace « COMBO » un instant après une esquive en figure
 	-- Grand titre à l'écran quand on atteint ce combo (Controllers/Combo), dans la couleur du combo. En anglais, dans
 	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Aura Farmer »…). Noms choisis par Gwendal (#209).
 	ComboStreaks = {
@@ -222,6 +280,7 @@ return {
 	},
 	ComboBroken = "Combo brisé !",
 	TopCombos = "TOP COMBOS", -- classement en direct, à droite de l'écran (Controllers/TopCombos)
+	TopCombosFirst = "TU ES N°1 !", -- à la place du titre quand je suis premier
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 
 	-- Rappel des touches, à droite de l'écran (Controllers/ControlsHint), clavier et souris seulement.
@@ -231,6 +290,7 @@ return {
 		DoubleJump = "Double saut",
 		Dash = "Dash",
 		Figure = "Figure",
+		Emote = "Emote",
 		Shop = "Boutique",
 		Menu = "Réglages",
 		Stick = "Stick G",
@@ -260,6 +320,7 @@ return {
 			Jump = "Sauter",
 			Dash = "Dash",
 			Figure = "Figure",
+			Emote = "Emote",
 			Interact = "Parler (boutique)",
 			Menu = "Ouvrir les réglages",
 		},
@@ -291,6 +352,59 @@ return {
 		Remove = "RETIRER LE TITRE",
 	},
 
+	-- Hub : fenêtre d'aide (Controllers/HelpMenu). icon : nom dans Controllers/HubButtons.
+	Help = {
+		Open = "AIDE", -- tuiles du hub
+		Feedback = "TON AVIS",
+		Title = "COMMENT JOUER ?",
+		Tabs = { Rules = "RÈGLES", Keys = "TOUCHES", Bonuses = "BONUS", Combos = "COMBOS" },
+		Ask = "Une idée ? Un bug ? Dis-nous tout !",
+		Send = "DONNER MON AVIS",
+		Rules = {
+			{ icon = "Ball", name = "ESQUIVE LES BALLES", text = "Cours, saute et dashe pour ne pas être touché." },
+			{ icon = "Heart", name = "TU AS 3 VIES", text = "À zéro, tu passes en tribune comme spectateur." },
+			{ icon = "Cards", name = "CHOISIS UN BONUS", text = "Une carte parmi 3 entre deux vagues." },
+			{ icon = "Flame", name = "FAIS MONTER TON COMBO", text = "Laisse passer les balles tout près de toi." },
+			{ icon = "Achievements", name = "SOIS LE DERNIER DEBOUT", text = "Ou tiens jusqu'à la vague 25 !" },
+		},
+		Combos = {
+			{
+				icon = "Ball",
+				name = "FRÔLE LES BALLES",
+				text = "Une balle passe tout près sans te toucher : ton combo monte.",
+			},
+			{
+				icon = "Keys",
+				name = "SAUTE ET DASHE",
+				text = "En plein saut ou en dash, tu frôles les balles de plus loin.",
+			},
+			{
+				icon = "Star",
+				name = "FAIS DES FIGURES",
+				text = "Une balle frôlée en pleine figure rapporte 1 point de plus.",
+			},
+			{
+				icon = "Achievements",
+				name = "MONTE DE NIVEAU",
+				text = "+1 point par esquive tous les 100 niveaux, jusqu'à +5.",
+			},
+			{
+				icon = "Heart",
+				name = "NE LE PERDS PAS",
+				text = "Touché, ou 8 secondes sans rien frôler : retour à zéro.",
+			},
+		},
+		BonusTitle = "UNE CARTE PARMI 3",
+		BonusText = "Entre deux vagues. Tes bonus restent jusqu'à la fin de la Coupe.",
+		Touch = { -- téléphone : les boutons à l'écran
+			{ "JOYSTICK", "Se déplacer" },
+			{ "BOUTON SAUT", "Sauter" },
+			{ "BOUTON SAUT ×2", "Double saut" },
+			{ "BOUTON DASH", "Dash" },
+			{ "BOUTON FIGURE", "Figure" },
+		},
+	},
+
 	-- Hub : carte du joueur (Controllers/Profile)
 	Profile = {
 		Open = "MA CARTE", -- bouton du hub
@@ -319,6 +433,7 @@ return {
 			Survival = "SURVIE",
 		},
 		Boost = "+%s %%",
+		ComboBoost = "x%s  +%d/%d", -- meilleur combo, puis points en plus par esquive (un tous les 100 niveaux)
 		WaveShort = "Vague %d",
 		HexHint = "Monte de niveau pour l'agrandir : +%d %% au niveau %d",
 		Stats = {

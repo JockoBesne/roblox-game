@@ -70,4 +70,11 @@ function Level.boost(level: number): number
 	return Config.Level.MaxBoost * math.clamp((level - 1) / (Config.Level.Max - 1), 0, 1)
 end
 
+-- Points de combo en plus à chaque esquive : 0 avant le niveau 100, 4 au niveau 403, Level.maxCombo (5) au niveau 500.
+function Level.combo(level: number): number
+	return math.clamp(level, 0, Config.Level.Max) // Config.Level.ComboEvery
+end
+
+Level.maxCombo = Level.combo(Config.Level.Max)
+
 return Level

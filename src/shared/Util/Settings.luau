@@ -21,10 +21,10 @@ export type Data = {
 local Settings = {}
 
 -- Ordre d'affichage dans le menu. Interact : parler au vendeur (boutique). Menu : ouvrir les réglages.
-Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Figure", "Interact", "Menu" }
-Settings.padActions = { "Jump", "Dash", "Figure", "Interact", "Menu" }
+Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Figure", "Emote", "Interact", "Menu" }
+Settings.padActions = { "Jump", "Dash", "Figure", "Emote", "Interact", "Menu" }
 Settings.shows = { "Controls", "Combo", "Coins" }
-Settings.touchButtons = { "Jump", "Dash", "Figure" }
+Settings.touchButtons = { "Jump", "Dash", "Figure", "Emote" }
 local TOUCH_MAX = 30 -- tailles du bouton de saut : plus large que le plus large des écrans
 Settings.MOUSE_MIN = 0.1 -- jamais 0 : la caméra ne tournerait plus
 Settings.MOUSE_MAX = 3
@@ -37,10 +37,24 @@ local DEFAULT_KEYS = {
 	Jump = "Space",
 	Dash = "LeftShift",
 	Figure = "E",
+	Emote = "G",
 	Interact = "F",
 	Menu = "P",
 }
-local DEFAULT_PAD = { Jump = "ButtonA", Dash = "ButtonB", Figure = "ButtonY", Interact = "ButtonX", Menu = "DPadUp" }
+local DEFAULT_PAD = {
+	Jump = "ButtonA",
+	Dash = "ButtonB",
+	Figure = "ButtonY",
+	Emote = "DPadDown",
+	Interact = "ButtonX",
+	Menu = "DPadUp",
+}
+-- Emote est arrivée après les premières sauvegardes : elle y prend la première touche libre de cette liste, sans toucher
+-- à celles du joueur. Plus de choix que d'autres actions qui pourraient les occuper : il en reste toujours une.
+local EMOTE_CHOICES: { [string]: { string } } = {
+	Keys = { "G", "H", "J", "K", "L", "B", "N", "V", "C", "X" },
+	Pad = { "DPadDown", "DPadLeft", "DPadRight" },
+}
 
 -- Noms de Enum.KeyCode, souris comprise. Les KeyCode suivent la place de la touche (W = Z sur un clavier AZERTY).
 -- Interdites : le zoom de la caméra de Roblox (I, O), le clic droit (caméra libre), et tout ce qui n'est pas ici
@@ -103,9 +117,10 @@ do
 	Settings.buttons[name] = true
 end
 
--- La croix sert aussi à se déplacer dans les menus à la manette : seulement pour parler et ouvrir les réglages
--- (Controllers/Freeze avale les touches du dash et des figures quand un menu est ouvert).
-local DPAD_ACTIONS = { Interact = true, Menu = true }
+-- La croix sert aussi à se déplacer dans les menus à la manette : seulement pour parler, ouvrir les réglages et
+-- lancer son emote, qui l'ignore dans un menu (Controllers/Freeze avale les touches du dash et des figures quand un menu
+-- est ouvert).
+local DPAD_ACTIONS = { Interact = true, Menu = true, Emote = true }
 
 -- Touche permise pour cette action ? kind : "Keys" (clavier) ou "Pad" (manette).
 function Settings.allowed(kind: string, action: string, key: string): boolean
@@ -150,6 +165,19 @@ local function between(value: unknown, min: number, max: number): boolean
 	return typeof(value) == "number" and value >= min and value <= max -- faux pour NaN
 end
 
+local function freeForEmote(map: { [any]: any }, kind: string): string?
+	local taken: { [any]: true } = {}
+	for _, key in map do
+		taken[key] = true
+	end
+	for _, key in EMOTE_CHOICES[kind] do
+		if not taken[key] then
+			return key
+		end
+	end
+	return nil
+end
+
 -- Une table action → touche : chaque action a une touche permise, toutes différentes ; sinon `fallback`.
 local function bindings(raw: unknown, kind: string, actions: { string }, fallback: { [string]: string })
 	if typeof(raw) ~= "table" then
@@ -159,6 +187,9 @@ local function bindings(raw: unknown, kind: string, actions: { string }, fallbac
 	local used: { [string]: true } = {}
 	for _, action in actions do
 		local key = (raw :: any)[action]
+		if action == "Emote" and key == nil then
+			key = freeForEmote(raw :: any, kind)
+		end
 		if typeof(key) ~= "string" or not Settings.allowed(kind, action, key) or used[key] then
 			return table.clone(fallback)
 		end

@@ -6,8 +6,8 @@ return function(t)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local expect = t.expect
 
-	t.test("catalogue : 30 objets, ids uniques, prix de leur rareté, catégories connues", function()
-		expect.equal(#Catalog.items, 30)
+	t.test("catalogue : 37 objets, ids uniques, prix de leur rareté, catégories connues", function()
+		expect.equal(#Catalog.items, 37)
 		local seen = {}
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
@@ -16,6 +16,26 @@ return function(t)
 			local price = if auraPrice and item.category == "Auras" then auraPrice else Catalog.prices[item.rarity]
 			expect.equal(item.price, price)
 			expect.truthy(table.find(Catalog.categories, item.category))
+		end
+	end)
+
+	t.test("styles de figures : 2 animations et un modèle d'effets, publiés ensemble ou pas du tout", function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local styles = require(ReplicatedStorage.Shared.Config).FigureStyles
+		for _, item in Catalog.items do
+			if item.category == "Figures" then
+				expect.truthy(styles[item.id] and styles[item.id].JumpOverCourt ~= "") -- en vente = animation publiée
+			end
+		end
+		for id, ids in styles do
+			local published = ids.JumpOverCourt ~= ""
+			expect.equal(ids.RoueSautee ~= "", published)
+			for _, effect in ReplicatedStorage.Assets.Cosmetics.Figures[id]:GetDescendants() do
+				if effect:IsA("ParticleEmitter") or effect:IsA("Trail") or effect:IsA("Beam") then
+					-- « vfx-preview » : aperçu d'une image pas encore publiée, visible sur le PC du graphiste seulement
+					expect.falsy(published and string.find(effect.Texture, "vfx-preview", 1, true))
+				end
+			end
 		end
 	end)
 
@@ -55,12 +75,44 @@ return function(t)
 	t.test("sauvegarde : équipé inconnu, mauvaise catégorie ou pas possédé est retiré", function()
 		local data = PlayerDataRules.template()
 		data.Owned.InkStroke = true
+		data.Owned.Static = true
 		data.Owned.SpiritGlow = true
-		data.Equipped = { Trails = "InkStroke", Auras = "Ancien", Emotes = "SpiritGlow", Figures = "Shinobi" }
+		data.Equipped = { Trails = "InkStroke", Auras = "SpiritGlow", Emotes = "Static", Figures = "Shinobi" }
 		PlayerDataRules.sanitize(data)
 		expect.equal(data.Equipped.Trails, "InkStroke")
-		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue
+		expect.equal(data.Equipped.Auras, nil) -- plus dans le catalogue…
+		expect.truthy(data.Owned.SpiritGlow) -- … mais l'achat reste noté
 		expect.equal(data.Equipped.Emotes, nil) -- mauvaise catégorie
 		expect.equal(data.Equipped.Figures, nil) -- pas possédé
+	end)
+
+	t.test("emotes : gestes, effets et sons publiés ensemble ou pas du tout", function()
+		local ReplicatedStorage = game:GetService("ReplicatedStorage")
+		local emotes = require(ReplicatedStorage.Shared.Config).Emotes
+		for _, item in Catalog.items do
+			if item.category == "Emotes" then
+				expect.truthy(emotes[item.id])
+			end
+		end
+		for id, parts in emotes do
+			local published = parts.Loop ~= ""
+			if parts.Intro then
+				expect.equal(parts.Intro ~= "", published)
+			end
+			local model = ReplicatedStorage.Assets.Cosmetics.Emotes:FindFirstChild(id)
+			expect.equal(model ~= nil, Catalog.byId[id].rarity ~= "Common") -- une commune n'est qu'un geste
+			if model then
+				expect.equal(typeof(model:GetAttribute("Boucle")), "number") -- lu par Controllers/EmoteFx
+			end
+			for _, piece in if model then model:GetDescendants() else {} do
+				for _, property in { "Texture", "SoundId", "MeshId", "TextureId" } do
+					local ok, address = pcall(function()
+						return (piece :: any)[property]
+					end)
+					-- « vfx-preview » : aperçu pas encore publié, visible sur le PC du graphiste seulement
+					expect.falsy(ok and published and string.find(address, "vfx-preview", 1, true))
+				end
+			end
+		end
 	end)
 end
