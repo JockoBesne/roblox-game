@@ -9,11 +9,19 @@ return function(t)
 		expect.equal(LivesRules.coinsForWave(4), 10)
 		expect.equal(LivesRules.coinsForWave(5), 35)
 		expect.equal(LivesRules.coinsForWave(10), 60)
-		expect.equal(LivesRules.coinsForWave(20), 110)
-		expect.equal(LivesRules.coinsForWave(25), 510)
+		expect.equal(LivesRules.coinsForWave(15), 110)
+		expect.equal(LivesRules.coinsForWave(20), 185)
+		expect.equal(LivesRules.coinsForWave(25), 410)
 		expect.equal(LivesRules.coinsForWave(1, 1.2), 12) -- Tirelire
 		expect.equal(LivesRules.coinsForWave(5, 1.6), 56) -- 35 × 1,6, arrondi en dessous
-		expect.equal(LivesRules.coinsForWave(15, 1 + 0.2 * 2), 119) -- pas 118 à cause des arrondis machine
+		expect.equal(LivesRules.coinsForWave(15, 1 + 0.2 * 2), 154) -- pas 153 à cause des arrondis machine
+	end)
+
+	t.test("bonus de pièces : additionnés, ×2,5 au plus", function()
+		expect.equal(LivesRules.coinMultiplier(0, false), 1)
+		expect.equal(LivesRules.coinMultiplier(0, true), 2)
+		expect.truthy(math.abs(LivesRules.coinMultiplier(2, true) - 2.4) < 1e-9) -- multipliés, ils donneraient 2,8
+		expect.equal(LivesRules.coinMultiplier(5, true), 2.5)
 	end)
 
 	t.test("une touche retire une vie et rend invincible", function()

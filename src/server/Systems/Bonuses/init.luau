@@ -29,6 +29,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local BonusRules = require(script.BonusRules)
 local Dash = require(script.Parent.Dash)
 local Lives = require(script.Parent.Lives)
+local LivesRules = require(script.Parent.Lives.LivesRules)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
@@ -86,12 +87,8 @@ function Bonuses.refresh(player: Player)
 end
 
 local function applyCoins(player: Player)
-	-- Tirelire +20 % par carte, Roi de l'arène ×2 tant qu'il est le joker : les deux se multiplient.
-	player:SetAttribute(
-		"CoinMultiplier",
-		(1 + 0.2 * Bonuses.count(player, "PiggyBank"))
-			* (if table.find(BonusData.heldJokers(player), "ArenaKing") then 2 else 1)
-	)
+	local king = table.find(BonusData.heldJokers(player), "ArenaKing") ~= nil -- tant qu'il est le joker
+	player:SetAttribute("CoinMultiplier", LivesRules.coinMultiplier(Bonuses.count(player, "PiggyBank"), king))
 end
 
 -- Retire l'effet d'une carte joker remplacée.

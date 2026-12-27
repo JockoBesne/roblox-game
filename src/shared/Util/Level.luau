@@ -31,6 +31,20 @@ function Level.of(xp: number): number
 	return level
 end
 
+-- Ajoute de l'XP à la sauvegarde, et les paquets de pièces des niveaux franchis (Config.Level.Coins). Seule façon de
+-- donner de l'XP : un niveau ne se franchit qu'une fois, donc son paquet aussi. Renvoie les pièces des paquets.
+function Level.gain(data: { XP: number, Coins: number }, xp: number): number
+	local pack = Config.Level.Coins
+	local before = Level.of(data.XP)
+	data.XP += xp
+	local coins = 0
+	for n = before // pack.Every + 1, Level.of(data.XP) // pack.Every do
+		coins += math.min(pack.First + pack.Step * (n - 1), pack.Max)
+	end
+	data.Coins += coins
+	return coins
+end
+
 -- Avancée dans le niveau en cours, de 0 à 1 (1 au niveau maximum).
 function Level.progress(xp: number): number
 	local level = Level.of(xp)

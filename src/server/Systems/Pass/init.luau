@@ -44,13 +44,13 @@ function PassSystem.init()
 		end)
 	end, { rate = 1, burst = 2 })
 
-	local function claim(player: Player, take: (any) -> number)
+	local function claim(player: Player, take: (any) -> (number, boolean))
 		PlayerData.apply(player, function(data)
-			local coins = take(data)
+			local coins, taken = take(data)
 			if coins > 0 then
 				Analytics.coinsEarned(player, coins, data.Coins, "Passe")
 			end
-			return coins > 0
+			return taken -- même sans pièces : une case peut donner un objet
 		end)
 	end
 	Net.on("ClaimPass", validCell, function(player, tier: number, gold: boolean)

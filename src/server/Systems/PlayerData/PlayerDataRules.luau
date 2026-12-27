@@ -315,7 +315,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 	RunStatsRules.addTo(data.Totals, stats)
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
 	local record = cup.score > data.BestScore
-	data.XP += xp
+	Level.gain(data, xp)
 	data.BestScore = math.max(data.BestScore, cup.score)
 	data.LastRun = {
 		Arena = arenaOf(cup.wave), -- celle où le joueur est arrivé, même s'il est parti avant la fin

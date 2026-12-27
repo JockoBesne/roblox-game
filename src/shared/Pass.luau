@@ -6,9 +6,10 @@
 -- - Voie gratuite : un palier sur deux, plus tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers.
 --   Jamais d'avantage en jeu dans la voie Or : des pièces, et plus tard des cosmétiques.
 -- - Montants de Gwendal (#260, 23/12/2026). En attendant les auras, des pièces : 250 dans les cases gratuites 15 et 30,
---   400 dans les cases Or 10, 20 et 30, comme les autres grands paliers.
+--   400 dans les cases Or 10 et 20, comme les autres grands paliers.
 
-export type Reward = { coins: number }
+-- item : objet du catalogue, à la place des pièces (coins = 0).
+export type Reward = { coins: number, item: string? }
 
 local Pass = {}
 
@@ -21,7 +22,8 @@ Pass.endDay = DateTime.fromUniversalTime(2027, 2, 2).UnixTimestamp // 86400
 Pass.tiers = 30
 Pass.starsPerTier = 100
 Pass.bigEvery = 5 -- un grand palier tous les 5
-Pass.price = 5000 -- pièces (toute la voie Or en rend 4 800)
+Pass.goldItem = "KingsAura" -- dernier palier de la voie Or, introuvable ailleurs (#323)
+Pass.price = 10000 -- pièces (toute la voie Or en rend 4 400, plus l'aura)
 
 Pass.challengeStars = { Easy = 20, Medium = 30, Hard = 50 } :: { [string]: number }
 Pass.starsPerWave = 1
@@ -40,7 +42,9 @@ function Pass.reward(tier: number, gold: boolean): Reward?
 	if tier < 1 or tier > Pass.tiers or tier ~= math.floor(tier) then
 		return nil
 	end
-	if Pass.isBig(tier) then
+	if gold and tier == Pass.tiers then
+		return { coins = 0, item = Pass.goldItem }
+	elseif Pass.isBig(tier) then
 		return { coins = if gold then BIG_GOLD else BIG_FREE }
 	elseif gold or tier % 2 == 1 then
 		return { coins = SMALL }

@@ -84,6 +84,16 @@ return function(t)
 		expect.equal(data.Coins, total)
 	end)
 
+	t.test("dernière case Or : King's Aura, seulement avec le passe", function()
+		local data = at(Pass.tiers)
+		local _, refused = PassRules.claim(data, Pass.tiers, true)
+		expect.falsy(refused or data.Owned.KingsAura)
+		data.Pass.Gold = true
+		local coins, taken = PassRules.claim(data, Pass.tiers, true)
+		expect.equal(coins, 0)
+		expect.truthy(taken and data.Owned.KingsAura)
+	end)
+
 	t.test("nouvelle saison : étoiles, passe Or et cases repartent de zéro", function()
 		local data = at(4)
 		data.Pass.Gold = true
