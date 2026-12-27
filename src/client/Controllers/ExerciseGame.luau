@@ -206,6 +206,19 @@ local function above(): Vector2
 	return Vector2.new(math.clamp(at.X, -400, 400), math.clamp(at.Y, -240, 200))
 end
 
+-- 6 000 → « 6,000 KG », 240 000 000 → « 240,000 T », 1e11 → « 100M T ».
+function ExerciseGame.weight(kilos: number): string
+	local value, unit = kilos, 1
+	for i, step in { 1000, 1e6 } do -- tonnes, puis millions de tonnes
+		if value < step * 10 then
+			break
+		end
+		value /= step
+		unit = i + 1
+	end
+	return string.format(T.Weights[unit], XPBar.spaced(math.round(value)))
+end
+
 -- « +20 KG » qui saute, reste un instant, monte et s'efface. `boosted` : plus gros, dans la couleur du bonus.
 function ExerciseGame.kilos(amount: number, boosted: boolean)
 	local parent = root
@@ -226,7 +239,7 @@ function ExerciseGame.kilos(amount: number, boosted: boolean)
 	holder.Rotation = side * math.random(0, 5)
 	holder.ZIndex = 50
 	holder.Parent = parent
-	local label = Cartoon.label(holder, "Value", string.format(T.Kilos, XPBar.spaced(amount)), size, pair[1], 4)
+	local label = Cartoon.label(holder, "Value", `+{ExerciseGame.weight(amount)}`, size, pair[1], 4)
 	label.Size = UDim2.new(1, -size * 1.7, 1, 0)
 	label.TextXAlignment = Enum.TextXAlignment.Right
 	local icon = ExerciseGear.sprite(holder, ExerciseGear.WEIGHT, px(size * 1.5), pair[1], 0, 2)

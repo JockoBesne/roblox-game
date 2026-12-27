@@ -24,6 +24,7 @@ return {
 	["Training.Best"] = "Ton record ici : vague %d",
 	["Training.NewRecord"] = "NOUVEAU RECORD !",
 	["Training.Limit"] = "Limite d'XP du jour atteinte : reviens demain, ou joue pour le record",
+	["Training.Weights.3"] = "%s M T",
 	["Training.Start"] = "S'ENTRAÎNER",
 	["Training.Stop"] = "ARRÊTER",
 	["Training.NewGear"] = "NOUVEL HALTÈRE",

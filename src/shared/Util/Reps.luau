@@ -31,10 +31,19 @@ function Reps.seconds(reps: number): number
 	return FREE.RepSeconds * (FREE.RepFastest / FREE.RepSeconds) ^ (Reps.tier(reps) / #FREE.Tiers)
 end
 
--- Kilos d'une répétition avec l'haltère n° `tier`, arrondis à 5.
-function Reps.kilos(tier: number): number
-	local least, most = FREE.Kilos[1], FREE.Kilos[2]
-	return math.round(least * (most / least) ^ (tier / #FREE.Tiers) / 5) * 5
+-- Poids en kilos de l'objet n° `tier` de l'arène `theme` : entre deux repères de Config.Training.Free.Weights, il est
+-- multiplié d'autant à chaque objet. Arrondi à deux chiffres (6 100, 240 000 000).
+function Reps.weight(theme: string, tier: number): number
+	local marks = FREE.Weights[theme]
+	local at = tier + 1 -- les repères comptent à partir de 1, comme à l'écran
+	local i = 1
+	while i < #marks - 1 and at > marks[i + 1][1] do
+		i += 1
+	end
+	local from, to = marks[i], marks[i + 1]
+	local exact = from[2] * (to[2] / from[2]) ^ ((at - from[1]) / (to[1] - from[1]))
+	local digit = 10 ^ (math.floor(math.log10(exact) + 1e-9) - 1)
+	return math.round(exact / digit) * digit
 end
 
 -- Vitesse de la musique avec l'haltère n° `tier` : de 1 à TempoMax.
@@ -45,6 +54,11 @@ end
 -- Répétitions que vaut un squat à l'écran : il suit la musique, pas le rythme du serveur, et les deux comptes se rejoignent.
 function Reps.perSquat(reps: number): number
 	return FREE.SquatBeats * FREE.Beat / Reps.tempo(Reps.tier(reps)) / Reps.seconds(reps)
+end
+
+-- Kilos affichés pour une répétition : une levée normale à l'écran (Reps.perSquat) montre tout le poids de l'objet.
+function Reps.kilos(theme: string, tier: number): number
+	return Reps.weight(theme, tier) / Reps.perSquat(FREE.Tiers[tier] or 0)
 end
 
 -- Vitesse à donner au prochain squat (1 : normale) pour qu'il finisse pile sur la musique. `beat` : temps joués au haut de

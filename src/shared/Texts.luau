@@ -54,8 +54,7 @@ return {
 		Stop = "STOP",
 		NewGear = "NEW WEIGHT",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
-		GearKilos = "%s / %s KG", -- kilos levés pour remplir cet haltère
-		Kilos = "+%s KG", -- à chaque levée
+		Weights = { "%s KG", "%s T", "%sM T" }, -- kilos, tonnes, millions de tonnes
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
 		-- Par arène ouverte (Config.Training.Free.Arenas) : un nom par palier de Free.Tiers, plus le premier.
 		-- Modèles : assets/Training/<Theme>.rbxm.
