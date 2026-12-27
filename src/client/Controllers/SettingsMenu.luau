@@ -229,7 +229,7 @@ function SettingsMenu.start()
 	headerLine.Position = UDim2.fromScale(0, 1)
 	headerLine.Size = UDim2.new(1, 0, 0, 3)
 	headerLine.Parent = header
-	local title = label(T.Title .. " !", 32, nil, 3)
+	local title = label(T.Title .. "!", 32, nil, 3)
 	title.Position = UDim2.fromOffset(20, 12)
 	title.Size = UDim2.new(1, -90, 1, -24)
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -353,7 +353,7 @@ function SettingsMenu.start()
 		local controls = row(body, order, name, text)
 		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
 		minus.LayoutOrder = 1
-		local shown = label(`{math.round(value * 100)} %`, 20, Cartoon.YELLOW[1], 1.5)
+		local shown = label(`{math.round(value * 100)}%`, 20, Cartoon.YELLOW[1], 1.5)
 		shown.Size = UDim2.fromOffset(70, ROW - 12)
 		shown.LayoutOrder = 2
 		shown.Parent = controls

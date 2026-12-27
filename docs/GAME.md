@@ -488,11 +488,11 @@ En solo : pas de « gagne », juste le récap et le record perso.
 
 | Moment | Exemple d'annonce |
 |---|---|
-| Combo x5 | « X is on fire! » ✅ écrit (en français, à traduire) |
-| Combo x10 | « X is untouchable! » ✅ écrit (en français, à traduire) |
-| Combo x15 | « X is unstoppable! » ✅ écrit (en français, à traduire) |
+| Combo x5 | « X is on fire! » ✅ écrit |
+| Combo x10 | « X is untouchable! » ✅ écrit |
+| Combo x15 | « X is unstoppable! » ✅ écrit |
 | Combo x20 | « X is LEGENDARY! » : texte doré plus gros que les autres, entendu par tout le serveur (pas codé) |
-| Un combo de 5 ou plus est cassé | « Combo broken! » ✅ écrit (en français, à traduire) |
+| Un combo de 5 ou plus est cassé | « Combo broken! » ✅ écrit |
 | Vague 10 sans perdre de vie | « Sans une égratignure ! » |
 | Un joueur tire un bonus légendaire | « Un roi est né ! » (Roi de l'arène), « Le phénix s'éveille ! » |
 | Phénix utilisé | « Il renaît de ses cendres ! » |
