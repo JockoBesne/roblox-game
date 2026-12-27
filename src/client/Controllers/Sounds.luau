@@ -1,7 +1,7 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
 -- appui sur l'air du double saut (Controllers/Jump), pas d'air (Controllers/Dash), saut avec la carte Ressort
--- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
+-- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 -- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
 -- Roblox ajoute à chaque personnage (saut, atterrissage, course, chute) : groupe « Effets ».
@@ -28,6 +28,9 @@ export type Name =
 	| "AuraBoom"
 	| "Flop"
 	| "Glug"
+	| "HoleRumble"
+	| "HoleWhoosh"
+	| "HoleBoom"
 	| "Lift"
 	| "Pop"
 	| "Blast"
@@ -73,6 +76,13 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player.TimePosition = starts[name]
 	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
 	player:Play()
+end
+
+function Sounds.stop(name: Name)
+	local player = players[name]
+	if player then
+		player:Stop()
+	end
 end
 
 -- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon celui de base.
@@ -169,6 +179,9 @@ function Sounds.init()
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
+	make(output, "HoleRumble", Config.Sounds.HoleRumble)
+	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
+	make(output, "HoleBoom", Config.Sounds.HoleBoom)
 	for name, setting in Config.Sounds.Exercise do
 		make(output, name :: any, setting)
 	end

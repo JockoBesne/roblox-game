@@ -201,6 +201,11 @@ return {
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
+		-- Trou noir entre deux arènes (Controllers/BlackHole, Controllers/Transition) : sons maison, art/sons/trou_noir.py.
+		-- Publiés au nom du groupe.
+		HoleRumble = { Id = "rbxassetid://102470919576395", Volume = 0.55, Speed = 1 }, -- grondement qui monte, pendant toute l'aspiration
+		HoleWhoosh = { Id = "rbxassetid://71761080318953", Volume = 0.8, Speed = 1 }, -- souffle de la plongée, au plus fort quand l'écran devient noir
+		HoleBoom = { Id = "rbxassetid://78356072455158", Volume = 0.75, Speed = 1 }, -- coup sourd quand l'écran se rouvre
 		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
 		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
 		Exercise = {
@@ -461,8 +466,8 @@ return {
 		Radius = 30, -- studs, seulement sans carte : sinon le rayon est lu sur Workspace.Arena.Floor (sol rond)
 		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
-		-- Découvertes plus longues : entrée dans le Colisée par une arcade, « 6-7 » du vampire. Par Theme.
-		RevealDuration = { Gladiator = 9, Inferno = 7 } :: { [string]: number },
+		-- Découvertes plus longues, le temps de passer devant les personnages du décor (Controllers/Cinematic). Par Theme.
+		RevealDuration = { Forest = 7, Neon = 9, Gladiator = 11, Inferno = 8.5 } :: { [string]: number },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.

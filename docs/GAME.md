@@ -340,29 +340,41 @@ Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre
 vies, ses cartes et son combo** (#136) :
 1. **Trou noir (3 s)** : il s'ouvre au-dessus de l'arène et aspire les joueurs, puis l'écran passe au noir.
 2. Pendant le noir, l'arène change.
-3. **Découverte (5 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra
-   survole l'arène en plongée, puis descend derrière le joueur. Pas de tirs. Deux arènes ont la leur :
-   - **Le Colisée (9 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, et
-     débouche sur le terrain ;
-   - **L'Inferno (7 s)** : plan large face au vampire géant, qui fait son « 6-7 ».
+3. **Découverte (7 à 11 s)** : l'écran se rallume, le nom de la nouvelle arène s'affiche en grand. La caméra passe
+   devant les personnages du décor, puis descend derrière le joueur. Pas de tirs. Chaque arène a la sienne :
+   - **La Forêt (7 s)** : la caméra s'approche du grand cerf lumineux, puis recule au-dessus du terrain ;
+   - **Néon City (9 s)** : gros plan sur l'androïde DJ, vol au-dessus des gradins, gros plan sur sa partenaire en face ;
+   - **Le Colisée (11 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, débouche sur
+     le terrain et monte jusqu'à César, qui danse dans sa loge ;
+   - **L'Inferno (8,5 s)** : un zombie qui grimpe au bord des gradins, puis le vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
-Le trou noir est provisoire (sphère noire et anneau violet) : BBCypher fera le vrai visuel.
+Le visuel est celui de BBCypher : la caméra se place au bord de l'arène et regarde le trou, le ciel devient l'espace,
+chacun est aspiré en spirale (son propre personnage s'étire), le disque de lumière prend la couleur de la prochaine
+arène, la caméra plonge dans la boule, puis l'écran se rouvre en rond.
+
+Le nom de l'arène se joue par-dessus la cinématique d'arrivée, dans toutes les arènes, Le Stade compris au début de la
+Coupe : il apparaît au début du survol (au Stade, dans ses 5 dernières secondes) et s'efface quand la caméra redescend
+vers le joueur. Il se place sous les personnages, pour ne pas les cacher (en haut de l'écran au Stade). Chaque arène a
+son écriture et son animation : au Stade, les lettres rebondissent comme des ballons et font la ola sous les confettis ; dans la
+Forêt, elles poussent au-dessus d'un rinceau entre les lucioles, puis le vent les emporte ; à Néon City, une enseigne
+s'allume, grésille et s'éteint ; au Colisée, des lettres d'or s'abattent dans la poussière entre deux lauriers, puis
+s'effondrent ; dans l'Inferno, elles sortent de la lave, s'embrasent et finissent en cendres.
 
 **Le son** : un grondement grave qui monte pendant l'aspiration (comme un vent aspiré), un « whoosh » au passage au
 noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome to… Neon City! ». Pas de musique de
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
-**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 7 s de découverte de
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 8,5 s de découverte de
 l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
 l'écran rougissent un instant. Une fois par Coupe (à l'arrivée dans l'Inferno, vague 21), jamais pendant les
 tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
 
 ### Le début de la Coupe
 1. Téléportation de chaque joueur à une place espacée dans l'arène.
-2. **Survol de l'arène** *(Prototype)* : la caméra tourne en plongée au-dessus de l'arène pendant qu'on attend que
-   tout le groupe ait **fini de charger** : 7 s au moins, 15 s au plus. **Pas de cinématique pour les retardataires**
+2. **Survol de l'arène** *(Prototype)* : au Stade, la caméra longe le public, passe devant la grande coupe, puis
+   recule au-dessus du terrain, pendant qu'on attend que tout le groupe ait **fini de charger** : 7 s au moins, 15 s au plus. **Pas de cinématique pour les retardataires**
    (prêts après ces 7 s) : ils arrivent derrière leur personnage et la partie part aussitôt.
 3. « Prêt… Partez ! » en 3 s : la caméra descend derrière le joueur.
 
