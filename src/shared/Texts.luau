@@ -280,6 +280,7 @@ return {
 	},
 	ComboBroken = "Combo brisé !",
 	TopCombos = "TOP COMBOS", -- classement en direct, à droite de l'écran (Controllers/TopCombos)
+	TopCombosFirst = "TU ES N°1 !", -- à la place du titre quand je suis premier
 	Rarity = { Common = "Commune", Rare = "Rare", Epic = "Épique", Legendary = "Légendaire" },
 
 	-- Rappel des touches, à droite de l'écran (Controllers/ControlsHint), clavier et souris seulement.

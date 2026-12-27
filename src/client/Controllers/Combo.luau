@@ -952,10 +952,10 @@ local function watch(player: Player)
 	end)
 end
 
--- Couleurs du palier de ce combo (Controllers/TopCombos).
-function Combo.colors(combo: number): ColorSequence
+-- Couleurs du palier de ce combo (Controllers/TopCombos) : le texte, puis ses flammes.
+function Combo.colors(combo: number): (ColorSequence, ColorSequence)
 	local tier = tierOf(combo)
-	return ColorSequence.new(tier.top, tier.middle)
+	return ColorSequence.new(tier.top, tier.middle), ColorSequence.new(tier.middle, tier.bottom)
 end
 
 function Combo.start()
