@@ -37,7 +37,7 @@ Catalog.items = {
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
 	item("Eclipse", "Eclipse", "Trails", "Legendary"),
-	-- Auras (11), toutes de BBCypher ; Ember Drift, Zen Mist, Frost Aura et Jungle Twister attendent leurs images (#201)
+	-- Auras, toutes de BBCypher
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("GhostFog", "Ghost Fog", "Auras", "Common"),
 	item("LuckySpark", "Lucky Spark", "Auras", "Common"),
@@ -46,6 +46,11 @@ Catalog.items = {
 	item("ToxicCloud", "Toxic Cloud", "Auras", "Common"),
 	item("BattleAura", "Battle Aura", "Auras", "Rare"),
 	item("Overcharged", "Overcharged", "Auras", "Rare"),
+	item("FrostAura", "Frost Aura", "Auras", "Rare"),
+	item("JungleTwister", "Jungle Twister", "Auras", "Rare"),
+	item("LivingInk", "Living Ink", "Auras", "Rare"),
+	item("Chainbound", "Chainbound", "Auras", "Rare"),
+	item("Interference", "Interference", "Auras", "Rare"),
 	item("SoulFire", "Soul Fire", "Auras", "Rare"),
 	item("Wildfire", "Wildfire", "Auras", "Rare"),
 	item("SakuraTwister", "Sakura Twister", "Auras", "Rare"),
