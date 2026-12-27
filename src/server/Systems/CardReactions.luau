@@ -26,10 +26,10 @@ local touched: { [Player]: true } = {}
 local bubbled: { [Player]: true } = {}
 local stormed: { [Player]: true } = {}
 
-local function onGrazed(player: Player, combo: number, points: number)
+local function onGrazed(player: Player, combo: number, points: number, trick: boolean)
 	local now = workspace:GetServerTimeNow()
 	local previous = combo - points
-	if points >= Config.Combo.TrickPoints and Bonuses.count(player, "Momentum") > 0 then
+	if trick and Bonuses.count(player, "Momentum") > 0 then
 		player:SetAttribute("MomentumUntil", now + Config.Bonuses.MomentumTime)
 		Bonuses.refresh(player)
 		task.delay(Config.Bonuses.MomentumTime + 0.05, function()

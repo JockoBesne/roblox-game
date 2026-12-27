@@ -551,7 +551,7 @@ local function statsPage(page: Frame, view: View): () -> ()
 		{ name = T.Axes.Speed, value = boostText, share = share, colors = Cartoon.BLUE },
 		{
 			name = T.Axes.Combo,
-			value = `x{XPBar.spaced(combo)}`,
+			value = string.format(T.ComboBoost, XPBar.spaced(combo), Level.combo(level), Level.maxCombo),
 			share = math.sqrt(math.min(combo / BEST_COMBO, 1)), -- racine : les premiers paliers se voient aussi
 			colors = Cartoon.RED,
 		},
