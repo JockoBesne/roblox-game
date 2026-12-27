@@ -225,8 +225,7 @@ return {
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
 	-- Les animations doivent appartenir au groupe propriétaire du jeu, sinon Roblox refuse de les jouer en ligne.
-	-- Hit, Eliminated, Victory : refaites à la main (ReplicatedStorage.AnimationsAPublier de la copie
-	-- locale), à publier au nom du groupe. D'ici là, les anciennes sont jouées en ligne.
+	-- Hit, Eliminated, Victory : faites à la main (art/animations/Reactions.rbxm).
 	Animations = {
 		-- Gestes de Gwendal (27/12), publiés au nom du groupe.
 		Run = { Id = "rbxassetid://114577946929226", Speed = 1 }, -- course, en boucle, calée sur 20 studs/s ; Speed non utilisé : Animate la règle
@@ -239,14 +238,14 @@ return {
 		Fall = { Id = "rbxassetid://110817497849777", Speed = 1 }, -- tombé d'un bord sans sauter
 		Roll = { Id = "rbxassetid://134111211179389", Speed = 1 }, -- grande chute en courant (0,44 s)
 		ReceptionSalto = { Id = "rbxassetid://87835470141872", Speed = 1 }, -- grande chute sans bouger
-		Hit = { Id = "rbxassetid://88885668567636", Speed = 1 },
+		Hit = { Id = "rbxassetid://130510878444368", Speed = 1 },
 		Squat = { Id = "rbxassetid://104184615078406", Speed = 1 }, -- arène libre, en boucle (2 s, repère Rep)
 		Curl = { Id = "rbxassetid://91097615742113", Speed = 1 }, -- arène libre du Néon, pareil (art/animations/Curl.json)
 		Deadlift = { Id = "rbxassetid://110740552392089", Speed = 1 }, -- arène libre d'Inferno (art/animations/Deadlift.json)
 		PushUp = { Id = "rbxassetid://109872141823331", Speed = 1 }, -- arène libre de la Forest (art/animations/PushUp.json)
 		PullUp = { Id = "rbxassetid://86119122650622", Speed = 1 }, -- arène libre du Gladiateur (art/animations/PullUp.json)
-		Eliminated = { Id = "rbxassetid://127179181260839", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
-		Victory = { Id = "rbxassetid://122160093303688", Speed = 1 },
+		Eliminated = { Id = "rbxassetid://96383208339286", Speed = 1 }, -- dure ~1,9 s : couvre Round.EliminationDelay
+		Victory = { Id = "rbxassetid://93632835484841", Speed = 1 },
 		-- Figures de style (Gwendal, #91), en plus du dash, sur leur propre touche (Controllers/Figures).
 		-- Au sol, la vitesse est recalculée pour finir à la réception du saut ; Speed sert si la durée est inconnue.
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
