@@ -31,6 +31,7 @@ return {
 	QueueSearching = "Recherche de joueurs… %d/%d",
 	QueueStartsIn = "Départ dans %d s",
 	QueueLeave = "Quitter",
+	TravelFailed = "Le départ a raté, réessaie",
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Rejouer",

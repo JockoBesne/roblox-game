@@ -305,9 +305,17 @@ local function trainingArena(): (number?, boolean)
 	return TrainingTicket.read(game.PrivateServerId)
 end
 
+local modeKnown = false
+
+-- Vrai une fois le ticket d'entraînement lu : avant, isTraining() ne veut encore rien dire.
+function Round.modeKnown(): boolean
+	return modeKnown
+end
+
 function Round.start()
 	-- Rien n'est publié avant de connaître le mode : le survol du client partirait dans la mauvaise arène.
 	local arena, free = trainingArena()
+	modeKnown = true
 	if arena then
 		state = RoundRules.initial(arena, free)
 		showArena(Config.Arena.Order[arena])
