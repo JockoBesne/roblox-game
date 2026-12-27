@@ -242,7 +242,7 @@ return {
 
 	-- Combos (GAME.md, section 4 « Les annonces »)
 	ComboMultiplier = "x%d",
-	ComboFigure = "FIGURE ×%d !", -- remplace « COMBO » un instant après une esquive en figure
+	ComboFigure = "FIGURE +%d !", -- remplace « COMBO » un instant après une esquive en figure
 	-- Grand titre à l'écran quand on atteint ce combo (Controllers/Combo), dans la couleur du combo. En anglais, dans
 	-- l'argot des titres de Gwendal (GAME.md : « on fire », « untouchable », « Aura Farmer »…). Noms choisis par Gwendal (#209).
 	ComboStreaks = {
@@ -379,6 +379,7 @@ return {
 			Survival = "SURVIE",
 		},
 		Boost = "+%s %%",
+		ComboBoost = "x%s  +%d/%d", -- meilleur combo, puis points en plus par esquive (un tous les 100 niveaux)
 		WaveShort = "Vague %d",
 		HexHint = "Monte de niveau pour l'agrandir : +%d %% au niveau %d",
 		Stats = {
