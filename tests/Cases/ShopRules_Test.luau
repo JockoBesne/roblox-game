@@ -98,7 +98,8 @@ return function(t)
 				expect.equal(parts.Intro ~= "", published)
 			end
 			local model = ReplicatedStorage.Assets.Cosmetics.Emotes:FindFirstChild(id)
-			expect.equal(model ~= nil, Catalog.byId[id].rarity ~= "Common") -- une commune n'est qu'un geste
+			local item = Catalog.byId[id] -- nil : une grande aura pas encore en vente
+			expect.equal(model ~= nil, item == nil or item.rarity ~= "Common") -- une commune n'est qu'un geste
 			if model then
 				expect.equal(typeof(model:GetAttribute("Boucle")), "number") -- lu par Controllers/EmoteFx
 			end

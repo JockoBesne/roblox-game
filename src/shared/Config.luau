@@ -277,6 +277,11 @@ return {
 		DontLookBack = { Intro = "rbxassetid://112977073453434", Loop = "rbxassetid://73137685000702" },
 		Untouchable = { Intro = "rbxassetid://139180132261326", Loop = "rbxassetid://75805092869962" },
 		CleanCut = { Intro = "rbxassetid://102120555390719", Loop = "rbxassetid://86550421847801" },
+		-- Celles des grandes auras, à leur nom : données avec l'aura (Shared/Util/Equipped), faites par art/auras/emotes.py.
+		KingsAura = { Loop = "" },
+		JadeDragon = { Loop = "" },
+		Puppeteer = { Loop = "" },
+		EclipseAura = { Loop = "" },
 	} :: { [string]: { Intro: string?, Loop: string } },
 
 	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).

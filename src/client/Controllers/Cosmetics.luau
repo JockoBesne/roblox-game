@@ -11,7 +11,7 @@
 --   Attributs optionnels du Folder : Ghosts (nombre de copies fantômes laissées pendant le dash) et GhostColor.
 --   Avec Along, le Trail est facultatif.
 -- - Auras : Folder d'Attachments, chacun accroché à la partie R15 de son attribut Part (UpperTorso par défaut),
---   ses ParticleEmitter émettent en continu.
+--   ses ParticleEmitter émettent en continu. Un Model dedans : des objets animés (Controllers/AuraFx).
 -- Effet absent des Assets (pas encore fait) : rien ne s'affiche, sans erreur.
 -- Le dash des autres suit l'attribut DashingUntil (serveur) ; le sien part à l'appui (Controllers/Dash).
 
@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
+local AuraFx = require(script.Parent.AuraFx)
 local Ghosts = require(script.Parent.Ghosts)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
@@ -31,6 +32,7 @@ type Burst = { point: Attachment, offset: CFrame }
 
 type Look = {
 	created: { Instance }, -- tout ce qu'on a créé, détruit au changement, à la réapparition ou au départ
+	removeObjects: (() -> ())?, -- objets animés de l'aura (Controllers/AuraFx)
 	root: BasePart?,
 	trail: Trail?,
 	start: { Burst },
@@ -59,6 +61,9 @@ end
 local function clear(target: Player)
 	local look = looks[target]
 	if look then
+		if look.removeObjects then
+			look.removeObjects()
+		end
 		for _, instance in look.created do
 			instance:Destroy()
 		end
@@ -178,9 +183,12 @@ local function refresh(target: Player)
 		local root = character:WaitForChild("HumanoidRootPart", WAIT_PART)
 		local auraParts: { [Attachment]: Instance? } = {}
 		if auraFolder then
+			-- À l'apparition, les parties arrivent une par une, après la racine : les attendre toutes.
+			character:WaitForChild("Humanoid", WAIT_PART)
+			character:WaitForChild("Head", WAIT_PART)
 			for _, child in auraFolder:GetChildren() do
 				if child:IsA("Attachment") then
-					auraParts[child] = character:FindFirstChild(partName(child)) -- parties chargées avec la racine
+					auraParts[child] = character:WaitForChild(partName(child), WAIT_PART)
 				end
 			end
 		end
@@ -203,12 +211,17 @@ local function refresh(target: Player)
 			-- Une particule vit moins d'une seconde : sans ça, le premier dash finit avant l'arrivée de ses images.
 			task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
 		end
+		local points: { Attachment } = {}
 		for source, part in auraParts do
 			if part and part:IsA("BasePart") then
 				local copy = source:Clone()
 				copy.Parent = part
 				table.insert(look.created, copy)
+				table.insert(points, copy)
 			end
+		end
+		if auraFolder then
+			look.removeObjects = AuraFx.wear(character, auraFolder.Name, points)
 		end
 		looks[target] = look
 	end)
