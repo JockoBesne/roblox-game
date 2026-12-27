@@ -915,7 +915,7 @@ function Profile.start()
 		for tab, b in tabs do
 			paintTab(b, tab == id)
 		end
-		title.Text = `{T.Titles[id]}!`
+		title.Text = T.Titles[id] .. Texts.TitleMark
 		-- Au vestiaire, la fenêtre est trouée : son fond et le voile sont faits par CharacterStage.
 		local hole = id == "Wardrobe"
 		window.BackgroundTransparency = if hole then 1 else 0
