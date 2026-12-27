@@ -49,7 +49,6 @@ local player = Players.LocalPlayer
 local looks: { [Player]: Look } = {}
 local versions: { [Player]: number } = {} -- une nouvelle application annule celle encore en attente des parties
 local connections: { [Player]: { RBXScriptConnection } } = {}
-local trying: { category: string, id: string }? = nil -- essayage dans la boutique, vu par soi seulement
 
 local function asset(category: string, id: string?): Instance?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
@@ -66,6 +65,7 @@ function Cosmetics.undress(look: Look?)
 		for _, instance in look.created do
 			instance:Destroy()
 		end
+		look.root = nil -- un dash en cours s'arrête là
 	end
 end
 
@@ -165,8 +165,8 @@ local function partName(attachment: Instance): string
 	return if typeof(name) == "string" then name else "UpperTorso"
 end
 
--- Pose les effets `equipped` (catégorie → id) sur un personnage R15 déjà chargé : celui d'un joueur, ou un mannequin
--- de la boutique (Controllers/Mannequins). Nil si aucun effet n'existe. À retirer avec Cosmetics.undress.
+-- Pose les effets `equipped` (catégorie → id) sur un personnage R15 déjà chargé : celui d'un joueur, un mannequin de
+-- la boutique (Controllers/Mannequins) ou le sosie de l'aperçu (Controllers/CosmeticDemo). Nil si aucun effet n'existe. À retirer avec Cosmetics.undress.
 function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Look?
 	local trailFolder = asset("Trails", equipped.Trails)
 	local auraFolder = asset("Auras", equipped.Auras)
@@ -216,9 +216,6 @@ local function refresh(target: Player)
 		return
 	end
 	local equipped = Equipped.decode(target:GetAttribute("Equipped"))
-	if target == player and trying then
-		equipped[trying.category] = trying.id
-	end
 	local auraFolder = asset("Auras", equipped.Auras)
 	if not (auraFolder or asset("Trails", equipped.Trails)) then
 		return
@@ -246,42 +243,27 @@ local function refresh(target: Player)
 	end)
 end
 
--- Essaie un objet sur son propre personnage (boutique), sur l'écran du joueur seulement ; nil : retour à l'équipé.
-function Cosmetics.tryOn(category: string?, id: string?)
-	local wanted = if category and id then { category = category, id = id } else nil
-	local same = if wanted and trying
-		then wanted.category == trying.category and wanted.id == trying.id
-		else wanted == trying
-	if same then
-		return
-	end
-	trying = wanted
-	refresh(player)
-end
-
--- Dash de `target` pendant `duration` s : traînée allumée, éclat au départ puis à l'arrivée.
 -- Vrai si le joueur a une traînée achetée posée sur son personnage (CharacterFx cache alors la blanche).
 function Cosmetics.hasTrail(target: Player): boolean
 	local look = looks[target]
 	return look ~= nil and look.root ~= nil
 end
 
-function Cosmetics.dash(target: Player, duration: number)
-	local look = looks[target]
-	local root = look and look.root
-	if not (look and root) then
+-- Un dash de `duration` s avec la traînée de `look` : allumée, éclat au départ puis à l'arrivée.
+function Cosmetics.play(look: Look, character: Model, duration: number)
+	local root = look.root
+	if not root then
 		return
 	end
 	look.dashes += 1
 	local id = look.dashes
 	Cosmetics.setTrail(look, true)
 	emit(look.start, root.CFrame)
-	local character = target.Character
-	if look.ghosts > 0 and character then
+	if look.ghosts > 0 then
 		Ghosts.play(character, root, look.ghostColor, look.ghosts, duration)
 	end
 	task.delay(duration, function()
-		if looks[target] ~= look then
+		if look.root ~= root then
 			return -- effets retirés entre-temps
 		end
 		emit(look.arrival, root.CFrame)
@@ -289,6 +271,13 @@ function Cosmetics.dash(target: Player, duration: number)
 			Cosmetics.setTrail(look, false)
 		end
 	end)
+end
+
+function Cosmetics.dash(target: Player, duration: number)
+	local look, character = looks[target], target.Character
+	if look and character then
+		Cosmetics.play(look, character, duration)
+	end
 end
 
 local function watch(target: Player): { RBXScriptConnection }
