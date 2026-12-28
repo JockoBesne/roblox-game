@@ -132,7 +132,6 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 			emblem.Visible = aura
 		end
 		amount.Text = if aura and item then Cartoon.upper(item.name) else tostring(reward.coins)
-		amount.TextWrapped = aura and gold
 		if not gold then
 			place(amount, 0.1, 0.57, 0.8, 0.18)
 		elseif aura then
