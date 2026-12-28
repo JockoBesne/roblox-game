@@ -23,6 +23,7 @@ local XPBar = require(script.Parent.XPBar)
 local ArenaPortals = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local SEEN = 125 -- studs : un portail s'ouvre s'il est à l'écran et plus près que ça
+local NEAR = 28 -- studs : l'Inferno, au sol derrière PLAY NOW, attend que le joueur soit passé de son côté
 local GAP = 0.55 -- s entre deux ouvertures
 local SINK = TweenInfo.new(4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut) -- descente de l'Inferno
 local VIOLET = Color3.fromHex("8b4dff")
@@ -191,9 +192,10 @@ function ArenaPortals.start()
 				end)
 				break
 			end
-			if Arenas.reached(entry.i) and visible(entry.window) then
+			local theme = Config.Arena.Order[entry.i]
+			local near = theme ~= "Inferno" or player:DistanceFromCharacter(entry.window.part.Position) < NEAR
+			if near and Arenas.reached(entry.i) and visible(entry.window) then
 				table.remove(waiting, n)
-				local theme = Config.Arena.Order[entry.i]
 				PortalWindow.open(entry.window, {
 					art = function(parent: Instance)
 						return Arenas.image(parent, entry.i)
