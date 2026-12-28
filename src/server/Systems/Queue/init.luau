@@ -234,14 +234,21 @@ function Queue.init()
 			return
 		end
 		if data.queue == true then
-			join(player)
+			-- Une fois le hub affiché : PlayerAdded arrive bien avant sur téléphone, le compte à rebours défilait pendant
+			-- le chargement et le joueur repartait sans avoir vu le hub (ni pu quitter la file).
+			while player.Parent == Players and player.Presence ~= Enum.PlayerPresence.Connected do
+				task.wait(TICK)
+			end
+			if player.Parent == Players then
+				join(player)
+			end
 		elseif data.failed == true then -- renvoyé par une partie (Systems/HubReturn)
 			warnFailed(player)
 		end
 	end
 	Players.PlayerAdded:Connect(onJoined)
 	for _, player in Players:GetPlayers() do
-		onJoined(player)
+		task.spawn(onJoined, player) -- peut attendre la fin du chargement
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		leave(player)

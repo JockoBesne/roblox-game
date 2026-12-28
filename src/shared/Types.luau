@@ -85,6 +85,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
 --                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
 --                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
+--   Hub, sur chaque Player :         Chests (string : JSON, ChestRules.State), ChestsAllowed (boolean : hasard payant permis
+--                                    dans son pays). Voir Systems/Chests.
 --   Hub, sur chaque Player :         Pass (string : JSON, Shared/Pass.State ; passe de saison). Voir Systems/Pass.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
@@ -110,12 +112,14 @@ export type TribuneThrown = {
 	landsAt: number, -- temps serveur
 }
 export type BonusOffer = { ids: { string }, endsAt: number }
+-- ChestOpened(chest: string, rarity: string, item: string, coins: number) : coffre (Catalog.chests), rareté tirée, objet gagné
+-- ("" = il avait tout de cette rareté : `coins` pièces rendues). MythicFound(name: string, item: string).
 -- CannonWarning(muzzle: Vector3, color: Color3) : un canon va tirer sur toi (bonus Œil de lynx), avant les autres.
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
 -- Dash(direction: Vector3)  -- valider avec Check.direction
 -- Figure(name: string)      -- nom de la figure : Check.string, puis l'une de Shared/FigurePoses
--- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
+-- ChooseBonus(id: string)   -- "" = ne rien prendre ; sinon valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
 -- LeaveQueue()              -- sans argument (Check.none) ; le joueur doit être dans la file
 -- DrawBall()                -- sans argument (Check.none) ; en tribune, pendant une vague, un tirage par arène
 -- ThrowBall(point: Vector3) -- Check.vector3 ; ramené dans l'arène par le serveur
@@ -141,6 +145,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
 -- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
 -- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub
+-- OpenChest(id: string)     -- Check.string ; coffre en pièces, joueur autorisé (ChestsAllowed), limite du jour ; hub
 -- ClaimPass(tier: number, gold: boolean) -- entier de 1 à Pass.tiers et booléen ; case prête ; hub
 
 return {}

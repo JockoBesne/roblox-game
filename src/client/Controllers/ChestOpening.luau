@@ -1,9 +1,10 @@
 --!strict
 -- Ouverture d'un coffre (issue #172) : affichage seulement. Le serveur a déjà tiré et enregistré l'objet, on le révèle.
 --   ChestOpening.play({ chest = "Epic", item = Catalog.byId.FrostAura, done = function() end })
--- En vente : Common, Rare et Epic seulement (Sold). Le coffre légendaire et le coffre mythique (l'Éclipse) ne s'achètent pas :
--- on ne les voit que si le coffre violet évolue, chacun avec sa scène. mythic = true mène au coffre mythique.
--- À lancer depuis le message du serveur, pas depuis Controllers/Shop : il est chargé ici, les deux se chargeraient en rond.
+-- S'achètent : Common, Rare, Epic (pièces) et Legendary (Robux), voir Sold. Le coffre mythique (l'Éclipse) ne s'achète pas : on
+-- ne le voit que si le coffre évolue. L'évolution en légendaire et en mythique a chacune sa scène.
+-- Lancé par le message ChestOpened du serveur (start), pas par Controllers/Shop : il est chargé ici, les deux se chargeraient
+-- en rond. Un mythique gagné par un autre joueur est annoncé dans le tchat (MythicFound).
 -- Deux ouvertures demandées à la fois : la deuxième attend la fin de la première.
 -- Le joueur frappe le coffre CINQ FOIS (TAPS). N'importe quel coffre peut donner un légendaire : c'est pendant ces appuis
 -- qu'on le découvre.
@@ -24,6 +25,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -31,6 +33,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local Freeze = require(script.Parent.Freeze)
+local Net = require(ReplicatedStorage.Shared.Net)
 local ShinyText = require(script.Parent.ShinyText)
 local Shop = require(script.Parent.Shop)
 local Sounds = require(script.Parent.Sounds)
@@ -38,8 +41,8 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local ChestOpening = { Place = "Hub" }
 
-export type Sold = "Common" | "Rare" | "Epic" -- les coffres qu'on peut acheter
-export type Opening = { chest: Sold, item: Catalog.Item, mythic: boolean?, done: (() -> ())? }
+export type Sold = "Common" | "Rare" | "Epic" | "Legendary" -- les coffres qu'on peut acheter
+export type Opening = { chest: Sold, item: Catalog.Item, done: (() -> ())? }
 type Look = { chest: string, light: string, size: number, base: number }
 
 -- Images d'art/coffres, publiées au nom du groupe.
@@ -104,7 +107,6 @@ local SHINES: { ShinyText.Look } = {
 		shake = 5,
 	},
 }
-local MYTHIC: Cartoon.Pair = { Color3.fromHex("ff4a45"), Color3.fromHex("7d0a1c") } -- carte d'un objet du coffre mythique
 
 -- Réglages, un par rang (commun → mythique). Durées en secondes, tailles en parts de la scène (carré au centre).
 local TAPS = ChestClimb.TAPS -- appuis pour ouvrir
@@ -283,7 +285,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	end
 	local player = game:GetService("Players").LocalPlayer
 	local item = opening.item
-	local rank = if opening.mythic then 5 else table.find(Catalog.rarities, item.rarity) or 1
+	local rank = table.find(Catalog.rarities, item.rarity) or 1
 	local bought = table.find(Catalog.rarities, opening.chest :: Catalog.Rarity) or 1
 	local exit = EXITS[item.category] or EXITS["Auras" :: Catalog.Category] -- nouvelle catégorie pas encore prévue ici
 	local rng = Random.new()
@@ -451,7 +453,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			0.2 * (1 - 0.6 * u)
 	end)
 	-- Le nom de la rareté, lettre par lettre.
-	local rarity = if opening.mythic then Texts.ChestMythic else Texts.ShopRarities[item.rarity]
+	local rarity = Texts.ShopRarities[item.rarity]
 	local title = ShinyText.word(stage, "Title", rarity .. Texts.TitleMark, 14)
 	title.frame.Position, title.frame.Rotation = UDim2.fromScale(0.5, 0.1), -3
 	local titleSize = (0.5 + 0.09 * rank) * math.min(0.17, 1 / ShinyText.ratio(title)) -- hauteur des lettres, en part de la scène
@@ -580,7 +582,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		Cartoon.corner(ghost, UDim.new(0.08, 0))
 		ghosts[i] = ghost
 	end
-	local card, cardScale, itemName = itemCard(stage, item, if opening.mythic then MYTHIC else Shop.RARITY[item.rarity])
+	local card, cardScale, itemName = itemCard(stage, item, Shop.RARITY[item.rarity])
 	local loaded = false -- le coffre acheté est prêt à tomber
 	task.spawn(function() -- cachés, les autres ne se chargeraient qu'au moment d'apparaître
 		ContentProvider:PreloadAsync({ skins[bought].holder })
@@ -936,6 +938,27 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 	end)
 	return draw, hit, cues -- pour contrôler l'animation image par image, et ses sons
+end
+
+function ChestOpening.start()
+	Net.onClient("ChestOpened", function(id: string, rarity: Catalog.Rarity, itemId: string, coins: number)
+		local chest = Catalog.chestById[id]
+		if chest then
+			local refund: Catalog.Item =
+				{ id = "", name = Texts.ChestRefund:format(coins), category = "Auras", rarity = rarity, price = 0 }
+			ChestOpening.play({ chest = chest.rarity :: any, item = Catalog.byId[itemId] or refund })
+		end
+	end)
+	Net.onClient("MythicFound", function(name: string, itemId: string)
+		local item = Catalog.byId[itemId]
+		local channels = TextChatService:FindFirstChild("TextChannels")
+		local general = channels and channels:FindFirstChild("RBXGeneral")
+		if item and general and general:IsA("TextChannel") then
+			general:DisplaySystemMessage(
+				`<font color="#ff4a45">{Texts.ChestMythicFound:format(name, item.name)}</font>`
+			)
+		end
+	end)
 end
 
 return ChestOpening

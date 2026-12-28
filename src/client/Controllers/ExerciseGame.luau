@@ -51,6 +51,7 @@ type Orb = { gui: TextButton, plate: ImageLabel, bolt: ImageLabel, born: number,
 
 local root: Frame? = nil -- cadre de tous les effets, centré, à l'échelle de l'écran
 local screen: ScreenGui? = nil
+local border: ScreenGui? = nil -- calque des flammes : tout l'écran, encoche du téléphone comprise
 local connection: RBXScriptConnection? = nil
 local motes: { Mote } = {}
 local orb: Orb? = nil
@@ -426,7 +427,7 @@ function ExerciseGame.reveal(tier: number, name: string)
 end
 
 function ExerciseGame.setFury(on: boolean)
-	local gui, parent = screen, root
+	local gui, parent = border, root
 	if on == fury or not (gui and parent) then
 		return
 	end
@@ -473,6 +474,10 @@ function ExerciseGame.close()
 		screen:Destroy()
 		screen = nil
 	end
+	if border then
+		border:Destroy()
+		border = nil
+	end
 	root = nil
 	orb = nil
 	fury = false
@@ -492,6 +497,13 @@ function ExerciseGame.open(onHit: (boolean, number) -> ())
 	gui.DisplayOrder = 7 -- sous les jauges et le bouton (Controllers/ExerciseView)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	screen = gui
+	local full = Instance.new("ScreenGui")
+	full.Name = "ExerciseBorder"
+	full.ResetOnSpawn = false
+	full.ScreenInsets = Enum.ScreenInsets.None -- sinon les flammes sont coupées à côté de l'encoche
+	full.DisplayOrder = 6 -- sous les boutons et les effets
+	full.Parent = gui.Parent
+	border = full
 	local parent = Instance.new("Frame")
 	parent.Name = "Stage"
 	parent.AnchorPoint = Vector2.new(0.5, 0.5)
