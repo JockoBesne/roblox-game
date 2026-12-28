@@ -77,7 +77,11 @@ local function build(run: any): ScreenGui
 		button.Size = UDim2.fromScale(0.34, 0.72)
 	end
 	again.Modal = true -- libère la souris tant que le récap est là
+	local shownAt = os.clock()
 	again.Activated:Connect(function()
+		if os.clock() - shownAt < Config.Round.RecapGuard then
+			return
+		end
 		Net.fireServer("Replay")
 	end)
 	hub.Activated:Connect(Replay.go)
