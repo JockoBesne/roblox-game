@@ -196,7 +196,7 @@ function HelpMenu.start()
 	local shut: () -> ()
 	local function replay()
 		local b = Cartoon.button(list, "Replay", Texts.Tutorial.Replay, Cartoon.GREEN, 26)
-		b.LayoutOrder = 100
+		b.LayoutOrder = -1 -- en haut, sinon il faut descendre pour le trouver
 		b.Size = UDim2.new(1, 0, 0, rowHeight * 0.85)
 		b.Activated:Connect(function()
 			shut()

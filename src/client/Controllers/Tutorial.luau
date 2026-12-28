@@ -25,7 +25,9 @@ local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dash = require(script.Parent.Dash)
 local Figures = require(script.Parent.Figures)
+local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TutorialArrows = require(script.Parent.TutorialArrows)
@@ -138,9 +140,10 @@ local function hide(names: { string }): () -> ()
 	return function()
 		added:Disconnect()
 		prompts:Disconnect()
-		ProximityPromptService.Enabled = true
+		ProximityPromptService.Enabled = not Freeze.held()
 		for gui, enabled in before do
-			gui.Enabled = enabled
+			-- Les Réglages restent ouverts à tous pendant le tuto : ils ont pu changer l'affichage des pièces.
+			gui.Enabled = if gui.Name == "Wallet" then Settings.shown("Coins") else enabled
 		end
 	end
 end
@@ -284,7 +287,7 @@ local function shoot(stadium: Model, step: Step, focus: (boolean) -> ()): boolea
 	while not stopped do
 		RunService.Heartbeat:Wait()
 		local root = rootPart()
-		if not root or not root:IsDescendantOf(workspace) then
+		if not root or root ~= start or not root:IsDescendantOf(workspace) then -- mort, réapparu : on recommence
 			Balls.remove(id, nil)
 			break
 		end
@@ -401,33 +404,55 @@ function Tutorial.play()
 	local view = TutorialView.new(function()
 		stopped = true
 	end)
-	view.cover()
-	local restore = hide(ALL)
-	local stadium = buildStadium(source)
-	enterStadium()
-	-- Sorti du stade (réapparition, chute) : ramené au centre.
-	local guard = RunService.Heartbeat:Connect(function()
-		local root = rootPart()
-		local center, radius = Ballistics.arena()
-		if root and (flat(root.Position - center).Magnitude > radius + 4 or root.Position.Y < center.Y - 5) then
-			enterStadium()
-		end
-	end)
-	-- Pendant l'attente du geste, le monde pâlit : la touche et la balle ressortent.
-	local mood = Instance.new("ColorCorrectionEffect")
-	mood.Parent = Lighting
-	local function focus(on: boolean)
-		TweenService:Create(mood, TweenInfo.new(0.25), {
-			Saturation = if on then -0.45 else 0,
-			Contrast = if on then 0.12 else 0,
-			TintColor = if on then Color3.fromRGB(214, 204, 255) else Color3.new(1, 1, 1),
-		}):Play()
-	end
-	view.progress(0)
-	view.uncover()
-
-	-- Une erreur ne doit jamais laisser un nouveau joueur coincé dans le stade.
+	-- Tout ce qui est à défaire à la fin. Une erreur ne doit jamais laisser un nouveau joueur coincé dans le stade.
+	local undo: { () -> () } = {}
 	local ok, problem = pcall(function(): any
+		view.cover()
+		table.insert(undo, hide(ALL))
+		-- Entré dans la file pendant le rideau : son bouton Quitter est caché, il partirait en plein tuto.
+		local function leaveQueue()
+			if player:GetAttribute("InQueue") == true then
+				Net.fireServer("LeaveQueue")
+			end
+		end
+		local queue = player:GetAttributeChangedSignal("InQueue"):Connect(leaveQueue)
+		table.insert(undo, function()
+			queue:Disconnect()
+		end)
+		leaveQueue()
+
+		local stadium = buildStadium(source)
+		table.insert(undo, function()
+			stadium:Destroy()
+		end)
+		enterStadium()
+		-- Sorti du stade (réapparition, chute) : ramené au centre.
+		local guard = RunService.Heartbeat:Connect(function()
+			local root = rootPart()
+			local center, radius = Ballistics.arena()
+			if root and (flat(root.Position - center).Magnitude > radius + 4 or root.Position.Y < center.Y - 5) then
+				enterStadium()
+			end
+		end)
+		table.insert(undo, function()
+			guard:Disconnect()
+			backToHub()
+		end)
+		-- Pendant l'attente du geste, le monde pâlit : la touche et la balle ressortent.
+		local mood = Instance.new("ColorCorrectionEffect")
+		mood.Parent = Lighting
+		table.insert(undo, function()
+			mood:Destroy()
+		end)
+		local function focus(on: boolean)
+			TweenService:Create(mood, TweenInfo.new(0.25), {
+				Saturation = if on then -0.45 else 0,
+				Contrast = if on then 0.12 else 0,
+				TintColor = if on then Color3.fromRGB(214, 204, 255) else Color3.new(1, 1, 1),
+			}):Play()
+		end
+		view.progress(0)
+		view.uncover()
 		lesson(stadium, view, focus)
 		return nil
 	end)
@@ -437,19 +462,26 @@ function Tutorial.play()
 
 	view.prompt(nil)
 	view.cover()
-	guard:Disconnect()
 	Animations.stop("Victory")
-	backToHub()
 	player:SetAttribute("Combo", nil)
 	player:SetAttribute("ComboUntil", nil)
-	mood:Destroy()
-	stadium:Destroy()
-	restore()
+	for i = #undo, 1, -1 do
+		undo[i]()
+	end
 	Net.fireServer("Tutorial", if ok and not stopped then "Done" else "Skip")
 	view.uncover()
 	view.destroy()
 	player:SetAttribute("InTutorial", nil)
 	running = false
+end
+
+-- Tuto impossible à montrer : compté comme passé, sinon le portail (Systems/Queue) refuserait ce joueur pour toujours.
+local function giveUp(why: string)
+	warn("[Tutorial] abandonné :", why)
+	if player:GetAttribute("Tutorial") == 0 then
+		Net.fireServer("Tutorial", "Start")
+		Net.fireServer("Tutorial", "Skip")
+	end
 end
 
 function Tutorial.start()
@@ -459,14 +491,17 @@ function Tutorial.start()
 	if player:GetAttribute("Tutorial") == 2 then
 		return
 	end
-	local hub = workspace:WaitForChild("Hub", 30)
-	local portal = hub and hub:WaitForChild("PlayNow", 10)
-	local zone = portal and portal:WaitForChild("Zone", 10)
+	local hub = workspace:WaitForChild("Hub", 60)
+	local portal = hub and hub:WaitForChild("PlayNow", 30)
+	local zone = portal and portal:WaitForChild("Zone", 30)
 	if not (zone and zone:IsA("BasePart")) then
+		giveUp("portail introuvable")
 		return
 	end
 	local source = template()
-	if player:GetAttribute("Tutorial") == 0 and source then
+	if not source then
+		giveUp("stade introuvable")
+	elseif player:GetAttribute("Tutorial") == 0 then
 		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { source }) -- prêt quand il arrive au portail
 	end
 
@@ -475,7 +510,7 @@ function Tutorial.start()
 	local text = ""
 	while true do
 		local state = player:GetAttribute("Tutorial")
-		if state == 0 and not showMenus then
+		if state == 0 and source and not showMenus and not Freeze.held() then -- menu ouvert avant la sauvegarde : attendre sa fermeture
 			showMenus = hide(MENUS)
 		elseif state ~= 0 and showMenus then
 			showMenus()

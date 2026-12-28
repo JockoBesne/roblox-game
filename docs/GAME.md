@@ -342,7 +342,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     WEEKS. Join our group so you don't miss it! ». Textes changés à chaque mise à jour.
   - **Le prochain évènement**, avec un compte à rebours (« Starts in 2h 15m »), puis « LIVE NOW! ». Sans évènement
     prévu, la page ne s'affiche pas.
-- **Tuto des nouveaux joueurs** *(Sortie si Paul confirme, #352)* : on apprend en faisant, presque sans texte.
+- **Tuto des nouveaux joueurs** *(Sortie, #352)* : on apprend en faisant, presque sans texte.
   1. **Première arrivée** : des flèches au sol mènent au portail PLAY NOW (« START HERE! »). Les boutons du hub sont
      cachés, sauf les réglages, et le cadeau du jour ne s'ouvre pas encore. Le joueur part seul, sans attendre la file.
   2. **Quatre gestes, 30 s au plus**, dans l'arène Sport : esquiver, sauter, dasher, faire une figure. La touche demandée
