@@ -407,6 +407,9 @@ return {
 	["ShopDescriptions.Emotes"] = "Un emote para lucirte en el hub y entre rondas.",
 
 	["ShopCategories.Offers"] = "OFERTAS",
+	["ChestTap"] = "¡TOCA!",
+	["ChestMythic"] = "MÍTICO",
+	["ChestContinue"] = "TOCA PARA CONTINUAR",
 	["ShopGetCoins"] = "CONSEGUIR MONEDAS",
 	["ShopOffers.Welcome.Name"] = "Pack de bienvenida",
 	["ShopOffers.Welcome.Text"] = "Frost Aura y 5.000 monedas. ¡Solo durante tus primeros 7 días!",
