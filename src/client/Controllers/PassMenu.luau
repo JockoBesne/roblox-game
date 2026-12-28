@@ -46,6 +46,7 @@ type Card = {
 	border: UIStroke,
 	glow: ImageLabel,
 	claimable: boolean,
+	aura: boolean, -- montre une aura, pas des pièces
 	update: (Pass.State, owned: string) -> (), -- owned : attribut Owned (JSON)
 }
 
@@ -177,9 +178,13 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 		border = border,
 		glow = glow,
 		claimable = false,
+		aura = false,
 		update = function(state: Pass.State, owned: string)
 			local claimed = state.Claimed[Pass.key(tier, gold)] == true
-			showPrize(item ~= nil and (claimed or not string.find(owned, `"{item.id}"`, 1, true)))
+			-- À prendre : l'aura si le joueur ne l'a pas. Prise : l'aura s'il l'a (prise en pièces avant les auras sinon).
+			local owns = item ~= nil and string.find(owned, `"{item.id}"`, 1, true) ~= nil
+			card.aura = item ~= nil and claimed == owns
+			showPrize(card.aura)
 			local claimable = Pass.claimable(state, tier, gold)
 			card.claimable = claimable
 			local pair = if gold
@@ -589,7 +594,11 @@ function PassMenu.start()
 			card.update(state, ownedList(player))
 			if onScreen(card) then
 				if taken then
-					fly(card.button, 4, 0)
+					if card.aura then
+						fly(card.button, 0, 4)
+					else
+						fly(card.button, 4, 0)
+					end
 				elseif bought and card.gold then
 					wave += 1
 					local flash = box(card.button, "Flash")
