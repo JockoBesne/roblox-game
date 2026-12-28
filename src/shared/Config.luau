@@ -459,7 +459,16 @@ return {
 			-- arène, les autres sont calculés entre les deux (Util/Reps.weight). Un objet change de rang : revoir ses repères.
 			Weights = {
 				Sport = { { 1, 40 }, { 42, 1200 }, { 60, 5000 } }, -- des haltères, du bois à l'aura suprême
-				Forest = { { 1, 50 }, { 40, 5000 }, { 50, 50000 }, { 60, 1e11 } }, -- rochers, puis montagnes dès le 51
+				-- gland géant, rocher, dolmen, cercle de pierres, grande cascade, montagne, la forêt entière
+				Forest = {
+					{ 1, 40 },
+					{ 22, 6000 },
+					{ 25, 40000 },
+					{ 43, 1e6 },
+					{ 49, 5e7 },
+					{ 52, 5e9 },
+					{ 60, 1e11 },
+				},
 				-- barre, juke-box, voiture, zeppelin, maison, gratte-ciel, planète
 				Neon = {
 					{ 1, 20 },
