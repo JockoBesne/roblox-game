@@ -19,14 +19,14 @@ local Sounds = require(script.Parent.Sounds)
 
 local AuraStormFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
--- Images à publier au nom du groupe ; vide : rien ne s'affiche à cet endroit.
+-- Images d'art/cartes-bonus/effets, publiées au nom du groupe. Vide : rien ne s'affiche à cet endroit.
 local IMAGES = {
-	aura = "", -- aura.flipbook.png : 4 x 4 cases de 256, en boucle
-	ring = "", -- cercle.png : un quart de disque, posé quatre fois
-	floor = "", -- sol.png : pareil
-	bolt1 = "", -- eclair1.png
-	bolt2 = "", -- eclair2.png
-	shock = "", -- choc.flipbook.png : 4 x 4 cases de 256, une seule fois
+	aura = "rbxassetid://92547340167554", -- aura.flipbook.png : 4 x 4 cases de 256, en boucle
+	ring = "rbxassetid://95954733907475", -- cercle.png : un quart de disque, posé quatre fois
+	floor = "rbxassetid://140112144988169", -- sol.png : pareil
+	bolt1 = "rbxassetid://88290099774842", -- eclair1.png
+	bolt2 = "rbxassetid://89364805609862", -- eclair2.png
+	shock = "rbxassetid://82654059721818", -- choc.flipbook.png : 4 x 4 cases de 256, une seule fois
 }
 
 -- Réglages visuels. Secondes depuis le départ de la tempête.

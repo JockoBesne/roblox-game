@@ -18,13 +18,13 @@ local Sounds = require(script.Parent.Sounds)
 
 local EternalShieldFx = {}
 
--- Images à publier au nom du groupe ; vide : rien ne s'affiche à cet endroit.
+-- Images d'art/cartes-bonus/effets, publiées au nom du groupe. Vide : rien ne s'affiche à cet endroit.
 local IMAGES = {
-	runes = "", -- runes.png : 4 x 4 cases de 128, huit éteintes puis huit allumées
-	bubble = "", -- bulle.png
-	ground = "", -- sol.png
-	shard = "", -- eclat.png : 2 x 2
-	star = "", -- etoile.png
+	runes = "rbxassetid://76043023027772", -- runes.png : 4 x 4 cases de 128, huit éteintes puis huit allumées
+	bubble = "rbxassetid://72522408189794", -- bulle.png
+	ground = "rbxassetid://130117326879566", -- sol.png
+	shard = "rbxassetid://83662887114773", -- eclat.png : 2 x 2
+	star = "rbxassetid://92733641440728", -- etoile.png
 }
 
 -- Réglages visuels.

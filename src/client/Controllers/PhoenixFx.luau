@@ -18,13 +18,13 @@ local Ballistics = require(game:GetService("ReplicatedStorage").Shared.Util.Ball
 
 local PhoenixFx = {}
 
--- Images à publier au nom du groupe ; vide : rien ne s'affiche à cet endroit.
+-- Images d'art/cartes-bonus/effets, publiées au nom du groupe. Vide : rien ne s'affiche à cet endroit.
 local IMAGES = {
-	wing = "", -- aile.png : 4 images de 512
-	body = "", -- corps.png : 2 images de 512 x 1024
-	ring = "", -- cercle.png
-	flame = "", -- flamme.flipbook.png : 16 images
-	feather = "", -- plume.png
+	wing = "rbxassetid://118208646902058", -- aile.png : 4 images de 512
+	body = "rbxassetid://90759148002083", -- corps.png : 2 images de 512 x 1024
+	ring = "rbxassetid://83339146926581", -- cercle.png
+	flame = "rbxassetid://131643381060857", -- flamme.flipbook.png : 16 images
+	feather = "rbxassetid://138626286009238", -- plume.png
 }
 
 -- Réglages visuels.

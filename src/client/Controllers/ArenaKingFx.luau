@@ -17,13 +17,13 @@ local Sounds = require(script.Parent.Sounds)
 
 local ArenaKingFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
--- Images à publier au nom du groupe ; vide : rien ne s'affiche à cet endroit.
+-- Images d'art/cartes-bonus/effets, publiées au nom du groupe. Vide : rien ne s'affiche à cet endroit.
 local IMAGES = {
-	crown = "", -- couronne.flipbook.png : 4 x 4 cases de 256, un tiers de tour
-	coin = "", -- piece.flipbook.png : 4 x 4 cases de 128, un demi-tour
-	rays = "", -- rayons.png
-	wave = "", -- onde.png
-	star = "", -- etoile.png (la même que Bouclier éternel)
+	crown = "rbxassetid://134708107480463", -- couronne.flipbook.png : 4 x 4 cases de 256, un tiers de tour
+	coin = "rbxassetid://95334634610606", -- piece.flipbook.png : 4 x 4 cases de 128, un demi-tour
+	rays = "rbxassetid://116784763359505", -- rayons.png
+	wave = "rbxassetid://124480010888746", -- onde.png
+	star = "rbxassetid://92733641440728", -- etoile.png (la même que Bouclier éternel)
 }
 
 -- Réglages visuels.
