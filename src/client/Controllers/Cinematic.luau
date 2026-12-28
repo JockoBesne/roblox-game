@@ -94,7 +94,7 @@ end
 -- Colisée : de l'extérieur, côté soleil, jusqu'au terrain en passant sous l'arcade ouverte, puis César dans sa loge.
 local GATE = math.rad(-159) -- direction de l'arcade (AZ dans blender/entree_colisee.luau)
 local RUN = 5.5 -- secondes ; César prend le relais pendant qu'elle ralentit
-local CAESAR = Vector3.new(0, 35.4, 77.5)
+local CAESAR = Vector3.new(0, 40.5, 78.5) -- son visage : 13 studs de haut avec son socle, sous un toit à 45,5
 local function enterColosseum(t: number): (Vector3, number, number, number)
 	local run = TweenService:GetValue(math.min(t / RUN, 1), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	local radius = math.lerp(230, 40, run)
@@ -104,7 +104,7 @@ local function enterColosseum(t: number): (Vector3, number, number, number)
 	local place = Vector3.new(math.cos(angle) * radius, 6.5 + 40 * outside + 16 * inside, math.sin(angle) * radius)
 	local look = Vector3.new(0, 6.5 + 22 * outside - 3 * inside, 0)
 	local toCaesar, closer = smooth((t - 4.6) / 2.2), smooth((t - 6) / 3)
-	place = place:Lerp(Vector3.new(-7 + 3.5 * closer, 37.2 - 0.4 * closer, 63 + 4.5 * closer), toCaesar)
+	place = place:Lerp(Vector3.new(-14 + 7 * closer, 44.1 - 0.8 * closer, 49.5 + 9 * closer), toCaesar)
 	local yaw, pitch = aim(place, look:Lerp(CAESAR, toCaesar))
 	return place, yaw, pitch, smooth((130 - radius) / 30)
 end
