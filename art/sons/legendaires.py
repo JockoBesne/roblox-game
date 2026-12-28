@@ -79,10 +79,6 @@ def pieces(d, n, debut=0.0):  # n pièces d'or qui tombent et tintent, de moins 
     return y
 
 
-def cuivres(notes, d, force=0.3):  # trompettes : chaque note doublée, un peu désaccordée
-    return mix(d, *[(0, saw(note(s) * k, d, 0.02, d * 0.45, 7) * force, c) for s in notes for k, c in ((1, -0.3), (1.004, 0.3))])
-
-
 def souffle_descend(d=0.62):  # quelque chose de grand descend du ciel
     return forme(vent(d, lambda t: 2400 * 2 ** (-2.4 * t / d), 0.9), (0, 0), (d * 0.7, 1), (d, 0))
 
@@ -92,33 +88,17 @@ def pose(force=1.0):  # la couronne s'arrête net : coup rond et métal précieu
         (0, ring(0.9, [note(12), note(12) * 2.76, note(12) * 4.1], [0.35, 0.18, 0.1], [0.25, 0.14, 0.08]) * force))
 
 
-def roi_cloches():  # A : cloches claires qui montent, accord de cristal et de voix, pièces
+def roi_cloches():  # cloches claires qui montent, accord de cristal et de voix, pièces (choisi par Gweny le 28/12/2026 parmi trois)
     montee = [(0.06 + 0.09 * i, bell(note(s), 1.3, 0.45, 0.2 + 0.02 * i), -0.6 + 0.17 * i) for i, s in enumerate((0, 4, 7, 12, 16, 19, 24))]
     accord = [(T_COURONNE, bell(note(s), 1.7, 0.6, 0.3), c) for s, c in ((12, -0.3), (16, 0.2), (19, -0.1), (24, 0.3))]
     return salle(mix(2.8, (0.15, souffle_descend() * 0.15), *montee, *accord, (T_COURONNE, pose(0.8)),
         (T_COURONNE, choir((0, 7, 12, 16), 1.5, 0.06, 0.9) * 0.4), *pieces(1.6, 13, T_COURONNE + 0.12)), 1.2, 0.28)
 
 
-def roi_fanfare():  # B : trois appels de trompette, accord de cuivres, pièces : l'entrée d'un roi
-    appel = [(0.1, cuivres((7,), 0.24, 0.3)), (0.32, cuivres((7,), 0.2, 0.3)), (0.5, cuivres((12,), 0.34, 0.34))]
-    return salle(mix(2.8, (0.1, souffle_descend() * 0.12), *appel, (T_COURONNE, cuivres((0, 7, 12, 16), 1.3, 0.17)), (T_COURONNE, pose(1.7)),
-        *[(T_COURONNE + 0.06 * i, bell(note(s), 1.0, 0.35, 0.18), 0) for i, s in enumerate((12, 16, 19, 24))],
-        *pieces(1.6, 13, T_COURONNE + 0.12)), 1.3, 0.25)
-
-
-def roi_tresor():  # C : une harpe qui dévale, un gong doré, une vraie cascade de pièces
-    harpe = [(0.03 + 0.045 * i, corde(s, 1.2, 0.3), 0.7 - 0.1 * i) for i, s in enumerate((36, 33, 31, 28, 26, 24, 21, 19, 16, 14, 12, 9, 7, 4, 2))]
-    gong = ring(2.0, [note(-12) * k for k in (1, 1.48, 2.02, 2.74, 3.76)], [0.9, 0.7, 0.5, 0.35, 0.2], [0.5, 0.35, 0.3, 0.2, 0.12])
-    return salle(mix(2.8, *harpe, (T_COURONNE, gong * 0.5), (T_COURONNE, pose(1.6)), (T_COURONNE, corde(12, 1.4, 0.4)), (T_COURONNE, corde(19, 1.4, 0.35)),
-        *pieces(1.9, 26, T_COURONNE + 0.08)), 0.9, 0.22)
-
-
 SONS = {
     "PhenixC": dict(f=phenix, dit="Clochettes qui montent, cri chanté comme une flûte"),  # garder ces noms : ils fixent le hasard, donc le son exact
     "BouclierA": dict(f=bouclier_cristal, dit="Huit notes de cristal qui montent, puis la bulle se referme : clair et précieux", pic=T_FERME),
     "RoiA": dict(f=roi_cloches, dit="Cloches claires qui montent, accord chanté quand la couronne s'arrête, pièces qui tintent", pic=T_COURONNE),
-    "RoiB": dict(f=roi_fanfare, dit="Trois appels de trompette puis un grand accord : l'entrée d'un roi, avec des pièces", pic=T_COURONNE),
-    "RoiC": dict(f=roi_tresor, dit="Une harpe qui descend, un gong doré, une cascade de pièces : le trésor", pic=T_COURONNE),
     "BouclierBrise": dict(f=bouclier_brise, dit="La bulle bloque une balle : du verre fin qui éclate"),
 }
 

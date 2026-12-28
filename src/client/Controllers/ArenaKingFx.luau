@@ -33,9 +33,9 @@ local LEAVE, DURATION = 2, 2.5 -- elle commence à s'effacer, elle a disparu
 local TOP = 34 -- studs au-dessus du sol : départ
 -- Côté de l'image (la couronne en prend les trois quarts) selon la distance de la caméra : géante chez les autres, plus petite
 -- chez soi, pour rester sous le compteur de vague et laisser voir le fond de l'arène.
-local SIZE_BY_DISTANCE, SMALL, BIG = 0.29, 4.6, 9.5 -- studs par stud, studs, studs
+local SIZE_BY_DISTANCE, SMALL, BIG = 0.18, 3, 6.5 -- studs par stud, studs, studs (plus grosse, elle gênait la vue : essai du 28/12)
 local HEAD, ABOVE = 5.7, 0.47 -- arrêt : hauteur de la tête (studs), plus cette part de sa taille
-local RAYS = 2.2 -- fois la taille de la couronne
+local RAYS = 1.9 -- fois la taille de la couronne
 local WAVE, WAVE_TIME = 26, 0.6 -- studs, secondes : l'onde au sol
 local COINS = 3 -- pièces autour du roi
 local ORBIT, ORBIT_HEIGHT, ORBIT_TIME = 2.7, 0.3, 3.2 -- studs du corps, studs au-dessus de son milieu, secondes par tour
