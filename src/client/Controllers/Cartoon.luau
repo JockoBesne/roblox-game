@@ -3,10 +3,22 @@
 -- foncé épais, relief en bas des boutons (bande plus sombre du dégradé), police Fredoka One avec contour.
 -- Pas de init/start : une boîte à outils pour les écrans (Shop, SettingsMenu).
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Texts = require(ReplicatedStorage.Shared.Texts)
+
 local Cartoon = {}
 
 Cartoon.INK = Color3.fromHex("1b1030") -- contours et ombres
-Cartoon.FONT = Font.fromEnum(Enum.Font.FredokaOne)
+-- Fredoka n'a que nos lettres : les autres écritures (russe, chinois, arabe…) y seraient très fines, à côté de chiffres
+-- épais. Pour elles, Nunito en gras, ronde aussi. `text` : un texte écrit dans la langue à afficher.
+function Cartoon.fontFor(text: string): Font
+	if utf8.codepoint(text) >= 0x400 then
+		return Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.Heavy)
+	end
+	return Font.fromEnum(Enum.Font.FredokaOne)
+end
+Cartoon.FONT = Cartoon.fontFor(Texts.Close)
 
 -- Couleurs : { clair, foncé } d'un dégradé de haut en bas.
 export type Pair = { Color3 }
@@ -123,14 +135,20 @@ function Cartoon.setText(b: GuiObject, value: string)
 	end
 end
 
--- Majuscules, accents compris (string.upper ne touche qu'aux lettres sans accent : « DERNIèRE »).
+-- Majuscules, accents et cyrillique compris (string.upper ne touche qu'aux lettres sans accent : « DERNIèRE »).
 function Cartoon.upper(value: string): string
 	-- En UTF-8, de « à » à « þ », la majuscule est 32 plus bas (sauf ÷, qui n'est pas une lettre).
-	return (
-		string.gsub(value:upper(), "\195([\160-\182\184-\190])", function(letter)
-			return "\195" .. string.char(letter:byte() - 32)
-		end)
-	)
+	local text = string.gsub(value:upper():gsub("ß", "SS"), "\195([\160-\182\184-\190])", function(letter)
+		return "\195" .. string.char(letter:byte() - 32)
+	end)
+	-- Russe : а-п, puis р-я (rangées dans le bloc d'octets suivant), puis ё.
+	text = string.gsub(text, "\208([\176-\191])", function(letter)
+		return "\208" .. string.char(letter:byte() - 32)
+	end)
+	text = string.gsub(text, "\209([\128-\143])", function(letter)
+		return "\208" .. string.char(letter:byte() + 32)
+	end)
+	return (string.gsub(text, "\209\145", "\208\129"))
 end
 
 -- Bandeau jaune du haut d'une fenêtre (hauteur en part de la fenêtre), coins du bas droits et trait foncé dessous.

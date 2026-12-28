@@ -28,9 +28,20 @@ Settings.shows = { "Controls", "Combo", "Coins" }
 Settings.touchButtons = { "Jump", "Dash", "Figure", "Emote" }
 -- Langues du menu : « auto » suit le compte Roblox, « en » est la langue de Texts, les autres ont leur fichier dans
 -- Shared/Locales. Nom affiché, dans la langue elle-même : languageNames.
-Settings.languages = { "auto", "en", "fr", "es", "pt" }
-Settings.languageNames =
-	{ en = "English", fr = "Français", es = "Español", pt = "Português" } :: { [string]: string }
+Settings.languages = { "auto", "en", "fr", "es", "pt", "de", "it", "ru", "zh", "ko", "ja", "ar" }
+Settings.languageNames = {
+	en = "English",
+	fr = "Français",
+	es = "Español",
+	pt = "Português",
+	de = "Deutsch",
+	it = "Italiano",
+	ru = "Русский",
+	zh = "简体中文",
+	ko = "한국어",
+	ja = "日本語",
+	ar = "العربية",
+} :: { [string]: string }
 local TOUCH_MAX = 30 -- tailles du bouton de saut : plus large que le plus large des écrans
 Settings.MOUSE_MIN = 0.1 -- jamais 0 : la caméra ne tournerait plus
 Settings.MOUSE_MAX = 3

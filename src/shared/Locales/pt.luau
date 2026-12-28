@@ -490,7 +490,8 @@ return {
 	["Settings.Done"] = "PRONTO",
 	["Settings.Reset"] = "RESTAURAR",
 	["Settings.Language"] = "Idioma",
-	["Settings.LanguageNote"] = "O idioma muda na sua próxima partida ou conexão",
+	["Settings.LanguageNote"] = "O jogo reinicia no idioma escolhido",
+	["Settings.LanguageNoteMatch"] = "O idioma muda quando você voltar ao hub",
 
 	["Achievements.Open"] = "TROFÉUS",
 	["Achievements.Title"] = "MEUS TROFÉUS",
