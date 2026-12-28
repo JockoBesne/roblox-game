@@ -12,6 +12,12 @@ function LivesRules.coinMultiplier(piggyBanks: number, arenaKing: boolean): numb
 	return math.min(1 + c.PiggyBank * piggyBanks + (if arenaKing then c.ArenaKing else 0), c.MaxMultiplier)
 end
 
+-- Ajoute le game pass « Pièces x2 » au multiplicateur de la manche, sous le même maximum.
+function LivesRules.withPass(multiplier: number, pass: boolean): number
+	local c = Config.Coins
+	return math.min(math.max(1, multiplier) + (if pass then c.Pass else 0), c.MaxMultiplier)
+end
+
 -- Pièces pour avoir survécu à la vague `wave` : la base + le palier éventuel, × le multiplicateur (Tirelire).
 function LivesRules.coinsForWave(wave: number, multiplier: number?): number
 	local coins = (Config.Coins.PerWave + (Config.Coins.Milestones[wave] or 0)) * (multiplier or 1)

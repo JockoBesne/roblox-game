@@ -218,6 +218,7 @@ return {
 		Figures = "TRICKS",
 		Counters = "COUNTERS",
 		Emotes = "EMOTES",
+		Offers = "OFFERS", -- offres en Robux, dernier onglet
 	},
 	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
 	ShopDescriptions = {
@@ -226,6 +227,35 @@ return {
 		Figures = "A new style for your tricks.",
 		Counters = "A new look for your combo counter.",
 		Emotes = "An emote to show off in the hub and between rounds.",
+	},
+
+	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.
+	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre l'onglet des offres
+	ShopOffers = {
+		Welcome = {
+			Name = "Welcome Pack",
+			Text = "Frost Aura and 5,000 coins. Only during your first 7 days!",
+		},
+		EpicPack = {
+			Name = "Epic Trio",
+			Text = "Three epic auras: Nine Tails, Raven Moon and Timekeeper.",
+		},
+		CoinPass = {
+			Name = "Coins x2",
+			Text = "Doubles the coins you earn in the Cup, forever. With your bonus cards, x2.5 at most.",
+		},
+		Coins1000 = {
+			Name = "1,000 coins",
+			Text = "Coins to spend in the shop.",
+		},
+		Coins5000 = {
+			Name = "5,000 coins",
+			Text = "Coins to spend in the shop.",
+		},
+		Coins15000 = {
+			Name = "15,000 coins",
+			Text = "Coins to spend in the shop.",
+		},
 	},
 
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
