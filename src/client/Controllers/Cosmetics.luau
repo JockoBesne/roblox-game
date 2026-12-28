@@ -29,6 +29,7 @@ local Ghosts = require(script.Parent.Ghosts)
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
 local MAX_GHOSTS = 5
 local FLOOR_CHECK = 0.05 -- secondes entre deux regards sous les pieds (attribut Grounded)
+local AIR_CHECKS = 2 -- regards de suite sans sol avant d'effacer : une marche ne fait pas clignoter
 local FLOOR_REACH = 0.5 -- studs sous les pieds encore comptés comme « au sol » (pentes, marches)
 local WAIT_PART = 10 -- secondes d'attente des parties du personnage
 
@@ -46,6 +47,7 @@ export type Look = {
 	along: { ParticleEmitter }, -- allumés seulement pendant le dash
 	ground: { ParticleEmitter }, -- couches d'aura visibles seulement les pieds au sol
 	onFloor: boolean,
+	airChecks: number, -- regards de suite sans sol
 	dashes: number, -- numéro du dernier dash : un dash plus récent garde la traînée allumée
 }
 
@@ -185,6 +187,7 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 		along = {},
 		ground = {},
 		onFloor = true,
+		airChecks = 0,
 		start = {},
 		arrival = {},
 		ghosts = 0,
@@ -306,16 +309,21 @@ local function onFloor(character: Model): boolean
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.CollisionGroup = Config.PlayersGroup
 	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true -- une zone invisible n'est pas un sol
 	local reach = humanoid.HipHeight + root.Size.Y / 2 + FLOOR_REACH
 	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), params) ~= nil
 end
 
 -- Efface les couches Grounded en l'air, les ramène à l'atterrissage.
 local function updateGround()
+	if ReplicatedStorage:GetAttribute("Phase") == "End" and ReplicatedStorage:GetAttribute("Won") == true then
+		return -- Controllers/Mogged éteint les personnages pendant sa scène, puis remet ce qu'il a trouvé
+	end
 	for target, look in looks do
 		local character = target.Character
 		if #look.ground > 0 and character then
-			local grounded = onFloor(character)
+			look.airChecks = if onFloor(character) then 0 else look.airChecks + 1
+			local grounded = look.airChecks < AIR_CHECKS
 			if grounded ~= look.onFloor then
 				look.onFloor = grounded
 				for _, emitter in look.ground do
