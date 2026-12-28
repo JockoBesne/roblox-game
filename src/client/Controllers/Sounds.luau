@@ -1,5 +1,5 @@
 --!strict
--- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
+-- Sons du joueur (Config.Sounds), entendus par lui seul, sauf ceux des cartes légendaires (Sounds.moment) : esquive, figure, palier (appelés par Controllers/Combo),
 -- gestes (Sounds.move, appelé par Controllers/MoveFx, Jump et Footsteps), saut avec la carte Ressort
 -- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), ouverture d'un
 -- coffre (Controllers/ChestOpening), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
@@ -50,6 +50,11 @@ export type Name =
 	| "ChestOpen4"
 	| "ChestOpen5"
 	| "ChestCard"
+	| "Phoenix"
+	| "EternalShield"
+	| "EternalBreak"
+	| "ArenaKing"
+	| "AuraStorm"
 
 export type Move =
 	"Jump"
@@ -132,6 +137,19 @@ function Sounds.move(move: Move, loud: number?, pitch: number?)
 	gains[name] = loud or 1
 	player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
 	Sounds.play(name, (pitch or 1) * (1 + (math.random() * 2 - 1) * spread))
+end
+
+-- Grand moment d'une carte légendaire (Config.Sounds.Legendary) : tout le serveur l'entend, moins fort si ce n'est pas le sien.
+function Sounds.moment(name: Name, mine: boolean)
+	local player = players[name]
+	if player then
+		if not mine and player.IsPlaying and gains[name] == 1 then
+			return -- celui d'un autre ne coupe pas le mien
+		end
+		gains[name] = if mine then 1 else Config.Sounds.Legendary[name].Others
+		player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
+		Sounds.play(name)
+	end
 end
 
 -- Geste interrompu : son bruit s'éteint en `seconds`.
@@ -249,6 +267,9 @@ function Sounds.init()
 		for name, setting in group do
 			make(output, name :: any, setting)
 		end
+	end
+	for name, setting in Config.Sounds.Legendary do
+		make(output, name :: any, { Id = setting.Id, Volume = setting.Volume, Speed = setting.Speed })
 	end
 	for move, setting in Config.Sounds.Moves do
 		make(output, `Move{move}` :: any, setting)
