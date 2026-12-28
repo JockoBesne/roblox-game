@@ -386,6 +386,9 @@ return {
 	["ShopDescriptions.Emotes"] = "Une emote à montrer au hub et entre les manches.",
 
 	["ShopCategories.Offers"] = "OFFRES",
+	["ChestTap"] = "TOUCHE !",
+	["ChestMythic"] = "MYTHIQUE",
+	["ChestContinue"] = "TOUCHE POUR CONTINUER",
 	["ShopGetCoins"] = "AVOIR DES PIÈCES",
 	["ShopOffers.Welcome.Name"] = "Pack de bienvenue",
 	["ShopOffers.Welcome.Text"] = "Frost Aura et 5 000 pièces. Seulement pendant tes 7 premiers jours !",
