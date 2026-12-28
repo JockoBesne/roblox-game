@@ -9,7 +9,7 @@
 -- - Jokers (effet durable) : contour lumineux du personnage à la couleur de la carte, plus
 --   Fantôme : volutes bleues ; Phénix : braises qui montent ; Roi de l'arène : pièces d'or (ArenaKingFx).
 -- - Cartes de #227. Les ondes sont des anneaux au sol, à la taille réelle de l'effet : elles ne cachent pas les balles.
---   Onde de choc : anneau bleu. Tempête d'aura : des éclairs vers chaque balle (AuraStormFx). Sans-faute : une médaille
+--   Onde de choc : anneau bleu. Tempête d'aura : un cyclone emporte les balles (AuraStormFx). Sans-faute : une médaille
 --   s'envole au-dessus de la tête. Aimant à frissons : anneau rose à chaque esquive, large comme la zone. Élan : traits de
 --   vent dans le dos. Dos au mur : un cœur bat sur la poitrine quand il n'en reste qu'un. Artiste : taches de peinture au
 --   sol à chaque figure. Bulle d'aura : l'aura se resserre et devient une bulle violette. Pacte du vampire : des

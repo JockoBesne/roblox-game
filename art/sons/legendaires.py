@@ -95,43 +95,59 @@ def roi_cloches():  # cloches claires qui montent, accord de cristal et de voix,
         (T_COURONNE, choir((0, 7, 12, 16), 1.5, 0.06, 0.9) * 0.4), *pieces(1.6, 13, T_COURONNE + 0.12)), 1.2, 0.28)
 
 
-T_ECLAIR = 0.02  # la tempête part tout de suite : les balles éclatent au même instant (AuraStormFx)
+T_LACHE = 1.15  # le cyclone lâche tout : LET_GO dans AuraStormFx ; l'aura s'enflamme à 0, les balles montent entre les deux
 
 
-def claque(force=1.0, aigu=7000):  # l'éclair : un claquement sec, puis de l'électricité qui s'éparpille
-    d = 0.5
-    return mix(d, (0, noise(0.12, 700, aigu) * np.exp(-time(0.12) / 0.022) * 0.9 * force), (0, glide(0.3, 420, 110, 0.08) * 0.8 * force),
-        (0.03, forme(crepite(0.4, 26, 1200, 6000), (0, 1), (0.4, 0)) * 0.3 * force))
+def enflamme(force=1.0):  # l'aura prend d'un coup : « fwoum »
+    souffle = forme(vent(0.55, lambda t: 260 * 2 ** (2.6 * np.minimum(t / 0.16, 1) - 1.6 * t), 1.1), (0, 0), (0.05, 1), (0.16, 0.7), (0.55, 0))
+    return mix(0.6, (0, souffle * 0.9 * force), (0, glide(0.4, 95, 190, 0.16, 0.1) * 0.7 * force))
 
 
-def eclats(n, debut, fin, haut=(1300, 3000), force=0.16):  # les balles qui éclatent l'une après l'autre, de tous les côtés
-    return [(debut + (fin - debut) * i / n + rng.uniform(0, 0.02), bell(rng.uniform(*haut), 0.3, 0.07, force), rng.uniform(-0.8, 0.8)) for i in range(n)]
+def energie(d, bas, haut, force=0.3):  # l'aura gronde et monte : un ton grave et rugueux qui bat
+    t = time(d)
+    f = bas * (haut / bas) ** (t / d) ** 1.4
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    y = np.tanh(2.2 * (np.sin(phase) + 0.5 * np.sin(2.01 * phase) + 0.35 * np.sin(3.02 * phase))) * (0.72 + 0.28 * np.sin(2 * np.pi * 15 * t))
+    return forme(y * force, (0, 0), (0.12, 0.6), (d * 0.9, 1), (d, 0))
 
 
-def tempete_cristal():  # A : claquement clair, notes de cristal qui se répandent avec la vague
-    gamme = [(T_ECLAIR + 0.06 + 0.06 * i, verre(s, 1.0, 0.46 - 0.025 * i), (-1) ** i * (0.15 + 0.08 * i)) for i, s in enumerate((24, 19, 16, 12, 16, 19, 24, 28, 31))]
-    accord = [(T_ECLAIR, bell(note(s), 1.3, 0.45, 0.24)) for s in (0, 7, 12, 16)]
-    return salle(mix(1.9, (T_ECLAIR, claque(1.4, 6000)), *accord, *gamme, *eclats(9, 0.06, 0.4)), 1.1, 0.28)
+def cyclone(d, tours, bas=280, octaves=2.0):  # le vent tourne autour de la tête, de plus en plus vite et de plus en plus haut
+    t = time(d)
+    angle = 2 * np.pi * tours * (t / d) ** 1.6
+    y = vent(d, lambda t: bas * 2 ** (octaves * (t / d) ** 1.3 + 0.35 * np.sin(2 * np.pi * tours * (t / d) ** 1.6)), 0.8)
+    y = forme(y, (0, 0), (0.15, 0.45), (d * 0.92, 1), (d, 0))
+    cote = 0.45 * np.sin(angle)
+    return y * np.stack([1 - cote, 1 + cote])
 
 
-def tempete_harpe():  # B : une harpe électrique qui part dans tous les sens, un souffle qui court au loin
-    cordes = [(T_ECLAIR + 0.035 * i, corde(s, 1.2, 0.34), (-1) ** i * 0.6) for i, s in enumerate((0, 7, 12, 16, 19, 24, 28, 31, 36))]
-    souffle = forme(vent(0.9, lambda t: 700 * 2 ** (2 * t), 0.9), (0, 0.9), (0.15, 1), (0.9, 0))
-    return salle(mix(1.9, (T_ECLAIR, claque(1.7, 5000)), *cordes, (T_ECLAIR, souffle * 0.35), *eclats(9, 0.06, 0.4, (900, 2200), 0.12)), 1.0, 0.25)
+def lache(force=1.0, long=0.9):  # tout part : choc sourd et grand souffle qui s'éloigne
+    souffle = forme(vent(long, lambda t: 1500 * 2 ** (-2.2 * t / long), 1.3), (0, 0.9), (0.04, 1), (long, 0))
+    return mix(long, (0, glide(0.55, 170, 52, 0.17) * 1.2 * force), (0, noise(0.12, 300, 4200) * np.exp(-time(0.12) / 0.03) * 0.8 * force), (0.01, souffle * 0.8 * force))
 
 
-def tempete_tonnerre():  # C : un vrai coup de tonnerre, rond, avec un choeur clair au-dessus
-    return salle(mix(2.4, (T_ECLAIR, claque(1.8, 7000)), (T_ECLAIR, boum(1.5, 0.6) * 0.55), (T_ECLAIR + 0.03, choir((0, 7, 12, 16), 1.5, 0.08, 1.0) * 0.5),
-        *eclats(12, 0.05, 0.5)), 1.5, 0.3)
+def tempete_cyclone():  # A : le vent monte en tournant, puis un gros souffle
+    return salle(mix(2.3, (0, enflamme(0.8)), (0.05, cyclone(1.12, 5) * 0.75), (0.05, energie(1.08, 70, 150, 0.14)), (T_LACHE, lache(1.5, 1.0))), 1.0, 0.2)
+
+
+def tempete_aura():  # B : la montée d'énergie d'un héros d'anime, puis un choc lourd
+    return salle(mix(2.1, (0, enflamme(1.3)), (0.08, energie(1.0, 82, 330, 0.36)), (0.3, cyclone(0.8, 3, 500, 1.6) * 0.35),
+        (T_LACHE, lache(2.2, 0.75)), (T_LACHE, energie(0.5, 120, 55, 0.3))), 0.8, 0.18)
+
+
+def tempete_orage():  # C : ça gronde, les balles s'entrechoquent de plus en plus vite, et ça explose
+    t = time(1.15)
+    gronde = forme(noise(1.15, 70, 420) * (0.7 + 0.3 * np.sin(2 * np.pi * 7 * t + 2 * np.sin(2 * np.pi * 2.3 * t))), (0, 0.2), (1.05, 1), (1.15, 0))
+    chocs = [(0.16 + 0.95 * (1 - (1 - i / 13) ** 1.7), wood(rng.uniform(0.75, 1.3), 0.2) * (0.3 + 0.3 * i / 13), rng.uniform(-0.7, 0.7)) for i in range(13)]
+    return salle(mix(2.7, (0, enflamme(0.7)), (0, gronde * 0.8), (0.1, cyclone(1.05, 4) * 0.35), *chocs, (T_LACHE, boum(1.5, 1.2) * 1.3), (T_LACHE, lache(1.0, 1.0))), 1.2, 0.22)
 
 
 SONS = {
     "PhenixC": dict(f=phenix, dit="Clochettes qui montent, cri chanté comme une flûte"),  # garder ces noms : ils fixent le hasard, donc le son exact
     "BouclierA": dict(f=bouclier_cristal, dit="Huit notes de cristal qui montent, puis la bulle se referme : clair et précieux", pic=T_FERME),
     "RoiA": dict(f=roi_cloches, dit="Cloches claires qui montent, accord chanté quand la couronne s'arrête, pièces qui tintent", pic=T_COURONNE),
-    "TempeteA": dict(f=tempete_cristal, dit="Un claquement clair, puis des notes de cristal qui se répandent", pic=T_ECLAIR),
-    "TempeteB": dict(f=tempete_harpe, dit="Une harpe électrique qui part dans tous les sens, un souffle qui s'éloigne", pic=T_ECLAIR),
-    "TempeteC": dict(f=tempete_tonnerre, dit="Un coup de tonnerre rond, avec un choeur clair au-dessus", pic=T_ECLAIR),
+    "TempeteD": dict(f=tempete_cyclone, dit="Le vent monte en tournant autour de toi, puis un grand souffle emporte tout", pic=T_LACHE),
+    "TempeteE": dict(f=tempete_aura, dit="Une montée d'énergie façon anime, puis un choc lourd", pic=T_LACHE),
+    "TempeteF": dict(f=tempete_orage, dit="Ça gronde, les balles s'entrechoquent, puis ça explose", pic=T_LACHE),
     "BouclierBrise": dict(f=bouclier_brise, dit="La bulle bloque une balle : du verre fin qui éclate"),
 }
 

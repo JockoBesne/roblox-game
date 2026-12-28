@@ -1,8 +1,8 @@
 # Images de l'effet Tempête d'aura (Controllers/AuraStormFx), dessinées par calcul, au trait des cartes.
 #   blender -b --factory-startup --python .claude/skills/roblox-vfx-animation/scripts/blender_job.py -- \
 #     art/cartes-bonus/effets/tempete.py art/cartes-bonus/effets/tempete
-# eclair : bande qui se répète dans la longueur, du joueur à la balle. symbole : l'éclair de la carte. impact : la balle touchée.
-# vague : au sol. etincelle : autour des mains.
+# aura : 16 images de 256 (4 x 4), autour du joueur. impact : la balle qui éclate au ciel. rafale : au sol, à la fin.
+# tourbillon : aux pieds, tant que la tempête est prête. Le cyclone : tempete_cyclone.py.
 import os
 from concurrent.futures import ThreadPoolExecutor
 
@@ -58,36 +58,6 @@ def polygone(c, points):  # distance signée au bord ; > 0 dedans
     return np.where(dedans, loin, -loin)
 
 
-def eclair():  # 128 x 512 : le bas continue le haut
-    c = Toile(512)
-    ys = [0.0, 0.13, -0.09, 0.05, -0.15, 0.1, -0.04, 0.15, -0.12]
-    xs = [-1, -0.8, -0.66, -0.4, -0.24, 0.02, 0.2, 0.46, 0.68]
-    tour = list(zip(xs, ys))
-    ligne = [(x - 2, y) for x, y in tour] + tour + [(x + 2, y) for x, y in tour]
-    branches = [[(-0.66, -0.09), (-0.52, -0.17), (-0.44, -0.12), (-0.33, -0.21)], [(0.02, 0.1), (0.12, 0.18), (0.2, 0.13), (0.32, 0.21)]]
-    couches = ((0.05, SOMBRE), (0.034, OR), (0.022, CLAIR), (0.011, BLANC))
-    for gros, couleur in couches:
-        champ = trait(c, ligne, lambda u: gros)
-        for b in branches:
-            champ = np.maximum(champ, trait(c, b, lambda u: gros * (1 - 0.85 * u) * 0.8))
-        c.poser(champ, couleur)
-    return np.rot90(c.rendu()[192:320])  # un Beam déroule le haut de l'image vers le bas dans sa longueur
-
-
-ECLAIR = [(0.12, 0.86), (-0.46, -0.06), (-0.06, -0.06), (-0.22, -0.86), (0.46, 0.2), (0.06, 0.2), (0.34, 0.86)]  # celui de la carte
-
-
-def symbole():
-    c = Toile(256)
-    r = np.hypot(c.x, c.y)
-    c.poser(np.ones_like(r), (255, 206, 90), 0.55 * np.clip(1 - r, 0, 1) ** 1.6)
-    d = polygone(c, ECLAIR)
-    c.poser(d + 0.075, SOMBRE)
-    c.poser(d, melange((c.y + 1) / 2, (255, 158, 24), OR, CLAIR))
-    c.poser(np.minimum(d - 0.05, (c.x - 0.45 * c.y + 0.02) * -1), (255, 246, 190), 0.75)
-    return c.rendu()
-
-
 def etoile(rayon, creux, n, tourne=0.0):
     return [((rayon if i % 2 == 0 else creux) * np.sin(np.pi * i / n + tourne), (rayon if i % 2 == 0 else creux) * np.cos(np.pi * i / n + tourne))
             for i in range(2 * n)]
@@ -102,28 +72,52 @@ def eclat():  # l'étoile à neuf pointes de la carte, vide au centre : la balle
     return c.rendu()
 
 
-def vague():  # un cercle franc, et devant lui des éclairs qui courent
-    c = Toile(1024, 2)
+def aura(t):  # grandes langues d'énergie qui montent le long du joueur ; t de 0 à 1, puis ça recommence
+    c = Toile(256)
+    champ = 0.42 * (1 - np.hypot(c.x / 0.42, (c.y + 0.34) / 0.5))
+    n = 6
+    for cote in (-1, 1):
+        for i in range(-1, n + 1):
+            u = (i + t + (0.5 if cote > 0 else 0)) / n  # chaque langue avance d'une place, puis la suivante la remplace
+            if not 0 <= u <= 1:
+                continue
+            f = np.pi * (u - 0.42)
+            force = np.sin(np.pi * np.clip(u, 0, 1)) ** 0.7
+            x, y = 0.4 * np.cos(f), -0.34 + 0.46 * np.sin(f)
+            long = (0.36 + 0.42 * u + 0.08 * np.sin(9 * u)) * force
+            points = [(cote * (x - 0.1), y - 0.08), (cote * (x + 0.09 * force), y + 0.16 * long), (cote * (x * 0.86 + 0.08), y + 0.6 * long), (cote * (x * 0.62 + 0.03), y + 1.05 * long)]
+            champ = np.maximum(champ, trait(c, points, lambda v: 0.17 * force * (1 - v) ** 0.8 + 0.001))
+    bat = 0.05 * np.sin(2 * np.pi * t)
+    champ = np.maximum(champ, trait(c, [(0, -0.1), (0.05 * np.cos(2 * np.pi * t), 0.4), (-0.05 * np.cos(2 * np.pi * t), 0.86 + bat)], lambda v: 0.24 * (1 - v) ** 0.8 + 0.001))
+    corps = np.clip((np.hypot(c.x / 0.3, (c.y + 0.32) / 0.5) - 0.8) / 0.3, 0.0, 1)  # à peu près vide là où est le joueur
+    for retrait, couleur in ((-0.03, SOMBRE), (0.0, (240, 134, 20)), (0.035, OR), (0.075, CLAIR), (0.125, BLANC)):
+        c.poser(champ - retrait, couleur)
+    c.a = c.a * (0.1 + 0.9 * corps)
+    return c.rendu()
+
+
+def souffle(taille, n, gros, tours, bords):  # des virgules de vent qui tournent en rond ; bords : rayon au départ et à la pointe
+    c = Toile(taille, 2)
     r, a = np.hypot(c.x, c.y), np.arctan2(c.y, c.x)
-    n = 60
-    u = (a / (2 * np.pi) * n) % 1
-    rang = np.floor(a / (2 * np.pi) * n).astype(int) % n
-    pointes = np.random.default_rng(4).uniform(0.45, 1.0, n)[rang]
-    dent = 0.925 + 0.05 * pointes * np.where(u < 0.62, u / 0.62, (1 - u) / 0.38)  # dents de scie : elles tournent dans un sens
-    corps = np.minimum(dent - r, r - 0.908)
-    c.poser(corps + 0.004, SOMBRE, 0.8)
-    c.poser(corps, melange(np.clip((r - 0.908) / 0.065, 0, 1), CLAIR, OR, (255, 160, 30)))
-    c.poser(0.004 - np.abs(r - 0.917), BLANC)
-    c.poser(np.ones_like(r), (255, 206, 90), 0.3 * np.clip((r - 0.7) / 0.208, 0, 1) ** 3 * (r < 0.908))
+    pas = 2 * np.pi / n
+    a = (a + pas / 2) % pas - pas / 2  # un secteur, les autres sont pareils
+    x, y = r * np.cos(a), r * np.sin(a)
+    chemin = [(rayon, angle) for rayon, angle in zip(np.linspace(*bords, 15), np.linspace(0, tours * 2 * np.pi, 15))]
+    champ = np.full(r.shape, -9.0, np.float32)
+    for j in range(-int(tours * n) - 2, 2):
+        points = [(q * np.cos(b + j * pas), q * np.sin(b + j * pas)) for q, b in chemin]
+        for i, ((ax, ay), (bx, by)) in enumerate(zip(points, points[1:])):
+            dx, dy = bx - ax, by - ay
+            u = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+            part = (i + u) / 14
+            champ = np.maximum(champ, gros * np.sin(np.pi * np.clip(part, 0.001, 0.999) ** 1.6) ** 0.8 - np.hypot(x - ax - u * dx, y - ay - u * dy))
+    for retrait, couleur in ((-0.2, SOMBRE), (0.0, (244, 150, 26)), (0.3, OR), (0.62, BLANC)):
+        c.poser(champ - retrait * gros, couleur)
     return c.rendu()
 
 
-def etincelle():  # petit arc
-    c = Toile(128)
-    points = [(-0.75, -0.3), (-0.3, 0.28), (-0.08, -0.16), (0.34, 0.34), (0.75, -0.08)]
-    for gros, couleur in ((0.17, SOMBRE), (0.115, OR), (0.06, BLANC)):
-        c.poser(trait(c, points, lambda u: gros * (1 - 1.3 * np.abs(u - 0.5))), couleur)
-    return c.rendu()
+def planche(images, colonnes):
+    return np.concatenate([np.concatenate(images[i : i + colonnes], 1) for i in range(0, len(images), colonnes)], 0)
 
 
 def ecrire(nom, rgba):
@@ -136,8 +130,10 @@ def ecrire(nom, rgba):
     img.save()
 
 
-TOUT = {"eclair": eclair, "symbole": symbole, "impact": eclat, "vague": vague, "etincelle": etincelle}
-with ThreadPoolExecutor(5) as equipe:
-    faits = list(equipe.map(lambda f: f(), TOUT.values()))
-for nom, im in zip(TOUT, faits):
+TOUT = [lambda k=k: aura(k / 16) for k in range(16)]
+TOUT += [eclat, lambda: souffle(1024, 11, 0.032, 0.16, (0.72, 0.95)), lambda: souffle(256, 4, 0.085, 0.3, (0.45, 0.86))]
+with ThreadPoolExecutor(6) as equipe:
+    faits = list(equipe.map(lambda f: f(), TOUT))
+ecrire("aura.flipbook", planche(faits[:16], 4))
+for nom, im in zip(("impact", "rafale", "tourbillon"), faits[16:]):
     ecrire(nom, im)
