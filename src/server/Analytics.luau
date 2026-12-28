@@ -95,6 +95,20 @@ function Analytics.onboarding(player: Player, stepName: string)
 	end)
 end
 
+-- Étape du tuto (Shared/Tutorial.steps), à part du parcours ci-dessus : ses étapes sont déjà numérotées en ligne.
+function Analytics.tutorial(player: Player, session: string, step: number, stepName: string)
+	send("tuto", function()
+		AnalyticsService:LogFunnelStepEvent(player, "Tutoriel", session, step, stepName)
+	end)
+end
+
+-- Tuto passé avec le bouton : `done` = gestes réussis avant.
+function Analytics.tutorialSkipped(player: Player, done: number)
+	send("tuto passé", function()
+		AnalyticsService:LogCustomEvent(player, "TutorielPasse", done)
+	end)
+end
+
 -- Le joueur atteint l'arène de rang `arena` (Config.Arena.Order) pour la première fois.
 function Analytics.arenaReached(player: Player, arena: number, arenaName: string)
 	send("arène", function()

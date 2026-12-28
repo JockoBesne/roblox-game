@@ -19,6 +19,7 @@ local ControlsHint = require(script.Parent.ControlsHint)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local Tutorial = require(script.Parent.Tutorial)
 
 local T = Texts.Help
 local PINK: Cartoon.Pair = { Color3.fromHex("ff9bcb"), Color3.fromHex("e0458c") }
@@ -192,11 +193,22 @@ function HelpMenu.start()
 		place(text, 0.38, 0.27, 0.6, 0.46)
 	end
 
+	local shut: () -> ()
+	local function replay()
+		local b = Cartoon.button(list, "Replay", Texts.Tutorial.Replay, Cartoon.GREEN, 26)
+		b.LayoutOrder = 100
+		b.Size = UDim2.new(1, 0, 0, rowHeight * 0.85)
+		b.Activated:Connect(function()
+			shut()
+			Tutorial.play()
+		end)
+	end
+
 	local current = "Rules"
 	local tabButtons: { [string]: TextButton } = {}
 	local function draw()
 		for _, child in list:GetChildren() do
-			if child:IsA("Frame") then
+			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
@@ -213,6 +225,7 @@ function HelpMenu.start()
 			for _, r in rows do
 				key(r[1], r[2])
 			end
+			replay()
 		elseif current == "Bonuses" then
 			info("Cards", T.BonusTitle, T.BonusText)
 			for _, bonus in BonusData.list do
@@ -273,6 +286,9 @@ function HelpMenu.start()
 				release = nil
 			end
 		end
+	end
+	shut = function()
+		setOpen(false)
 	end
 	openButton.Activated:Connect(function()
 		setOpen(true)

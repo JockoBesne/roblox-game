@@ -680,6 +680,18 @@ return {
 	["Gift.Claim"] = "استلم",
 	["Gift.Next"] = "الهدية التالية بعد %d س %02d د",
 
+	["Tutorial.Start"] = "ابدأ هنا!",
+	["Tutorial.Together"] = "العب مع الآخرين!",
+	["Tutorial.Move"] = "تحرّك!",
+	["Tutorial.Jump"] = "اقفز!",
+	["Tutorial.Dash"] = "اندفع!",
+	["Tutorial.Trick"] = "حركة بهلوانية!",
+	["Tutorial.Nice"] = "رائع!",
+	["Tutorial.Again"] = "حاول مجددًا!",
+	["Tutorial.Ready"] = "أنت جاهز!",
+	["Tutorial.Skip"] = "تخطٍّ",
+	["Tutorial.Replay"] = "إعادة الشرح",
+
 	["Arenas.Tab"] = "الساحات",
 	["Arenas.Title"] = "ساحاتي",
 	["Arenas.Where"] = "الموجة %d في الكأس",

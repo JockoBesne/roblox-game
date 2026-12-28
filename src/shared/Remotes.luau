@@ -42,6 +42,7 @@ export type Name =
 	| "OpenChest"
 	| "ChestOpened"
 	| "MythicFound"
+	| "Tutorial"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -81,6 +82,7 @@ local directions: { [Name]: Direction } = {
 	ClaimPassAll = "ToServer", -- hub : récupérer toutes les cases prêtes du passe
 	OpenChest = "ToServer", -- hub : acheter et ouvrir un coffre en pièces
 	ChestOpened = "ToClient", -- ce que contenait le coffre, au joueur concerné
+	Tutorial = "ToServer", -- hub : étape du tuto passée (Shared/Tutorial.steps)
 	MythicFound = "ToClient", -- un autre joueur a gagné un mythique dans un coffre
 }
 

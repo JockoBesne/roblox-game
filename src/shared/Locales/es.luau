@@ -663,6 +663,18 @@ return {
 	["Gift.Claim"] = "RECOGER",
 	["Gift.Next"] = "Próximo regalo en %d h %02d min",
 
+	["Tutorial.Start"] = "¡EMPIEZA AQUÍ!",
+	["Tutorial.Together"] = "¡JUEGA CON LOS DEMÁS!",
+	["Tutorial.Move"] = "¡MUÉVETE!",
+	["Tutorial.Jump"] = "¡SALTA!",
+	["Tutorial.Dash"] = "¡DASH!",
+	["Tutorial.Trick"] = "¡TRUCO!",
+	["Tutorial.Nice"] = "¡BIEN!",
+	["Tutorial.Again"] = "¡OTRA VEZ!",
+	["Tutorial.Ready"] = "¡YA ESTÁS LISTO!",
+	["Tutorial.Skip"] = "SALTAR",
+	["Tutorial.Replay"] = "REPETIR EL TUTORIAL",
+
 	["Arenas.Tab"] = "ARENAS",
 	["Arenas.Title"] = "MIS ARENAS",
 	["Arenas.Where"] = "OLEADA %d EN COPA",

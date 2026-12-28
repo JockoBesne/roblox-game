@@ -680,6 +680,18 @@ return {
 	["Gift.Claim"] = "受け取る",
 	["Gift.Next"] = "次のギフトまで%d時間%02d分",
 
+	["Tutorial.Start"] = "ここからスタート！",
+	["Tutorial.Together"] = "みんなと遊ぼう！",
+	["Tutorial.Move"] = "動け！",
+	["Tutorial.Jump"] = "ジャンプ！",
+	["Tutorial.Dash"] = "ダッシュ！",
+	["Tutorial.Trick"] = "トリック！",
+	["Tutorial.Nice"] = "ナイス！",
+	["Tutorial.Again"] = "もう一回！",
+	["Tutorial.Ready"] = "準備完了！",
+	["Tutorial.Skip"] = "スキップ",
+	["Tutorial.Replay"] = "チュートリアルをもう一度",
+
 	["Arenas.Tab"] = "アリーナ",
 	["Arenas.Title"] = "マイアリーナ",
 	["Arenas.Where"] = "カップのウェーブ %d",

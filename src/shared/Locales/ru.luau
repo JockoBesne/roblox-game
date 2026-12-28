@@ -682,6 +682,18 @@ return {
 	["Gift.Claim"] = "ЗАБРАТЬ",
 	["Gift.Next"] = "Следующий подарок через %d ч %02d мин",
 
+	["Tutorial.Start"] = "НАЧНИ ЗДЕСЬ!",
+	["Tutorial.Together"] = "ИГРАЙ С ДРУГИМИ!",
+	["Tutorial.Move"] = "ДВИГАЙСЯ!",
+	["Tutorial.Jump"] = "ПРЫГАЙ!",
+	["Tutorial.Dash"] = "РЫВОК!",
+	["Tutorial.Trick"] = "ТРЮК!",
+	["Tutorial.Nice"] = "ОТЛИЧНО!",
+	["Tutorial.Again"] = "ЕЩЁ РАЗ!",
+	["Tutorial.Ready"] = "ВСЁ ГОТОВО!",
+	["Tutorial.Skip"] = "ПРОПУСТИТЬ",
+	["Tutorial.Replay"] = "ПРОЙТИ ОБУЧЕНИЕ СНОВА",
+
 	["Arenas.Tab"] = "АРЕНЫ",
 	["Arenas.Title"] = "МОИ АРЕНЫ",
 	["Arenas.Where"] = "ВОЛНА %d В КУБКЕ",
