@@ -242,9 +242,9 @@ def emetteurs(couches):
     return points
 
 
-def ecrire(theme, paliers, bon):
-    """Rojo change le .rbxm en texte, on y range les effets ({palier: couches}), puis il le rechange en .rbxm. bon(palier, x, y, z) : cette
-    place est-elle sur le matériel ?"""
+def ecrire(theme, paliers, bon, attache="Grip"):
+    """Rojo change le .rbxm en texte, on y range les effets ({palier: couches}) sous `attache`, puis il le rechange en .rbxm.
+    bon(palier, x, y, z) : cette place est-elle sur le matériel ?"""
     cible = os.path.abspath(os.path.join(RACINE, "assets", "Training", theme + ".rbxm"))
     modele = {"className": "Folder", "children": [
         {"name": f"T{t}", "className": "Folder", "children": [
@@ -261,7 +261,7 @@ def ecrire(theme, paliers, bon):
         fx = {nom(i): i.findall("Item") for i in ET.parse(os.path.join(d, "fx.rbxmx")).getroot().find("Item").findall("Item")}
         arbre = ET.parse(os.path.join(d, "avant.rbxmx"))
         for modele in arbre.getroot().find("Item").findall("Item"):
-            grip = next(i for i in modele.findall("Item") if nom(i) == "Grip")
+            grip = next(i for i in modele.iter("Item") if nom(i) == attache)
             for i in [i for i in grip.findall("Item") if nom(i) == "Fx"]:  # relançable
                 grip.remove(i)
             for i in fx.get(nom(modele), []):
