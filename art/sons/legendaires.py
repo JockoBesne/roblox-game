@@ -43,7 +43,6 @@ def phenix():  # clair et doux : notes qui montent, cri chanté comme une flûte
         (T_AILES - 0.1, aile() * 0.5), (0.1, forme(brasier(1.6), (0, 0), (0.2, 1), (1.6, 0)) * 0.25)), 1.4, 0.32)
 
 
-
 T_FERME = 0.6  # la bulle se ferme : CLOSE dans EternalShieldFx ; les huit runes s'allument avant, toutes les 0,05 s
 
 
@@ -95,33 +94,9 @@ def roi_cloches():  # cloches claires qui montent, accord de cristal et de voix,
         (T_COURONNE, choir((0, 7, 12, 16), 1.5, 0.06, 0.9) * 0.4), *pieces(1.6, 13, T_COURONNE + 0.12)), 1.2, 0.28)
 
 
-T_LACHE = 1.15  # le cyclone lâche tout : LET_GO dans AuraStormFx ; l'aura s'enflamme à 0, les balles montent entre les deux
-
-
 def enflamme(force=1.0):  # l'aura prend d'un coup : « fwoum »
     souffle = forme(vent(0.55, lambda t: 260 * 2 ** (2.6 * np.minimum(t / 0.16, 1) - 1.6 * t), 1.1), (0, 0), (0.05, 1), (0.16, 0.7), (0.55, 0))
     return mix(0.6, (0, souffle * 0.9 * force), (0, glide(0.4, 95, 190, 0.16, 0.1) * 0.7 * force))
-
-
-def cyclone(d, tours, bas=280, octaves=2.0):  # le vent tourne autour de la tête, de plus en plus vite et de plus en plus haut
-    t = time(d)
-    angle = 2 * np.pi * tours * (t / d) ** 1.6
-    y = vent(d, lambda t: bas * 2 ** (octaves * (t / d) ** 1.3 + 0.35 * np.sin(2 * np.pi * tours * (t / d) ** 1.6)), 0.8)
-    y = forme(y, (0, 0), (0.15, 0.45), (d * 0.92, 1), (d, 0))
-    cote = 0.45 * np.sin(angle)
-    return y * np.stack([1 - cote, 1 + cote])
-
-
-def lache(force=1.0, long=0.9):  # tout part : choc sourd et grand souffle qui s'éloigne
-    souffle = forme(vent(long, lambda t: 1500 * 2 ** (-2.2 * t / long), 1.3), (0, 0.9), (0.04, 1), (long, 0))
-    return mix(long, (0, glide(0.55, 170, 52, 0.17) * 1.2 * force), (0, noise(0.12, 300, 4200) * np.exp(-time(0.12) / 0.03) * 0.8 * force), (0.01, souffle * 0.8 * force))
-
-
-def tempete_orage():  # ça gronde, les balles s'entrechoquent de plus en plus vite, et ça explose
-    t = time(1.15)
-    gronde = forme(noise(1.15, 70, 420) * (0.7 + 0.3 * np.sin(2 * np.pi * 7 * t + 2 * np.sin(2 * np.pi * 2.3 * t))), (0, 0.2), (1.05, 1), (1.15, 0))
-    chocs = [(0.16 + 0.95 * (1 - (1 - i / 13) ** 1.7), wood(rng.uniform(0.75, 1.3), 0.2) * (0.3 + 0.3 * i / 13), rng.uniform(-0.7, 0.7)) for i in range(13)]
-    return salle(mix(2.7, (0, enflamme(0.7)), (0, gronde * 0.8), (0.1, cyclone(1.05, 4) * 0.35), *chocs, (T_LACHE, boum(1.5, 1.2) * 1.3), (T_LACHE, lache(1.0, 1.0))), 1.2, 0.22)
 
 
 T_BORD = 0.85  # l'anneau atteint le bord de l'arène : GROWN dans AuraStormFx ; les arcs partent entre 0,2 et 0,85
@@ -136,20 +111,8 @@ def decharge(haut=1.0, d=0.2, force=1.0):  # un arc : claquement sec, grésillem
     return mix(d + 0.02, (0, corps * np.exp(-t / (0.3 * d)) * 0.9 * force), (0, rape * np.exp(-t / (0.24 * d)) * 0.35 * force), (0, noise(0.018, 900, 7000) * np.exp(-time(0.018) / 0.004) * 1.3 * force))
 
 
-def bourdon(d, f0, f1, force=0.3):  # le courant qui monte : bourdonnement de transformateur
-    t = time(d)
-    phase = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (t / d)) / SR
-    y = np.tanh(2.6 * (np.sin(phase) + 0.6 * np.sin(2 * phase) + 0.5 * np.sin(3 * phase + 0.4) + 0.3 * np.sin(5 * phase)))
-    return forme(y * (0.75 + 0.25 * np.sign(np.sin(2 * np.pi * 27 * t))) * force, (0, 0), (0.06, 0.7), (d * 0.93, 1), (d, 0))
-
-
 def cascade(n, force, d=0.2, bas=0.7, haut=1.3):  # les arcs touchent les balles l'une après l'autre, d'une oreille à l'autre
     return [(0.2 + 0.6 * ((k + rng.uniform(-0.3, 0.3)) / n if k else 0), decharge(rng.uniform(bas, haut), d, force * rng.uniform(0.75, 1.1)), rng.uniform(-0.8, 0.8)) for k in range(n)]
-
-
-def tempete_courant():  # la bobine monte en tension, les arcs claquent, disjonction
-    return salle(mix(1.9, (0, decharge(0.7, 0.3, 0.8)), (0, bourdon(0.86, 58, 176, 0.3)), *cascade(11, 0.75),
-        (T_BORD, decharge(0.5, 0.5, 1.7)), (T_BORD, glide(0.5, 190, 46, 0.16) * 1.6), (T_BORD + 0.06, crepite(0.7, 34) * 0.4)), 0.7, 0.16)
 
 
 def tempete_foudre():  # la foudre au ras du sol : lourd, chaque arc a un impact, le tonnerre roule à la fin
@@ -159,20 +122,11 @@ def tempete_foudre():  # la foudre au ras du sol : lourd, chaque arc a un impact
     return salle(mix(2.7, (0, enflamme(0.7)), *coups, *sourds, (T_BORD, decharge(0.35, 0.6, 1.6)), (T_BORD, boum(1.6, 1.3) * 1.3), (T_BORD + 0.05, roule * 0.6)), 1.2, 0.2)
 
 
-def tempete_deploiement():  # l'aura d'un héros se déploie : souffle qui s'ouvre, arcs nerveux, choc grave et net
-    ouvre = forme(vent(0.86, lambda t: 220 * 2 ** (3.0 * (t / 0.86) ** 1.4), 0.9), (0, 0.2), (0.78, 1), (0.86, 0.1))
-    return salle(mix(1.8, (0, enflamme(1.2)), (0.02, ouvre * 0.7), (0, bourdon(0.84, 80, 240, 0.16)), *cascade(9, 0.5, 0.13, 1.0, 1.7),
-        (T_BORD, lache(2.3, 0.6)), (T_BORD, decharge(0.6, 0.35, 1.0))), 0.6, 0.15)
-
-
 SONS = {
     "PhenixC": dict(f=phenix, dit="Clochettes qui montent, cri chanté comme une flûte"),  # garder ces noms : ils fixent le hasard, donc le son exact
     "BouclierA": dict(f=bouclier_cristal, dit="Huit notes de cristal qui montent, puis la bulle se referme : clair et précieux", pic=T_FERME),
     "RoiA": dict(f=roi_cloches, dit="Cloches claires qui montent, accord chanté quand la couronne s'arrête, pièces qui tintent", pic=T_COURONNE),
-    "TempeteF": dict(f=tempete_orage, dit="Ça gronde, les balles s'entrechoquent, puis ça explose", pic=T_LACHE),
-    "TempeteG": dict(f=tempete_courant, dit="Le courant monte, les arcs claquent en rafale, grosse décharge", pic=T_BORD),
     "TempeteH": dict(f=tempete_foudre, dit="Foudre lourde au ras du sol, un impact par arc, le tonnerre roule", pic=T_BORD),
-    "TempeteI": dict(f=tempete_deploiement, dit="L'aura se déploie dans un souffle, arcs nerveux, choc grave et net", pic=T_BORD),
     "BouclierBrise": dict(f=bouclier_brise, dit="La bulle bloque une balle : du verre fin qui éclate"),
 }
 

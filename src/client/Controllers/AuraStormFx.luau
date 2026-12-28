@@ -21,29 +21,42 @@ local AuraStormFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 -- Images à publier au nom du groupe ; vide : rien ne s'affiche à cet endroit.
 local IMAGES = {
-	aura = "", -- aura.flipbook.png : 4 x 4 cases de 256
-	ring = "", -- cercle.png
-	wind = "", -- vent.png
-	bolt = "", -- eclair.png
-	shock = "", -- choc.flipbook.png : 2 x 2 cases de 256
+	aura = "", -- aura.flipbook.png : 4 x 4 cases de 256, en boucle
+	ring = "", -- cercle.png : un quart de disque, posé quatre fois
+	floor = "", -- sol.png : pareil
+	bolt1 = "", -- eclair1.png
+	bolt2 = "", -- eclair2.png
+	shock = "", -- choc.flipbook.png : 4 x 4 cases de 256, une seule fois
 }
 
 -- Réglages visuels. Secondes depuis le départ de la tempête.
 local OPEN, GROWN = 0.2, 0.85 -- l'anneau part de l'aura, il couvre toute l'arène (le grand choc du son)
 local DURATION = 1.35 -- tout a disparu
 local ARC = 0.26 -- durée d'un arc
-local SHOCK = 0.2 -- la balle touchée crépite, puis disparaît
+local LEAP = 0.05 -- l'arc met ce temps pour aller de l'aura à la balle
+local SHOCK = 0.2 -- la balle touchée crépite, puis éclate (image 6 de choc)
+local SHOCK_ALL = 0.52 -- les 16 images de choc
 local AFTER = 0.4 -- balles éclatées jusque-là après le départ : pour cette tempête
 local MAX_ARCS = 16 -- mobile : au-delà, la balle attend l'anneau mais sans arc
 local FLICKER = 0.045 -- un arc change de forme
 -- Studs.
-local AURA = 9
-local RING_LINE = 0.75 -- place de l'anneau dans son image (1 = le bord)
-local ARC_WIDE, ARC_LONG = 4, 8 -- largeur d'un arc, longueur couverte par une image
-local SWIRL = 3.1 -- rayon du petit anneau aux pieds
+local AURA = 10.5
+local RING_LINE = 0.765 -- place de l'anneau dans son image (1 = le bord)
+local ARC_MIN, ARC_MAX = 3.5, 8 -- largeur de l'image d'un arc : plus il est long, plus elle est large
+local PILLARS = 10 -- petits éclairs dressés sur l'anneau
+local FLOOR = 34 -- la foudre au sol ne grandit pas plus : au-delà, seul l'anneau continue
+local SWIRL = 3.2 -- rayon du petit anneau aux pieds
 local GOLD = Color3.fromRGB(255, 190, 64)
 
-type Arc = { beam: Beam, tip: Attachment, goal: Vector3, at: number, part: BasePart?, hit: boolean }
+type Arc = {
+	beams: { Beam },
+	tip: Attachment,
+	hand: Attachment,
+	goal: Vector3,
+	at: number,
+	part: BasePart?,
+	hit: boolean,
+}
 type Storm = {
 	start: number,
 	center: Vector3,
@@ -51,7 +64,7 @@ type Storm = {
 	count: number,
 	arc: (goal: Vector3, at: number, part: BasePart?) -> (),
 }
-type Disc = { part: Part, beam: Beam, a: Attachment, b: Attachment }
+type Disc = { part: Part, beams: { Beam } }
 
 local spent: { [Player]: boolean } = {} -- tempête déjà partie pendant cette vague
 local storm: Storm? = nil -- la dernière partie
@@ -98,21 +111,32 @@ local function ribbon(parent: Part, image: string): (Beam, Attachment, Attachmen
 	return beam, a, b
 end
 
--- Image posée à plat sur le sol.
+-- Disque à plat sur le sol, fait de quatre quarts : l'image reste nette même à la taille de l'arène.
 local function disc(parent: Instance, name: string, image: string): Disc
 	local part = holder(name, Vector3.one * 0.1)
-	local beam, a, b = ribbon(part, image)
-	beam.FaceCamera = false
+	local beams = {}
+	for i = 1, 4 do
+		local beam = ribbon(part, image)
+		beam.FaceCamera = false
+		beams[i] = beam
+	end
 	part.Parent = parent
-	return { part = part, beam = beam, a = a, b = b }
+	return { part = part, beams = beams }
 end
 
+local FLAT = CFrame.Angles(math.pi / 2, 0, 0) -- la largeur du ruban, à plat
 local function place(it: Disc, center: Vector3, radius: number, turn: number, clear: number)
 	it.part.CFrame = CFrame.new(center) * CFrame.Angles(0, turn, 0)
-	it.a.CFrame = CFrame.new(-radius, 0, 0) * CFrame.Angles(math.pi / 2, 0, 0) -- la largeur du ruban, à plat
-	it.b.CFrame = CFrame.new(radius, 0, 0) * CFrame.Angles(math.pi / 2, 0, 0)
-	it.beam.Width0, it.beam.Width1 = radius * 2, radius * 2
-	it.beam.Transparency = NumberSequence.new(math.clamp(clear, 0, 1))
+	local fade = NumberSequence.new(math.clamp(clear, 0, 1))
+	local lap = radius * 0.0015 -- les quarts se chevauchent d'un pixel : pas de ligne entre eux
+	for i, beam in it.beams do
+		local quarter = CFrame.Angles(0, i * math.pi / 2, 0)
+		local a, b = beam.Attachment0 :: Attachment, beam.Attachment1 :: Attachment
+		a.CFrame = quarter * CFrame.new(-lap, 0, (lap - radius) / 2) * FLAT
+		b.CFrame = quarter * CFrame.new(radius, 0, (lap - radius) / 2) * FLAT
+		beam.Width0, beam.Width1 = radius + lap, radius + lap
+		beam.Transparency = fade
+	end
 end
 
 -- L'électricité court sur la balle touchée, qui devient toute dorée.
@@ -135,33 +159,30 @@ local function shock(parent: Instance, position: Vector3, part: BasePart?)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Enabled = false
 	emitter.Texture = IMAGES.shock
-	emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid2x2
-	emitter.FlipbookMode = Enum.ParticleFlipbookMode.Loop
-	emitter.FlipbookFramerate = NumberRange.new(20)
-	emitter.FlipbookStartRandom = true
+	emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+	emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
 	emitter.LightEmission = 0.25
 	emitter.LightInfluence = 0
 	emitter.Brightness = 1.8
 	emitter.ZOffset = 1.5
-	emitter.Lifetime = NumberRange.new(SHOCK + 0.14)
+	emitter.Lifetime = NumberRange.new(SHOCK_ALL)
 	emitter.Speed = NumberRange.new(0)
 	emitter.Rotation = NumberRange.new(0, 360)
-	-- Serrée sur la balle, puis s'ouvre quand elle disparaît. Taille d'une particule = moitié de sa largeur.
-	emitter.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, size * 0.7),
-		NumberSequenceKeypoint.new(0.6, size * 0.8),
-		NumberSequenceKeypoint.new(1, size * 1.35),
-	})
-	emitter.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0),
-		NumberSequenceKeypoint.new(0.75, 0),
-		NumberSequenceKeypoint.new(1, 1),
-	})
+	emitter.Size = NumberSequence.new(size * 1.7) -- la balle fait 0,3 de la case ; Size = moitié de la largeur
 	emitter.Parent = spot
 	emitter:Emit(1)
 end
 
-type Scene = { folder: Folder, base: Part, aura: Part, label: ImageLabel, ring: Disc, wind: Disc, light: PointLight }
+type Scene = {
+	folder: Folder,
+	base: Part,
+	aura: Part,
+	label: ImageLabel,
+	ring: Disc,
+	floor: Disc,
+	pillars: { Beam },
+	light: PointLight,
+}
 
 local function newScene(): Scene
 	local folder = Instance.new("Folder")
@@ -188,13 +209,20 @@ local function newScene(): Scene
 	label.Parent = gui
 	gui.Parent = aura
 	aura.Parent = folder
+	local pillars = {}
+	for i = 1, PILLARS do
+		local beam = ribbon(base, if i % 2 == 0 then IMAGES.bolt1 else IMAGES.bolt2)
+		beam.FaceCamera = true
+		pillars[i] = beam
+	end
 	return {
 		folder = folder,
 		base = base,
 		aura = aura,
 		label = label,
 		ring = disc(folder, "AuraStormRing", IMAGES.ring),
-		wind = disc(folder, "AuraStormWind", IMAGES.wind),
+		floor = disc(folder, "AuraStormFloor", IMAGES.floor),
+		pillars = pillars,
 		light = light,
 	}
 end
@@ -212,20 +240,70 @@ local function pose(it: Scene, t: number, body: Vector3, center: Vector3, reach:
 	it.base.Position = body
 	local leave = math.clamp((t - GROWN) / (DURATION - GROWN), 0, 1)
 	local lit = math.clamp(t / 0.12, 0, 1)
-	local pulse = math.max(1 - math.abs(t - GROWN) / 0.12, 0) -- elle gonfle au moment du grand choc
-	local size = AURA * (0.5 + 0.5 * lit + 0.14 * math.sin(math.pi * lit) + 0.22 * pulse)
-	it.aura.Size = Vector3.new(size, size * (1 + 0.35 * leave), 0.05)
-	local middle = body + Vector3.new(0, 0.2 * size * (1 + 0.6 * leave), 0)
+	local pulse = math.max(1 - math.abs(t - GROWN) / 0.14, 0) -- elle gonfle au moment du grand choc
+	local size = AURA * (0.45 + 0.55 * lit + 0.18 * math.sin(math.pi * lit) + 0.25 * pulse)
+	local tall = size * (1 + 0.12 * pulse + 0.4 * leave)
+	it.aura.Size = Vector3.new(size * (1 - 0.35 * leave), tall, 0.05)
+	local middle = body + Vector3.new(0, 0.47 * tall - 3.4, 0) -- le bas de la flamme reste aux pieds
 	it.aura.CFrame = CFrame.lookAt(middle, eye) * CFrame.new(0, 0, 1.2) -- derrière le joueur
-	local cell = math.floor(t * 20) % 16
+	local cell = math.floor(t * 22) % 16
 	it.label.ImageRectOffset = Vector2.new(cell % 4, cell // 4) * 256
 	it.label.ImageTransparency = 1 - lit * (1 - leave)
 
-	local radius = math.max(reach * grown(t) * (1 + 0.12 * leave), 2.4 * lit)
-	place(it.ring, center, radius / RING_LINE, 0.9 * t, 1 - lit * (1 - leave))
-	place(it.wind, center - Vector3.new(0, 0.03, 0), radius * 0.95, 5 * t, 1 - 0.75 * lit * (1 - leave) ^ 2)
-	it.light.Range = 16 + 40 * grown(t)
-	it.light.Brightness = (1.2 + 1.6 * pulse) * lit * (1 - leave)
+	local flick = math.floor(t / FLICKER)
+	local radius = math.max(reach * grown(t) * (1 + 0.1 * leave), 2.4 * lit)
+	place(it.ring, center, radius / RING_LINE, 0.7 * t, 1 - lit * (1 - leave) ^ 1.5)
+	local flash = if flick % 3 == 0 then 0.65 else 1 -- la foudre au sol tremble
+	local inside = math.min(radius * 1.02, FLOOR + 6 * grown(t))
+	local tail = 1 - math.clamp((t - 0.55) / (GROWN + 0.1 - 0.55), 0, 1) -- elle s'éteint pendant que l'anneau s'éloigne
+	place(it.floor, center - Vector3.new(0, 0.03, 0), inside, -2.6 * t, 1 - 0.9 * flash * lit * tail)
+	it.light.Range = 14 + 16 * grown(t)
+	it.light.Brightness = (0.6 + 0.9 * pulse) * lit * (1 - leave)
+
+	-- Petits éclairs dressés sur l'anneau : ils sautent d'un endroit à l'autre.
+	local up = t > OPEN and leave < 0.5
+	for i, beam in it.pillars do
+		beam.Enabled = up
+		if up then
+			local angle = 2 * math.pi * ((i * 0.618 + flick * 0.377) % 1)
+			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
+			local foot = center + out * radius
+			local high = (2.5 + 3 * ((i * 0.37 + flick * 0.71) % 1)) * (0.5 + 0.5 * grown(t)) * (1 + 0.6 * pulse)
+			local a, b = beam.Attachment0 :: Attachment, beam.Attachment1 :: Attachment
+			a.WorldPosition, b.WorldPosition = foot, foot + Vector3.new(0, high, 0) + out * high * 0.4
+			beam.Width0, beam.Width1 = high * 0.4, high * 0.15
+		end
+	end
+end
+
+-- Pose un arc à `age` secondes du moment où il touche la balle.
+local function poseArc(arc: Arc, age: number, body: Vector3)
+	local on = age >= -LEAP and age < ARC
+	for _, beam in arc.beams do
+		beam.Enabled = on
+	end
+	if not on then
+		return
+	end
+	local way = arc.goal - body
+	local long = math.max(way.Magnitude, 0.1)
+	local from = body + way / long * math.min(1.6, long / 2) -- le bord de l'aura
+	arc.hand.WorldPosition = from
+	arc.tip.WorldPosition = from:Lerp(arc.goal, math.clamp((age + LEAP) / LEAP, 0.05, 1))
+	arc.hand.WorldCFrame = CFrame.lookAt(from, arc.goal) * CFrame.Angles(0, math.pi / 2, 0) -- l'axe X vers la balle, pour la courbe
+	arc.tip.WorldCFrame = arc.hand.WorldCFrame.Rotation + arc.tip.WorldPosition
+	local flick = math.floor((age + LEAP) / FLICKER)
+	local fade = math.clamp(age / ARC, 0, 1)
+	local wide = math.clamp(long * 0.2, ARC_MIN, ARC_MAX) * (1 - 0.55 * fade ^ 2)
+	local clear = NumberSequence.new(math.max(0, fade - 0.6) / 0.4)
+	for i, beam in arc.beams do -- le tronc, puis un fil plus mince qui s'enroule autour
+		beam.Texture = if (flick + i) % 2 == 0 then IMAGES.bolt1 else IMAGES.bolt2
+		local side = if (flick // 2 + i) % 2 == 0 then 1 else -1
+		local bend = long * (if i == 1 then 0.1 else 0.22) * side
+		beam.CurveSize0, beam.CurveSize1 = bend, -bend
+		beam.Width0, beam.Width1 = wide * (if i == 1 then 1 else 0.5), wide * (if i == 1 then 0.8 else 0.45)
+		beam.Transparency = clear
+	end
 end
 
 -- La tempête part de ce joueur.
@@ -248,14 +326,17 @@ function AuraStormFx.strike(target: Player)
 		if mine.count > MAX_ARCS then
 			return
 		end
-		local beam, hand, tip = ribbon(it.base, IMAGES.bolt)
-		hand.Name = "Hand"
+		local beam, hand, tip = ribbon(it.base, IMAGES.bolt1)
 		beam.FaceCamera = true
-		beam.TextureMode = Enum.TextureMode.Wrap
-		beam.TextureLength = ARC_LONG
+		beam.Segments = 10
 		beam.Brightness = 2
 		beam.Enabled = false
-		table.insert(arcs, { beam = beam, tip = tip, goal = goal, at = at, part = part, hit = false })
+		local thin = beam:Clone()
+		thin.Parent = it.base
+		table.insert(
+			arcs,
+			{ beams = { beam, thin }, hand = hand, tip = tip, goal = goal, at = at, part = part, hit = false }
+		)
 	end
 	storm = mine
 
@@ -268,20 +349,8 @@ function AuraStormFx.strike(target: Player)
 		pose(it, math.min(t, DURATION), body, mine.center, reach, workspace.CurrentCamera.CFrame.Position)
 		for _, arc in arcs do
 			local age = t - arc.at
-			arc.beam.Enabled = age >= 0 and age < ARC
-			if age < 0 or age >= ARC then
-				continue
-			end
-			local way = arc.goal - body
-			local from = arc.beam.Attachment0 :: Attachment
-			from.WorldPosition = body + (if way.Magnitude > 0.1 then way.Unit * 1.6 else Vector3.zero) -- le bord de l'aura
-			arc.tip.WorldPosition = arc.goal
-			local flick = math.floor(age / FLICKER)
-			arc.beam:SetTextureOffset(flick * 0.37 % 1)
-			local wide = ARC_WIDE * (if flick % 2 == 0 then 1 else 0.75) * (1 - 0.6 * (age / ARC) ^ 2)
-			arc.beam.Width0, arc.beam.Width1 = wide * 0.8, wide
-			arc.beam.Transparency = NumberSequence.new(math.max(0, age / ARC - 0.6) / 0.4)
-			if not arc.hit then
+			poseArc(arc, age, body)
+			if age >= 0 and not arc.hit then
 				arc.hit = true
 				shock(it.base, arc.goal, arc.part)
 			end
@@ -290,7 +359,7 @@ function AuraStormFx.strike(target: Player)
 	step()
 	it.folder.Parent = workspace
 	local running = RunService.PreRender:Connect(step)
-	task.delay(DURATION + 0.35, function()
+	task.delay(math.max(DURATION, GROWN + SHOCK_ALL) + 0.1, function()
 		running:Disconnect()
 		it.folder:Destroy()
 		if storm == mine then
@@ -317,13 +386,7 @@ local function turnSwirls()
 	for target, swirl in swirls do
 		local root = rootOf(target)
 		if root then
-			place(
-				swirl,
-				ground(root.Position),
-				SWIRL / 2 * (1 + 0.05 * math.sin(now * 5)),
-				now * 3.2 % (2 * math.pi),
-				0.1
-			)
+			place(swirl, ground(root.Position), SWIRL * (1 + 0.05 * math.sin(now * 5)), now * 1.8 % (2 * math.pi), 0.1)
 		end
 	end
 end
