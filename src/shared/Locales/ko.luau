@@ -817,7 +817,7 @@ return {
 	["BonusCards.Phoenix.name"] = "불사조",
 	["BonusCards.Phoenix.description"] = "하트 1개로 한 번 부활해요",
 	["BonusCards.ArenaKing.name"] = "아레나의 왕",
-	["BonusCards.ArenaKing.description"] = "코인 ×2, 황금 오라",
+	["BonusCards.ArenaKing.description"] = "코인 +100%, 황금 오라",
 	["BonusCards.EternalShield.name"] = "영원한 보호막",
 	["BonusCards.EternalShield.description"] = "공을 막은 뒤 20초마다 방울이 돌아와요",
 	["BonusCards.AuraStorm.name"] = "오라 폭풍",

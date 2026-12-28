@@ -818,7 +818,7 @@ return {
 	["BonusCards.Phoenix.name"] = "Phönix",
 	["BonusCards.Phoenix.description"] = "Du wirst einmal mit 1 Herz wiedergeboren",
 	["BonusCards.ArenaKing.name"] = "König der Arena",
-	["BonusCards.ArenaKing.description"] = "Münzen ×2 und goldene Aura",
+	["BonusCards.ArenaKing.description"] = "+100 % Münzen und goldene Aura",
 	["BonusCards.EternalShield.name"] = "Ewiger Schild",
 	["BonusCards.EternalShield.description"] = "Deine Blase kommt 20 s nach jedem geblockten Ball zurück",
 	["BonusCards.AuraStorm.name"] = "Aura-Sturm",

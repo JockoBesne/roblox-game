@@ -820,7 +820,7 @@ return {
 	["BonusCards.Phoenix.name"] = "Феникс",
 	["BonusCards.Phoenix.description"] = "Ты один раз возрождаешься с 1 сердцем",
 	["BonusCards.ArenaKing.name"] = "Король арены",
-	["BonusCards.ArenaKing.description"] = "Монеты ×2 и золотая аура",
+	["BonusCards.ArenaKing.description"] = "+100% монет и золотая аура",
 	["BonusCards.EternalShield.name"] = "Вечный щит",
 	["BonusCards.EternalShield.description"] = "Пузырь возвращается через 20 с после каждого отбитого мяча",
 	["BonusCards.AuraStorm.name"] = "Буря ауры",

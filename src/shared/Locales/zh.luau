@@ -818,7 +818,7 @@ return {
 	["BonusCards.Phoenix.name"] = "凤凰",
 	["BonusCards.Phoenix.description"] = "以1颗心重生一次",
 	["BonusCards.ArenaKing.name"] = "竞技场之王",
-	["BonusCards.ArenaKing.description"] = "金币×2并获得金色光环",
+	["BonusCards.ArenaKing.description"] = "金币+100%并获得金色光环",
 	["BonusCards.EternalShield.name"] = "永恒护盾",
 	["BonusCards.EternalShield.description"] = "每次挡球后20秒，泡泡重新出现",
 	["BonusCards.AuraStorm.name"] = "光环风暴",

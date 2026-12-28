@@ -818,7 +818,7 @@ return {
 	["BonusCards.Phoenix.name"] = "不死鳥",
 	["BonusCards.Phoenix.description"] = "ハート1つで1回だけ復活",
 	["BonusCards.ArenaKing.name"] = "アリーナの王",
-	["BonusCards.ArenaKing.description"] = "コイン×2と金色のオーラ",
+	["BonusCards.ArenaKing.description"] = "コイン+100%と金色のオーラ",
 	["BonusCards.EternalShield.name"] = "永遠の盾",
 	["BonusCards.EternalShield.description"] = "球を防ぐたび20秒後にバブルが復活",
 	["BonusCards.AuraStorm.name"] = "オーラストーム",

@@ -818,7 +818,7 @@ return {
 	["BonusCards.Phoenix.name"] = "العنقاء",
 	["BonusCards.Phoenix.description"] = "تنبعث مرة واحدة بقلب واحد",
 	["BonusCards.ArenaKing.name"] = "ملك الساحة",
-	["BonusCards.ArenaKing.description"] = "عملات ×2 وهالة ذهبية",
+	["BonusCards.ArenaKing.description"] = "+100% عملات وهالة ذهبية",
 	["BonusCards.EternalShield.name"] = "درع أبدي",
 	["BonusCards.EternalShield.description"] = "تعود فقاعتك بعد 20 ث من كل كرة تصدها",
 	["BonusCards.AuraStorm.name"] = "عاصفة الهالة",

@@ -450,6 +450,11 @@ function SettingsMenu.start()
 		pick.Activated:Connect(function()
 			listing = not listing
 			refresh()
+			-- Téléphone : la liste dépliée remonte en haut, sinon on n'en verrait qu'une ligne.
+			local short = body.AbsoluteSize.Y < 5 * LANGUAGE_ROW
+			task.defer(function() -- hauteur de la liste connue seulement après la mise en page
+				body.CanvasPosition = Vector2.new(0, if listing and short then ROW + 8 else 0)
+			end)
 		end)
 		if listing then
 			order += 1
@@ -461,7 +466,7 @@ function SettingsMenu.start()
 			list.LayoutOrder = order
 			list.Parent = body
 			local grid = Instance.new("UIGridLayout")
-			grid.CellSize = UDim2.new(0.5, -4, 0, LANGUAGE_ROW)
+			grid.CellSize = UDim2.new(1 / 3, -6, 0, LANGUAGE_ROW) -- 3 colonnes : presque tout tient sur un téléphone
 			grid.CellPadding = UDim2.fromOffset(8, 8)
 			grid.SortOrder = Enum.SortOrder.LayoutOrder
 			grid.Parent = list
@@ -598,6 +603,7 @@ function SettingsMenu.start()
 		window.Visible = visible
 		backdrop.Visible = visible
 		open.Visible = not visible
+		gui.DisplayOrder = if visible then 14 else 11 -- ouverte, elle couvre les boutons des autres menus
 		capture = nil
 		message = ""
 		if visible then

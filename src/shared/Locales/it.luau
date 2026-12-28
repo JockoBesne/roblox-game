@@ -818,7 +818,7 @@ return {
 	["BonusCards.Phoenix.name"] = "Fenice",
 	["BonusCards.Phoenix.description"] = "Rinasci una volta con 1 cuore",
 	["BonusCards.ArenaKing.name"] = "Re dell'arena",
-	["BonusCards.ArenaKing.description"] = "Monete ×2 e aura dorata",
+	["BonusCards.ArenaKing.description"] = "+100% di monete e aura dorata",
 	["BonusCards.EternalShield.name"] = "Scudo eterno",
 	["BonusCards.EternalShield.description"] = "La bolla torna 20 s dopo ogni palla bloccata",
 	["BonusCards.AuraStorm.name"] = "Tempesta d'aura",
