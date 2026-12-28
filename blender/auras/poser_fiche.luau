@@ -91,6 +91,9 @@ return function(
 			end
 			local a = Instance.new("Attachment")
 			a.Name, a.Position = nom, Vector3.new(q[1], q[2], q[3]) + decalage
+			if c.auSol then -- en jeu, effacée quand le joueur est en l'air (Controllers/Cosmetics)
+				a:SetAttribute("Grounded", true)
+			end
 			if c.porte then -- point accroché à un objet animé (anim_dragon.luau) : il le déplace à chaque image
 				a:SetAttribute("Porte", c.porte)
 				a:SetAttribute("Ecart", Vector3.new(q[1], q[2], q[3]))
