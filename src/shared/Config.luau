@@ -20,6 +20,7 @@ return {
 		EndDuration = 8, -- récap de fin de manche
 		VictoryEndDuration = 11, -- vague 25 survécue : la scène contre le vampire, puis le temps de lire le récap
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord l'élimination
+		RecapGuard = 0.8, -- « Rejouer » du récap ignore les appuis juste après son apparition (doigts encore sur l'écran)
 		VictoryRecapDelay = 5.2, -- vague 25 survécue : la scène contre le vampire d'abord (Controllers/Mogged)
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
@@ -468,15 +469,26 @@ return {
 			-- arène, les autres sont calculés entre les deux (Util/Reps.weight). Un objet change de rang : revoir ses repères.
 			Weights = {
 				Sport = { { 1, 40 }, { 42, 1200 }, { 60, 5000 } }, -- des haltères, du bois à l'aura suprême
-				Forest = { { 1, 50 }, { 40, 5000 }, { 50, 50000 }, { 60, 1e11 } }, -- rochers, puis montagnes dès le 51
-				-- barre, juke-box, voiture, zeppelin, maison, gratte-ciel, planète
+				-- gland géant, rocher, dolmen, cercle de pierres, grande cascade, montagne, la forêt entière
+				Forest = {
+					{ 1, 40 },
+					{ 22, 6000 },
+					{ 25, 40000 },
+					{ 43, 1e6 },
+					{ 49, 5e7 },
+					{ 52, 5e9 },
+					{ 60, 1e11 },
+				},
+				-- kettlebell, moteur, piano, food truck, métro, grande roue, gratte-ciel, pyramide, planète
 				Neon = {
-					{ 1, 20 },
-					{ 25, 150 },
-					{ 37, 1500 },
-					{ 44, 60000 },
-					{ 45, 100000 },
-					{ 58, 1e9 },
+					{ 1, 24 },
+					{ 10, 200 },
+					{ 30, 500 },
+					{ 32, 3500 },
+					{ 37, 40000 },
+					{ 46, 2.1e6 },
+					{ 53, 3.7e8 },
+					{ 56, 6e9 },
 					{ 60, 1e11 },
 				},
 				-- amphore pleine, éléphant, colonne Trajane, Colisée, Rome
@@ -512,13 +524,15 @@ return {
 				31200, 33500, 35900, 38400, 41000, 43700, 46500, 49400, 52400, 55500, 58700,
 			},
 			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
-			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
+			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse,
+			-- chaque levée comptant FuryGain fois. L'XP ne change pas.
 			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
 			HitReps = 3,
 			StreakMax = 5, -- « Parfait » d'affilée : une répétition de plus à chaque fois, jusqu'à 5 de plus
 			FuryHits = 5,
 			FurySeconds = 10,
 			FurySpeed = 2,
+			FuryGain = 2,
 			-- Pub facultative contre une part (Share) de l'haltère en cours (Systems/ExerciseAd). Product : id du produit
 			-- à créer sur le Creator Hub ; 0 = pas de pub. Secondes : avant la 1re proposition, entre deux, à l'écran.
 			Ad = { Product = 0, Share = 0.15, First = 180, Every = 420, Stay = 30 },

@@ -11,13 +11,15 @@
 --   Attributs optionnels du Folder : Ghosts (nombre de copies fantômes laissées pendant le dash) et GhostColor.
 --   Avec Along, le Trail est facultatif.
 -- - Auras : Folder d'Attachments, chacun accroché à la partie R15 de son attribut Part (UpperTorso par défaut),
---   ses ParticleEmitter émettent en continu. Un Model dedans : des objets animés (Controllers/AuraFx).
+--   ses ParticleEmitter émettent en continu, ou seulement les pieds au sol avec l'attribut Grounded (sol fissuré…) :
+--   ils s'effacent dès que le joueur saute. Un Model dedans : des objets animés (Controllers/AuraFx).
 -- Effet absent des Assets (pas encore fait) : rien ne s'affiche, sans erreur.
 -- Le dash des autres suit l'attribut DashingUntil (serveur) ; le sien part à l'appui (Controllers/Dash).
 
 local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
@@ -26,6 +28,9 @@ local Ghosts = require(script.Parent.Ghosts)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
 local MAX_GHOSTS = 5
+local FLOOR_CHECK = 0.05 -- secondes entre deux regards sous les pieds (attribut Grounded)
+local AIR_CHECKS = 2 -- regards de suite sans sol avant d'effacer : une marche ne fait pas clignoter
+local FLOOR_REACH = 0.5 -- studs sous les pieds encore comptés comme « au sol » (pentes, marches)
 local WAIT_PART = 10 -- secondes d'attente des parties du personnage
 
 type Burst = { point: Attachment, offset: CFrame }
@@ -40,6 +45,9 @@ export type Look = {
 	ghosts: number,
 	ghostColor: Color3,
 	along: { ParticleEmitter }, -- allumés seulement pendant le dash
+	ground: { ParticleEmitter }, -- couches d'aura visibles seulement les pieds au sol
+	onFloor: boolean,
+	airChecks: number, -- regards de suite sans sol
 	dashes: number, -- numéro du dernier dash : un dash plus récent garde la traînée allumée
 }
 
@@ -177,6 +185,9 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 		created = {},
 		root = nil,
 		along = {},
+		ground = {},
+		onFloor = true,
+		airChecks = 0,
 		start = {},
 		arrival = {},
 		ghosts = 0,
@@ -199,6 +210,13 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 				copy.Parent = part
 				table.insert(look.created, copy)
 				table.insert(points, copy)
+				if source:GetAttribute("Grounded") then
+					for _, emitter in copy:GetChildren() do
+						if emitter:IsA("ParticleEmitter") then
+							table.insert(look.ground, emitter)
+						end
+					end
+				end
 			end
 		end
 		look.removeObjects = AuraFx.wear(character, auraFolder.Name, points)
@@ -280,6 +298,47 @@ function Cosmetics.dash(target: Player, duration: number)
 	end
 end
 
+-- Vrai si le personnage a un sol sous les pieds. Un rayon plutôt que FloorMaterial : il vaut aussi pour les autres joueurs.
+local function onFloor(character: Model): boolean
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not (humanoid and root and root:IsA("BasePart")) then
+		return true
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.CollisionGroup = Config.PlayersGroup
+	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true -- une zone invisible n'est pas un sol
+	local reach = humanoid.HipHeight + root.Size.Y / 2 + FLOOR_REACH
+	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), params) ~= nil
+end
+
+-- Efface les couches Grounded en l'air, les ramène à l'atterrissage.
+local function updateGround()
+	if ReplicatedStorage:GetAttribute("Phase") == "End" and ReplicatedStorage:GetAttribute("Won") == true then
+		return -- Controllers/Mogged éteint les personnages pendant sa scène, puis remet ce qu'il a trouvé
+	end
+	for target, look in looks do
+		local character = target.Character
+		if #look.ground > 0 and character then
+			look.airChecks = if onFloor(character) then 0 else look.airChecks + 1
+			local grounded = look.airChecks < AIR_CHECKS
+			if grounded ~= look.onFloor then
+				look.onFloor = grounded
+				for _, emitter in look.ground do
+					emitter.Enabled = grounded
+					if grounded then
+						emitter:Emit(1) -- sans attendre la prochaine naissance (jusqu'à 4 s)
+					else
+						emitter:Clear()
+					end
+				end
+			end
+		end
+	end
+end
+
 local function watch(target: Player): { RBXScriptConnection }
 	refresh(target)
 	return {
@@ -325,6 +384,14 @@ function Cosmetics.start()
 	for _, target in Players:GetPlayers() do
 		add(target)
 	end
+	local waited = 0
+	RunService.Heartbeat:Connect(function(dt)
+		waited += dt
+		if waited >= FLOOR_CHECK then
+			waited = 0
+			updateGround()
+		end
+	end)
 end
 
 return Cosmetics

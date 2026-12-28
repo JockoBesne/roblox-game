@@ -1,7 +1,7 @@
 """Aperçu des effets du matériel de l'arène libre sans Studio, vus de dos comme en jeu, pendant l'exercice.
-Usage : python art/haltere/voir.py [--pierres] fonds sortie.png 0-9,13 [film]
-fonds = dossier de fonds.py (celui de art/pierre avec --pierres) ; film : 6 instants d'un seul palier
-Lit effets_halteres.py ou effets_pierres.py : ce qu'on voit ici est ce qui est écrit dans Sport.rbxm ou Forest.rbxm. Le contour noir passe devant les particules, comme dans Roblox."""
+Usage : python art/haltere/voir.py [--pierres | --charge Gladiator] [--pres] fonds sortie.png 0-9,13 [film]
+fonds = dossier de fonds.py (celui de art/pierre avec --pierres, de art/charge avec --charge) ; film : 6 instants d'un seul palier ; --pres : cadré sur le matériel
+Lit effets_halteres.py, effets_pierres.py ou effets_charges.py : ce qu'on voit ici est ce qui est écrit dans Sport.rbxm ou Forest.rbxm. Le contour noir passe devant les particules, comme dans Roblox."""
 import json
 import math
 import os
@@ -10,11 +10,20 @@ import sys
 import tempfile
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [ICI, os.path.join(ICI, "..", "pierre")]
+sys.path[:0] = [ICI, os.path.join(ICI, "..", "pierre"), os.path.join(ICI, "..", "charge")]
 PIERRES = ["--pierres"] if "--pierres" in sys.argv else []
+PRES = "--pres" in sys.argv
+if PRES:
+    sys.argv.remove("--pres")
 if PIERRES:
     sys.argv.remove("--pierres")
     import effets_pierres as fx  # noqa: E402
+elif "--charge" in sys.argv:
+    i = sys.argv.index("--charge")
+    PIERRES = sys.argv[i : i + 2]
+    del sys.argv[i : i + 2]
+    import effets_charges as fx  # noqa: E402
+    fx.choisir(PIERRES[1])
 else:
     import effets_halteres as fx  # noqa: E402
 
@@ -56,8 +65,9 @@ def rendre(fonds, dossier, t, temps):
     v = np.arange(H)[:, None]
     horizon = ecran((0, sol, -400))[1]
     f = np.clip((v - horizon) / max(H - horizon, 1), 0, 1)
-    ciel = hx("8fb9e4") + (hx("d3e6f7") - hx("8fb9e4")) * np.clip(v / max(horizon, 1), 0, 1)
-    im = np.where((v < horizon)[..., None], ciel[:, None], (hx("7fb871") + (hx("5a9c50") - hx("7fb871")) * f)[:, None]).astype(np.float32)
+    haut, bas, loin, pres = map(hx, getattr(fx, "DECOR", ("8fb9e4", "d3e6f7", "7fb871", "5a9c50")))
+    ciel = haut + (bas - haut) * np.clip(v / max(horizon, 1), 0, 1)
+    im = np.where((v < horizon)[..., None], ciel[:, None], (loin + (pres - loin) * f)[:, None]).astype(np.float32)
     im = np.broadcast_to(im, (H, W, 3)).copy()
     a = art[..., 3:]
     im = im * (1 - a) + art[..., :3] * a
@@ -68,6 +78,11 @@ def rendre(fonds, dossier, t, temps):
         for x0, x1, y0, y1 in boites:
             (g0, h0), (g1, h1) = ecran((x0, y1, 0))[:2], ecran((x1, y0, 0))[:2]
             cadres[nom][max(0, int(h0)):max(0, int(h1)), max(0, int(g0)):max(0, int(g1))] = True
+    if PRES:
+        ys, xs = np.nonzero(cadres["poids"])
+        c = (max(xs[-1] - xs.min(), ys[-1] - ys[0]) + 16) // 2
+        gx, gy = [int(min(max((q.min() + q.max()) // 2, c), max(m - c, c))) for q, m in ((xs, W), (ys, H))]
+        coupe = slice(max(gy - c, 0), gy + c), slice(max(gx - c, 0), gx + c)
     voile = np.zeros((H, W), np.float32)
     # le matériel monte et descend, les particules libres restent où elles sont nées
     squat = lambda q: bouge * math.cos(2 * math.pi * q / 1.2)
@@ -129,7 +144,8 @@ def rendre(fonds, dossier, t, temps):
         gros = np.maximum(gros, np.roll(m, (dy, dx), (0, 1)))
     trait = (gros - m)[..., None]
     im = im * (1 - trait) + hx("1b1030") * trait
-    np.save(f"{dossier}/r_{t}_{temps:.3f}.npy", (im * 255).astype(np.uint8))
+    im = im[coupe] if PRES else im
+    np.save(f"{dossier}/r_{t}_{temps:.3f}.npy", np.ascontiguousarray(im * 255).astype(np.uint8))
 
 
 if __name__ == "__main__":
@@ -142,7 +158,7 @@ if __name__ == "__main__":
     fonds, sortie, liste = sys.argv[1:4]
     only = [t for x in liste.split(",") for t in range(int(x.split("-")[0]), int(x.split("-")[-1]) + 1)]
     vues = [(only[0], T0 + i * 0.17) for i in range(6)] if sys.argv[4:] else [(t, T0) for t in only]
-    noms = json.load(open(os.path.join(fonds, "noms.json"), encoding="utf-8"))
+    noms = getattr(fx, "NOMS", None) or json.load(open(os.path.join(fonds, "noms.json"), encoding="utf-8"))
     with tempfile.TemporaryDirectory() as d:
         for nom in {c["img"] for t in only for _, c in fx.couches(t)}:
             if nom == "Halo":  # fichier de Roblox : une lueur ronde et douce
@@ -152,11 +168,11 @@ if __name__ == "__main__":
             open(f"{d}/{nom}.raw", "wb").write(im.tobytes())
         jobs = [f"{t}@{s:.3f}" for t, s in vues]
         n = min(6, len(jobs))
-        assert not any([p.wait() for p in [subprocess.Popen([BLENDER, os.path.abspath(__file__), *PIERRES, "--calcul", fonds, d, *jobs[i::n]]) for i in range(n)]])
+        assert not any([p.wait() for p in [subprocess.Popen([BLENDER, os.path.abspath(__file__), *PIERRES, *["--pres"] * PRES, "--calcul", fonds, d, *jobs[i::n]]) for i in range(n)]])
         images = [lire(f"{d}/r_{t}_{s:.3f}.npy") for t, s in vues]
         cols = min((5 if PIERRES else 4) if len(vues) > 6 else 3, len(vues))
         w = 2000 // cols
-        h = w * images[0].height // images[0].width
+        h = w if PRES else w * images[0].height // images[0].width
         o = Image.new("RGB", (cols * (w + 8) + 8, -(-len(vues) // cols) * (h + 36) + 8), (28, 24, 44))
         dr, police = ImageDraw.Draw(o), ImageFont.truetype("C:/Windows/Fonts/ariblk.ttf", 20)
         for i, ((t, _), im) in enumerate(zip(vues, images)):

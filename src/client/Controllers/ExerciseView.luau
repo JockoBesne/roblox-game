@@ -32,7 +32,7 @@ local ROOM = 10 -- studs entre la caméra et le bout d'un grand haltère : elle 
 local RECEDE = TweenInfo.new(0.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out) -- recul à un nouvel haltère
 local GRACE = 0.4 -- s après le départ : la touche encore enfoncée n'arrête pas l'exercice
 local LOAD = 10 -- s : au-delà, l'exercice continue sans attendre l'animation
-local RESYNC = 16 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie est comptée d'avance)
+local RESYNC = 40 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie en compte jusqu'à 30 d'avance)
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local BOOST = 2.5 -- s : durée d'un bonus, à double vitesse ; les répétitions gagnées s'y versent levée par levée
@@ -125,7 +125,8 @@ local function advance(character: Model, reps: number)
 	pop()
 end
 
--- Haut d'un squat. En bonus, la boucle va deux fois plus vite : il compte pour moitié, plus sa part du gain.
+-- Haut d'un squat. En bonus, la boucle va deux fois plus vite : il compte pour moitié, plus sa part du gain. En furie, il
+-- compte FuryGain fois ; la part du gain, elle, ne double pas.
 local function onRep()
 	local character = player.Character
 	if not (active and character) then
@@ -135,7 +136,7 @@ local function onRep()
 	if beat then
 		pace(Reps.catchUp(beat, beats()))
 	end
-	local gain = Reps.perSquat(theme(), shown)
+	local gain = Reps.perSquat(theme(), shown) * (if fury then FREE.FuryGain else 1)
 	if boost > 0 then
 		local extra = math.min(pending, share)
 		pending -= extra

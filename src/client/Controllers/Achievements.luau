@@ -6,7 +6,8 @@
 -- - Achievements.unlocked(achievement) : un succès vient d'être débloqué (annonce « Succès débloqué ! »). Pas pour
 --   ceux déjà obtenus à l'arrivée.
 -- - Achievements.equipTitle(id) : porter un titre ("" = aucun) ; hub seulement, le serveur vérifie.
--- - Achievements.showcase(player) : succès en vitrine sur la carte d'un joueur ; value(stat) : un compteur.
+-- - Achievements.showcase(player) : succès en vitrine sur la carte d'un joueur ; value(stat, player?) : un compteur.
+-- - Achievements.unlockedBy(player) : succès obtenus par n'importe quel joueur (id → date).
 -- - Achievements.titleOf(player) : nom du titre porté par n'importe quel joueur, nil sans titre.
 
 local HttpService = game:GetService("HttpService")
@@ -79,9 +80,14 @@ function Achievements.entries(): { Entry }
 	return entries
 end
 
--- Compteur d'un succès, sans plafond (statistiques de carrière).
-function Achievements.value(stat: AchievementList.Stat): number
-	return values[stat] or 0
+-- Compteur d'un succès, sans plafond (statistiques de carrière) ; `who` : un autre joueur.
+function Achievements.value(stat: AchievementList.Stat, who: Player?): number
+	local from = if who and who ~= Players.LocalPlayer then decode(who:GetAttribute("AchievementProgress")) else values
+	return from[stat] or 0
+end
+
+function Achievements.unlockedBy(who: Player): { [string]: number }
+	return decode(who:GetAttribute("Achievements"))
 end
 
 -- Succès en vitrine sur la carte de ce joueur : un id par emplacement, "" = vide.
