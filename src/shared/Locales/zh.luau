@@ -569,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "特技",
 
 	["Profile.Open"] = "我的卡片",
+	["Profile.View"] = "查看卡片",
+	["Profile.PlayerCard"] = "玩家卡片",
+	["Profile.NoTrophies"] = "还没有奖杯",
 	["Profile.Tabs.Card"] = "卡片",
 	["Profile.Tabs.Stats"] = "数据",
 	["Profile.Tabs.Wardrobe"] = "衣橱",

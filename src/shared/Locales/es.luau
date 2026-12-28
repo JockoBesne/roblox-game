@@ -551,6 +551,9 @@ return {
 	["Help.Touch.5.2"] = "Truco",
 
 	["Profile.Open"] = "MI CARTA",
+	["Profile.View"] = "VER CARTA",
+	["Profile.PlayerCard"] = "CARTA DEL JUGADOR",
+	["Profile.NoTrophies"] = "Aún no tiene trofeos",
 	["Profile.Tabs.Card"] = "CARTA",
 	["Profile.Tabs.Wardrobe"] = "VESTUARIO",
 	["Profile.Titles.Card"] = "MI CARTA",

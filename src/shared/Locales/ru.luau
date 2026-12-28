@@ -571,6 +571,9 @@ return {
 	["Help.Touch.5.2"] = "Трюк",
 
 	["Profile.Open"] = "МОЯ КАРТА",
+	["Profile.View"] = "СМОТРЕТЬ КАРТУ",
+	["Profile.PlayerCard"] = "КАРТА ИГРОКА",
+	["Profile.NoTrophies"] = "Трофеев пока нет",
 	["Profile.Tabs.Card"] = "КАРТА",
 	["Profile.Tabs.Stats"] = "СТАТИСТИКА",
 	["Profile.Tabs.Wardrobe"] = "ГАРДЕРОБ",
