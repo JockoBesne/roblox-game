@@ -32,7 +32,7 @@ local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
-local Combo = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Combo = {} -- partie, et hub pour le tuto (Controllers/Tutorial)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local BIG = 5 -- à partir de là : feu, et perdre son combo sur une touche est annoncé

@@ -680,6 +680,18 @@ return {
 	["Gift.Claim"] = "领取",
 	["Gift.Next"] = "%d小时%02d分后领取下一份礼物",
 
+	["Tutorial.Start"] = "从这里开始！",
+	["Tutorial.Together"] = "和大家一起玩！",
+	["Tutorial.Move"] = "移动！",
+	["Tutorial.Jump"] = "跳跃！",
+	["Tutorial.Dash"] = "冲刺！",
+	["Tutorial.Trick"] = "特技！",
+	["Tutorial.Nice"] = "漂亮！",
+	["Tutorial.Again"] = "再来一次！",
+	["Tutorial.Ready"] = "准备好了！",
+	["Tutorial.Skip"] = "跳过",
+	["Tutorial.Replay"] = "重玩教程",
+
 	["Arenas.Tab"] = "竞技场",
 	["Arenas.Title"] = "我的竞技场",
 	["Arenas.Where"] = "杯赛第%d波",

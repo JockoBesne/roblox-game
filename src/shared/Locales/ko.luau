@@ -679,6 +679,18 @@ return {
 	["Gift.Claim"] = "받기",
 	["Gift.Next"] = "다음 선물까지 %d시간 %02d분",
 
+	["Tutorial.Start"] = "여기서 시작!",
+	["Tutorial.Together"] = "함께 플레이하세요!",
+	["Tutorial.Move"] = "움직여요!",
+	["Tutorial.Jump"] = "점프!",
+	["Tutorial.Dash"] = "대시!",
+	["Tutorial.Trick"] = "묘기!",
+	["Tutorial.Nice"] = "좋아요!",
+	["Tutorial.Again"] = "다시!",
+	["Tutorial.Ready"] = "준비 완료!",
+	["Tutorial.Skip"] = "건너뛰기",
+	["Tutorial.Replay"] = "튜토리얼 다시 하기",
+
 	["Arenas.Tab"] = "아레나",
 	["Arenas.Title"] = "내 아레나",
 	["Arenas.Where"] = "컵 웨이브 %d",

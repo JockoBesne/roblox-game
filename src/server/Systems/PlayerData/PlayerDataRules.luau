@@ -78,6 +78,7 @@ export type Data = {
 	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
 	Chests: ChestRules.State, -- coffres : garantie du violet, limite du jour (Systems/Chests)
 	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
+	Tutorial: number, -- tuto (Shared/Tutorial) : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée
 }
 
 local function emptyRun(): Run
@@ -126,6 +127,7 @@ function PlayerDataRules.template(): Data
 		Receipts = {},
 		Chests = ChestRules.empty(),
 		FirstSeen = 0,
+		Tutorial = 0,
 	}
 end
 
@@ -163,6 +165,10 @@ function PlayerDataRules.sanitize(data: Data)
 		if not Level.canWear(raw[field], Level.of(raw.XP)) then
 			raw[field] = 0
 		end
+	end
+	-- Tuto ajouté le 28/12/2026 : ceux qui ont déjà joué ne le voient pas.
+	if raw.Tutorial == 0 and (raw.RoundsPlayed > 0 or raw.XP > 0) then
+		raw.Tutorial = 2
 	end
 	raw.Settings = Settings.clean(raw.Settings)
 	raw.Totals = RunStatsRules.clean(raw.Totals)

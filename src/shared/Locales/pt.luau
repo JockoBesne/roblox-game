@@ -659,6 +659,18 @@ return {
 	["Gift.Claim"] = "PEGAR",
 	["Gift.Next"] = "Próximo presente em %d h %02d min",
 
+	["Tutorial.Start"] = "COMECE AQUI!",
+	["Tutorial.Together"] = "JOGUE COM OS OUTROS!",
+	["Tutorial.Move"] = "MOVA-SE!",
+	["Tutorial.Jump"] = "PULE!",
+	["Tutorial.Dash"] = "DASH!",
+	["Tutorial.Trick"] = "MANOBRA!",
+	["Tutorial.Nice"] = "BOA!",
+	["Tutorial.Again"] = "DE NOVO!",
+	["Tutorial.Ready"] = "TUDO PRONTO!",
+	["Tutorial.Skip"] = "PULAR",
+	["Tutorial.Replay"] = "REFAZER O TUTORIAL",
+
 	["Arenas.Tab"] = "ARENAS",
 	["Arenas.Title"] = "MINHAS ARENAS",
 	["Arenas.Where"] = "ONDA %d NA COPA",

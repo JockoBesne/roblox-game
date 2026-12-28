@@ -28,7 +28,7 @@ type Shown = {
 	still: boolean?, -- Tempête d'aura : figée, elle attend son éclair
 }
 
-local Balls = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Balls = {} -- partie, et hub pour le tuto (Controllers/Tutorial)
 
 local TRAIL_TIME = 1 -- secondes laissées aux particules et traînées pour finir après la balle
 local SHADOW_HEIGHT = 0.1 -- au-dessus du sol et de ses taches de décor
@@ -184,6 +184,11 @@ local function update()
 		end
 	end
 end
+
+-- Tuto : une balle qui n'existe que chez ce joueur (id négatif). `data` reste lu à chaque image : la changer guide la
+-- balle.
+Balls.show = onFired
+Balls.remove = remove
 
 function Balls.start()
 	local newFolder = Instance.new("Folder")
