@@ -108,7 +108,7 @@ Catalog.reserved = {
 	reserved("RavenMoon", "Raven Moon", "Auras", "Epic"), -- ces trois-là : en Robux (#323)
 	reserved("NineTails", "Nine Tails", "Auras", "Epic"),
 	reserved("Timekeeper", "Timekeeper", "Auras", "Epic"),
-	reserved("KingsAura", "King's Aura", "Auras", "Legendary"), -- passe Or, dernier palier (Shared/Pass)
+	reserved("KingsAura", "King's Aura", "Auras", "Legendary"), -- passe Or, dernier palier (Pass.items)
 	reserved("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
 	reserved("Puppeteer", "Puppeteer", "Auras", "Legendary"),
 	reserved("EclipseAura", "Eclipse", "Auras", "Legendary"),

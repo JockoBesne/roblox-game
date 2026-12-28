@@ -60,10 +60,11 @@ function PassRules.claim(data: Data, tier: number, gold: boolean): (number, bool
 		return 0, false
 	end
 	data.Pass.Claimed[Pass.key(tier, gold)] = true
-	data.Coins += reward.coins
-	if reward.item then
+	if reward.item and not data.Owned[reward.item] then
 		data.Owned[reward.item] = true
+		return 0, true
 	end
+	data.Coins += reward.coins
 	return reward.coins, true
 end
 
