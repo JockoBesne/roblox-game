@@ -51,6 +51,8 @@ export type Name =
 	| "ChestOpen5"
 	| "ChestCard"
 	| "Phoenix"
+	| "EternalShield"
+	| "EternalBreak"
 
 export type Move =
 	"Jump"
@@ -139,7 +141,7 @@ end
 function Sounds.moment(name: Name, mine: boolean)
 	local player = players[name]
 	if player then
-		gains[name] = if mine then 1 else Config.Sounds.LegendaryOthers
+		gains[name] = if mine then 1 else Config.Sounds.Legendary[name].Others
 		player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
 		Sounds.play(name)
 	end
@@ -256,10 +258,13 @@ function Sounds.init()
 	make(output, "HoleRumble", Config.Sounds.HoleRumble)
 	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
 	make(output, "HoleBoom", Config.Sounds.HoleBoom)
-	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest, Config.Sounds.Legendary } do
+	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest } do
 		for name, setting in group do
 			make(output, name :: any, setting)
 		end
+	end
+	for name, setting in Config.Sounds.Legendary do
+		make(output, name :: any, { Id = setting.Id, Volume = setting.Volume, Speed = setting.Speed })
 	end
 	for move, setting in Config.Sounds.Moves do
 		make(output, `Move{move}` :: any, setting)
