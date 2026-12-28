@@ -88,6 +88,7 @@ end
 local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
+local BUYING_WAIT = 60 -- secondes : au plus, entre un paiement en Robux et l'arrivée de l'objet
 local COIN_GOLD: Cartoon.Pair = { Color3.fromHex("fff3a0"), Color3.fromHex("ffa51f") }
 
 -- IMAGES, RARITY, rarityTag, wallet, coin et open servent aussi au vestiaire (Controllers/Profile).
@@ -549,6 +550,7 @@ function Shop.start()
 	local currentRarity: Catalog.Rarity? = nil -- nil : toutes
 	local selected: Catalog.Item? = nil
 	local confirmUntil = 0
+	local buying: { [number]: number } = {} -- produit payé dont l'objet n'est pas arrivé → heure où on n'attend plus
 	local tabButtons: { [string]: TextButton } = {}
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
@@ -693,7 +695,12 @@ function Shop.start()
 				MarketplaceService:PromptGamePassPurchase(player, Robux.coinPass)
 			end
 		elseif inRobux(item) then
-			MarketplaceService:PromptProductPurchase(player, (Robux.forItem(item.id) :: Robux.Offer).product)
+			local offer = Robux.forItem(item.id) :: Robux.Offer
+			-- Payé, mais pas encore reçu : ne pas le laisser payer deux fois (les pièces, elles, se rachètent).
+			local once = offer.chest ~= nil or #offer.items > 0
+			if not (once and os.clock() < (buying[offer.product] or 0)) then
+				MarketplaceService:PromptProductPurchase(player, offer.product)
+			end
 		elseif Shop.wallet(player) >= item.price then
 			if os.clock() < confirmUntil then
 				confirmUntil = 0
@@ -715,6 +722,15 @@ function Shop.start()
 			end
 		end
 		showPreview()
+	end)
+
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, product, bought)
+		if userId == player.UserId and bought then
+			buying[product] = os.clock() + BUYING_WAIT
+		end
+	end)
+	player:GetAttributeChangedSignal("Owned"):Connect(function()
+		table.clear(buying) -- reçu
 	end)
 
 	local function card(item: Catalog.Item, order: number, mine: { [string]: boolean }, equipped: { [string]: string })
@@ -1041,17 +1057,23 @@ function Shop.start()
 		end)
 	end
 
-	-- Prix en Robux : demandés une fois à Roblox, qui les adapte à chaque joueur. Raté : le bouton dit seulement BUY.
+	-- Prix en Robux : demandés à Roblox (3 essais), qui les adapte à chaque joueur. Raté : le bouton dit seulement BUY.
 	local function price(id: string, number: number, kind: Enum.InfoType)
 		task.spawn(function()
-			local ok, info = pcall(function()
-				return MarketplaceService:GetProductInfoAsync(number, kind)
-			end)
-			if ok and typeof(info.PriceInRobux) == "number" then
-				prices[id] = info.PriceInRobux
-				if window.Visible then
-					redraw()
+			for try = 1, 3 do
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfoAsync(number, kind)
+				end)
+				if ok then
+					if typeof(info.PriceInRobux) == "number" then
+						prices[id] = info.PriceInRobux
+						if window.Visible then
+							redraw()
+						end
+					end
+					return
 				end
+				task.wait(3 * try)
 			end
 		end)
 	end

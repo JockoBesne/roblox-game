@@ -20,6 +20,9 @@ local Robux = {}
 -- Pas d'essai gratuit sur ce pass : la boutique le montrerait comme déjà acheté.
 Robux.coinPass = 2134523015 -- 299
 
+-- Pièces rendues par Robux payé, si l'achat ne peut plus rien donner : le taux du plus gros paquet (15 000 pour 499).
+Robux.coinsPerRobux = 30
+
 Robux.offers = {
 	{ id = "Welcome", product = 3754648090, items = { "FrostAura" }, coins = 5000, days = 7 }, -- 149
 	{ id = "EpicPack", product = 3754648414, items = { "NineTails", "RavenMoon", "Timekeeper" }, coins = 0 }, -- 699
