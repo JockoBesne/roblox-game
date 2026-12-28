@@ -569,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "Trick",
 
 	["Profile.Open"] = "MEINE KARTE",
+	["Profile.View"] = "KARTE ANSEHEN",
+	["Profile.PlayerCard"] = "SPIELERKARTE",
+	["Profile.NoTrophies"] = "Noch keine Trophäen",
 	["Profile.Tabs.Card"] = "KARTE",
 	["Profile.Tabs.Stats"] = "STATS",
 	["Profile.Tabs.Wardrobe"] = "GARDEROBE",

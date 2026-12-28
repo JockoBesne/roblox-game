@@ -569,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "トリック",
 
 	["Profile.Open"] = "マイカード",
+	["Profile.View"] = "カードを見る",
+	["Profile.PlayerCard"] = "プレイヤーカード",
+	["Profile.NoTrophies"] = "まだトロフィーがありません",
 	["Profile.Tabs.Card"] = "カード",
 	["Profile.Tabs.Stats"] = "記録",
 	["Profile.Tabs.Wardrobe"] = "ワードローブ",

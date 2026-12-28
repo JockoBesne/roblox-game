@@ -569,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "Acrobazia",
 
 	["Profile.Open"] = "LA MIA CARTA",
+	["Profile.View"] = "VEDI CARTA",
+	["Profile.PlayerCard"] = "CARTA GIOCATORE",
+	["Profile.NoTrophies"] = "Ancora nessun trofeo",
 	["Profile.Tabs.Card"] = "CARTA",
 	["Profile.Tabs.Stats"] = "STATS",
 	["Profile.Tabs.Wardrobe"] = "GUARDAROBA",

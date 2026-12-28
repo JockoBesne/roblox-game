@@ -568,6 +568,9 @@ return {
 	["Help.Touch.5.2"] = "트릭",
 
 	["Profile.Open"] = "내 카드",
+	["Profile.View"] = "카드 보기",
+	["Profile.PlayerCard"] = "플레이어 카드",
+	["Profile.NoTrophies"] = "아직 트로피가 없어요",
 	["Profile.Tabs.Card"] = "카드",
 	["Profile.Tabs.Stats"] = "통계",
 	["Profile.Tabs.Wardrobe"] = "옷장",

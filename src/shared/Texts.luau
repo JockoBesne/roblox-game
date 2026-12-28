@@ -455,6 +455,9 @@ return {
 	-- Hub : carte du joueur (Controllers/Profile)
 	Profile = {
 		Open = "MY CARD", -- bouton du hub
+		View = "VIEW CARD", -- près d'un autre joueur du hub
+		PlayerCard = "PLAYER CARD", -- titre de la fenêtre sur la carte d'un autre joueur
+		NoTrophies = "No trophies yet",
 		Tabs = { Card = "CARD", Stats = "STATS", Wardrobe = "LOCKER" },
 		Titles = { Card = "MY CARD", Stats = "MY STATS", Wardrobe = "MY LOCKER" },
 		Badges = "TROPHIES",

@@ -3,12 +3,14 @@
 -- de son niveau ou de celui qu'il a choisi (Controllers/XPBar, attribut CardBorder), portrait, titre porté, 3 succès en vitrine et ses 3 meilleurs chiffres.
 -- Les cartes du top 3 de la semaine sont aussi en géant sur le podium du hub (Controllers/Podium).
 -- - new(parent, player) : remplit `parent` (proportions gardées) ; ses animations s'arrêtent quand il est détruit.
+--   Carte d'un autre joueur : non modifiable.
 -- - draw(parent, read, rim?) : pareil pour n'importe quel joueur, même absent ; `read` donne ce qu'il faut afficher,
 --   `rim` remplace les couleurs du pourtour (podium : or, argent, bronze) et rend la carte non modifiable.
 --   refresh() redessine ce qui a changé ; select(slot) entoure un emplacement ; pressed(slot) : emplacement touché.
 -- - ribbon(parent, achievement?, unlocked) : bandeau d'un titre, dans la couleur de son palier.
 -- Pas de init/start : une boîte à outils pour les écrans.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -101,17 +103,22 @@ local function infoOf(player: Player): Info
 		border = if typeof(border) == "number" then border else 0,
 		title = if typeof(title) == "string" then title else "",
 		showcase = Achievements.showcase(player),
-		stats = { Achievements.value("Wins"), Achievements.value("BestCombo"), Achievements.value("Wave") },
+		stats = {
+			Achievements.value("Wins", player),
+			Achievements.value("BestCombo", player),
+			Achievements.value("Wave", player),
+		},
 	}
 end
 
 function ProfileCard.new(parent: GuiObject, player: Player): Card
 	return ProfileCard.draw(parent, function()
 		return infoOf(player)
-	end)
+	end, nil, player ~= Players.LocalPlayer)
 end
 
-function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoon.Pair?): Card
+function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoon.Pair?, readOnly: boolean?): Card
+	local locked = readOnly or podiumRim ~= nil
 	local first = read()
 	local rim, accent, rainbow = XPBar.colors(Level.border(first.border, first.level))
 
@@ -190,7 +197,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		button.Name = `Slot{i}`
 		button.Text = ""
 		button.AutoButtonColor = false
-		button.Interactable = podiumRim == nil
+		button.Interactable = not locked
 		button.BorderSizePixel = 0
 		place(button, 0.05 + (i - 1) * 0.31, 0.635, 0.28, 0.2)
 		button.Parent = inner
@@ -292,7 +299,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 					if slot.shown then -- pas à l'ouverture : seulement quand on vient de le choisir
 						Sparkles.burst(slot.button, Vector2.new(0.5, 0.5), Cartoon.YELLOW, 4)
 					end
-				elseif not podiumRim then
+				elseif not locked then
 					Cartoon.label(holder, "Plus", "+", 48, Cartoon.MUTED)
 				end
 				slot.shown = id

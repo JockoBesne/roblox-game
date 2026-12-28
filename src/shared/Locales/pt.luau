@@ -548,6 +548,9 @@ return {
 	["Help.Touch.5.2"] = "Manobra",
 
 	["Profile.Open"] = "MEU CARTÃO",
+	["Profile.View"] = "VER CARTÃO",
+	["Profile.PlayerCard"] = "CARTÃO DO JOGADOR",
+	["Profile.NoTrophies"] = "Nenhum troféu ainda",
 	["Profile.Tabs.Card"] = "CARTÃO",
 	["Profile.Tabs.Wardrobe"] = "VESTIÁRIO",
 	["Profile.Titles.Card"] = "MEU CARTÃO",
