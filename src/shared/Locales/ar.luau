@@ -410,7 +410,7 @@ return {
 	["ShopCategories.Emotes"] = "التعبيرات",
 	["ShopCategories.Offers"] = "العروض",
 	["ChestTap"] = "اضغط!",
-	["ChestMythic"] = "خرافية",
+	["ChestMythic"] = "خرافي",
 	["ChestContinue"] = "اضغط للمتابعة",
 	["ShopGetCoins"] = "احصل على عملات",
 	["ShopOffers.Welcome.Name"] = "حزمة الترحيب",
