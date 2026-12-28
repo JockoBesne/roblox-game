@@ -18,23 +18,23 @@ local Robux = {}
 
 -- Game pass « Pièces x2 » : pièces gagnées en Coupe seulement (Config.Coins.Pass). 0 = pas encore créé.
 -- Pas d'essai gratuit sur ce pass : la boutique le montrerait comme déjà acheté.
-Robux.coinPass = 0
+Robux.coinPass = 2134523015 -- 299
 
 Robux.offers = {
-	{ id = "Welcome", product = 0, items = { "FrostAura" }, coins = 5000, days = 7 }, -- 149
-	{ id = "EpicPack", product = 0, items = { "NineTails", "RavenMoon", "Timekeeper" }, coins = 0 }, -- 699
-	{ id = "Coins1000", product = 0, items = {}, coins = 1000 }, -- 49
-	{ id = "Coins5000", product = 0, items = {}, coins = 5000 }, -- 199
-	{ id = "Coins15000", product = 0, items = {}, coins = 15000 }, -- 499
-	{ id = "NineTails", product = 0, items = { "NineTails" }, coins = 0 }, -- 299
-	{ id = "RavenMoon", product = 0, items = { "RavenMoon" }, coins = 0 }, -- 299
-	{ id = "Timekeeper", product = 0, items = { "Timekeeper" }, coins = 0 }, -- 299
-	{ id = "JadeDragon", product = 0, items = { "JadeDragon" }, coins = 0 }, -- 699
-	{ id = "Puppeteer", product = 0, items = { "Puppeteer" }, coins = 0 }, -- 699
-	{ id = "Eclipse", product = 0, items = { "Eclipse" }, coins = 0 }, -- traînée Blackout, mythique : prix à revoir (699 quand elle était légendaire)
-	{ id = "CleanCut", product = 0, items = { "CleanCut" }, coins = 0 }, -- 699
-	{ id = "EclipseAura", product = 0, items = { "EclipseAura" }, coins = 0 }, -- 1 699
-	{ id = "LegendaryChest", product = 0, items = {}, coins = 0, chest = "LegendaryChest" }, -- 499
+	{ id = "Welcome", product = 3754648090, items = { "FrostAura" }, coins = 5000, days = 7 }, -- 149
+	{ id = "EpicPack", product = 3754648414, items = { "NineTails", "RavenMoon", "Timekeeper" }, coins = 0 }, -- 699
+	{ id = "Coins1000", product = 3754648427, items = {}, coins = 1000 }, -- 49
+	{ id = "Coins5000", product = 3754648434, items = {}, coins = 5000 }, -- 199
+	{ id = "Coins15000", product = 3754648438, items = {}, coins = 15000 }, -- 499
+	{ id = "NineTails", product = 3754648446, items = { "NineTails" }, coins = 0 }, -- 299
+	{ id = "RavenMoon", product = 3754648458, items = { "RavenMoon" }, coins = 0 }, -- 299
+	{ id = "Timekeeper", product = 3754648466, items = { "Timekeeper" }, coins = 0 }, -- 299
+	{ id = "JadeDragon", product = 3754648473, items = { "JadeDragon" }, coins = 0 }, -- 699
+	{ id = "Puppeteer", product = 3754648478, items = { "Puppeteer" }, coins = 0 }, -- 699
+	{ id = "Eclipse", product = 0, items = { "Eclipse" }, coins = 0 }, -- traînée Blackout : produit 3754648484 créé à 699, hors vente tant que Gwendal n'a pas confirmé rareté et prix
+	{ id = "CleanCut", product = 3754648496, items = { "CleanCut" }, coins = 0 }, -- 699
+	{ id = "EclipseAura", product = 3754648504, items = { "EclipseAura" }, coins = 0 }, -- 1 699
+	{ id = "LegendaryChest", product = 3754648512, items = {}, coins = 0, chest = "LegendaryChest" }, -- 499
 } :: { Offer }
 
 function Robux.byProduct(product: number): Offer?

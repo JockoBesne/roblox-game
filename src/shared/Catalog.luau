@@ -92,7 +92,7 @@ Catalog.items = {
 	item("SkySurfer", "Sky Surfer", "Figures", "Epic"),
 	item("TigerInstinct", "Tiger Instinct", "Figures", "Legendary", 40000),
 	-- Compteurs de combo (0) : pas encore dessinés (#160)
-	-- Emotes (16)
+	-- Emotes (15 ; la 16e, CleanCut, se vend en Robux)
 	item("PeaceSign", "Peace Sign", "Emotes", "Common"),
 	item("Clap", "Clap", "Emotes", "Common"),
 	item("LetsGo", "Let's Go!", "Emotes", "Common"),
@@ -108,7 +108,6 @@ Catalog.items = {
 	item("PowerUp", "Power Up", "Emotes", "Epic"),
 	item("DontLookBack", "Don't Look Back", "Emotes", "Epic"),
 	item("Untouchable", "Untouchable", "Emotes", "Epic"),
-	item("CleanCut", "Clean Cut", "Emotes", "Legendary"),
 } :: { Item }
 
 -- Objets jamais vendus en pièces : absents de la boutique, et leur prix infini rend l'achat impossible. Celui qui en a
@@ -124,6 +123,7 @@ Catalog.reserved = {
 	reserved("KingsAura", "King's Aura", "Auras", "Legendary"), -- passe Or, dernier palier (Pass.items)
 	reserved("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
 	reserved("Puppeteer", "Puppeteer", "Auras", "Legendary"),
+	reserved("CleanCut", "Clean Cut", "Emotes", "Legendary"),
 	reserved("EclipseAura", "Eclipse", "Auras", "Mythic"),
 	reserved("Eclipse", "Blackout", "Trails", "Mythic"), -- id inchangé : il est dans les sauvegardes
 } :: { Item }
@@ -163,7 +163,7 @@ Catalog.chests = {
 		pity = { after = 15, odds = { Legendary = 90, Mythic = 10 } :: { [Rarity]: number } },
 	},
 	{
-		id = "LegendaryChest", -- 499 Robux : produit à créer (Shared/Robux)
+		id = "LegendaryChest", -- 499 Robux (Shared/Robux)
 		rarity = "Legendary",
 		odds = { Legendary = 100 },
 		only = { Legendary = { "JadeDragon", "Puppeteer", "CleanCut" } },
