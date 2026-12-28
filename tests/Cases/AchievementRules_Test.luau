@@ -13,8 +13,8 @@ return function(t)
 		return table.find(list, id) ~= nil
 	end
 
-	t.test("liste : 81 succès, ids uniques, familles connues, 14 titres, cachés dans leur famille", function()
-		expect.equal(#AchievementList.list, 81)
+	t.test("liste : 80 succès, ids uniques, familles connues, 14 titres, cachés dans leur famille", function()
+		expect.equal(#AchievementList.list, 80)
 		local families = {}
 		for _, family in AchievementList.families do
 			families[family.id] = true

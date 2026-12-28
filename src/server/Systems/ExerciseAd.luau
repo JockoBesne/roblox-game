@@ -24,6 +24,10 @@ local ExerciseAd = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 type Receipt = { PlayerId: number, ProductId: number, PurchaseId: string }
 
+local function theme(): string
+	return Config.Arena.Order[Round.getState().arena]
+end
+
 local watching: { [Player]: boolean } = {}
 
 local function watch(player: Player)
@@ -31,7 +35,7 @@ local function watch(player: Player)
 	if AD.Product == 0 or watching[player] or not Round.isFree() or typeof(reps) ~= "number" then
 		return
 	end
-	if Reps.adBonus(reps) == 0 then
+	if Reps.adBonus(theme(), reps) == 0 then
 		return
 	end
 	watching[player] = true
@@ -50,12 +54,12 @@ function ExerciseAd.processReceipt(receipt: Receipt): Enum.ProductPurchaseDecisi
 	if not player or receipt.ProductId ~= AD.Product or not Round.isFree() then
 		return later -- donnée à la prochaine visite d'une arène libre
 	end
-	local theme = Config.Arena.Order[Round.getState().arena]
+	local arena = theme()
 	PlayerData.apply(player, function(data)
 		if PlayerDataRules.receive(data, receipt.PurchaseId) then
-			local reps = data.Training.Reps[theme] or 0
-			local bonus = Reps.adBonus(reps)
-			data.Training.Reps[theme] = reps + bonus
+			local reps = data.Training.Reps[arena] or 0
+			local bonus = Reps.adBonus(arena, reps)
+			data.Training.Reps[arena] = reps + bonus
 			local before = player:GetAttribute("ExerciseBoost")
 			player:SetAttribute("ExerciseReps", reps + bonus)
 			player:SetAttribute("ExerciseBoost", (if typeof(before) == "number" then before else 0) + bonus)

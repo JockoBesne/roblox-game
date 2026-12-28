@@ -48,7 +48,7 @@ local list: { Bonus } = {
 		name = "Double Dash",
 		description = "2 dashes in a row before recharging",
 	},
-	{ id = "ExtraLife", rarity = "Rare", max = 1, name = "Extra Life", description = "+1 heart (5 max)" },
+	{ id = "ExtraLife", rarity = "Rare", max = 1, name = "Extra Life", description = "+1 heart" },
 	{
 		id = "BubbleShield",
 		rarity = "Rare",
