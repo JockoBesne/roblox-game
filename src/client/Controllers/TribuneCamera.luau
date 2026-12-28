@@ -43,6 +43,14 @@ function TribuneCamera.start()
 	local on = false
 	local outAt = -math.huge
 
+	-- Regard vers le terrain, sinon on peut arriver face à un mur. La caméra de Roblox repart de cette direction.
+	local function faceField()
+		local camera = workspace.CurrentCamera
+		if on and camera then
+			camera.CFrame = CFrame.lookAt(camera.Focus.Position, (Ballistics.arena()))
+		end
+	end
+
 	local function refresh()
 		local now = wanted(
 			ReplicatedStorage:GetAttribute("Phase"),
@@ -56,11 +64,7 @@ function TribuneCamera.start()
 		on = now
 		local free = input ~= nil and not input.getTogglePan()
 		Camera.firstPerson(on)
-		local camera = workspace.CurrentCamera
-		if on and camera then
-			-- Regard vers le terrain, sinon on peut arriver face à un mur. La caméra de Roblox repart de cette direction.
-			camera.CFrame = CFrame.lookAt(camera.Focus.Position, (Ballistics.arena()))
-		end
+		faceField()
 		if on and free then
 			-- La caméra se rapproche en quelques images, puis Roblox bloque la souris : on la relibère à ce moment-là.
 			local limit = os.clock() + 2
@@ -79,6 +83,10 @@ function TribuneCamera.start()
 			task.delay(ARRIVAL + 0.05, refresh)
 		end
 		refresh()
+	end)
+	-- Arrivé en cours de Coupe, ou réapparu en tribune : le personnage n'est en place qu'un instant plus tard.
+	player.CharacterAdded:Connect(function()
+		task.delay(0.3, faceField)
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal("Training"):Connect(refresh)
