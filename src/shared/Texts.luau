@@ -350,7 +350,8 @@ return {
 		Reset = "RESET",
 		Language = "Language",
 		LanguageAuto = "AUTO", -- langue du compte Roblox ; les autres sont écrites dans leur langue (Util/Settings)
-		LanguageNote = "The language changes next time you join or start a match",
+		LanguageNote = "The game restarts in the language you pick", -- au hub
+		LanguageNoteMatch = "The language changes when you're back in the hub", -- en partie
 	},
 	Achievements = {
 		Open = "TROPHIES", -- bouton du hub

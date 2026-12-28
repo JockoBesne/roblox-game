@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -22,7 +23,7 @@ local function label(parent: Instance, name: string, y: number, height: number):
 	local text = Instance.new("TextLabel")
 	text.Name = name
 	text.BackgroundTransparency = 1
-	text.Font = Enum.Font.FredokaOne
+	text.FontFace = Cartoon.FONT
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.TextScaled = true
 	text.Position = UDim2.fromScale(0.04, y)
@@ -72,7 +73,7 @@ function QueueView.start()
 	leave.Position = UDim2.fromScale(0.96, 0.5)
 	leave.Size = UDim2.fromScale(0.28, 0.62)
 	leave.BackgroundColor3 = Color3.fromRGB(200, 60, 70)
-	leave.Font = Enum.Font.FredokaOne
+	leave.FontFace = Cartoon.FONT
 	leave.TextColor3 = Color3.new(1, 1, 1)
 	leave.TextScaled = true
 	leave.Text = Texts.QueueLeave

@@ -478,7 +478,8 @@ return {
 	["Settings.Done"] = "LISTO",
 	["Settings.Reset"] = "RESTABLECER",
 	["Settings.Language"] = "Idioma",
-	["Settings.LanguageNote"] = "El idioma cambia en tu próxima partida o conexión",
+	["Settings.LanguageNote"] = "El juego se reinicia en el idioma elegido",
+	["Settings.LanguageNoteMatch"] = "El idioma cambia cuando vuelvas al hub",
 
 	["Achievements.Open"] = "TROFEOS",
 	["Achievements.Title"] = "MIS TROFEOS",

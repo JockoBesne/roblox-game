@@ -456,7 +456,8 @@ return {
 	["Settings.Done"] = "TERMINÉ",
 	["Settings.Reset"] = "PAR DÉFAUT",
 	["Settings.Language"] = "Langue",
-	["Settings.LanguageNote"] = "La langue change à ta prochaine partie ou connexion",
+	["Settings.LanguageNote"] = "Le jeu redémarre dans la langue choisie",
+	["Settings.LanguageNoteMatch"] = "La langue change à ton retour au hub",
 
 	["Achievements.Open"] = "SUCCÈS",
 	["Achievements.Title"] = "MES SUCCÈS",
