@@ -2,6 +2,7 @@
 return function(t)
 	local ServerScriptService = game:GetService("ServerScriptService")
 	local ReplicatedStorage = game:GetService("ReplicatedStorage")
+	local Catalog = require(ReplicatedStorage.Shared.Catalog)
 	local Daily = require(ReplicatedStorage.Shared.Daily)
 	local Pass = require(ReplicatedStorage.Shared.Pass)
 	local Systems = ServerScriptService.Server.Systems
@@ -76,12 +77,28 @@ return function(t)
 		for tier = 1, Pass.tiers do
 			for _, gold in { false, true } do
 				local reward = Pass.reward(tier, gold)
-				total += if reward then reward.coins else 0
+				total += if reward and not reward.item then reward.coins else 0
 			end
 		end
 		expect.equal(PassRules.claimAll(data), total)
 		expect.equal(PassRules.claimAll(data), 0)
 		expect.equal(data.Coins, total)
+		for _, id in Pass.items do
+			expect.truthy(Catalog.byId[id] and data.Owned[id])
+		end
+	end)
+
+	t.test("aura déjà possédée : les pièces de la case à la place, une seule fois", function()
+		local data = at(Pass.tiers)
+		data.Pass.Gold = true
+		data.Owned.SpiritGlow = true
+		data.Owned.Overcharged = true
+		expect.equal(PassRules.claim(data, 15, false), 250)
+		expect.equal(PassRules.claim(data, 15, false), 0)
+		expect.equal(PassRules.claim(data, 20, true), 400)
+		expect.equal(PassRules.claim(data, 10, true), 0)
+		expect.truthy(data.Owned.LuckySpark)
+		expect.equal(data.Coins, 650)
 	end)
 
 	t.test("dernière case Or : King's Aura, seulement avec le passe", function()
