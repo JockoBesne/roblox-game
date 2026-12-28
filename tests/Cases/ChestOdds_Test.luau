@@ -61,7 +61,7 @@ return function(t)
 
 	t.test("vert et bleu : toutes les légendaires possédées, leur part passe aux épiques", function()
 		for _, id in { "CommonChest", "RareChest" } do
-			local rows = ChestOdds.rows(byId[id], own("Puppeteer", "Eclipse", "CleanCut"))
+			local rows = ChestOdds.rows(byId[id], own("Puppeteer", "CleanCut"))
 			local last = rows[#rows]
 			expect.equal(last.rarity, "Epic")
 			expect.truthy(math.abs(last.chance - byId[id].odds.Epic - byId[id].odds.Legendary) < 1e-9)
@@ -70,14 +70,14 @@ return function(t)
 	end)
 
 	t.test("violet : la part des légendaires ne passe pas ailleurs, des pièces sont rendues", function()
-		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "Eclipse", "CleanCut"))
+		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut"))
 		expect.equal(#rows, 3)
 		expect.equal(#rows[2].items, 0)
 		expect.equal(rows[3].chance, 0.3)
 	end)
 
 	t.test("plus rien à gagner : aucune ligne", function()
-		expect.equal(#ChestOdds.rows(byId.LegendaryChest, own("JadeDragon", "Puppeteer", "Eclipse"))[1].items, 1)
-		expect.equal(#ChestOdds.rows(byId.LegendaryChest, own("JadeDragon", "Puppeteer", "Eclipse", "CleanCut")), 0)
+		expect.equal(#ChestOdds.rows(byId.LegendaryChest, own("JadeDragon", "Puppeteer"))[1].items, 1)
+		expect.equal(#ChestOdds.rows(byId.LegendaryChest, own("JadeDragon", "Puppeteer", "CleanCut")), 0)
 	end)
 end

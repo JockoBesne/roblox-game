@@ -39,7 +39,7 @@ local function item(id: string, name: string, category: Category, rarity: Rarity
 end
 
 Catalog.items = {
-	-- Traînées de dash (10)
+	-- Traînées de dash (9 ; la 10e, Blackout, est mythique : Catalog.reserved)
 	item("InkStroke", "Ink Stroke", "Trails", "Common"),
 	item("PetalStorm", "Petal Storm", "Trails", "Common"),
 	item("Static", "Static", "Trails", "Common"),
@@ -49,7 +49,6 @@ Catalog.items = {
 	item("HeroLanding", "Hero Landing", "Trails", "Rare"),
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
-	item("Eclipse", "Blackout", "Trails", "Legendary"), -- id inchangé : il est dans les sauvegardes
 	-- Auras, toutes de BBCypher
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("GhostFog", "Ghost Fog", "Auras", "Common"),
@@ -124,12 +123,13 @@ Catalog.reserved = {
 	reserved("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
 	reserved("Puppeteer", "Puppeteer", "Auras", "Legendary"),
 	reserved("EclipseAura", "Eclipse", "Auras", "Mythic"),
+	reserved("Eclipse", "Blackout", "Trails", "Mythic"), -- id inchangé : il est dans les sauvegardes
 } :: { Item }
 
 -- Coffres de l'onglet CHESTS (chiffres de Gwendal, #337, 27/12/2026). Pas encore en vente : la boutique affiche COMING SOON.
 -- TODO(Paul) : tirage et vente côté serveur, à partir de Util/ChestOdds.rows, avec PolicyService
 -- (ArePaidRandomItemsRestricted), 5 coffres en pièces par jour.
-local COIN_LEGENDARIES = { "Puppeteer", "Eclipse", "CleanCut" } -- « Eclipse » : la traînée Blackout
+local COIN_LEGENDARIES = { "Puppeteer", "CleanCut" }
 Catalog.chests = {
 	{
 		id = "CommonChest",
@@ -156,15 +156,15 @@ Catalog.chests = {
 		rarity = "Epic",
 		price = 4500,
 		odds = { Epic = 97, Legendary = 2.7, Mythic = 0.3 },
-		only = { Legendary = COIN_LEGENDARIES, Mythic = { "EclipseAura" } },
+		only = { Legendary = COIN_LEGENDARIES, Mythic = { "EclipseAura", "Eclipse" } }, -- « Eclipse » : la traînée Blackout
 		refund = 1500,
 	},
 	{
 		id = "LegendaryChest", -- 499 Robux : produit à créer (Shared/Robux)
 		rarity = "Legendary",
 		odds = { Legendary = 100 },
-		only = { Legendary = { "JadeDragon", "Puppeteer", "Eclipse", "CleanCut" } },
-		refund = 0, -- jamais de doublon : il ne se vend plus à qui a les quatre
+		only = { Legendary = { "JadeDragon", "Puppeteer", "CleanCut" } },
+		refund = 0, -- jamais de doublon : il ne se vend plus à qui a les trois
 	},
 } :: { Chest }
 
