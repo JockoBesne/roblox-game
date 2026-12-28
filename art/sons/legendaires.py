@@ -103,14 +103,6 @@ def enflamme(force=1.0):  # l'aura prend d'un coup : « fwoum »
     return mix(0.6, (0, souffle * 0.9 * force), (0, glide(0.4, 95, 190, 0.16, 0.1) * 0.7 * force))
 
 
-def energie(d, bas, haut, force=0.3):  # l'aura gronde et monte : un ton grave et rugueux qui bat
-    t = time(d)
-    f = bas * (haut / bas) ** (t / d) ** 1.4
-    phase = 2 * np.pi * np.cumsum(f) / SR
-    y = np.tanh(2.2 * (np.sin(phase) + 0.5 * np.sin(2.01 * phase) + 0.35 * np.sin(3.02 * phase))) * (0.72 + 0.28 * np.sin(2 * np.pi * 15 * t))
-    return forme(y * force, (0, 0), (0.12, 0.6), (d * 0.9, 1), (d, 0))
-
-
 def cyclone(d, tours, bas=280, octaves=2.0):  # le vent tourne autour de la tête, de plus en plus vite et de plus en plus haut
     t = time(d)
     angle = 2 * np.pi * tours * (t / d) ** 1.6
@@ -125,16 +117,7 @@ def lache(force=1.0, long=0.9):  # tout part : choc sourd et grand souffle qui s
     return mix(long, (0, glide(0.55, 170, 52, 0.17) * 1.2 * force), (0, noise(0.12, 300, 4200) * np.exp(-time(0.12) / 0.03) * 0.8 * force), (0.01, souffle * 0.8 * force))
 
 
-def tempete_cyclone():  # A : le vent monte en tournant, puis un gros souffle
-    return salle(mix(2.3, (0, enflamme(0.8)), (0.05, cyclone(1.12, 5) * 0.75), (0.05, energie(1.08, 70, 150, 0.14)), (T_LACHE, lache(1.5, 1.0))), 1.0, 0.2)
-
-
-def tempete_aura():  # B : la montée d'énergie d'un héros d'anime, puis un choc lourd
-    return salle(mix(2.1, (0, enflamme(1.3)), (0.08, energie(1.0, 82, 330, 0.36)), (0.3, cyclone(0.8, 3, 500, 1.6) * 0.35),
-        (T_LACHE, lache(2.2, 0.75)), (T_LACHE, energie(0.5, 120, 55, 0.3))), 0.8, 0.18)
-
-
-def tempete_orage():  # C : ça gronde, les balles s'entrechoquent de plus en plus vite, et ça explose
+def tempete_orage():  # ça gronde, les balles s'entrechoquent de plus en plus vite, et ça explose
     t = time(1.15)
     gronde = forme(noise(1.15, 70, 420) * (0.7 + 0.3 * np.sin(2 * np.pi * 7 * t + 2 * np.sin(2 * np.pi * 2.3 * t))), (0, 0.2), (1.05, 1), (1.15, 0))
     chocs = [(0.16 + 0.95 * (1 - (1 - i / 13) ** 1.7), wood(rng.uniform(0.75, 1.3), 0.2) * (0.3 + 0.3 * i / 13), rng.uniform(-0.7, 0.7)) for i in range(13)]
@@ -145,8 +128,6 @@ SONS = {
     "PhenixC": dict(f=phenix, dit="Clochettes qui montent, cri chanté comme une flûte"),  # garder ces noms : ils fixent le hasard, donc le son exact
     "BouclierA": dict(f=bouclier_cristal, dit="Huit notes de cristal qui montent, puis la bulle se referme : clair et précieux", pic=T_FERME),
     "RoiA": dict(f=roi_cloches, dit="Cloches claires qui montent, accord chanté quand la couronne s'arrête, pièces qui tintent", pic=T_COURONNE),
-    "TempeteD": dict(f=tempete_cyclone, dit="Le vent monte en tournant autour de toi, puis un grand souffle emporte tout", pic=T_LACHE),
-    "TempeteE": dict(f=tempete_aura, dit="Une montée d'énergie façon anime, puis un choc lourd", pic=T_LACHE),
     "TempeteF": dict(f=tempete_orage, dit="Ça gronde, les balles s'entrechoquent, puis ça explose", pic=T_LACHE),
     "BouclierBrise": dict(f=bouclier_brise, dit="La bulle bloque une balle : du verre fin qui éclate"),
 }
