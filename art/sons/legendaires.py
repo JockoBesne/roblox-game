@@ -124,11 +124,55 @@ def tempete_orage():  # ça gronde, les balles s'entrechoquent de plus en plus v
     return salle(mix(2.7, (0, enflamme(0.7)), (0, gronde * 0.8), (0.1, cyclone(1.05, 4) * 0.35), *chocs, (T_LACHE, boum(1.5, 1.2) * 1.3), (T_LACHE, lache(1.0, 1.0))), 1.2, 0.22)
 
 
+T_BORD = 0.85  # l'anneau atteint le bord de l'arène : GROWN dans AuraStormFx ; les arcs partent entre 0,2 et 0,85
+
+
+def decharge(haut=1.0, d=0.2, force=1.0):  # un arc : claquement sec, grésillement rugueux qui tombe, sans note chantante
+    t = time(d)
+    f = (240 + 1500 * np.exp(-t / 0.022)) * haut
+    phase = 2 * np.pi * np.cumsum(f) / SR
+    rape = np.tanh(3 * np.sin(phase + 2.5 * np.sin(0.51 * phase))) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 118 * haut * t)))
+    corps = noise(d, 500, 5200) * (0.35 + 0.65 * np.abs(rape))
+    return mix(d + 0.02, (0, corps * np.exp(-t / (0.3 * d)) * 0.9 * force), (0, rape * np.exp(-t / (0.24 * d)) * 0.35 * force), (0, noise(0.018, 900, 7000) * np.exp(-time(0.018) / 0.004) * 1.3 * force))
+
+
+def bourdon(d, f0, f1, force=0.3):  # le courant qui monte : bourdonnement de transformateur
+    t = time(d)
+    phase = 2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (t / d)) / SR
+    y = np.tanh(2.6 * (np.sin(phase) + 0.6 * np.sin(2 * phase) + 0.5 * np.sin(3 * phase + 0.4) + 0.3 * np.sin(5 * phase)))
+    return forme(y * (0.75 + 0.25 * np.sign(np.sin(2 * np.pi * 27 * t))) * force, (0, 0), (0.06, 0.7), (d * 0.93, 1), (d, 0))
+
+
+def cascade(n, force, d=0.2, bas=0.7, haut=1.3):  # les arcs touchent les balles l'une après l'autre, d'une oreille à l'autre
+    return [(0.2 + 0.6 * ((k + rng.uniform(-0.3, 0.3)) / n if k else 0), decharge(rng.uniform(bas, haut), d, force * rng.uniform(0.75, 1.1)), rng.uniform(-0.8, 0.8)) for k in range(n)]
+
+
+def tempete_courant():  # la bobine monte en tension, les arcs claquent, disjonction
+    return salle(mix(1.9, (0, decharge(0.7, 0.3, 0.8)), (0, bourdon(0.86, 58, 176, 0.3)), *cascade(11, 0.75),
+        (T_BORD, decharge(0.5, 0.5, 1.7)), (T_BORD, glide(0.5, 190, 46, 0.16) * 1.6), (T_BORD + 0.06, crepite(0.7, 34) * 0.4)), 0.7, 0.16)
+
+
+def tempete_foudre():  # la foudre au ras du sol : lourd, chaque arc a un impact, le tonnerre roule à la fin
+    coups = cascade(8, 0.8, 0.26, 0.45, 0.85)
+    sourds = [(t, glide(0.18, 210 * rng.uniform(0.8, 1.2), 80, 0.05) * 0.6, c) for t, _, c in coups]
+    roule = forme(noise(1.7, 60, 520) * (0.65 + 0.35 * np.sin(2 * np.pi * 5 * time(1.7) + 2 * np.sin(2 * np.pi * 1.7 * time(1.7)))), (0, 1), (0.3, 0.7), (1.7, 0))
+    return salle(mix(2.7, (0, enflamme(0.7)), *coups, *sourds, (T_BORD, decharge(0.35, 0.6, 1.6)), (T_BORD, boum(1.6, 1.3) * 1.3), (T_BORD + 0.05, roule * 0.6)), 1.2, 0.2)
+
+
+def tempete_deploiement():  # l'aura d'un héros se déploie : souffle qui s'ouvre, arcs nerveux, choc grave et net
+    ouvre = forme(vent(0.86, lambda t: 220 * 2 ** (3.0 * (t / 0.86) ** 1.4), 0.9), (0, 0.2), (0.78, 1), (0.86, 0.1))
+    return salle(mix(1.8, (0, enflamme(1.2)), (0.02, ouvre * 0.7), (0, bourdon(0.84, 80, 240, 0.16)), *cascade(9, 0.5, 0.13, 1.0, 1.7),
+        (T_BORD, lache(2.3, 0.6)), (T_BORD, decharge(0.6, 0.35, 1.0))), 0.6, 0.15)
+
+
 SONS = {
     "PhenixC": dict(f=phenix, dit="Clochettes qui montent, cri chanté comme une flûte"),  # garder ces noms : ils fixent le hasard, donc le son exact
     "BouclierA": dict(f=bouclier_cristal, dit="Huit notes de cristal qui montent, puis la bulle se referme : clair et précieux", pic=T_FERME),
     "RoiA": dict(f=roi_cloches, dit="Cloches claires qui montent, accord chanté quand la couronne s'arrête, pièces qui tintent", pic=T_COURONNE),
     "TempeteF": dict(f=tempete_orage, dit="Ça gronde, les balles s'entrechoquent, puis ça explose", pic=T_LACHE),
+    "TempeteG": dict(f=tempete_courant, dit="Le courant monte, les arcs claquent en rafale, grosse décharge", pic=T_BORD),
+    "TempeteH": dict(f=tempete_foudre, dit="Foudre lourde au ras du sol, un impact par arc, le tonnerre roule", pic=T_BORD),
+    "TempeteI": dict(f=tempete_deploiement, dit="L'aura se déploie dans un souffle, arcs nerveux, choc grave et net", pic=T_BORD),
     "BouclierBrise": dict(f=bouclier_brise, dit="La bulle bloque une balle : du verre fin qui éclate"),
 }
 
