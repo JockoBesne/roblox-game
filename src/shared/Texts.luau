@@ -12,6 +12,7 @@ return {
 	Joker = "JOKER", -- case vide d'une carte joker
 	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
 	ThousandsSeparator = ",", -- 12,500 : un seul caractère, sans accent
+	DecimalSeparator = ".", -- 4.9 : un seul caractère
 	TitleMark = "!", -- après le titre des fenêtres
 
 	-- Salle d'attente
@@ -52,10 +53,9 @@ return {
 		-- Arène libre
 		Start = "TRAIN",
 		Stop = "STOP",
-		NewGear = "NEW WEIGHT",
+		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
-		GearKilos = "%s / %s KG", -- kilos levés pour remplir cet haltère
-		Kilos = "+%s KG", -- à chaque levée
+		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
 		-- Par arène ouverte (Config.Training.Free.Arenas) : un nom par palier de Free.Tiers, plus le premier.
 		-- Modèles : assets/Training/<Theme>.rbxm.
@@ -93,7 +93,7 @@ return {
 			},
 			Gladiator = {
 				"AMPHORA", "NERO'S LYRE", "SHIELD AND SWORDS", "GLADIATOR HELMET",
-				"WINE BARREL", "CENTURION ARMOR", "GRAIN MILL", "WAR HORN",
+				"OLIVE OIL BARREL", "CENTURION ARMOR", "GRAIN MILL", "WAR HORN",
 				"LOOT CHEST", "GALLEY ANCHOR", "ORACLE'S TRIPOD", "TRAINING DUMMY",
 				"CAESAR'S THRONE", "LEGION STANDARD", "BANQUET TABLE", "ROWERS' DRUM",
 				"BALLISTA", "LION CAGE", "CHAMPION STATUE", "WHEAT CART",
@@ -101,7 +101,7 @@ return {
 				"NEPTUNE'S TRIDENT", "SUNDIAL", "BREAD OVEN", "WAR ELEPHANT",
 				"WATER WHEEL", "BUILDERS' CRANE", "ARENA GATE", "BATTERING RAM",
 				"OBELISK", "DOLPHIN FOUNTAIN", "SIEGE TOWER", "ARENA RHINO",
-				"PYRAMID OF CESTIUS", "ROMAN TAVERN", "WAR GALLEY", "VINEYARD HILL",
+				"PYRAMID OF CESTIUS", "ROMAN MARKET", "WAR GALLEY", "GRAPE HILL",
 				"TROJAN HORSE", "ROMAN APARTMENTS", "AQUEDUCT", "TRAJAN'S COLUMN",
 				"TEMPLE OF MARS", "LIGHTHOUSE OF ALEXANDRIA", "ANCIENT THEATER", "TRIUMPHAL ARCH",
 				"LEGION CAMP", "ROMAN BATHS", "COLOSSUS OF NERO", "CIRCUS MAXIMUS",
@@ -202,6 +202,8 @@ return {
 	ShopAll = "ALL",
 	ShopEmpty = "COMING SOON", -- onglet sans objet pour l'instant
 	ShopDrag = "DRAG TO TURN", -- aperçu : glisser fait tourner le personnage
+	StageView = "FULL VIEW", -- aperçu : cache le menu et montre l'objet en plein écran
+	StageBack = "BACK",
 	ShopBuy = "BUY",
 	ShopConfirm = "CONFIRM?", -- 2e appui sur BUY : l'achat part
 	ShopNotEnough = "NOT ENOUGH COINS",
@@ -216,6 +218,7 @@ return {
 		Figures = "TRICKS",
 		Counters = "COUNTERS",
 		Emotes = "EMOTES",
+		Offers = "OFFERS", -- offres en Robux, dernier onglet
 	},
 	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
 	ShopDescriptions = {
@@ -229,6 +232,35 @@ return {
 	ChestTap = "TAP !",
 	ChestMythic = "MYTHIC", -- le coffre au-dessus du légendaire (nom provisoire)
 	ChestContinue = "TAP TO CONTINUE",
+
+	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.
+	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre l'onglet des offres
+	ShopOffers = {
+		Welcome = {
+			Name = "Welcome Pack",
+			Text = "Frost Aura and 5,000 coins. Only during your first 7 days!",
+		},
+		EpicPack = {
+			Name = "Epic Trio",
+			Text = "Three epic auras: Nine Tails, Raven Moon and Timekeeper.",
+		},
+		CoinPass = {
+			Name = "Coins x2",
+			Text = "Doubles the coins you earn in the Cup, forever. With your bonus cards, x2.5 at most.",
+		},
+		Coins1000 = {
+			Name = "1,000 coins",
+			Text = "Coins to spend in the shop.",
+		},
+		Coins5000 = {
+			Name = "5,000 coins",
+			Text = "Coins to spend in the shop.",
+		},
+		Coins15000 = {
+			Name = "15,000 coins",
+			Text = "Coins to spend in the shop.",
+		},
+	},
 
 	-- Hub : classements mondiaux (#162, Controllers/Leaderboards), un titre par panneau (Systems/Leaderboards)
 	LeaderboardTitles = { BestScore = "Best score", Wins = "Wins" },
@@ -352,7 +384,8 @@ return {
 		Reset = "RESET",
 		Language = "Language",
 		LanguageAuto = "AUTO", -- langue du compte Roblox ; les autres sont écrites dans leur langue (Util/Settings)
-		LanguageNote = "The language changes next time you join or start a match",
+		LanguageNote = "The game restarts in the language you pick", -- au hub
+		LanguageNoteMatch = "The language changes when you're back in the hub", -- en partie
 	},
 	Achievements = {
 		Open = "TROPHIES", -- bouton du hub

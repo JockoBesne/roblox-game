@@ -54,7 +54,7 @@ export type Stat =
 	| "ClutchWins" -- victoires avec 1 seul cœur
 	| "MaxHearts" -- cœurs en même temps (record)
 	| "PhoenixRebirths"
-	| "SuddenDeathWaves"
+	| "LastSurvivorWaves" -- vagues survécues en dernier survivant dans une même Coupe (record)
 	| "RollingJumps" -- balles roulantes sautées, au total
 	| "GhostPasses" -- balles traversées en dash avec Fantôme
 	| "SameCommon" -- même carte commune prise dans une Coupe (record)
@@ -68,7 +68,7 @@ export type Stat =
 	| "GrandSlam" -- arènes avec un combo x50 dans une même Coupe (record)
 	| "Marathon" -- Coupes jouées jusqu'au bout le même jour (record)
 	| "ComboInferno"
-	-- Trophées cachés : un compteur par trophée, 1 = réussi (TreasureHunter : pas encore alimenté).
+	-- Trophées cachés : un compteur par trophée, 1 = réussi.
 	| "CleanSheet"
 	| "HatTrick"
 	| "LightAsALeaf"
@@ -78,7 +78,6 @@ export type Stat =
 	| "Bloodless"
 	| "CloseCall"
 	| "TripleJump"
-	| "TreasureHunter"
 
 export type Achievement = {
 	id: string,
@@ -508,11 +507,11 @@ local list: { Achievement } = {
 		id = "FullHouse",
 		family = "Survival",
 		tier = "Silver",
-		badge = "5",
+		badge = "4",
 		name = "Full House",
-		description = "Have 5 hearts at once",
+		description = "Have 4 hearts at once",
 		stat = "MaxHearts",
-		goal = 5,
+		goal = 4,
 	},
 	{
 		id = "PlotArmor",
@@ -530,8 +529,8 @@ local list: { Achievement } = {
 		tier = "Gold",
 		badge = "3",
 		name = "Overtime",
-		description = "Survive 3 sudden death waves",
-		stat = "SuddenDeathWaves",
+		description = "Survive 3 waves as the last survivor in one Cup",
+		stat = "LastSurvivorWaves",
 		goal = 3,
 	},
 	-- Balles
@@ -854,7 +853,7 @@ local list: { Achievement } = {
 		family = "Hidden",
 		tier = "Hidden",
 		name = "Bloodless",
-		description = "Beat the vampire (Inferno, wave 25) without losing a single life",
+		description = "Clear all 5 Inferno waves without losing a life",
 		stat = "Bloodless",
 		goal = 1,
 	},
@@ -892,15 +891,6 @@ local list: { Achievement } = {
 		name = "Triple Jump",
 		description = "Clear 3 rolling balls in a single jump",
 		stat = "TripleJump",
-		goal = 1,
-	},
-	{
-		id = "TreasureHunter",
-		family = "Hidden",
-		tier = "Hidden",
-		name = "Treasure Hunter",
-		description = "Find the 5 objects hidden across the 5 arenas",
-		stat = "TreasureHunter",
 		goal = 1,
 	},
 }

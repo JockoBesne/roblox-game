@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local DailyTab = require(script.Parent.DailyTab)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
@@ -45,7 +46,8 @@ type Card = {
 	border: UIStroke,
 	glow: ImageLabel,
 	claimable: boolean,
-	update: (Pass.State) -> (),
+	aura: boolean, -- montre une aura, pas des pièces
+	update: (Pass.State, owned: string) -> (), -- owned : attribut Owned (JSON)
 }
 
 local PassMenu = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
@@ -57,6 +59,11 @@ local function read(player: Player): Pass.State
 		return data :: any
 	end
 	return { Season = 0, Stars = 0, Gold = false, Claimed = {} } -- sauvegarde pas encore chargée
+end
+
+local function ownedList(player: Player): string
+	local raw = player:GetAttribute("Owned")
+	return if typeof(raw) == "string" then raw else ""
 end
 
 local function wallet(player: Player): number
@@ -102,14 +109,36 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 	coins.AnchorPoint = Vector2.new(0.5, 0.5)
 	coins.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	place(coins, if gold then 0.34 else 0.5, if gold then 0.48 else 0.54, if gold then 0.62 else 0.8, 0.8)
-	PassArt.coins(coins, big and not gold)
-
 	local reward = Pass.reward(tier, gold) :: Pass.Reward
-	local amount = Cartoon.label(button, "Amount", tostring(reward.coins), if gold then 30 else 40, nil, 2.5)
-	if gold then
-		place(amount, 0.62, 0.4, 0.33, 0.42)
-	else
-		place(amount, 0.1, 0.57, 0.8, 0.18)
+	local item = reward.item and Catalog.byId[reward.item]
+	PassArt.coins(coins, big and not gold)
+	local emblem: ImageLabel? = nil
+	if item then -- une aura : étoile de la couleur de la voie (couronne pour King's Aura) et son nom
+		local king = item.rarity == "Legendary"
+		emblem = PassArt.sprite(
+			art,
+			if king then "Crown" else "Star",
+			if gold then PassArt.GOLD else FREE_BIG,
+			if gold then 0.34 else 0.5,
+			if gold then 0.48 else 0.54,
+			if gold then 0.68 else 0.88
+		)
+	end
+	local amount = Cartoon.label(button, "Amount", "", if gold then 30 else 40, nil, 2.5)
+	-- L'aura, ou les pièces si le joueur l'a déjà.
+	local function showPrize(aura: boolean)
+		coins.Visible = not aura
+		if emblem then
+			emblem.Visible = aura
+		end
+		amount.Text = if aura and item then Cartoon.upper(item.name) else tostring(reward.coins)
+		if not gold then
+			place(amount, 0.1, 0.57, 0.8, 0.18)
+		elseif aura then
+			place(amount, 0.56, 0.36, 0.42, 0.54)
+		else
+			place(amount, 0.62, 0.4, 0.33, 0.42)
+		end
 	end
 
 	-- Bandeau d'état de la voie gratuite (la voie Or, plus petite, n'a que ses pastilles).
@@ -148,8 +177,13 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 		border = border,
 		glow = glow,
 		claimable = false,
-		update = function(state: Pass.State)
+		aura = false,
+		update = function(state: Pass.State, owned: string)
 			local claimed = state.Claimed[Pass.key(tier, gold)] == true
+			-- À prendre : l'aura si le joueur ne l'a pas. Prise : l'aura s'il l'a (prise en pièces avant les auras sinon).
+			local owns = item ~= nil and string.find(owned, `"{item.id}"`, 1, true) ~= nil
+			card.aura = item ~= nil and claimed == owns
+			showPrize(card.aura)
 			local claimable = Pass.claimable(state, tier, gold)
 			card.claimable = claimable
 			local pair = if gold
@@ -556,10 +590,14 @@ function PassMenu.start()
 		for _, card in cards do
 			local key = Pass.key(card.tier, card.gold)
 			local taken = state.Claimed[key] and not before.Claimed[key] and before.Season == state.Season
-			card.update(state)
+			card.update(state, ownedList(player))
 			if onScreen(card) then
 				if taken then
-					fly(card.button, 4, 0)
+					if card.aura then
+						fly(card.button, 0, 4)
+					else
+						fly(card.button, 4, 0)
+					end
 				elseif bought and card.gold then
 					wave += 1
 					local flash = box(card.button, "Flash")
@@ -711,7 +749,7 @@ function PassMenu.start()
 
 	-- Une récompense change plusieurs attributs à la fois : un seul redessin pour tous.
 	local queued = false
-	for _, name in { "Pass", "Wallet", "Challenges" } do
+	for _, name in { "Pass", "Wallet", "Challenges", "Owned" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if not queued then
 				queued = true

@@ -4,7 +4,7 @@
 -- s'en charge. Les autres systèmes ne touchent jamais au DataStore : ils passent par PlayerData.addCoins, etc.
 -- - Sauvegarde impossible à charger : le joueur est renvoyé (jouer avec une sauvegarde vide écraserait la vraie).
 -- - Attributs sur le Player, pour l'affichage (hub et partie) : Wallet (porte-monnaie), BestArena (arènes atteintes),
---   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), XP, Level, BestScore, Settings
+--   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), EmoteSlots, XP, Level, BestScore, Settings
 --   (JSON : touches et volume, Systems/Settings) ; et le
 --   niveau dans le classement Roblox (leaderstats), à côté du pseudo.
 -- - Fin de Coupe (partie) : records, XP et récap (LastRun), envoyés aussi aux classements mondiaux (Leaderboards).
@@ -32,6 +32,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local PlayerDataRules = require(script.PlayerDataRules)
+local Testers = require(script.Parent.Parent.Testers)
 local RunStatsRules = require(script.Parent.RunStats.RunStatsRules)
 
 local PlayerData = {
@@ -70,6 +71,8 @@ local function publish(player: Player, profile: Profile)
 	table.sort(owned)
 	player:SetAttribute("Owned", HttpService:JSONEncode(owned))
 	player:SetAttribute("Equipped", HttpService:JSONEncode(profile.Data.Equipped))
+	player:SetAttribute("FirstSeen", profile.Data.FirstSeen)
+	player:SetAttribute("EmoteSlots", PlayerDataRules.emoteSlots(profile.Data))
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
 	player:SetAttribute("BestScore", profile.Data.BestScore)
@@ -138,6 +141,9 @@ local function onPlayerAdded(player: Player)
 		profile:EndSession() -- parti pendant le chargement
 		return
 	end
+	if profile.Data.FirstSeen == 0 then
+		profile.Data.FirstSeen = os.time()
+	end
 	profiles[player] = profile
 	local waiting = pending[player]
 	pending[player] = nil
@@ -149,6 +155,8 @@ local function onPlayerAdded(player: Player)
 	local test = Catalog.studioTest
 	if test then
 		profile.Data.Coins = math.max(profile.Data.Coins, test.coins) -- essais de la boutique (Shared/Catalog)
+	elseif Testers[player.UserId] then -- jeu publié seulement : en Studio, on essaie les achats
+		PlayerDataRules.unlockAll(profile.Data)
 	end
 	publish(player, profile)
 	-- Hub : récap de la dernière Coupe, montré une seule fois.
@@ -287,6 +295,18 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	if profile and transform(profile.Data) then
 		publish(player, profile)
 	end
+end
+
+-- Attend que la sauvegarde du joueur soit chargée. Faux s'il part ou si ça dure plus de `limit` secondes.
+function PlayerData.waitLoaded(player: Player, limit: number): boolean
+	local stop = os.clock() + limit
+	while not profiles[player] do
+		if player.Parent ~= Players or os.clock() > stop then
+			return false
+		end
+		task.wait(0.5)
+	end
+	return true
 end
 
 -- Écrit la sauvegarde tout de suite et attend que `test` soit vrai dans ce qui est vraiment enregistré (reçus Roblox).

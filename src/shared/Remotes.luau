@@ -27,6 +27,8 @@ export type Name =
 	| "Buy"
 	| "Equip"
 	| "Unequip"
+	| "SetEmote"
+	| "BuyEmoteSlot"
 	| "PlayAgain"
 	| "SaveSettings"
 	| "EquipTitle"
@@ -61,7 +63,9 @@ local directions: { [Name]: Direction } = {
 	WatchAd = "ToServer", -- arène libre : voir la pub proposée (carte « +15 % »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé
-	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie
+	Unequip = "ToServer", -- hub : retirer l'objet équipé d'une catégorie (ou d'un emplacement d'emote)
+	SetEmote = "ToServer", -- hub : mettre une emote possédée dans un emplacement de la roue
+	BuyEmoteSlot = "ToServer", -- hub : acheter l'emplacement d'emote suivant, en pièces
 	PlayAgain = "ToServer", -- hub : bouton « PLAY AGAIN » du récap, entrer dans la file d'attente
 	SaveSettings = "ToServer", -- hub et partie : le joueur ferme le menu Réglages (JSON : touches, volume, affichage)
 	EquipTitle = "ToServer", -- hub : porter le titre d'un succès débloqué

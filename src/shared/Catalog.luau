@@ -21,8 +21,9 @@ Catalog.rarities = { "Common", "Rare", "Epic", "Legendary" } :: { Rarity } -- du
 -- Prix par rareté (GAME.md, section 9).
 Catalog.prices = { Common = 500, Rare = 2000, Epic = 6000, Legendary = 15000 } :: { [Rarity]: number }
 
-local function item(id: string, name: string, category: Category, rarity: Rarity): Item
-	return { id = id, name = name, category = category, rarity = rarity, price = Catalog.prices[rarity] }
+-- `price` : seulement pour Tiger Instinct, le grand but de ceux qui ne paient pas.
+local function item(id: string, name: string, category: Category, rarity: Rarity, price: number?): Item
+	return { id = id, name = name, category = category, rarity = rarity, price = price or Catalog.prices[rarity] }
 end
 
 Catalog.items = {
@@ -36,19 +37,35 @@ Catalog.items = {
 	item("HeroLanding", "Hero Landing", "Trails", "Rare"),
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
-	item("Eclipse", "Eclipse", "Trails", "Legendary"),
-	-- Auras (11), toutes de BBCypher ; Ember Drift, Zen Mist, Frost Aura et Jungle Twister attendent leurs images (#201)
+	item("Eclipse", "Blackout", "Trails", "Legendary"), -- id inchangé : il est dans les sauvegardes
+	-- Auras, toutes de BBCypher
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("GhostFog", "Ghost Fog", "Auras", "Common"),
 	item("LuckySpark", "Lucky Spark", "Auras", "Common"),
 	item("LiveWire", "Live Wire", "Auras", "Common"),
 	item("CosmicHaze", "Cosmic Haze", "Auras", "Common"),
 	item("ToxicCloud", "Toxic Cloud", "Auras", "Common"),
+	item("EmberDrift", "Ember Drift", "Auras", "Common"),
+	item("ZenMist", "Zen Mist", "Auras", "Common"),
+	item("Overheat", "Overheat", "Auras", "Common"),
+	item("ThousandCuts", "Thousand Cuts", "Auras", "Common"),
+	item("Sirocco", "Sirocco", "Auras", "Common"),
+	item("Wisps", "Wisps", "Auras", "Common"),
+	item("Downpour", "Downpour", "Auras", "Common"),
+	item("BassDrop", "Bass Drop", "Auras", "Common"),
+	item("SeaSpray", "Sea Spray", "Auras", "Common"),
 	item("BattleAura", "Battle Aura", "Auras", "Rare"),
 	item("Overcharged", "Overcharged", "Auras", "Rare"),
+	item("JungleTwister", "Jungle Twister", "Auras", "Rare"),
+	item("LivingInk", "Living Ink", "Auras", "Rare"),
+	item("Chainbound", "Chainbound", "Auras", "Rare"),
+	item("Interference", "Interference", "Auras", "Rare"),
 	item("SoulFire", "Soul Fire", "Auras", "Rare"),
 	item("Wildfire", "Wildfire", "Auras", "Rare"),
 	item("SakuraTwister", "Sakura Twister", "Auras", "Rare"),
+	item("BlackIce", "Black Ice", "Auras", "Epic"),
+	item("AbyssCall", "Abyss Call", "Auras", "Epic"),
+	item("Sagittarius", "Sagittarius", "Auras", "Epic"),
 	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
@@ -60,7 +77,7 @@ Catalog.items = {
 	item("ZeroGravity", "Zero Gravity", "Figures", "Rare"),
 	item("Showstopper", "Showstopper", "Figures", "Epic"),
 	item("SkySurfer", "Sky Surfer", "Figures", "Epic"),
-	item("TigerInstinct", "Tiger Instinct", "Figures", "Legendary"),
+	item("TigerInstinct", "Tiger Instinct", "Figures", "Legendary", 40000),
 	-- Compteurs de combo (0) : pas encore dessinés (#160)
 	-- Emotes (16)
 	item("PeaceSign", "Peace Sign", "Emotes", "Common"),
@@ -81,9 +98,26 @@ Catalog.items = {
 	item("CleanCut", "Clean Cut", "Emotes", "Legendary"),
 } :: { Item }
 
--- id → objet
+-- Objets jamais vendus en pièces : absents de la boutique, et leur prix infini rend l'achat impossible. Celui qui en a
+-- déjà un le garde et peut le porter. Seul le compte testeur les a tous (Systems/PlayerData).
+local function reserved(id: string, name: string, category: Category, rarity: Rarity): Item
+	return { id = id, name = name, category = category, rarity = rarity, price = math.huge }
+end
+Catalog.reserved = {
+	reserved("FrostAura", "Frost Aura", "Auras", "Rare"), -- offre de bienvenue (#323)
+	reserved("RavenMoon", "Raven Moon", "Auras", "Epic"), -- ces trois-là : en Robux (#323)
+	reserved("NineTails", "Nine Tails", "Auras", "Epic"),
+	reserved("Timekeeper", "Timekeeper", "Auras", "Epic"),
+	reserved("KingsAura", "King's Aura", "Auras", "Legendary"), -- passe Or, dernier palier (Pass.items)
+	reserved("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
+	reserved("Puppeteer", "Puppeteer", "Auras", "Legendary"),
+	reserved("EclipseAura", "Eclipse", "Auras", "Legendary"),
+} :: { Item }
+
+-- Tous les objets, réservés compris ; et id → objet
+Catalog.all = table.move(Catalog.reserved, 1, #Catalog.reserved, #Catalog.items + 1, table.clone(Catalog.items))
 Catalog.byId = {} :: { [string]: Item }
-for _, entry in Catalog.items do
+for _, entry in Catalog.all do
 	Catalog.byId[entry.id] = entry
 end
 

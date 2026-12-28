@@ -171,12 +171,22 @@ end
 
 -- Vague survécue (et Coupe gagnée après la vague finale), pour les joueurs encore en jeu.
 local function waveSurvived(state: RoundRules.State)
+	local alive = 0
+	for player in cups do
+		alive += if Round.isPlaying(player) then 1 else 0
+	end
 	for _, player in Players:GetPlayers() do
 		local cup = cupOf(player)
 		if not cup then
 			continue
 		end
 		earn(player, CupRules.waveSurvived(cup, state.wave, state.arena))
+		local survivorWaves = CupRules.survivorWave(cup, alive, cupSize)
+		if survivorWaves > 0 then
+			progress(player, function(data)
+				AchievementRules.record(data, "LastSurvivorWaves", survivorWaves)
+			end)
+		end
 		if state.phase == "End" then
 			local lives = player:GetAttribute("Lives")
 			local wins = CupRules.won(

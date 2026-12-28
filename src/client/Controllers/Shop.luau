@@ -5,11 +5,14 @@
 -- (Workspace.Hub.Shop.Seller) ou par le bouton SHOP à gauche de l'écran. Fenêtre ouverte : le joueur ne bouge plus.
 -- Le client demande (Buy, Equip, Unequip), le serveur décide (Systems/Shop) : l'écran se redessine seulement quand
 -- les attributs Wallet, Owned et Equipped du joueur changent, jamais en supposant que la demande a marché.
+-- Vente en Robux (Shared/Robux) : onglet des offres (lots, pièces, game pass), et objets vendus seuls dans leur catégorie. Le
+-- bouton ouvre la fenêtre d'achat de Roblox ; le serveur donne l'achat (Systems/Purchases). Prix lus sur Roblox.
 -- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
--- Aperçu : le vrai personnage, vu à travers un trou de la fenêtre (Controllers/CharacterStage) ; l'objet choisi est essayé sur lui
--- (Cosmetics.tryOn, vu par le joueur seulement).
+-- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
+-- rejoue l'objet choisi en boucle.
 
 local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,13 +21,12 @@ local TweenService = game:GetService("TweenService")
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
-local Cosmetics = require(script.Parent.Cosmetics)
-local Emotes = require(script.Parent.Emotes)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Settings = require(script.Parent.Settings)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Robux = require(ReplicatedStorage.Shared.Robux)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -44,13 +46,28 @@ local TAB: { [string]: Cartoon.Pair } = {
 	Figures = Cartoon.GREEN,
 	Counters = Cartoon.YELLOW,
 	Emotes = Cartoon.RED,
+	Offers = Cartoon.YELLOW,
 }
+local OFFERS = "Offers" -- onglet des offres en Robux
+local COIN_PASS = "CoinPass"
+local ROBUX = utf8.char(0xE002) -- symbole Robux des polices de Roblox
+
+-- Carte d'une offre qui n'est pas un objet du catalogue seul (lot, pièces, game pass) : même forme qu'un objet.
+local function offerItem(id: string, rarity: Catalog.Rarity): Catalog.Item
+	return {
+		id = id,
+		name = (Texts.ShopOffers :: any)[id].Name,
+		category = OFFERS :: any,
+		rarity = rarity,
+		price = math.huge,
+	}
+end
 local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
 local COIN_GOLD: Cartoon.Pair = { Color3.fromHex("fff3a0"), Color3.fromHex("ffa51f") }
 
--- IMAGES, RARITY, rarityTag et open servent aussi au vestiaire (Controllers/Profile).
+-- IMAGES, RARITY, rarityTag, wallet, coin et open servent aussi au vestiaire (Controllers/Profile).
 local Shop = { Place = "Hub", IMAGES = IMAGES, RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
 
 -- Ouvre la boutique. Remplie par start().
@@ -98,8 +115,8 @@ function Shop.rarityTag(parent: Instance, rarity: Catalog.Rarity): Frame
 end
 
 -- Ids possédés (attribut Owned, JSON : liste d'ids). Une valeur abîmée compte comme « rien ».
-local function owned(player: Player): { [string]: true }
-	local result: { [string]: true } = {}
+local function owned(player: Player): { [string]: boolean }
+	local result: { [string]: boolean } = {}
 	local raw = player:GetAttribute("Owned")
 	local ok, list = pcall(HttpService.JSONDecode, HttpService, if typeof(raw) == "string" then raw else "[]")
 	if ok and typeof(list) == "table" then
@@ -112,13 +129,19 @@ local function owned(player: Player): { [string]: true }
 	return result
 end
 
-local function wallet(player: Player): number
+-- Première visite (attribut FirstSeen) : durée de l'offre de bienvenue.
+local function firstSeen(player: Player): number
+	local value = player:GetAttribute("FirstSeen")
+	return if typeof(value) == "number" then value else 0
+end
+
+function Shop.wallet(player: Player): number
 	local value = player:GetAttribute("Wallet")
 	return if typeof(value) == "number" and value == value then value else 0
 end
 
 -- Pièce d'or en relief, la même que le compteur de pièces (planche de Controllers/XPBar) ; taille en part de la hauteur.
-local function coin(parent: GuiObject): ImageLabel
+function Shop.coin(parent: GuiObject): ImageLabel
 	local image = XPBar.picture(parent, XPBar.COIN, Vector2.zero, 0, parent.ZIndex + 1, COIN_GOLD)
 	image.Name = "Coin"
 	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -198,7 +221,7 @@ function Shop.start()
 	Cartoon.paint(purse, Cartoon.ROW, true)
 	Cartoon.corner(purse, UDim.new(0.3, 0))
 	Cartoon.outline(purse, 3)
-	local purseCoin = coin(purse)
+	local purseCoin = Shop.coin(purse)
 	purseCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(purseCoin, 0.05, 0.45, 0.95, 0.95)
 	local purseText = Cartoon.label(purse, "Amount", "0", 26, Cartoon.YELLOW[1])
@@ -317,12 +340,44 @@ function Shop.start()
 	place(description, 0.06, infoY + (if compact then 0.19 else 0.16), 0.88, if compact then 0.09 else 0.08)
 	local action = Cartoon.button(preview, "Action", "", Cartoon.GREEN, 28)
 	place(action, 0.08, if compact then 0.85 else 0.86, 0.84, if compact then 0.12 else 0.1)
-	local actionCoin = coin(action)
+	local actionCoin = Shop.coin(action)
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(actionCoin, 0.05, 0.43, 0.8, 0.8)
 
 	local soon = Cartoon.label(catalog, "Soon", Texts.ShopEmpty, 34, Cartoon.MUTED, 0)
 	place(soon, 0.1, 0.4, 0.8, 0.15)
+
+	-- Offres créées sur Roblox, dans l'ordre d'affichage ; prix en Robux par id d'offre, lus une fois.
+	local offers: { Catalog.Item } = {}
+	local prices: { [string]: number } = {}
+	for _, offer in Robux.offers do
+		if offer.product ~= 0 and not Catalog.byId[offer.id] then
+			table.insert(
+				offers,
+				offerItem(offer.id, if offer.coins == 0 then "Epic" elseif offer.days then "Rare" else "Common")
+			)
+		end
+	end
+	if Robux.coinPass ~= 0 then
+		table.insert(offers, offerItem(COIN_PASS, "Legendary"))
+	end
+
+	local onSale = table.clone(Catalog.items) -- objets montrés : en pièces, puis ceux vendus seuls en Robux
+	for _, item in Catalog.reserved do
+		if Robux.forItem(item.id) then
+			table.insert(onSale, item)
+		end
+	end
+
+	-- L'objet se vend en Robux (offre du serveur, ou game pass).
+	local function inRobux(item: Catalog.Item): boolean
+		return item.id == COIN_PASS or Robux.forItem(item.id) ~= nil
+	end
+
+	local function robuxLabel(item: Catalog.Item): string
+		local price = prices[item.id]
+		return if price then `{ROBUX} {price}` else Texts.ShopBuy
+	end
 
 	local currentCategory: Catalog.Category = Catalog.categories[1]
 	local currentRarity: Catalog.Rarity? = nil -- nil : toutes
@@ -334,46 +389,68 @@ function Shop.start()
 
 	local redraw: () -> ()
 
+	-- Plus petit paquet de pièces en vente qui couvre `missing` (sinon le plus gros). nil : aucun en vente.
+	local function coinPack(missing: number): Catalog.Item?
+		local best: Catalog.Item?, bestCoins = nil, 0
+		for _, item in offers do
+			local offer = Robux.forItem(item.id)
+			if offer and #offer.items == 0 and (bestCoins == 0 or bestCoins < missing) then
+				best, bestCoins = item, offer.coins
+			end
+		end
+		return best
+	end
+
+	local function openTab(category: Catalog.Category, item: Catalog.Item?)
+		currentCategory = category
+		currentRarity = nil
+		selected = item
+		confirmUntil = 0
+		grid.CanvasPosition = Vector2.zero -- chaque onglet s'ouvre en haut de sa liste
+		redraw()
+	end
+
 	local function showPreview()
 		local item = selected
 		for _, part in { itemName, tagHolder, description, action } :: { GuiObject } do
 			part.Visible = item ~= nil -- le personnage reste : son cadre bouche le trou de la fenêtre
 		end
 		if not item then -- onglet vide : plus rien à l'essai
-			Cosmetics.tryOn(nil, nil)
-			Emotes.stop()
+			character.show(nil, nil)
 			return
 		end
-		local coins = wallet(player)
+		local coins = Shop.wallet(player)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if window.Visible then
-			Cosmetics.tryOn(item.category, item.id)
-			-- Une emote se joue sur l'aperçu, en boucle tant qu'elle est choisie.
-			if item.category ~= "Emotes" then
-				Emotes.stop()
-			elseif Emotes.playing() ~= item.id and not Emotes.play(item.id) then
-				Emotes.stop()
-				task.delay(0.85, function() -- refusée (clics rapides, joueur encore en marche) : un seul autre essai
-					if window.Visible and selected == item and Emotes.playing() ~= item.id then
-						Emotes.play(item.id)
-					end
-				end)
-			end
+			-- Lot : on montre son premier objet ; pièces et game pass : le personnage seul.
+			local offer = Robux.forItem(item.id)
+			local shown = Catalog.byId[item.id] or (offer and Catalog.byId[offer.items[1]])
+			character.show(shown and shown.category, shown and shown.id)
 		end
 		itemName.Text = item.name
 		tagHolder:ClearAllChildren()
-		local tag = Shop.rarityTag(tagHolder, item.rarity)
-		tag.Size = UDim2.fromScale(1, 1)
-		description.Text = Texts.ShopDescriptions[item.category] or ""
+		local texts = (Texts.ShopOffers :: any)[item.id]
+		if not texts then
+			local tag = Shop.rarityTag(tagHolder, item.rarity)
+			tag.Size = UDim2.fromScale(1, 1)
+		end
+		description.Text = if texts then texts.Text else Texts.ShopDescriptions[item.category] or ""
 
+		local loaded = player:GetAttribute("Owned") ~= nil -- avant : on ne sait pas encore ce qu'il possède
 		local fill, label, withCoin = Cartoon.GREEN, Texts.ShopBuy .. "  " .. item.price, true
-		if equipped[item.category] == item.id then
+		if Equipped.keyOf(equipped, item.id) then
 			fill, label, withCoin = Cartoon.WHITE, Texts.ShopUnequip, false
 		elseif mine[item.id] then
 			fill, label, withCoin = Cartoon.BLUE, Texts.ShopEquip, false
+		elseif item.id == COIN_PASS and player:GetAttribute("CoinPass") == true then
+			fill, label, withCoin = Cartoon.GREY, Cartoon.upper(Texts.ShopStateOwned), false
+		elseif inRobux(item) then
+			fill, label, withCoin = if loaded then Cartoon.GREEN else Cartoon.GREY, robuxLabel(item), false
 		elseif coins < item.price then
-			fill, label, withCoin = Cartoon.GREY, Texts.ShopNotEnough, false
+			local pack = coinPack(item.price - coins)
+			fill = if pack then Cartoon.YELLOW else Cartoon.GREY
+			label, withCoin = if pack then Texts.ShopGetCoins else Texts.ShopNotEnough, false
 		elseif os.clock() < confirmUntil then
 			fill, label = Cartoon.YELLOW, `{Texts.ShopConfirm}  {item.price}`
 		end
@@ -390,15 +467,21 @@ function Shop.start()
 
 	action.Activated:Connect(function()
 		local item = selected
-		if not item then
-			return
+		if not item or player:GetAttribute("Owned") == nil then
+			return -- sauvegarde pas encore chargée : il paierait peut-être un objet qu'il a déjà
 		end
-		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
-		if equipped[item.category] == item.id then
-			Net.fireServer("Unequip", item.category)
+		local key = Equipped.keyOf(Equipped.decode(player:GetAttribute("Equipped")), item.id)
+		if key then
+			Net.fireServer("Unequip", key)
 		elseif owned(player)[item.id] then
 			Net.fireServer("Equip", item.id)
-		elseif wallet(player) >= item.price then
+		elseif item.id == COIN_PASS then
+			if player:GetAttribute("CoinPass") ~= true then
+				MarketplaceService:PromptGamePassPurchase(player, Robux.coinPass)
+			end
+		elseif inRobux(item) then
+			MarketplaceService:PromptProductPurchase(player, (Robux.forItem(item.id) :: Robux.Offer).product)
+		elseif Shop.wallet(player) >= item.price then
 			if os.clock() < confirmUntil then
 				confirmUntil = 0
 				Net.fireServer("Buy", item.id)
@@ -411,11 +494,17 @@ function Shop.start()
 					end
 				end)
 			end
+		else
+			local pack = coinPack(item.price - Shop.wallet(player))
+			if pack then
+				openTab(OFFERS :: any, pack)
+				return
+			end
 		end
 		showPreview()
 	end)
 
-	local function card(item: Catalog.Item, order: number, mine: { [string]: true }, equipped: { [string]: string })
+	local function card(item: Catalog.Item, order: number, mine: { [string]: boolean }, equipped: { [string]: string })
 		local pair = RARITY[item.rarity]
 		local c = Instance.new("TextButton")
 		c.Name = item.id
@@ -458,10 +547,17 @@ function Shop.start()
 			image.Parent = art
 			Cartoon.corner(image, UDim.new(0, if compact then 6 else 12))
 		end
-		-- Étiquette de rareté penchée qui dépasse du coin.
+		if item.id == COIN_PASS or string.find(item.id, "^Coins") then -- offres de pièces : une grosse pièce
+			ring:Destroy()
+			local big = Shop.coin(art)
+			big.AnchorPoint = Vector2.new(0.5, 0.5)
+			place(big, 0.5, 0.5, 0.8, 0.8)
+		end
+		-- Étiquette de rareté penchée qui dépasse du coin (pas sur les offres).
 		local tag = Shop.rarityTag(c, item.rarity)
 		place(tag, -0.04, -0.05, if compact then 0.6 else 0.5, 0.1)
 		tag.Rotation = 6
+		tag.Visible = item.category ~= OFFERS :: any
 		Cartoon.paint(tag, Cartoon.WHITE)
 		local word = tag:FindFirstChild("Word") :: TextLabel?
 		if word then
@@ -483,7 +579,7 @@ function Shop.start()
 		Cartoon.outline(state, 2.5)
 		local stateText = Cartoon.label(state, "Text", "", 18, nil, 2)
 		place(stateText, 0.06, 0.12, 0.88, 0.66)
-		if equipped[item.category] == item.id then
+		if Equipped.keyOf(equipped, item.id) then
 			Cartoon.paint(state, Cartoon.WHITE, true)
 			stateText.Text = "✓ " .. Cartoon.upper(Texts.ShopStateEquipped)
 			stateText.TextColor3 = Cartoon.GREEN[2]
@@ -494,11 +590,17 @@ function Shop.start()
 		elseif mine[item.id] then
 			Cartoon.paint(state, Cartoon.BLUE, true)
 			stateText.Text = Texts.ShopEquip
+		elseif item.id == COIN_PASS and player:GetAttribute("CoinPass") == true then
+			Cartoon.paint(state, Cartoon.BLUE, true)
+			stateText.Text = Cartoon.upper(Texts.ShopStateOwned)
+		elseif inRobux(item) then
+			Cartoon.paint(state, Cartoon.GREEN, true)
+			stateText.Text = robuxLabel(item)
 		else
 			Cartoon.paint(state, Cartoon.GREEN, true)
 			stateText.Text = tostring(item.price)
 			place(stateText, 0.3, 0.12, 0.64, 0.66)
-			local priceCoin = coin(state)
+			local priceCoin = Shop.coin(state)
 			priceCoin.AnchorPoint = Vector2.new(0, 0.5)
 			place(priceCoin, 0.03, 0.44, 1.05, 1.05)
 		end
@@ -520,7 +622,17 @@ function Shop.start()
 
 	local function visibleItems(): { Catalog.Item }
 		local list = {}
-		for _, item in Catalog.items do
+		if currentCategory == OFFERS :: any then
+			local mine, now = owned(player), workspace:GetServerTimeNow()
+			for _, item in offers do
+				local offer = Robux.forItem(item.id)
+				if not offer or Robux.available(offer, mine, firstSeen(player), now) then
+					table.insert(list, item)
+				end
+			end
+			return list
+		end
+		for _, item in onSale do
 			if item.category == currentCategory and (currentRarity == nil or item.rarity == currentRarity) then
 				table.insert(list, item)
 			end
@@ -541,14 +653,15 @@ function Shop.start()
 		end
 		local counts: { [string]: number } = {}
 		local total = 0
-		for _, item in Catalog.items do
+		for _, item in onSale do
 			if item.category == currentCategory then
 				counts[item.rarity] = (counts[item.rarity] or 0) + 1
 				total += 1
 			end
 		end
-		local entries: { { rarity: Catalog.Rarity?, label: string, n: number } } =
-			{ { rarity = nil, label = Texts.ShopAll, n = total } }
+		local entries: { { rarity: Catalog.Rarity?, label: string, n: number } } = if total > 0
+			then { { rarity = nil, label = Texts.ShopAll, n = total } }
+			else {}
 		for _, rarity in Catalog.rarities do
 			if counts[rarity] then
 				table.insert(
@@ -588,7 +701,7 @@ function Shop.start()
 	end
 
 	function redraw()
-		purseText.Text = tostring(wallet(player))
+		purseText.Text = tostring(Shop.wallet(player))
 		for name, tab in tabButtons do
 			setActive(tab, name == currentCategory)
 		end
@@ -603,7 +716,7 @@ function Shop.start()
 		table.clear(outlines)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
-		if selected == nil or selected.category ~= currentCategory then
+		if selected == nil or selected.category ~= currentCategory or not table.find(list, selected) then
 			selected = list[1]
 		end
 		for order, item in list do
@@ -612,23 +725,22 @@ function Shop.start()
 		showPreview()
 	end
 
-	for order, category in Catalog.categories do
+	local categories: { Catalog.Category } = table.clone(Catalog.categories)
+	if #offers > 0 then
+		table.insert(categories, OFFERS :: any)
+	end
+	for order, category in categories do
 		local tab = Cartoon.button(
 			tabs,
 			category,
-			Texts.ShopCategories[category] or category,
+			(Texts.ShopCategories :: any)[category] or category,
 			TAB[category] or Cartoon.BLUE,
 			22
 		)
 		tab.LayoutOrder = order
-		tab.Size = UDim2.fromScale(1, if compact then 0.15 else 0.12)
+		tab.Size = UDim2.fromScale(1, if compact then (if #categories > 5 then 0.14 else 0.15) else 0.12)
 		tab.Activated:Connect(function()
-			currentCategory = category :: Catalog.Category
-			currentRarity = nil
-			selected = nil
-			confirmUntil = 0
-			grid.CanvasPosition = Vector2.zero -- chaque onglet s'ouvre en haut de sa liste
-			redraw()
+			openTab(category :: Catalog.Category, nil)
 		end)
 		tabButtons[category] = tab
 	end
@@ -659,14 +771,12 @@ function Shop.start()
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
-			redraw()
 			character.start()
+			redraw()
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
 			character.stop()
-			Cosmetics.tryOn(nil, nil)
-			Emotes.stop()
 			local chosen = GuiService.SelectedObject -- manette : ne pas rester sur un bouton invisible
 			if chosen and chosen:IsDescendantOf(window) then
 				GuiService.SelectedObject = nil
@@ -691,7 +801,7 @@ function Shop.start()
 	backdrop.Activated:Connect(function()
 		setOpen(false)
 	end)
-	for _, name in { "Wallet", "Owned", "Equipped" } do
+	for _, name in { "Wallet", "Owned", "Equipped", "CoinPass" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			-- Un achat change Wallet puis Owned : un seul redessin pour les deux.
 			if window.Visible and not redrawQueued then
@@ -704,6 +814,29 @@ function Shop.start()
 				end)
 			end
 		end)
+	end
+
+	-- Prix en Robux : demandés une fois à Roblox, qui les adapte à chaque joueur. Raté : le bouton dit seulement BUY.
+	local function price(id: string, number: number, kind: Enum.InfoType)
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfoAsync(number, kind)
+			end)
+			if ok and typeof(info.PriceInRobux) == "number" then
+				prices[id] = info.PriceInRobux
+				if window.Visible then
+					redraw()
+				end
+			end
+		end)
+	end
+	for _, offer in Robux.offers do
+		if offer.product ~= 0 then
+			price(offer.id, offer.product, Enum.InfoType.Product)
+		end
+	end
+	if Robux.coinPass ~= 0 then
+		price(COIN_PASS, Robux.coinPass, Enum.InfoType.GamePass)
 	end
 
 	-- Le vendeur du stand ouvre aussi la boutique.

@@ -29,7 +29,8 @@ local nextAt = 0 -- os.clock de la prochaine proposition : arrêter puis reprend
 
 local function available(): boolean
 	local reps = player:GetAttribute("ExerciseReps")
-	if typeof(reps) ~= "number" or Reps.adBonus(reps) == 0 then
+	local theme = Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number]
+	if typeof(reps) ~= "number" or Reps.adBonus(theme, reps) == 0 then
 		return false
 	end
 	local ok, result = pcall(function()

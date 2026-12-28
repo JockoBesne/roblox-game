@@ -51,9 +51,13 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    limite d'XP du jour atteinte), ExerciseEnergy (number : orbes dans la jauge),
 --                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
---   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
+--   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
+--                                    FirstSeen (number : première visite, os.time),
+--                                    Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
---                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide), XP
+--                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
+--                                    clé par emplacement, Util/Equipped.EMOTE_SLOTS), EmoteSlots (number :
+--                                    emplacements d'emotes ouverts, 3 à 5), XP
 --                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
 --                                    volume du menu Réglages), CardBorder, BarBorder et AvatarBorder (number : niveau de la
 --                                    bordure choisie, 0 = celle de son niveau ; Util/Level.border). Voir Systems/PlayerData
@@ -126,7 +130,9 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- WatchAd()                 -- sans argument (Check.none) ; arène libre, pas à la limite du jour, haltère à remplir
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
--- Unequip(category: string) -- l'une de Catalog.categories
+-- Unequip(key: string)      -- l'une de Catalog.categories ou de Util/Equipped.EMOTE_SLOTS
+-- SetEmote(slot: number, id: string) -- entier de 1 à 5 et Check.string ; emplacement ouvert, emote possédée ; hub
+-- BuyEmoteSlot(slot: number) -- entier de 1 à 5 ; seulement le premier emplacement fermé, prix de Config.EmoteSlots ; hub
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
 -- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
