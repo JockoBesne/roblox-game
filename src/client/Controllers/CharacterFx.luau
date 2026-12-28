@@ -16,6 +16,8 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MoveFx = require(script.Parent.MoveFx)
+local PhoenixFx = require(script.Parent.PhoenixFx)
+local Sounds = require(script.Parent.Sounds)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
@@ -327,12 +329,12 @@ local function onEliminated(target: Player)
 	end)
 end
 
--- Phénix : renaissance en flammes dorées.
+-- Phénix : un grand oiseau de feu s'envole du joueur (Controllers/PhoenixFx), et tout le serveur l'entend.
 local function onPhoenix(target: Player)
-	local at = chest(target.Character)
-	if at then
-		sparks(at, 30, Color3.fromRGB(255, 120, 30))
-		shockwave(at, GOLD, 14, 0.5)
+	local character = target.Character
+	if character then
+		PhoenixFx.play(character, workspace:GetServerTimeNow() + Config.Lives.PhoenixInvincibleTime)
+		Sounds.moment("Phoenix", target == player)
 	end
 end
 
@@ -370,6 +372,9 @@ local function watch(target: Player): { RBXScriptConnection }
 	task.spawn(updateAura, target) -- arrivé en cours de manche : le roi a déjà son aura
 	return {
 		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
+			if target:GetAttribute("Phoenix") == true then
+				PhoenixFx.prepare()
+			end
 			if
 				target:GetAttribute("Phoenix") ~= true
 				-- sinon : Phénix remplacé par une autre carte joker

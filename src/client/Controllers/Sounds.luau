@@ -1,5 +1,5 @@
 --!strict
--- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
+-- Sons du joueur (Config.Sounds), entendus par lui seul, sauf ceux des cartes légendaires (Sounds.moment) : esquive, figure, palier (appelés par Controllers/Combo),
 -- gestes (Sounds.move, appelé par Controllers/MoveFx, Jump et Footsteps), saut avec la carte Ressort
 -- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), ouverture d'un
 -- coffre (Controllers/ChestOpening), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
@@ -50,6 +50,7 @@ export type Name =
 	| "ChestOpen4"
 	| "ChestOpen5"
 	| "ChestCard"
+	| "Phoenix"
 
 export type Move =
 	"Jump"
@@ -132,6 +133,16 @@ function Sounds.move(move: Move, loud: number?, pitch: number?)
 	gains[name] = loud or 1
 	player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
 	Sounds.play(name, (pitch or 1) * (1 + (math.random() * 2 - 1) * spread))
+end
+
+-- Grand moment d'une carte légendaire (Config.Sounds.Legendary) : tout le serveur l'entend, moins fort si ce n'est pas le sien.
+function Sounds.moment(name: Name, mine: boolean)
+	local player = players[name]
+	if player then
+		gains[name] = if mine then 1 else Config.Sounds.LegendaryOthers
+		player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
+		Sounds.play(name)
+	end
 end
 
 -- Geste interrompu : son bruit s'éteint en `seconds`.
@@ -245,7 +256,7 @@ function Sounds.init()
 	make(output, "HoleRumble", Config.Sounds.HoleRumble)
 	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
 	make(output, "HoleBoom", Config.Sounds.HoleBoom)
-	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest } do
+	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest, Config.Sounds.Legendary } do
 		for name, setting in group do
 			make(output, name :: any, setting)
 		end

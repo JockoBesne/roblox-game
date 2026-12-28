@@ -221,6 +221,12 @@ return {
 			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
 			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Cartes bonus légendaires (Sounds.moment) : sons maison, sources art/sons/legendaires.py. Entendus par tout le
+		-- serveur, moins fort chez les autres joueurs. Vide : pas encore publié.
+		LegendaryOthers = 0.45, -- part du volume chez les autres
+		Legendary = {
+			Phoenix = { Id = "", Volume = 0.8, Speed = 1 }, -- renaissance
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		-- Ouverture d'un coffre (#172, Controllers/ChestOpening) : sons maison, sources art/sons/coffres.py.
 		-- Sons d'art/sons/coffres, publiés au nom du groupe.
 		Chest = {
