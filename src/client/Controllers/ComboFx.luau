@@ -99,6 +99,10 @@ local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
 local GLITCH_RATE = 15 -- changements par seconde des parasites
 local GLITCH_LASTS = 0.2 -- durée d'un sursaut de parasites
 
+-- Pour laisser voir les balles, tout ce qui dépasse du texte est réduit à cette part dès que ComboFx.power est appelé
+-- (compteurs, grands titres et fin du combo) : 1 = taille du dessin d'origine.
+local NEAR = 0.55
+local NEARS: { [string]: number } = { Void = 0.72, Storm = 0.75, Cosmic = 0.8, Hell = 0.75, Fire = 0.75, Wings = 0.62 } -- plus fins : réduits autant, ils disparaîtraient derrière le chiffre
 -- Effets qui grandissent en entier avec ComboFx.power ; les autres le font eux-mêmes, ou suivent le texte de près.
 local GROWS: { [string]: boolean } = { Nova = true, Infinity = true, Storm = true, Wings = true, Void = true }
 
@@ -129,7 +133,7 @@ end
 
 -- Demi-largeur du texte affiché, en hauteurs du cadre.
 local function reach(text: TextLabel, area: Frame): number
-	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5)
+	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5 / NEAR)
 end
 
 -- Tache de lumière douce, étirée par sa taille.
@@ -400,7 +404,8 @@ local function wings(box: Frame, text: TextLabel): Animate
 		end
 
 		local across = 0.75 + 0.65 * half
-		local high = -0.16 - 0.06 * across + 1.4 * float
+		local top = 0.5 - box.Position.Y.Scale / box.Size.Y.Scale -- haut du cadre : l'auréole reste au-dessus du titre
+		local high = top - 0.16 - 0.06 * across + 1.4 * float
 		ring.Position = UDim2.fromScale(0.5, high)
 		ring.Size = UDim2.fromScale(across, across)
 		ring.Rotation = 4 * math.sin(clock * 1.7)
@@ -645,6 +650,8 @@ function ComboFx.set(frame: Frame, style: Style?, color: Color3?)
 	local box = Instance.new("Frame")
 	box.Name = "ComboFx"
 	box.BackgroundTransparency = 1
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
 	box.Size = UDim2.fromScale(1, 1)
 	box.Parent = frame
 	local animate: Animate
@@ -685,11 +692,12 @@ function ComboFx.power(frame: Frame, power: number)
 		return
 	end
 	layers.mood.power = power
-	if GROWS[layers.style] then
-		layers.box.AnchorPoint = Vector2.new(0.5, 0.5)
-		layers.box.Position = UDim2.fromScale(0.5, 0.5)
-		layers.box.Size = UDim2.fromScale(1 + 0.2 * power, 1 + 0.2 * power)
+	if layers.style == "Glitch" then
+		return -- ses copies du texte doivent garder la taille du texte
 	end
+	local size = (NEARS[layers.style] or NEAR) * (if GROWS[layers.style] then 1 + 0.2 * power else 1)
+	layers.box.Position = UDim2.fromScale(0.5, 0.55) -- milieu du chiffre
+	layers.box.Size = UDim2.fromScale(size, size)
 end
 
 -- Jauge du palier suivant : une parenthèse de chaque côté du chiffre, qui se remplit de bas en haut.

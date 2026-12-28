@@ -358,7 +358,7 @@ local function viewOf(player: Player): View?
 	halo.Image = SPARK
 	halo.AnchorPoint = Vector2.new(0.5, 0.5)
 	halo.Position = UDim2.fromScale(0.5, 0.55)
-	halo.Size = UDim2.fromScale(2.4, 2.4)
+	halo.Size = UDim2.fromScale(1.8, 1.8)
 	halo.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	halo.ZIndex = 0
 	halo.Visible = false
@@ -617,7 +617,7 @@ local function milestoneKick(view: View, rank: number, burst: () -> ())
 		TweenService:Create(
 			flash,
 			TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-			{ Size = UDim2.fromScale(6, 2.2), ImageTransparency = 1 }
+			{ Size = UDim2.fromScale(3.6, 1.7), ImageTransparency = 1 }
 		):Play()
 		Debris:AddItem(flash, 0.4)
 	end)
@@ -649,7 +649,7 @@ end
 local function entrance(player: Player, view: View, tier: Tier)
 	local jump = if tier.style == "Void" then 1.8 else 2.6 -- le trou noir grossit avec : trop, il cacherait le jeu
 	if player == Players.LocalPlayer then
-		jump = math.max(jump / boost(), 1.4) -- mon compteur est déjà agrandi
+		jump = 1.6 -- mon compteur est déjà agrandi, et l'effet autour saute avec lui : plus gros, il cacherait les balles
 	end
 	view.pop.Size = UDim2.fromScale(jump, jump)
 	view.pop.Rotation = 0
@@ -658,18 +658,18 @@ local function entrance(player: Player, view: View, tier: Tier)
 		TweenInfo.new(1, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
 		{ Size = UDim2.fromScale(1, 1) }
 	):Play()
-	view.halo.Size = UDim2.fromScale(5, 5)
+	view.halo.Size = UDim2.fromScale(3, 3)
 	TweenService:Create(
 		view.halo,
 		TweenInfo.new(0.8, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-		{ Size = UDim2.fromScale(2.4, 2.4) }
+		{ Size = UDim2.fromScale(1.8, 1.8) }
 	):Play()
 	view.flames:Emit(30)
 	view.sparks:Emit(if tier.from > 100 then 30 + tier.sparks else 30) -- de plus en plus au-delà de DIVINE
 	local head = view.gui.Parent
 	if head and head:IsA("BasePart") then
 		if tier.from >= 100 then -- à x50, bien plus fréquent, la sphère cacherait les balles
-			CharacterFx.shockwave(head.Position, tier.middle, 14, 0.6)
+			CharacterFx.shockwave(head.Position, tier.middle, 9, 0.6)
 		end
 		CharacterFx.sparks(head.Position + Vector3.new(0, 2.4, 0), 24, if tier.style then tier.middle else tier.top)
 		if tier.style then
@@ -981,12 +981,13 @@ local function showTitle(milestone: number)
 	t.stroke.Color = tier.stroke
 	ComboFx.set(t.holder, nil) -- même palier que le titre précédent : l'effet repart du début (ailes qui s'ouvrent)
 	ComboFx.set(t.holder, tier.style)
+	ComboFx.power(t.holder, 0)
 	TweenService:Create(t.label, snap, { TextTransparency = 0 }):Play()
 	TweenService:Create(t.stroke, snap, { Transparency = 0 }):Play()
 	t.holder.Position = UDim2.fromScale(0.5, 0.22)
 	t.holder.Rotation = if rank >= 4 then (if math.random() < 0.5 then -6 else 6) else 0
 	t.holder.Visible = true
-	t.scale.Scale = 0.3 + 0.25 * rank -- les grands rangs arrivent de plus près (de plus gros)
+	t.scale.Scale = math.min(0.3 + 0.25 * rank, 1.8) -- les grands rangs arrivent de plus près (de plus gros), sans remplir l'écran
 	TweenService
 		:Create(
 			t.scale,
