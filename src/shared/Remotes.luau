@@ -39,6 +39,9 @@ export type Name =
 	| "BuyPass"
 	| "ClaimPass"
 	| "ClaimPassAll"
+	| "OpenChest"
+	| "ChestOpened"
+	| "MythicFound"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -76,6 +79,9 @@ local directions: { [Name]: Direction } = {
 	BuyPass = "ToServer", -- hub : acheter la voie Or du passe de saison, en pièces
 	ClaimPass = "ToServer", -- hub : récupérer une case du passe (palier, voie Or ou non)
 	ClaimPassAll = "ToServer", -- hub : récupérer toutes les cases prêtes du passe
+	OpenChest = "ToServer", -- hub : acheter et ouvrir un coffre en pièces
+	ChestOpened = "ToClient", -- ce que contenait le coffre, au joueur concerné
+	MythicFound = "ToClient", -- un autre joueur a gagné un mythique dans un coffre
 }
 
 return directions

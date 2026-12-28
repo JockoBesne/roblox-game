@@ -7,9 +7,9 @@
 -- - Vie en plus : gerbe rose qui monte de la poitrine.
 -- - Bouclier bulle : bulle autour du personnage tant qu'elle est prête, qui éclate quand elle bloque une balle.
 -- - Jokers (effet durable) : contour lumineux du personnage à la couleur de la carte, plus
---   Fantôme : volutes bleues ; Phénix : braises qui montent ; Roi de l'arène : aura dorée (déjà dans CharacterFx).
+--   Fantôme : volutes bleues ; Phénix : braises qui montent ; Roi de l'arène : pièces d'or (ArenaKingFx).
 -- - Cartes de #227. Les ondes sont des anneaux au sol, à la taille réelle de l'effet : elles ne cachent pas les balles.
---   Onde de choc : anneau bleu. Tempête d'aura : deux grands anneaux dorés, larges comme l'arène. Sans-faute : une médaille
+--   Onde de choc : anneau bleu. Tempête d'aura : l'aura s'étend et foudroie chaque balle (AuraStormFx). Sans-faute : une médaille
 --   s'envole au-dessus de la tête. Aimant à frissons : anneau rose à chaque esquive, large comme la zone. Élan : traits de
 --   vent dans le dos. Dos au mur : un cœur bat sur la poitrine quand il n'en reste qu'un. Artiste : taches de peinture au
 --   sol à chaque figure. Bulle d'aura : l'aura se resserre et devient une bulle violette. Pacte du vampire : des
@@ -24,11 +24,13 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local AuraStormFx = require(script.Parent.AuraStormFx)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
+local EternalShieldFx = require(script.Parent.EternalShieldFx)
 
 local BonusFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -211,7 +213,8 @@ end
 -- contour du joker entourerait la bulle au lieu du corps.
 local bubbles: { [Player]: BasePart } = {}
 
-local function updateBubble(target: Player, character: Model, popped: boolean)
+-- `quiet` : la bulle était déjà là quand on arrive, sans annonce.
+local function updateBubble(target: Player, character: Model, popped: boolean, quiet: boolean?)
 	local part = root(character)
 	local bubble: BasePart? = bubbles[target]
 	local held = bubble and bubble:FindFirstChildOfClass("WeldConstraint")
@@ -224,8 +227,9 @@ local function updateBubble(target: Player, character: Model, popped: boolean)
 		return
 	end
 	local on = target:GetAttribute("Shield") == true and target:GetAttribute("Alive") == true
+	local eternal = EternalShieldFx.active(target)
 	if on and not bubble then
-		local aura = target:GetAttribute("AuraBubble") == true
+		local aura = target:GetAttribute("AuraBubble") == true and not eternal
 		local feet = feetOf(target)
 		if aura and feet then
 			CharacterFx.ring(feet, ColorSequence.new(AURA), 16, 0.35, true) -- l'aura se resserre sur le joueur
@@ -234,7 +238,7 @@ local function updateBubble(target: Player, character: Model, popped: boolean)
 		new.Name = "ShieldBubble"
 		new.Shape = Enum.PartType.Ball
 		new.Material = Enum.Material.ForceField
-		new.Color = if aura then AURA else BUBBLE_COLOR
+		new.Color = if eternal then EternalShieldFx.COLOR elseif aura then AURA else BUBBLE_COLOR
 		new.Size = Vector3.one * 0.5
 		new.CanCollide = false
 		new.CanTouch = false
@@ -250,17 +254,32 @@ local function updateBubble(target: Player, character: Model, popped: boolean)
 		bubbles[target] = new -- détruite à la réapparition (plus haut) ou au départ du joueur
 		TweenService:Create(
 			new,
-			TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			TweenInfo.new(
+				if eternal then 0.25 else 0.35,
+				Enum.EasingStyle.Back,
+				Enum.EasingDirection.Out,
+				0,
+				false,
+				-- Bouclier éternel : elle attend, cachée dans le torse, que les runes se dressent.
+				if eternal and not quiet then EternalShieldFx.CLOSE - 0.12 else 0
+			),
 			{ Size = Vector3.one * BUBBLE_SIZE }
 		):Play()
 	elseif not on and bubble then
-		if popped then
+		if popped and not eternal then
 			CharacterFx.sparks(bubble.Position, 14, bubble.Color)
 			CharacterFx.shockwave(bubble.Position, bubble.Color, BUBBLE_SIZE * 1.6, 0.35)
 		end
 		bubble:Destroy()
 		bubbles[target] = nil
+	elseif bubble and eternal ~= (bubble.Color == EternalShieldFx.COLOR) then
+		-- Carte prise ou remplacée alors que la bulle était déjà là.
+		bubble.Color = if eternal
+			then EternalShieldFx.COLOR
+			elseif target:GetAttribute("AuraBubble") == true then AURA
+			else BUBBLE_COLOR
 	end
+	EternalShieldFx.update(target, bubbles[target], quiet == true)
 end
 
 -- Bulle affichée autour de ce joueur, ou nil (Controllers/NearFade l'efface avec lui).
@@ -492,13 +511,13 @@ local function bats(at: Vector3)
 	end
 end
 
-local function refresh(target: Player)
+local function refresh(target: Player, quiet: boolean?)
 	local character = target.Character
 	if not character then
 		return
 	end
 	updateSpeed(target, character)
-	updateBubble(target, character, false)
+	updateBubble(target, character, false, quiet)
 	updateJoker(target, character)
 	updateMomentum(target)
 	updateHeart(target)
@@ -509,7 +528,7 @@ local function watch(target: Player): { RBXScriptConnection }
 	local coins = target:GetAttribute("Coins")
 	local combo = target:GetAttribute("Combo")
 	local readyToken = 0
-	task.spawn(refresh, target) -- arrivé en cours de manche : les effets en cours s'affichent
+	task.spawn(refresh, target, true) -- arrivé en cours de manche : les effets en cours s'affichent
 	local function on(name: string, handler: () -> ()): RBXScriptConnection
 		return target:GetAttributeChangedSignal(name):Connect(handler)
 	end
@@ -518,7 +537,8 @@ local function watch(target: Player): { RBXScriptConnection }
 			character:WaitForChild("HumanoidRootPart", 10)
 			character:WaitForChild("Humanoid", 10)
 			character:WaitForChild("UpperTorso", 10) -- torso() : les effets du torse ne doivent pas changer de pièce ensuite
-			refresh(target)
+			refresh(target, true)
+			AuraStormFx.update(target)
 		end),
 		on("Bonuses", function()
 			local character = target.Character
@@ -540,6 +560,7 @@ local function watch(target: Player): { RBXScriptConnection }
 				updateBubble(target, character, false)
 			end
 			updateHeart(target)
+			AuraStormFx.update(target)
 		end),
 		on("Joker", function()
 			refresh(target)
@@ -556,6 +577,9 @@ local function watch(target: Player): { RBXScriptConnection }
 		on("ArenaKing", function()
 			refresh(target)
 		end),
+		on("EternalShield", function()
+			refresh(target)
+		end),
 		on("AuraBubble", function()
 			refresh(target)
 		end),
@@ -564,6 +588,7 @@ local function watch(target: Player): { RBXScriptConnection }
 		end),
 		on("AuraStorm", function()
 			refresh(target)
+			AuraStormFx.update(target)
 		end),
 		on("ShockwaveAt", function()
 			local at, feet = chestOf(target), feetOf(target)
@@ -574,22 +599,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			end
 		end),
 		on("AuraStormAt", function()
-			local at, feet = chestOf(target), feetOf(target)
-			if at and feet then
-				local _, radius = Ballistics.arena()
-				local colors = ColorSequence.new(Color3.new(1, 1, 1), GOLD)
-				CharacterFx.ring(feet, colors, radius * 2, 0.9)
-				task.delay(
-					0.2,
-					CharacterFx.ring,
-					feet + Vector3.new(0, 0.03, 0),
-					ColorSequence.new(GOLD),
-					radius * 2,
-					0.9
-				)
-				CharacterFx.shockwave(at, GOLD, 12, 0.4)
-				CharacterFx.sparks(at, 24, GOLD)
-			end
+			AuraStormFx.strike(target)
 		end),
 		on("MomentumUntil", function()
 			updateMomentum(target)
@@ -706,12 +716,15 @@ function BonusFx.start()
 			end
 		end
 		connections[target] = nil
+		AuraStormFx.forget(target)
 		local bubble = bubbles[target]
 		if bubble then
 			bubble:Destroy()
 		end
 		bubbles[target] = nil
+		EternalShieldFx.forget(target)
 	end)
+	EternalShieldFx.prepare()
 	for _, target in Players:GetPlayers() do
 		add(target)
 	end
