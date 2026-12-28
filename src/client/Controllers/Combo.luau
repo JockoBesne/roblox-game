@@ -12,7 +12,9 @@
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
 -- - Mon compteur (issue #362) est plus gros, surtout sur petit écran, et claque à chaque esquive ; à la fin du combo, le total
---   défile et le mot du palier claque (Controllers/ComboEnd).
+--   défile et le mot du palier claque (Controllers/ComboEnd). Le chiffre roule comme une machine à sous ; deux parenthèses se
+--   remplissent jusqu'au palier suivant, et le compteur tremble quand il n'en manque plus que HOT ; au palier, il devient
+--   blanc un instant puis éclate dans sa nouvelle couleur, pile sur le gros coup du jingle. Effet autour dès x5 (`aura`).
 -- - Grand titre à l'écran à x5, 10, 20, 35, 75 et tous les 50 (Texts.ComboStreaks), dans la couleur du combo,
 --   avec une arrivée de plus en plus spectaculaire selon le rang (rayons, flash, tremblement). Jamais ceux des
 --   autres joueurs (décision de Paul : le panneau Top combos suffit). « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
@@ -48,6 +50,8 @@ local MINE_PHONE = 1.75 -- …et au plus, sur un petit
 local MINE_HEIGHT = 700 -- pixels : sous MINE_HEIGHT / MINE de haut, il grossit pour rester lisible
 local MINE_MAX = 2.1 -- taille au plus, combo compris : plus gros, il cacherait les balles
 local MINE_BOTTOM = 1.7 -- studs au-dessus de la tête : le bas du compteur, qui ne grandit que vers le haut
+local HOT = 3 -- points avant le palier suivant où mon compteur se met à trembler
+local FREEZE = 0.09 -- secondes où il reste blanc et figé, avant le gros coup d'un palier
 local TOTAL_FROM = 10 -- à partir de là, le total défile à la fin du combo
 local WARN = 2 -- secondes restantes où la barre clignote et où la mienne tremble
 -- Paliers du grand titre, dans l'ordre. Sert aussi au saut du compteur.
@@ -55,6 +59,7 @@ local STREAKS = ComboSteps.sorted(Texts.ComboStreaks)
 local LAST = STREAKS[#STREAKS]
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
+local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- tache de lumière douce
 local FIGURE_SHOWN = 1 -- secondes où « FIGURE +2 ! » remplace le titre
 local DARK = Color3.fromRGB(25, 10, 30) -- contour du texte
 local SHAKE = 2 -- pixels : tremblement du texte machiavélique
@@ -62,7 +67,8 @@ local SHAKE = 2 -- pixels : tremblement du texte machiavélique
 -- Paliers de couleur, du plus haut au plus bas. `glow` : flammes lumineuses (1) ou sombres (0) ; entre les deux, couleurs plus vives.
 -- `sparks` : étincelles par seconde autour du compteur. `halo` : rayons derrière, vitesse en degrés par seconde.
 -- `entrance` : grosse entrée en scène quand on l'atteint. `shake` : le texte tremble. `flash` : flash sombre du grand
--- titre, à la place du flash clair. `style` : geste propre au palier (Controllers/ComboFx).
+-- titre, à la place du flash clair. `style` : geste propre au palier (Controllers/ComboFx) ; `aura` : pareil, plus discret, pour
+-- mon compteur seulement.
 type Tier = {
 	from: number,
 	top: Color3,
@@ -76,6 +82,7 @@ type Tier = {
 	shake: boolean?,
 	flash: Color3?,
 	style: ComboFx.Style?,
+	aura: ComboFx.Style?,
 }
 local TIERS: { Tier } = {
 	{ -- transcendant : texte presque blanc sur un petit trou noir qui étire la lumière (ComboFx)
@@ -136,6 +143,7 @@ local TIERS: { Tier } = {
 		entrance = true,
 		shake = true,
 		flash = Color3.fromRGB(60, 0, 8),
+		aura = "Hell",
 	},
 	{ -- haute tension : blanc, jaune, bleu électrique (ComboFx)
 		from = 250,
@@ -180,6 +188,7 @@ local TIERS: { Tier } = {
 		sparks = 10,
 		halo = 35,
 		entrance = true,
+		aura = "Sun",
 	},
 	{ -- ultra : émeraude
 		from = 80,
@@ -189,6 +198,7 @@ local TIERS: { Tier } = {
 		stroke = DARK,
 		glow = 1,
 		sparks = 7,
+		aura = "Gems",
 	},
 	{ -- méga : violet
 		from = 50,
@@ -199,6 +209,7 @@ local TIERS: { Tier } = {
 		glow = 1,
 		sparks = 5,
 		entrance = true,
+		aura = "Gems",
 	},
 	{ -- super : bleu
 		from = 20,
@@ -208,8 +219,9 @@ local TIERS: { Tier } = {
 		stroke = DARK,
 		glow = 1,
 		sparks = 3,
+		aura = "Frost",
 	},
-	{ -- orange
+	{ -- orange (le feu attend x5)
 		from = 0,
 		top = Color3.fromRGB(255, 245, 150),
 		middle = Color3.fromRGB(255, 150, 20),
@@ -217,6 +229,7 @@ local TIERS: { Tier } = {
 		stroke = DARK,
 		glow = 1,
 		sparks = 2,
+		aura = "Fire",
 	},
 }
 
@@ -230,13 +243,16 @@ type View = {
 	fill: Frame,
 	flames: ParticleEmitter,
 	sparks: ParticleEmitter,
+	count: TextLabel,
+	rolling: TextLabel?, -- mon compteur : l'ancien nombre, qui s'en va
+	gauge: ComboFx.Gauge?, -- mon compteur : chemin jusqu'au palier suivant
 	tier: Tier,
 	startAt: number,
 	endsAt: number,
 }
 
 local views: { [Player]: View } = {}
-local hits = 0 -- mes esquives depuis le début du combo : chaque son est plus haut que le précédent
+local hits, hitsRank = 0, 1 -- mes esquives depuis le début de cette ambiance (ComboSteps.rank) : elles suivent sa mélodie
 
 local function tierOf(combo: number): Tier
 	for _, tier in TIERS do
@@ -245,6 +261,13 @@ local function tierOf(combo: number): Tier
 		end
 	end
 	return TIERS[#TIERS]
+end
+
+-- Chemin fait dans ce palier de couleur, de 0 à 1 : l'effet autour du chiffre grandit avec.
+local function powerOf(combo: number, tier: Tier): number
+	local place = table.find(TIERS, tier) or 1
+	local upper = if place > 1 then TIERS[place - 1].from else tier.from + 250
+	return math.clamp((combo - tier.from) / (upper - tier.from), 0, 1)
 end
 
 -- Titre du plus haut palier atteint (Texts.ComboTitles).
@@ -344,7 +367,15 @@ local function viewOf(player: Player): View?
 	local gradients: { UIGradient } = {}
 	local strokes: { UIStroke } = {}
 	textLabel(pop, "Label", 0, 0.28, gradients, strokes).Text = Texts.ComboTitles[0]
-	textLabel(pop, "Count", 0.22, 0.66, gradients, strokes)
+	local count = textLabel(pop, "Count", 0.22, 0.66, gradients, strokes)
+	local rolling: TextLabel? = nil
+	local gauge: ComboFx.Gauge? = nil
+	if player == Players.LocalPlayer then
+		local ghost = textLabel(pop, "Rolling", 0.22, 0.66, gradients, strokes)
+		ghost.Visible = false
+		rolling = ghost
+		gauge = ComboFx.gauge(pop)
+	end
 
 	local bar = Instance.new("Frame")
 	bar.Name = "Bar"
@@ -433,6 +464,9 @@ local function viewOf(player: Player): View?
 		fill = fill,
 		flames = flames,
 		sparks = sparks,
+		count = count,
+		rolling = rolling,
+		gauge = gauge,
 		tier = if old then old.tier else TIERS[#TIERS], -- sinon l'entrée divine rejouerait après réapparition
 		startAt = if old then old.startAt else workspace:GetServerTimeNow(),
 		endsAt = endsAt,
@@ -497,13 +531,96 @@ local function kick(view: View, size: number, tilt: number, seconds: number)
 	):Play()
 end
 
--- Mon palier : des petits coups calés sur ceux du jingle, puis le gros.
-local function milestoneKick(view: View, jingle: number)
-	local small, slam = ComboSteps.slamAt(jingle)
+-- Couleurs du palier sur les textes, la barre et l'effet autour.
+local function dress(player: Player, view: View, combo: number)
+	local tier = view.tier
+	local colors = sequence(tier)
+	for _, gradient in view.gradients do
+		gradient.Color = colors
+	end
+	for _, stroke in view.strokes do
+		stroke.Color = tier.stroke
+	end
+	local style: ComboFx.Style? = tier.style
+	if not style and player == Players.LocalPlayer and combo >= BIG then
+		style = tier.aura
+	end
+	ComboFx.set(view.pop, if view.gui.Enabled then style else nil, tier.middle)
+	ComboFx.power(view.pop, powerOf(combo, tier))
+end
+
+-- Le nombre roule, comme sur une machine à sous : l'ancien part vers le haut, le nouveau monte et se bloque.
+local function roll(view: View, old: string)
+	local ghost = view.rolling
+	if not ghost then
+		return
+	end
+	local out = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	local into = TweenInfo.new(0.16, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	ghost.Text = old
+	ghost.Visible = true
+	for label, move in { [ghost] = Vector2.new(0.22, -0.25), [view.count] = Vector2.new(0.62, 0.22) } do
+		local leaving = label == ghost
+		label.Position = UDim2.fromScale(0.5, move.X)
+		label.TextTransparency = if leaving then 0.2 else 0.6
+		TweenService:Create(label, if leaving then out else into, {
+			Position = UDim2.fromScale(0.5, move.Y),
+			TextTransparency = if leaving then 1 else 0,
+		}):Play()
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Transparency = if leaving then 0.4 else 0.6
+			TweenService:Create(stroke, if leaving then out else into, { Transparency = if leaving then 1 else 0 })
+				:Play()
+		end
+	end
+end
+
+-- Mon palier, calé sur son jingle : des petits coups, le compteur se fige tout blanc, puis éclate (`burst`) dans sa couleur.
+local function milestoneKick(view: View, rank: number, burst: () -> ())
+	local small, slam = ComboSteps.slamAt(rank)
+	local function alive(): boolean
+		return views[Players.LocalPlayer] == view and view.gui.Enabled
+	end
 	for beat = 1, small do
 		task.delay((beat - 1) * ComboSteps.BEAT, kick, view, 1.2 + 0.08 * beat, 4, 0.2)
 	end
-	task.delay(slam, kick, view, 1.9, 14, 0.6)
+	task.delay(slam - FREEZE, function()
+		if not alive() then
+			return
+		end
+		for _, gradient in view.gradients do
+			gradient.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		end
+		for _, stroke in view.strokes do
+			stroke.Color = view.tier.middle
+		end
+		TweenService:Create(view.pop, TweenInfo.new(0.03), { Size = UDim2.fromScale(1.35, 1.35), Rotation = 0 }):Play()
+	end)
+	task.delay(slam, function()
+		if not alive() then
+			return
+		end
+		dress(Players.LocalPlayer, view, number(Players.LocalPlayer, "Combo"))
+		burst()
+		local flash = Instance.new("ImageLabel") -- la lumière s'ouvre derrière le chiffre
+		flash.Name = "Shock"
+		flash.BackgroundTransparency = 1
+		flash.Image = GLOW
+		flash.ImageColor3 = view.tier.middle:Lerp(Color3.new(1, 1, 1), 0.35)
+		flash.AnchorPoint = Vector2.new(0.5, 0.5)
+		flash.Position = UDim2.fromScale(0.5, 0.55)
+		flash.Size = UDim2.fromScale(1.5, 0.8)
+		flash.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		flash.ZIndex = -2
+		flash.Parent = view.pop
+		TweenService:Create(
+			flash,
+			TweenInfo.new(0.35, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{ Size = UDim2.fromScale(6, 2.2), ImageTransparency = 1 }
+		):Play()
+		Debris:AddItem(flash, 0.4)
+	end)
 end
 
 -- « FIGURE +2 ! » : points gagnés (+3 avec la carte Artiste), bonus du niveau compris.
@@ -578,25 +695,24 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		ComboFx.set(view.pop, nil)
 		return
 	end
-	local count = view.pop:FindFirstChild("Count")
-	if count and count:IsA("TextLabel") then
-		count.Text = string.format(Texts.ComboMultiplier, combo)
+	local mine = player == Players.LocalPlayer
+	local before = view.count.Text
+	view.count.Text = string.format(Texts.ComboMultiplier, combo)
+	if step > 0 and previous > 0 then
+		roll(view, before)
 	end
 	local tier = tierOf(combo)
 	local climbed = previous < tier.from
 	view.tier = tier
 	local colors = sequence(tier)
-	for _, gradient in view.gradients do
-		gradient.Color = colors
-	end
-	for _, stroke in view.strokes do
-		stroke.Color = tier.stroke
+	local reached = if step > 0 then ComboSteps.crossed(STREAKS, previous, combo) else 0
+	if reached == 0 or not mine then -- sinon les couleurs changent sur le gros coup (milestoneKick)
+		dress(player, view, combo)
 	end
 	local label = view.pop:FindFirstChild("Label")
 	if label and label:IsA("TextLabel") and label.Text ~= figureText(player) then
 		label.Text = titleOf(combo)
 	end
-	ComboFx.set(view.pop, if view.gui.Enabled then tier.style else nil)
 	view.halo.Visible = tier.halo ~= nil
 	if not tier.shake then
 		view.pop.Position = UDim2.fromScale(0.5, 0.5)
@@ -616,7 +732,6 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		view.sparks.Speed = NumberRange.new(0.5, 1.5)
 	end
 	view.sparks.LightEmission = tier.glow
-	local mine = player == Players.LocalPlayer
 	local scale = (1 + GROW * math.min(combo, GROW_CAP)) * (if mine then boost() else OTHERS)
 	if mine then
 		scale = math.min(scale, MINE_MAX)
@@ -640,13 +755,20 @@ local function show(player: Player, step: number, previous: number, trick: boole
 
 	if step > 0 then
 		-- Compteur masqué (Réglages) : le son seulement, Emit() marcherait même sur des particules éteintes.
-		local reached = ComboSteps.crossed(STREAKS, previous, combo)
-		if (climbed and tier.entrance or reached > LAST) and view.gui.Enabled then
+		local rank = ComboSteps.rank(combo)
+		local grand = (climbed and tier.entrance or reached > LAST) and view.gui.Enabled
+		if grand and mine then
+			milestoneKick(view, rank, function()
+				entrance(player, view, tier)
+			end)
+		elseif grand then
 			entrance(player, view, tier)
 		else
 			local milestone = reached > 0
 			if milestone and mine then
-				milestoneKick(view, ComboSteps.jingle(reached))
+				milestoneKick(view, rank, function()
+					kick(view, 1.9, 14, 0.6)
+				end)
 			elseif milestone then
 				kick(view, 1.9, 14, 0.6)
 			elseif mine then
@@ -660,12 +782,14 @@ local function show(player: Player, step: number, previous: number, trick: boole
 			end
 		end
 		if mine then
+			hits = if rank == hitsRank then hits + 1 else 1 -- nouvelle ambiance : sa mélodie part du début
+			hitsRank = rank
 			if reached > 0 then
-				Sounds.play(`ComboStep{ComboSteps.jingle(reached)}` :: any)
+				Sounds.play(`ComboStep{rank}` :: any)
 			elseif trick then
-				Sounds.figure(ComboSteps.pitch(hits))
+				Sounds.figure(ComboSteps.pitch(hits, rank), rank)
 			else
-				Sounds.play(`ComboHit{ComboSteps.force(combo)}` :: any, ComboSteps.pitch(hits))
+				Sounds.play(`ComboHit{rank}` :: any, ComboSteps.pitch(hits, rank))
 			end
 		end
 		if trick then
@@ -702,6 +826,25 @@ local function tick()
 			view.bar.Position = if nervous
 				then UDim2.new(0.5, beat * 7 % (2 * SHAKE + 1) - SHAKE, 1, beat * 13 % (2 * SHAKE + 1) - SHAKE)
 				else UDim2.fromScale(0.5, 1)
+			local combo = number(player, "Combo")
+			local level, missing = ComboSteps.progress(STREAKS, combo)
+			local heat = if missing <= HOT and not paused then HOT + 1 - missing else 0
+			if view.gauge then
+				local color = tierOf(combo + missing).middle -- couleur du palier qui arrive
+				local pulse = if heat > 0 then 0.5 + 0.5 * math.sin(clock * (10 + 6 * heat)) else 0
+				ComboFx.fillGauge(
+					view.gauge,
+					view.count.TextBounds.X / 2,
+					level,
+					color:Lerp(Color3.new(1, 1, 1), 0.7 * pulse)
+				)
+			end
+			if not view.tier.shake then
+				-- De plus en plus fort à l'approche du palier.
+				view.pop.Position = if heat > 0
+					then UDim2.new(0.5, beat * 7 % (2 * heat + 1) - heat, 0.5, beat * 13 % (2 * heat + 1) - heat)
+					else UDim2.fromScale(0.5, 0.5)
+			end
 		end
 		for _, gradient in view.gradients do
 			gradient.Offset = Vector2.new(0, shine * 0.15)
@@ -923,9 +1066,10 @@ local function hideTitle()
 end
 
 -- Couleurs d'un combo, pour Controllers/ComboEnd.
-local function paint(combo: number): (ColorSequence, Color3, Color3)
+local function paint(combo: number): (ColorSequence, Color3, Color3, ComboFx.Style?)
 	local tier = tierOf(combo)
-	return sequence(tier), tier.stroke, tier.middle
+	local style: ComboFx.Style? = if tier.style then tier.style else tier.aura
+	return sequence(tier), tier.stroke, tier.middle, style
 end
 
 -- Mon combo est fini en pleine vague : il se brise s'il a été touché, puis son total défile s'il en vaut la peine.
@@ -973,7 +1117,6 @@ local function watch(player: Player)
 				view.endsAt = endsAt
 			end
 			if player == Players.LocalPlayer then
-				hits += 1
 				if combo >= BIG then
 					ComboEnd.stop()
 				end

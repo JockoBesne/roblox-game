@@ -29,25 +29,44 @@ return function(t)
 		expect.equal(table.concat(ComboSteps.sorted({ [50] = "c", [5] = "a", [10] = "b" }), " "), "5 10 50")
 	end)
 
-	t.test("son de l'esquive : un demi-ton de plus à chaque fois, et il redescend après quinze", function()
-		expect.equal(ComboSteps.pitch(1), 1)
-		expect.equal(ComboSteps.pitch(2), 2 ^ (1 / 12))
-		expect.equal(ComboSteps.pitch(6), 2 ^ (2 / 12)) -- deuxième série : elle part plus haut que la première
-		expect.equal(ComboSteps.pitch(16), 1)
-		for hits = 0, 200 do
-			local pitch = ComboSteps.pitch(hits)
-			expect.equal(pitch >= 1 and pitch <= 2 ^ (8 / 12), true)
+	t.test("rang : x1, x10, x20, x50, x100, puis tous les 50 jusqu'à x500", function()
+		local from = { 1, 10, 20, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500 }
+		for rank, combo in from do
+			expect.equal(ComboSteps.rank(combo), rank)
+			expect.equal(ComboSteps.rank(combo - 1), math.max(rank - 1, 1))
+		end
+		expect.equal(ComboSteps.rank(5000), 13)
+	end)
+
+	t.test("chaque rang a son esquive et son jingle, chaque note reste jouable", function()
+		local sounds = require(Shared.Config).Sounds.Combo
+		for rank = 1, 13 do
+			expect.equal(typeof(sounds[`ComboHit{rank}`]), "table")
+			expect.equal(typeof(sounds[`ComboStep{rank}`]), "table")
+			expect.equal(ComboSteps.pitch(1, rank), 1)
+			for hits = 0, 60 do
+				local pitch = ComboSteps.pitch(hits, rank)
+				expect.equal(pitch >= 0.8 and pitch <= 2, true)
+			end
 		end
 	end)
 
-	t.test("coup et jingle de plus en plus forts", function()
-		expect.equal(ComboSteps.force(1), 1)
-		expect.equal(ComboSteps.force(10), 2)
-		expect.equal(ComboSteps.force(500), 3)
-		expect.equal(ComboSteps.jingle(5), 1)
-		expect.equal(ComboSteps.jingle(35), 3)
-		expect.equal(ComboSteps.jingle(75), 4)
-		expect.equal(ComboSteps.jingle(1000), 5)
+	t.test("rang 1 : un demi-ton de plus à chaque fois, et il redescend après quinze", function()
+		expect.equal(ComboSteps.pitch(2, 1), 2 ^ (1 / 12))
+		expect.equal(ComboSteps.pitch(6, 1), 2 ^ (2 / 12)) -- deuxième série : elle part plus haut que la première
+		expect.equal(ComboSteps.pitch(16, 1), 1)
+	end)
+
+	t.test("chemin vers le palier suivant", function()
+		local function at(combo: number): string
+			local level, missing = ComboSteps.progress(steps, combo)
+			return `{level} {missing}`
+		end
+		expect.equal(at(1), "0.2 4")
+		expect.equal(at(5), "0 5")
+		expect.equal(at(30), "0.5 20")
+		expect.equal(at(100), "0 50") -- au-delà du dernier : tous les 50
+		expect.equal(at(175), "0.5 25")
 	end)
 
 	t.test("le total défile sans jamais reculer et finit juste", function()

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local CharacterFx = require(script.Parent.CharacterFx)
+local ComboFx = require(script.Parent.ComboFx)
 local ComboSteps = require(ReplicatedStorage.Shared.Util.ComboSteps)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -24,8 +25,8 @@ local BREAK = 0.35 -- secondes : le chiffre se brise, avant le total
 local STAY = 1.35 -- le mot reste jusque-là…
 local FADE = 0.15 -- …puis s'efface
 
--- Couleurs du palier d'un combo : dégradé, contour, couleur des étincelles.
-export type Paint = (combo: number) -> (ColorSequence, Color3, Color3)
+-- Couleurs du palier d'un combo : dégradé, contour, couleur des étincelles, effet autour.
+export type Paint = (combo: number) -> (ColorSequence, Color3, Color3, ComboFx.Style?)
 
 local token = 0
 local current: BillboardGui? = nil
@@ -167,14 +168,22 @@ function ComboEnd.play(
 			if not reach(WORD) then
 				return
 			end
-			local colors, stroke, glow = paint(combo)
+			local colors, stroke, glow, style: ComboFx.Style? = paint(combo)
 			local streak = ComboSteps.crossed(ComboSteps.sorted(Texts.ComboStreaks), 0, combo)
-			local word = label(gui, "Word", 0.27, 0.5)
+			local final = Instance.new("Frame") -- porte l'effet du palier, qui revient autour du mot
+			final.Name = "Final"
+			final.BackgroundTransparency = 1
+			final.Size = UDim2.fromScale(1, 1)
+			final.Parent = gui
+			local word = label(final, "Word", 0.27, 0.5)
 			word.Text = Texts.ComboStreaks[streak] or Texts.ComboStreaks[500]
 			color(word, colors, stroke)
 			word.Rotation = -4
 			word.Position, word.Size = UDim2.fromScale(0.5, 0.2), UDim2.fromScale(1.5, 0.62)
 			count.Position, count.Size = UDim2.fromScale(0.5, 0.75), UDim2.fromScale(1, 0.42)
+			count.Parent = final
+			ComboFx.set(final, style, glow)
+			ComboFx.power(final, 0.5)
 			slam(word, 2.2, 0.3, Enum.EasingStyle.Back)
 			slam(count, 1.6, 0.3, Enum.EasingStyle.Back)
 			CharacterFx.sparks(head.Position + offset, math.min(14 + combo // 5, 34), glow)

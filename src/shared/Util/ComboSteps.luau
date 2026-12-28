@@ -32,30 +32,65 @@ function ComboSteps.sorted(texts: { [number]: string }): { number }
 	return steps
 end
 
--- Vitesse du son de la `hits`-ième esquive de suite : un demi-ton de plus à chaque fois, chaque série de cinq part plus
--- haut que la précédente, et tout redescend après quinze. Le son monte toujours, sans rester coincé dans l'aigu.
-function ComboSteps.pitch(hits: number): number
-	local place = (math.max(hits, 1) - 1) % 15
+-- Rang d'un combo ou d'un palier, de 1 à 13 : même numéro pour le son de l'esquive, le jingle du palier et la suite de notes.
+-- x1, x10, x20, x50, x100, puis un tous les 50 jusqu'à x500.
+function ComboSteps.rank(combo: number): number
+	if combo >= 100 then
+		return math.min(5 + (combo - 100) // 50, 13)
+	end
+	return if combo >= 50 then 4 elseif combo >= 20 then 3 elseif combo >= 10 then 2 else 1
+end
+
+-- Suites de notes des rangs 3 à 13, en demi-tons : une mélodie par ambiance, qui recommence quand elle est finie.
+local SUITES = {
+	[3] = { 0, 2, 4, 7, 9, 2, 4, 7, 9, 12 }, -- givre
+	[4] = { 0, 5, 3, 7, 5, 10, 7, 12 }, -- cristal
+	[5] = { 0, 4, 7, 2, 5, 9, 4, 7, 12 }, -- or
+	[6] = { 0, 0, 5, 3, 3, 8, 7, 7, 12 }, -- supernova
+	[7] = { 0, 7, 2, 9, 4, 11, 5, 12 }, -- ruban
+	[8] = { 0, 1, 3, 6, 5, 7, 9, 12 }, -- électricité
+	[9] = { 0, 1, 0, 3, 1, 6, 3, 7 }, -- sombre
+	[10] = { 0, 7, 4, 11, 7, 12, 9, 12 }, -- étoiles
+	[11] = { 0, 12, 3, 12, 5, 12, 7, 12 }, -- console
+	[12] = { 0, 2, 4, 5, 7, 9, 11, 12 }, -- anges
+	[13] = { 0, -2, 3, 0, 5, 3, 7, 5 }, -- trou noir
+}
+
+-- Vitesse du son de la `hits`-ième esquive de suite dans ce rang. Rangs 1 et 2 : un demi-ton de plus à chaque fois, chaque
+-- série de cinq part plus haut que la précédente, et tout redescend après quinze.
+function ComboSteps.pitch(hits: number, rank: number): number
+	local place = math.max(hits, 1) - 1
+	local suite = SUITES[rank]
+	if suite then
+		return 2 ^ (suite[place % #suite + 1] / 12)
+	end
+	place %= 15
 	return 2 ^ ((place % 5 + 2 * (place // 5)) / 12)
 end
 
--- Poids du coup d'une esquive : 1, 2 à x10, 3 à x20.
-function ComboSteps.force(combo: number): number
-	return if combo >= 20 then 3 elseif combo >= 10 then 2 else 1
-end
-
--- Jingle d'un palier, de plus en plus fort : 1 (x5) à 5 (x100 et plus).
-function ComboSteps.jingle(step: number): number
-	return if step >= 100 then 5 elseif step >= 50 then 4 elseif step >= 20 then 3 elseif step >= 10 then 2 else 1
-end
-
--- Petits coups avant le gros, et seconde où il tombe dans ce jingle (mêmes valeurs que dans art/sons/combos.py).
+-- Petits coups avant le gros, et seconde où il tombe dans le jingle de ce rang (mêmes valeurs que dans art/sons/combos.py).
 ComboSteps.BEAT = 0.1
-function ComboSteps.slamAt(jingle: number): (number, number)
-	if jingle >= 4 then
-		return 0, 0 -- x50 et plus : l'entrée en scène part tout de suite
+function ComboSteps.slamAt(rank: number): (number, number)
+	if rank >= 4 then
+		return 0, 0.17
 	end
-	return jingle + 1, (jingle + 1) * ComboSteps.BEAT + 0.06
+	return rank + 1, (rank + 1) * ComboSteps.BEAT + 0.06
+end
+
+-- Chemin fait vers le palier suivant (0 à 1), et points qui manquent.
+function ComboSteps.progress(steps: { number }, combo: number): (number, number)
+	local from, to = 0, combo - combo % ComboSteps.EVERY + ComboSteps.EVERY
+	for _, step in steps do
+		if step > combo then
+			to = step
+			break
+		end
+		from = step
+	end
+	if combo >= steps[#steps] then
+		from = to - ComboSteps.EVERY
+	end
+	return (combo - from) / (to - from), to - combo
 end
 
 -- Nombre affiché au cran `step` sur `steps` quand le total défile.

@@ -20,15 +20,7 @@ local Settings = require(script.Parent.Settings)
 export type Name =
 	"Graze"
 	| "Milestone"
-	| "ComboHit1"
-	| "ComboHit2"
-	| "ComboHit3"
 	| "ComboTrick"
-	| "ComboStep1"
-	| "ComboStep2"
-	| "ComboStep3"
-	| "ComboStep4"
-	| "ComboStep5"
 	| "ComboBreak"
 	| "ComboEnd"
 	| "Hit"
@@ -160,14 +152,19 @@ function Sounds.cut(move: Move, seconds: number)
 	tween:Play()
 end
 
--- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon celui du combo, à la hauteur `pitch`.
-function Sounds.figure(pitch: number)
+-- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon deux coups collés, le second plus haut,
+-- dans l'ambiance du combo (`rank`, ComboSteps.rank).
+function Sounds.figure(pitch: number, rank: number)
 	local style = Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped")).Figures
 	local name: Name = `Figure{style or ""}` :: any
 	if players[name] then
 		Sounds.play(name)
-	else
+	elseif rank < 3 then
 		Sounds.play("ComboTrick", pitch)
+	else
+		local hit: Name = `ComboHit{rank}` :: any
+		Sounds.play(hit, pitch)
+		task.delay(0.1, Sounds.play, hit, pitch * 2 ^ (5 / 12))
 	end
 end
 

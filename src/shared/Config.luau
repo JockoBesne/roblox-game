@@ -157,16 +157,35 @@ return {
 	Sounds = {
 		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- boules de la tribune (Controllers/TribuneDraw)
 		-- Combos (#362, Controllers/Combo et ComboEnd) : sons maison (art/sons/combos.py), famille « Rond » choisie par Gwendal.
+		-- Le numéro est le rang (ComboSteps.rank) : une ambiance par effet du compteur.
 		Combo = {
-			ComboHit1 = { Id = "", Volume = 0.45, Speed = 1 }, -- esquive, un demi-ton plus haut à chaque fois (ComboSteps.pitch)
-			ComboHit2 = { Id = "", Volume = 0.48, Speed = 1 }, -- la même, plus lourde, dès x10
-			ComboHit3 = { Id = "", Volume = 0.5, Speed = 1 }, -- dès x20
-			ComboTrick = { Id = "", Volume = 0.55, Speed = 1 }, -- esquive en figure
+			ComboHit1 = { Id = "", Volume = 0.45, Speed = 1 }, -- esquive, de plus en plus haut (ComboSteps.pitch)
+			ComboHit2 = { Id = "", Volume = 0.46, Speed = 1 }, -- la même, plus lourde, dès x10
+			ComboHit3 = { Id = "", Volume = 0.47, Speed = 1 }, -- dès x20 : givre
+			ComboHit4 = { Id = "", Volume = 0.48, Speed = 1 }, -- x50 : cristal
+			ComboHit5 = { Id = "", Volume = 0.49, Speed = 1 }, -- x100 : or
+			ComboHit6 = { Id = "", Volume = 0.5, Speed = 1 }, -- x150 : supernova
+			ComboHit7 = { Id = "", Volume = 0.51, Speed = 1 }, -- x200 : ruban
+			ComboHit8 = { Id = "", Volume = 0.52, Speed = 1 }, -- x250 : électricité
+			ComboHit9 = { Id = "", Volume = 0.53, Speed = 1 }, -- x300 : cloche sombre
+			ComboHit10 = { Id = "", Volume = 0.54, Speed = 1 }, -- x350 : étoiles
+			ComboHit11 = { Id = "", Volume = 0.55, Speed = 1 }, -- x400 : console qui déraille
+			ComboHit12 = { Id = "", Volume = 0.55, Speed = 1 }, -- x450 : anges
+			ComboHit13 = { Id = "", Volume = 0.55, Speed = 1 }, -- x500 : trou noir
+			ComboTrick = { Id = "", Volume = 0.55, Speed = 1 }, -- esquive en figure, avant x20
 			ComboStep1 = { Id = "", Volume = 0.6, Speed = 1 }, -- palier x5
-			ComboStep2 = { Id = "", Volume = 0.65, Speed = 1 }, -- x10
-			ComboStep3 = { Id = "", Volume = 0.7, Speed = 1 }, -- x20, x35
-			ComboStep4 = { Id = "", Volume = 0.75, Speed = 1 }, -- x50, x75
-			ComboStep5 = { Id = "", Volume = 0.8, Speed = 1 }, -- x100 et plus
+			ComboStep2 = { Id = "", Volume = 0.62, Speed = 1 }, -- x10
+			ComboStep3 = { Id = "", Volume = 0.64, Speed = 1 }, -- x20, x35
+			ComboStep4 = { Id = "", Volume = 0.66, Speed = 1 }, -- x50, x75
+			ComboStep5 = { Id = "", Volume = 0.68, Speed = 1 }, -- x100
+			ComboStep6 = { Id = "", Volume = 0.7, Speed = 1 }, -- x150
+			ComboStep7 = { Id = "", Volume = 0.72, Speed = 1 }, -- x200
+			ComboStep8 = { Id = "", Volume = 0.74, Speed = 1 }, -- x250
+			ComboStep9 = { Id = "", Volume = 0.76, Speed = 1 }, -- x300
+			ComboStep10 = { Id = "", Volume = 0.78, Speed = 1 }, -- x350
+			ComboStep11 = { Id = "", Volume = 0.8, Speed = 1 }, -- x400
+			ComboStep12 = { Id = "", Volume = 0.82, Speed = 1 }, -- x450
+			ComboStep13 = { Id = "", Volume = 0.84, Speed = 1 }, -- x500 et plus
 			ComboBreak = { Id = "", Volume = 0.6, Speed = 1 }, -- une balle casse le combo
 			ComboEnd = { Id = "", Volume = 0.7, Speed = 1 }, -- le total défile, puis le mot claque
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
