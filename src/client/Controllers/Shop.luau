@@ -447,6 +447,11 @@ function Shop.start()
 		oddsRows.Visible, oddsList.Visible = not details, details
 		oddsText.Text = oddsDetails(chest, rows)
 		oddsRows:ClearAllChildren()
+		oddsButton.Visible = #rows > 0
+		if #rows == 0 then -- il a tout ce que le coffre contient
+			oddsRows.Visible, oddsList.Visible = true, false
+			place(Cartoon.label(oddsRows, "AllOwned", Texts.ShopStateOwned, 24), 0, 0.3, 1, 0.3)
+		end
 		local count = math.max(#rows, 3) -- une ligne seule garde une hauteur normale
 		for n, entry in rows do
 			local row = box(oddsRows, entry.rarity, Color3.new(1, 1, 1), 0)
@@ -829,7 +834,7 @@ function Shop.start()
 				19
 			)
 			chip.LayoutOrder = order
-			chip.Size = UDim2.fromScale(if compact then 0.185 else 0.19, 0.94)
+			chip.Size = UDim2.fromScale(math.min(if compact then 0.185 else 0.19, 1 / #entries - 0.012), 0.94)
 			setActive(chip, rarity == currentRarity)
 			if not rarity then -- ALL : texte foncé sur blanc
 				local word = chip:FindFirstChild("Label") :: TextLabel?

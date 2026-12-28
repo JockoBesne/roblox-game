@@ -1,8 +1,8 @@
 --!strict
 -- Ouverture d'un coffre (issue #172) : affichage seulement. Le serveur a déjà tiré et enregistré l'objet, on le révèle.
 --   ChestOpening.play({ chest = "Epic", item = Catalog.byId.FrostAura, done = function() end })
--- En vente : Common, Rare et Epic seulement (Sold). Le coffre légendaire et le coffre mythique (l'Éclipse) ne s'achètent pas :
--- on ne les voit que si le coffre violet évolue, chacun avec sa scène. Un objet mythique mène au coffre mythique.
+-- S'achètent : Common, Rare, Epic (pièces) et Legendary (Robux), voir Sold. Le coffre mythique (l'Éclipse) ne s'achète pas : on
+-- ne le voit que si le coffre évolue. L'évolution en légendaire et en mythique a chacune sa scène.
 -- À lancer depuis le message du serveur, pas depuis Controllers/Shop : il est chargé ici, les deux se chargeraient en rond.
 -- Deux ouvertures demandées à la fois : la deuxième attend la fin de la première.
 -- Le joueur frappe le coffre CINQ FOIS (TAPS). N'importe quel coffre peut donner un légendaire : c'est pendant ces appuis
