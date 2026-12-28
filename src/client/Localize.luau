@@ -3,7 +3,8 @@
 -- Langue : le choix du menu Réglages, sinon celle du compte Roblox. Une langue qui a son fichier (Shared/Locales)
 -- vient de lui ; les autres, de la table de traduction du jeu sur le site Roblox.
 -- Dans Studio, l'attribut PseudoLocale de Workspace (long, ar, ja, th) affiche de fausses traductions.
--- ponytail: un changement de langue prend effet au prochain chargement (connexion, passage entre le hub et une partie).
+-- Un changement de langue prend effet au prochain chargement : au hub, le serveur y renvoie le joueur aussitôt
+-- (Server/Systems/Settings) ; en partie, à son retour au hub.
 local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
