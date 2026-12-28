@@ -74,7 +74,8 @@ export type Data = {
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
-	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/ExerciseAd)
+	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
+	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
 }
 
 local function emptyRun(): Run
@@ -121,6 +122,7 @@ function PlayerDataRules.template(): Data
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
 		Receipts = {},
+		FirstSeen = 0,
 	}
 end
 
@@ -203,6 +205,21 @@ function PlayerDataRules.sanitize(data: Data)
 			raw.Equipped[key] = nil
 		end
 	end
+end
+
+-- Compte testeur (Systems/PlayerData) : tout ce qui s'achète ou se débloque est ouvert. Ne retire jamais rien ; les
+-- victoires, records et répétitions de l'arène libre restent ceux du joueur.
+function PlayerDataRules.unlockAll(data: Data)
+	for _, item in Catalog.all do
+		data.Owned[item.id] = true
+	end
+	data.EmoteSlots = #Config.EmoteSlots.Prices
+	data.Coins = math.max(data.Coins, 1000000)
+	data.XP = math.max(data.XP, Level.xpAt(Config.Level.Max))
+	data.BestArena = #Config.Arena.Order
+	PassRules.refresh(data)
+	data.Pass.Gold = true
+	data.Pass.Stars = Pass.tiers * Pass.starsPerTier
 end
 
 -- Carte publique du joueur (podium du hub), d'après une sauvegarde déjà nettoyée.
@@ -300,7 +317,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 	RunStatsRules.addTo(data.Totals, stats)
 	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
 	local record = cup.score > data.BestScore
-	data.XP += xp
+	Level.gain(data, xp)
 	data.BestScore = math.max(data.BestScore, cup.score)
 	data.LastRun = {
 		Arena = arenaOf(cup.wave), -- celle où le joueur est arrivé, même s'il est parti avant la fin

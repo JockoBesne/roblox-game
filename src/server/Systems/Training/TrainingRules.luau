@@ -4,6 +4,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 
 export type Kind = "Play" | "Afk"
 export type Data = {
@@ -54,7 +55,12 @@ end
 
 -- Verse l'XP de Config.Training.StepSeconds secondes dans l'arène `theme`. Renvoie l'XP ajoutée, 0 une fois la limite
 -- du jour atteinte. `today` : Daily.day(os.time()).
-function TrainingRules.earn(data: { XP: number, Training: Data }, theme: string, kind: Kind, today: number): number
+function TrainingRules.earn(
+	data: { XP: number, Coins: number, Training: Data },
+	theme: string,
+	kind: Kind,
+	today: number
+): number
 	local c = Config.Training
 	local rates = c.XPPerMinute[theme]
 	if not rates then
@@ -69,7 +75,7 @@ function TrainingRules.earn(data: { XP: number, Training: Data }, theme: string,
 	end
 	training[kind] += c.StepSeconds
 	local xp = math.floor(rates[kind] * c.StepSeconds / 60)
-	data.XP += xp
+	Level.gain(data, xp)
 	return xp
 end
 

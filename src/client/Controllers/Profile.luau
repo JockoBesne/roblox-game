@@ -496,9 +496,12 @@ local function career(): { Stat }
 		return `x{XPBar.spaced(n)}`
 	end
 	local gold, red, blue, green, violet = Cartoon.YELLOW, Cartoon.RED, Cartoon.BLUE, Cartoon.GREEN, Cartoon.VIOLET
-	local cosmetics = 0 -- possédés et encore au catalogue : un objet retiré de la vente ne compte pas
+	-- Possédés et encore au catalogue. Un objet réservé (Catalog.reserved) n'entre dans le total que si on l'a.
+	local cosmetics, available = 0, #Catalog.items
 	for _, id in decode("Owned") do
-		cosmetics += if Catalog.byId[id] then 1 else 0
+		local item = Catalog.byId[id]
+		cosmetics += if item then 1 else 0
+		available += if item and table.find(Catalog.reserved, item) then 1 else 0
 	end
 	return {
 		{ id = "Wins", icon = "🏆", colors = gold, value = wins },
@@ -553,7 +556,7 @@ local function career(): { Stat }
 			colors = green,
 			value = cosmetics,
 			format = function(n)
-				return `{math.round(n)} / {#Catalog.items}`
+				return `{math.round(n)} / {available}`
 			end,
 		},
 		{ id = "XP", icon = "✨", colors = violet, value = number("XP") },
@@ -824,7 +827,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 		end
 		clearButtons(grid)
 		local count = 0
-		for i, item in Catalog.items do
+		for i, item in Catalog.all do
 			if item.category ~= category or not table.find(ownedIds, item.id) then
 				continue
 			end

@@ -22,6 +22,7 @@ export type Cup = {
 	comboArenas: { [number]: true }, -- arènes où un combo de GRAND_SLAM_COMBO a été atteint
 	airRollingJumps: number, -- balles roulantes sautées depuis le dernier envol
 	firstRollingJumpAt: number, -- heure de la première d'entre elles
+	survivorWaves: number, -- vagues survécues en dernier survivant
 }
 
 local HAT_TRICK_WAVES = 3
@@ -45,6 +46,7 @@ function CupRules.new(): Cup
 		comboArenas = {},
 		airRollingJumps = 0,
 		firstRollingJumpAt = 0,
+		survivorWaves = 0,
 	}
 end
 
@@ -83,6 +85,15 @@ function CupRules.waveSurvived(cup: Cup, wave: number, arena: number): { Achieve
 		table.insert(earned, trophy)
 	end
 	return earned
+end
+
+-- Vague survécue avec `alive` joueurs encore en jeu sur `players` au départ : vagues survécues en dernier survivant
+-- (Overtime). Jamais en solo.
+function CupRules.survivorWave(cup: Cup, alive: number, players: number): number
+	if alive == 1 and players > 1 then
+		cup.survivorWaves += 1
+	end
+	return cup.survivorWaves
 end
 
 -- Combo atteint dans une arène : nombre d'arènes de la Coupe avec un combo de GRAND_SLAM_COMBO (Grand Slam).

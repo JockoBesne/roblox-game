@@ -221,6 +221,23 @@ return {
 			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
 			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Ouverture d'un coffre (#172, Controllers/ChestOpening) : sons maison, sources art/sons/coffres.py.
+		-- Sons d'art/sons/coffres, publiés au nom du groupe.
+		Chest = {
+			ChestLand = { Id = "rbxassetid://92951005721305", Volume = 0.55, Speed = 1 }, -- il touche le sol
+			ChestKnock = { Id = "rbxassetid://85559180001242", Volume = 0.48, Speed = 1 }, -- chaque appui
+			ChestNote = { Id = "rbxassetid://84829203580959", Volume = 0.3, Speed = 1 }, -- la note de l'appui, plus haute à chaque fois et avec la rareté
+			ChestEvolve = { Id = "rbxassetid://131032718424274", Volume = 0.42, Speed = 1 }, -- il devient bleu ou violet
+			ChestDawn = { Id = "rbxassetid://78233808038490", Volume = 0.58, Speed = 1 }, -- violet → or
+			ChestEclipse = { Id = "rbxassetid://101774070414967", Volume = 0.62, Speed = 1 }, -- or → mythique
+			ChestHush = { Id = "rbxassetid://95990376781685", Volume = 0.35, Speed = 1 }, -- souffle retenu, à partir d'épique
+			ChestOpen1 = { Id = "rbxassetid://79067526479670", Volume = 0.5, Speed = 1 }, -- ouverture, du commun au mythique
+			ChestOpen2 = { Id = "rbxassetid://103778340435426", Volume = 0.56, Speed = 1 },
+			ChestOpen3 = { Id = "rbxassetid://102449833256652", Volume = 0.56, Speed = 1 },
+			ChestOpen4 = { Id = "rbxassetid://83673744123730", Volume = 0.48, Speed = 1 },
+			ChestOpen5 = { Id = "rbxassetid://88059825163888", Volume = 0.5, Speed = 1 },
+			ChestCard = { Id = "rbxassetid://94199412128084", Volume = 0.42, Speed = 1 }, -- la carte se pose
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -342,7 +359,12 @@ return {
 	-- Pièces gagnées pendant une Coupe (GAME.md, section 7), sauvegardées par Systems/PlayerData.
 	Coins = {
 		PerWave = 10, -- par vague survécue
-		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
+		Milestones = { [5] = 25, [10] = 50, [15] = 100, [20] = 175, [25] = 400 }, -- en plus, à ces vagues
+		-- Bonus de pièces : ils s'additionnent (jamais multipliés entre eux), et le total s'arrête à MaxMultiplier.
+		PiggyBank = 0.2, -- par carte Tirelire
+		ArenaKing = 1, -- Roi de l'arène
+		Pass = 1, -- game pass « Pièces x2 » (Shared/Robux)
+		MaxMultiplier = 2.5,
 	},
 
 	-- Récap de fin de Coupe (Controllers/RunSummary) : paliers de chaque ligne de statistique, du plus facile au plus dur
@@ -399,6 +421,8 @@ return {
 		MaxBoost = 0.15,
 		-- Combo : +1 point par esquive tous les ComboEvery niveaux, soit +5 au niveau Max (Util/Level.combo).
 		ComboEvery = 100,
+		-- Paquet de pièces tous les Every niveaux : First au premier, Step de plus à chaque fois, Max au plus.
+		Coins = { Every = 5, First = 200, Step = 100, Max = 1000 },
 	},
 
 	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
@@ -464,8 +488,12 @@ return {
 			Beat = 0.6,
 			SquatBeats = 2,
 			TempoMax = 1.2,
-			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, près
-			-- d'une heure à la fin. Environ 20 h sans cliquer, 10 h en touchant tout. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- Heures pour tout débloquer sans cliquer (Gwendal, 27/12/2026), environ moitié moins en touchant tout.
+			Hours = { Sport = 4, Forest = 6, Neon = 8, Gladiator = 10, Inferno = 12 } :: { [string]: number },
+			-- Courbe des répétitions à atteindre pour chaque nouvel haltère (le premier est donné), de plus en plus longs.
+			-- Util/Reps.tiers la réduit pour tenir dans Hours : lire les paliers d'une arène là-bas, jamais ici.
+			-- Ne jamais allonger une arène déjà en ligne : des joueurs reperdraient des objets. Haltères :
+			-- Controllers/ExerciseGear et Texts.Training.Gear.
 			-- stylua: ignore
 			Tiers = {
 				10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450,

@@ -51,8 +51,8 @@ export type Demo = {
 
 local CosmeticDemo = {}
 
--- Copie du personnage sans ses scripts ni ses effets ; l'animation d'attente est lue dans son script Animate.
-local function copyOf(character: Model): (Model, Animation?)
+-- Copie du personnage sans ses scripts ni ses effets (aussi pour la roue d'emotes) ; l'animation d'attente est lue dans son script Animate.
+function CosmeticDemo.copyOf(character: Model): (Model, Animation?)
 	local archivable = character.Archivable
 	character.Archivable = true
 	local copy = character:Clone()
@@ -105,7 +105,7 @@ function CosmeticDemo.new(): Demo?
 	if not (character and original and original.RootPart and original.Health > 0) then
 		return nil
 	end
-	local copy, idle = copyOf(character)
+	local copy, idle = CosmeticDemo.copyOf(character)
 	local root = copy:FindFirstChild("HumanoidRootPart")
 	local humanoid = copy:FindFirstChildOfClass("Humanoid")
 	local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")

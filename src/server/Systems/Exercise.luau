@@ -133,7 +133,7 @@ local function hit(player: Player, perfect: boolean)
 	if not run then
 		return
 	end
-	addReps(player, Reps.hit(run, workspace:GetServerTimeNow(), perfect, total(player)))
+	addReps(player, Reps.hit(theme(), run, workspace:GetServerTimeNow(), perfect, total(player)))
 	player:SetAttribute("ExerciseEnergy", run.energy)
 	player:SetAttribute("ExerciseFury", run.furyUntil)
 	publish(player)
@@ -171,7 +171,7 @@ function Exercise.start()
 					pay(player)
 				end
 				local time = (moving[player] or 0) + dt
-				local seconds = Reps.seconds(total(player))
+				local seconds = Reps.seconds(theme(), total(player))
 				local done = time // seconds
 				moving[player] = time - done * seconds
 				if done > 0 then

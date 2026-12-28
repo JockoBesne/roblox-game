@@ -44,6 +44,21 @@ function Analytics.coinsEarned(player: Player, amount: number, balance: number, 
 	end)
 end
 
+-- Pièces achetées en Robux (`offer` : id dans Shared/Robux), `balance` : pièces après l'achat.
+function Analytics.coinsBought(player: Player, amount: number, balance: number, offer: string)
+	send("achat", function()
+		AnalyticsService:LogEconomyEvent(
+			player,
+			Enum.AnalyticsEconomyFlowType.Source,
+			CURRENCY,
+			amount,
+			balance,
+			Enum.AnalyticsEconomyTransactionType.IAP.Name,
+			offer
+		)
+	end)
+end
+
 -- Pièces dépensées à la boutique pour l'objet `itemId`, `balance` : pièces après l'achat.
 function Analytics.coinsSpent(player: Player, amount: number, balance: number, itemId: string)
 	send("dépense", function()

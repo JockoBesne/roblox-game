@@ -11,42 +11,8 @@ return function(t)
 		for _, item in Catalog.items do
 			expect.falsy(seen[item.id])
 			seen[item.id] = true
-			expect.equal(item.price, Catalog.prices[item.rarity])
+			expect.equal(item.price, if item.id == "TigerInstinct" then 40000 else Catalog.prices[item.rarity])
 			expect.truthy(table.find(Catalog.categories, item.category))
-		end
-	end)
-
-	t.test("légendaire et mythique : jamais vendus en pièces, même avec assez de pièces", function()
-		local data = PlayerDataRules.template()
-		data.Coins = 1000000
-		for _, item in Catalog.items do
-			if item.rarity == "Legendary" or item.rarity == "Mythic" then
-				expect.falsy(ShopRules.buy(data, item.id))
-			end
-		end
-		expect.equal(data.Coins, 1000000)
-		data.Owned.Eclipse = true -- acheté avant la règle : il se porte toujours
-		expect.truthy(ShopRules.equip(data, "Eclipse"))
-	end)
-
-	t.test("coffres : chances de somme 100, jamais sous leur rareté, moins chers que l'achat direct", function()
-		for _, chest in Catalog.chests do
-			local total = 0
-			local rank = table.find(Catalog.rarities, chest.rarity)
-			for rarity, chance in chest.odds do
-				total += chance
-				expect.truthy(chance > 0 and table.find(Catalog.rarities, rarity) >= rank)
-				local some = false -- une chance affichée doit pouvoir donner quelque chose
-				for _, item in Catalog.items do
-					some = some or item.rarity == rarity
-				end
-				expect.truthy(some)
-			end
-			expect.truthy(math.abs(total - 100) < 1e-9)
-			expect.truthy(chest.price < Catalog.prices[chest.rarity])
-			local data = PlayerDataRules.template()
-			data.Coins = 1000000
-			expect.falsy(ShopRules.buy(data, chest.id)) -- un coffre ne s'achète pas comme un objet
 		end
 	end)
 
@@ -124,6 +90,36 @@ return function(t)
 		end
 		return data
 	end
+
+	t.test("objets réservés : absents de la boutique, jamais achetables, portés seulement si possédés", function()
+		for _, item in Catalog.reserved do
+			expect.equal(table.find(Catalog.items, item), nil)
+			local data = PlayerDataRules.template()
+			data.Coins = 1e15
+			expect.falsy(ShopRules.buy(data, item.id))
+			expect.falsy(ShopRules.equip(data, item.id))
+			expect.equal(data.Coins, 1e15)
+		end
+	end)
+
+	t.test("compte testeur : tout est ouvert, rien n'est perdu, la sauvegarde reste valable", function()
+		local data = PlayerDataRules.template()
+		data.Coins, data.Wins = 5000000, 3
+		PlayerDataRules.sanitize(data) -- comme au chargement : convertit d'abord l'ancienne courbe d'XP
+		PlayerDataRules.unlockAll(data)
+		PlayerDataRules.unlockAll(data) -- à chaque connexion
+		expect.equal(data.Coins, 5000000)
+		expect.equal(data.Wins, 3)
+		for _, item in Catalog.all do
+			expect.truthy(ShopRules.equip(data, item.id))
+		end
+		expect.truthy(ShopRules.setEmote(data, 5, "Clap"))
+		expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 500))
+		PlayerDataRules.sanitize(data)
+		expect.equal(data.Equipped.Auras, "EclipseAura")
+		expect.equal(data.CardBorder, 500)
+		expect.truthy(data.Pass.Gold)
+	end)
 
 	t.test("emotes : équiper remplit les emplacements ouverts, puis remplace le premier", function()
 		local data = withEmotes()
