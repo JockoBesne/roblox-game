@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "Im Besitz: %d/%d",
 	["BonusFull"] = "Joker voll",
 	["BonusReplaceTitle"] = "%s: Welche Karte ersetzen? (%d s)",
+	["BonusSkip"] = "ÜBERSPRINGEN",
 	["BonusDiscard"] = "NEUE KARTE ABLEGEN",
 	["Joker"] = "JOKER",
 	["ComboFigure"] = "TRICK +%d!",
