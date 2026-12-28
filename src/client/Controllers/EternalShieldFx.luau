@@ -35,7 +35,7 @@ local CELL = 128
 local EDGE = 0.41 -- rayon du cercle dans les images, en part de leur côté
 local SIDE_UP = 8.2 -- studs : côté de la plaque dressée, son cercle suit le bord de la bulle (6,5 studs)
 local SIDE_GROUND = 6.2 -- pareil couchée au sol
-local RUNE_UP, RUNE_GROUND = 0.125, 0.19 -- taille d'une rune, en part de la plaque
+local RUNE_UP, RUNE_GROUND = 0.17, 0.25 -- taille d'une rune, en part de la plaque
 local SPIN = 14 -- degrés par seconde, une fois la bulle fermée
 local FALL = 0.4 -- secondes : les runes retombent
 local GONE = 0.2 -- secondes : tout s'efface (éliminé, carte remplacée)
@@ -94,7 +94,7 @@ local function newMedal(target: Player): Medal
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
 	gui.CanvasSize = Vector2.new(512, 512)
 	gui.LightInfluence = 0
-	gui.Brightness = 1.3
+	gui.Brightness = 1.9
 	local ground, rim, flash = image(gui, IMAGES.ground, 1), image(gui, IMAGES.bubble, 2), image(gui, IMAGES.bubble, 3)
 	flash.ImageTransparency = 1
 	local runes, litAt = {}, {}
@@ -142,8 +142,13 @@ local function place(medal: Medal, root: Vector3, eye: Vector3, up: number, grow
 	local floor = Vector3.new(root.X, Ballistics.arena().Y + 0.28, root.Z)
 	local center = floor:Lerp(root, up)
 	local lying = CFrame.lookAlong(center, Vector3.yAxis, -flat)
-	medal.plate.CFrame = lying:Lerp(CFrame.lookAt(center, eye), up)
 	local side = (SIDE_GROUND + (SIDE_UP - SIDE_GROUND) * up) * grow
+	local frame = lying:Lerp(CFrame.lookAt(center, eye), up)
+	-- Dressée, la rune du bas entrerait dans le sol : la plaque avance vers la caméra, à l'écran elle reste au même endroit.
+	local view = (eye - center).Unit
+	local sunk = floor.Y + side * 0.5 * math.abs(frame.UpVector.Y) - center.Y
+	frame += view * (up * math.clamp(sunk / math.max(view.Y, 0.2), 0, 2.5))
+	medal.plate.CFrame = frame
 	medal.plate.Size = Vector3.new(side, side, 0.05)
 end
 
