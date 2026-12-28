@@ -922,7 +922,11 @@ function Shop.start()
 
 	function redraw()
 		purseText.Text = tostring(Shop.wallet(player))
-		tabButtons[CHESTS].Visible = player:GetAttribute("ChestsAllowed") == true
+		local allowed = player:GetAttribute("ChestsAllowed") == true
+		tabButtons[CHESTS].Visible = allowed
+		if currentCategory == CHESTS :: any and not allowed then
+			currentCategory = Catalog.categories[1]
+		end
 		for name, tab in tabButtons do
 			setActive(tab, name == currentCategory)
 		end
@@ -947,7 +951,7 @@ function Shop.start()
 	end
 
 	local categories: { Catalog.Category } = table.clone(Catalog.categories)
-	table.insert(categories, CHESTS :: any)
+	table.insert(categories, 1, CHESTS :: any) -- en premier : c'est ce qu'on veut montrer (Paul, 28/12)
 	if #offers > 0 then
 		table.insert(categories, OFFERS :: any)
 	end
@@ -989,12 +993,11 @@ function Shop.start()
 			release = Freeze.hold("ShopOpen", function()
 				setOpen(false)
 			end)
-			confirmUntil = 0
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
 			character.start()
-			redraw()
+			openTab(CHESTS :: any, nil) -- toujours ouverte sur les coffres ; interdits dans son pays : le premier autre onglet
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
