@@ -125,7 +125,7 @@ function Reps.hit(theme: string, game: Game, now: number, perfect: boolean, tota
 	end
 	game.energy = 0
 	game.furyUntil = now + FREE.FurySeconds
-	return gained + math.floor(FREE.FurySeconds * (FREE.FurySpeed - 1) / Reps.seconds(theme, total))
+	return gained + math.floor(FREE.FurySeconds * (FREE.FurySpeed * FREE.FuryGain - 1) / Reps.seconds(theme, total))
 end
 
 return Reps

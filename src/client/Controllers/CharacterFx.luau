@@ -5,8 +5,8 @@
 -- - Touché (InvincibleUntil relancé) : étincelles et onde de choc blanche.
 -- - Élimination (Alive passe à false pendant la manche) : explosion de fumée et d'étoiles, onde rouge, puis
 --   nouveau nuage quand le joueur part en tribune (Config.Round.EliminationDelay).
--- - Bonus : corps translucide et traînée bleue au dash avec Fantôme, renaissance du Phénix, aura dorée du Roi
---   de l'arène. Aucune phrase : ce qu'un joueur obtient ne s'affiche pas chez les autres (décision de Paul).
+-- - Bonus : corps translucide et traînée bleue au dash avec Fantôme, renaissance du Phénix (PhoenixFx), Roi de
+--   l'arène (ArenaKingFx). Aucune phrase : ce qu'un joueur obtient ne s'affiche pas chez les autres (décision de Paul).
 -- Mobile d'abord : tout est éphémère (Debris), peu de particules, aucune collision ni requête.
 
 local Debris = game:GetService("Debris")
@@ -16,13 +16,15 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local MoveFx = require(script.Parent.MoveFx)
+local ArenaKingFx = require(script.Parent.ArenaKingFx)
+local PhoenixFx = require(script.Parent.PhoenixFx)
+local Sounds = require(script.Parent.Sounds)
 
 -- Réglages visuels (le graphiste peut les ajuster ici).
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
 local GHOST_COLOR = Color3.fromRGB(120, 200, 255) -- dash avec le bonus Fantôme : on voit qu'il traverse les balles
 local GHOST_TRANSPARENCY = 0.5 -- corps translucide pendant le dash Fantôme
-local GOLD = Color3.fromRGB(255, 200, 60)
 
 local CharacterFx = {}
 
@@ -327,49 +329,26 @@ local function onEliminated(target: Player)
 	end)
 end
 
--- Phénix : renaissance en flammes dorées.
+-- Phénix : un grand oiseau de feu s'envole du joueur (Controllers/PhoenixFx), et tout le serveur l'entend.
 local function onPhoenix(target: Player)
-	local at = chest(target.Character)
-	if at then
-		sparks(at, 30, Color3.fromRGB(255, 120, 30))
-		shockwave(at, GOLD, 14, 0.5)
-	end
-end
-
--- Roi de l'arène : aura dorée tant que l'attribut ArenaKing est vrai (aussi après une réapparition).
-local function updateAura(target: Player)
 	local character = target.Character
-	local torso = character and character:FindFirstChild("UpperTorso")
-	if not (torso and torso:IsA("BasePart")) then
-		return
-	end
-	local aura = torso:FindFirstChild("KingAura")
-	local on = target:GetAttribute("ArenaKing") == true
-	if on and not aura then
-		local emitter = Instance.new("ParticleEmitter")
-		emitter.Name = "KingAura"
-		emitter.Texture = SPARK
-		emitter.Color = ColorSequence.new(GOLD)
-		emitter.LightEmission = 1
-		emitter.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.8),
-			NumberSequenceKeypoint.new(1, 0),
-		})
-		emitter.Lifetime = NumberRange.new(0.6, 1)
-		emitter.Rate = 12 -- mobile : reste léger
-		emitter.Speed = NumberRange.new(1, 3)
-		emitter.SpreadAngle = Vector2.new(180, 180)
-		emitter.Parent = torso
-	elseif not on and aura then
-		aura:Destroy()
+	if character then
+		PhoenixFx.play(character, workspace:GetServerTimeNow() + Config.Lives.PhoenixInvincibleTime)
+		Sounds.moment("Phoenix", target == player)
 	end
 end
 
 local function watch(target: Player): { RBXScriptConnection }
 	local wasAlive = target:GetAttribute("Alive") == true
-	task.spawn(updateAura, target) -- arrivé en cours de manche : le roi a déjà son aura
+	if target:GetAttribute("Phoenix") == true then
+		PhoenixFx.prepare() -- il avait déjà la carte quand on arrive
+	end
+	ArenaKingFx.update(target, true) -- arrivé en cours de manche : le roi a déjà ses pièces
 	return {
 		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
+			if target:GetAttribute("Phoenix") == true then
+				PhoenixFx.prepare()
+			end
 			if
 				target:GetAttribute("Phoenix") ~= true
 				-- sinon : Phénix remplacé par une autre carte joker
@@ -382,11 +361,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			end
 		end),
 		target:GetAttributeChangedSignal("ArenaKing"):Connect(function()
-			updateAura(target)
-		end),
-		target.CharacterAdded:Connect(function(character)
-			character:WaitForChild("UpperTorso", 10)
-			updateAura(target)
+			ArenaKingFx.update(target, false)
 		end),
 		target:GetAttributeChangedSignal("DashingUntil"):Connect(function()
 			local untilTime = target:GetAttribute("DashingUntil")
@@ -433,6 +408,7 @@ function CharacterFx.start()
 		end
 		connections[target] = nil
 		rebornAt[target] = nil
+		ArenaKingFx.forget(target)
 	end)
 	for _, target in Players:GetPlayers() do
 		add(target)
