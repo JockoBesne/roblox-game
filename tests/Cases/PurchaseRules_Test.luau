@@ -44,6 +44,21 @@ return function(t)
 		expect.truthy(data.Owned.FrostAura)
 	end)
 
+	t.test("coffre légendaire : un objet par reçu, sans doublon ; refusé quand il a les trois", function()
+		local data = PlayerDataRules.template()
+		local chest = { id = "LegendaryChest", product = 9, items = {}, coins = 0, chest = "LegendaryChest" }
+		for n = 1, 3 do
+			local ok, _, drawn = PurchaseRules.grant(data, chest, `r{n}`, Random.new(n))
+			expect.truthy(ok and drawn and drawn.item)
+			local again, _, second = PurchaseRules.grant(data, chest, `r{n}`, Random.new(n))
+			expect.truthy(again) -- le même reçu : validé, mais rien de plus
+			expect.equal(second, nil)
+		end
+		expect.truthy(data.Owned.JadeDragon and data.Owned.Puppeteer and data.Owned.CleanCut)
+		expect.falsy((PurchaseRules.grant(data, chest, "r4")))
+		expect.falsy(table.find(data.Receipts, "r4"))
+	end)
+
 	t.test("offres proposées : créées sur Roblox, 7 jours, aucun objet déjà possédé", function()
 		expect.truthy(Robux.available(WELCOME, {}, 1000, 1000 + 7 * DAY - 1))
 		expect.falsy(Robux.available(WELCOME, {}, 1000, 1000 + 7 * DAY))
@@ -64,7 +79,7 @@ return function(t)
 					expect.equal(Catalog.byId[id].price, math.huge)
 				end
 			end
-			expect.truthy(Catalog.byId[offer.id] or (Texts.ShopOffers :: any)[offer.id])
+			expect.truthy(Catalog.byId[offer.id] or Catalog.chestById[offer.id] or (Texts.ShopOffers :: any)[offer.id])
 			expect.falsy(offer.product ~= 0 and products[offer.product])
 			products[offer.product] = true
 		end

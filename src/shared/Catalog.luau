@@ -128,9 +128,9 @@ Catalog.reserved = {
 	reserved("Eclipse", "Blackout", "Trails", "Mythic"), -- id inchangé : il est dans les sauvegardes
 } :: { Item }
 
--- Coffres de l'onglet CHESTS (chiffres de Gwendal, #337, 27/12/2026). Pas encore en vente : la boutique affiche COMING SOON.
--- TODO(Paul) : tirage et vente côté serveur, à partir de Util/ChestOdds.rows, avec PolicyService
--- (ArePaidRandomItemsRestricted) et le compteur du violet sauvegardé. Pas de limite de coffres par jour (BBCypher, 28/12).
+-- Coffres de l'onglet CHESTS (chiffres de Gwendal, #337, 27/12/2026). Tirage et vente : Systems/Chests.
+-- Coffres en pièces par jour et par joueur. BBCypher propose de l'enlever (math.huge) : Gwendal doit confirmer.
+Catalog.chestsPerDay = 5
 local COIN_LEGENDARIES = { "Puppeteer", "CleanCut" }
 Catalog.chests = {
 	{
@@ -170,6 +170,11 @@ Catalog.chests = {
 		refund = 0, -- jamais de doublon : il ne se vend plus à qui a les trois
 	},
 } :: { Chest }
+
+Catalog.chestById = {} :: { [string]: Chest }
+for _, chest in Catalog.chests do
+	Catalog.chestById[chest.id] = chest
+end
 
 -- Tous les objets, réservés compris ; et id → objet
 Catalog.all = table.move(Catalog.reserved, 1, #Catalog.reserved, #Catalog.items + 1, table.clone(Catalog.items))

@@ -3,7 +3,8 @@
 --   ChestOpening.play({ chest = "Epic", item = Catalog.byId.FrostAura, done = function() end })
 -- S'achètent : Common, Rare, Epic (pièces) et Legendary (Robux), voir Sold. Le coffre mythique (l'Éclipse) ne s'achète pas : on
 -- ne le voit que si le coffre évolue. L'évolution en légendaire et en mythique a chacune sa scène.
--- À lancer depuis le message du serveur, pas depuis Controllers/Shop : il est chargé ici, les deux se chargeraient en rond.
+-- Lancé par le message ChestOpened du serveur (start), pas par Controllers/Shop : il est chargé ici, les deux se chargeraient
+-- en rond. Un mythique gagné par un autre joueur est annoncé dans le tchat (MythicFound).
 -- Deux ouvertures demandées à la fois : la deuxième attend la fin de la première.
 -- Le joueur frappe le coffre CINQ FOIS (TAPS). N'importe quel coffre peut donner un légendaire : c'est pendant ces appuis
 -- qu'on le découvre.
@@ -24,6 +25,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -31,6 +33,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local Freeze = require(script.Parent.Freeze)
+local Net = require(ReplicatedStorage.Shared.Net)
 local ShinyText = require(script.Parent.ShinyText)
 local Shop = require(script.Parent.Shop)
 local Sounds = require(script.Parent.Sounds)
@@ -935,6 +938,27 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 	end)
 	return draw, hit, cues -- pour contrôler l'animation image par image, et ses sons
+end
+
+function ChestOpening.start()
+	Net.onClient("ChestOpened", function(id: string, rarity: Catalog.Rarity, itemId: string, coins: number)
+		local chest = Catalog.chestById[id]
+		if chest then
+			local refund: Catalog.Item =
+				{ id = "", name = Texts.ChestRefund:format(coins), category = "Auras", rarity = rarity, price = 0 }
+			ChestOpening.play({ chest = chest.rarity :: any, item = Catalog.byId[itemId] or refund })
+		end
+	end)
+	Net.onClient("MythicFound", function(name: string, itemId: string)
+		local item = Catalog.byId[itemId]
+		local channels = TextChatService:FindFirstChild("TextChannels")
+		local general = channels and channels:FindFirstChild("RBXGeneral")
+		if item and general and general:IsA("TextChannel") then
+			general:DisplaySystemMessage(
+				`<font color="#ff4a45">{Texts.ChestMythicFound:format(name, item.name)}</font>`
+			)
+		end
+	end)
 end
 
 return ChestOpening

@@ -249,6 +249,8 @@ return {
 	ShopOddsEach = "Each item: %s%%",
 	ShopOddsRefund = "You own them all: %d coins back", -- tout possédé dans cette rareté
 	ShopOddsPity = "Chest no. %d in a row without a legendary or mythic is guaranteed:",
+	ShopOddsStreak = "Guaranteed legendary or mythic: %d/%d", -- coffres violets d'affilée sans gros lot, sur le coffre garanti
+	ShopChestLimit = "COME BACK TOMORROW", -- limite de coffres du jour atteinte
 	ShopOddsRounded = "Rates are rounded: the total may not be exactly 100%.",
 	ShopDescriptions = {
 		Trails = "A trail that follows every dash you make.",
@@ -259,6 +261,8 @@ return {
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
 	ChestTap = "TAP!",
+	ChestRefund = "+%d COINS", -- il avait déjà tout de cette rareté
+	ChestMythicFound = "%s found a mythic item: %s!", -- à tout le serveur (pseudo, objet)
 	ChestContinue = "TAP TO CONTINUE",
 
 	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.

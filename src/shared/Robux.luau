@@ -10,6 +10,7 @@ export type Offer = {
 	product: number,
 	items: { string }, -- objets du catalogue donnés
 	coins: number, -- pièces données
+	chest: string?, -- coffre ouvert (Catalog.chests) : objet tiré au hasard, l'offre reste dans l'onglet des coffres
 	days: number?, -- proposée seulement pendant ces jours après la première partie
 }
 
@@ -33,6 +34,7 @@ Robux.offers = {
 	{ id = "Eclipse", product = 0, items = { "Eclipse" }, coins = 0 }, -- traînée Blackout, mythique : prix à revoir (699 quand elle était légendaire)
 	{ id = "CleanCut", product = 0, items = { "CleanCut" }, coins = 0 }, -- 699
 	{ id = "EclipseAura", product = 0, items = { "EclipseAura" }, coins = 0 }, -- 1 699
+	{ id = "LegendaryChest", product = 0, items = {}, coins = 0, chest = "LegendaryChest" }, -- 499
 } :: { Offer }
 
 function Robux.byProduct(product: number): Offer?
@@ -44,7 +46,7 @@ function Robux.byProduct(product: number): Offer?
 	return nil
 end
 
--- Offre qui vend cet objet tout seul, si elle existe sur Roblox.
+-- Offre qui vend cet objet (ou ce coffre) tout seul, si elle existe sur Roblox.
 function Robux.forItem(id: string): Offer?
 	for _, offer in Robux.offers do
 		if offer.product ~= 0 and offer.id == id then

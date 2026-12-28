@@ -8,6 +8,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
+local ChestRules = require(script.Parent.Parent.Chests.ChestRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
@@ -75,6 +76,7 @@ export type Data = {
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
 	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
+	Chests: ChestRules.State, -- coffres : garantie du violet, limite du jour (Systems/Chests)
 	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
 }
 
@@ -122,6 +124,7 @@ function PlayerDataRules.template(): Data
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
 		Receipts = {},
+		Chests = ChestRules.empty(),
 		FirstSeen = 0,
 	}
 end
@@ -167,6 +170,7 @@ function PlayerDataRules.sanitize(data: Data)
 	DailyRules.sanitize(raw)
 	PassRules.sanitize(raw)
 	TrainingRules.sanitize(raw)
+	ChestRules.sanitize(raw)
 	local receipts = {}
 	for _, id in raw.Receipts do
 		if typeof(id) == "string" then
