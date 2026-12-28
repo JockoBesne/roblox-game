@@ -22,6 +22,9 @@ return function(t)
 		expect.equal(LivesRules.coinMultiplier(0, true), 2)
 		expect.truthy(math.abs(LivesRules.coinMultiplier(2, true) - 2.4) < 1e-9) -- multipliés, ils donneraient 2,8
 		expect.equal(LivesRules.coinMultiplier(5, true), 2.5)
+		expect.equal(LivesRules.withPass(1, false), 1)
+		expect.equal(LivesRules.withPass(1, true), 2)
+		expect.equal(LivesRules.withPass(2, true), 2.5)
 	end)
 
 	t.test("une touche retire une vie et rend invincible", function()

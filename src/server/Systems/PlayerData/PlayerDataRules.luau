@@ -74,7 +74,8 @@ export type Data = {
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
-	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/ExerciseAd)
+	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
+	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
 }
 
 local function emptyRun(): Run
@@ -121,6 +122,7 @@ function PlayerDataRules.template(): Data
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
 		Receipts = {},
+		FirstSeen = 0,
 	}
 end
 

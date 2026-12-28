@@ -406,6 +406,21 @@ return {
 	["ShopDescriptions.Counters"] = "Un nuevo look para tu contador de combo.",
 	["ShopDescriptions.Emotes"] = "Un emote para lucirte en el hub y entre rondas.",
 
+	["ShopCategories.Offers"] = "OFERTAS",
+	["ShopGetCoins"] = "CONSEGUIR MONEDAS",
+	["ShopOffers.Welcome.Name"] = "Pack de bienvenida",
+	["ShopOffers.Welcome.Text"] = "Frost Aura y 5.000 monedas. ¡Solo durante tus primeros 7 días!",
+	["ShopOffers.EpicPack.Name"] = "Trío épico",
+	["ShopOffers.EpicPack.Text"] = "Tres auras épicas: Nine Tails, Raven Moon y Timekeeper.",
+	["ShopOffers.CoinPass.Name"] = "Monedas x2",
+	["ShopOffers.CoinPass.Text"] = "Duplica para siempre las monedas que ganas en la Copa. Con tus cartas de bonus, x2,5 como máximo.",
+	["ShopOffers.Coins1000.Name"] = "1.000 monedas",
+	["ShopOffers.Coins1000.Text"] = "Monedas para gastar en la tienda.",
+	["ShopOffers.Coins5000.Name"] = "5.000 monedas",
+	["ShopOffers.Coins5000.Text"] = "Monedas para gastar en la tienda.",
+	["ShopOffers.Coins15000.Name"] = "15.000 monedas",
+	["ShopOffers.Coins15000.Text"] = "Monedas para gastar en la tienda.",
+
 	["LeaderboardTitles.BestScore"] = "Mejor puntuación",
 	["LeaderboardTitles.Wins"] = "Victorias",
 

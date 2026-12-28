@@ -51,7 +51,9 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    limite d'XP du jour atteinte), ExerciseEnergy (number : orbes dans la jauge),
 --                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
---   Hub et partie, sur chaque Player : Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
+--   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
+--                                    FirstSeen (number : première visite, os.time),
+--                                    Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
 --                                    clé par emplacement, Util/Equipped.EMOTE_SLOTS), EmoteSlots (number :
