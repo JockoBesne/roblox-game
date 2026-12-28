@@ -74,7 +74,11 @@ local function build(run: any): ScreenGui
 	again.AnchorPoint = Vector2.new(0.5, 0.5)
 	again.Position = UDim2.fromScale(if hasBar then 0.57 else 0.3, 0.55)
 	again.Size = UDim2.fromScale(0.28, 0.55)
+	local shownAt = os.clock()
 	again.Activated:Connect(function()
+		if os.clock() - shownAt < Config.Round.RecapGuard then
+			return
+		end
 		Recap.hide()
 		Replay.go()
 	end)
