@@ -1,4 +1,4 @@
-"""Cercles magiques gravés des épiques E4 (renard), E5 (temps) et E6 (cerf, sagittaire), et des légendaires L3 (marionnettiste) L4 (gardien) et L5 (samouraï). PNG 1024, trois encres : plaque sombre, métal clair, laque de couleur.
+"""Cercles magiques gravés des épiques E4 (renard), E5 (temps) E6 (cerf, sagittaire) et E7 (Méduse), et des légendaires L3 (marionnettiste) et L4 (gardien). PNG 1024, trois encres : plaque sombre, métal clair, laque de couleur.
 Chaque dessin se répète tous les `pas` degrés (vérifié) : il peut tourner sans qu'on voie les copies se relayer.
 Usage : python cercles_epiques.py nom dossier   (noms : voir DESSINS, en bas)"""
 import math
@@ -584,136 +584,6 @@ def meduse_bord():
             ligne(v, 2.4)
         rond(P(.905, a + 15), .008, 0, 255, dl)
 
-# ---------- L5 : yokai ; masques d'oni, mains du squelette géant (gashadokuro), feux follets, anneau d'yeux ----------
-def courbe(pts, n=8):
-    """Contour lissé (Catmull-Rom) qui passe par les points."""
-    o, m = [], len(pts)
-    for k in range(m):
-        a, b, c, e = (pts[(k + q) % m] for q in (-1, 0, 1, 2))
-        for t in (h / n for h in range(n)):
-            o.append(tuple(.5 * (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - e[i]) * t * t + (3 * b[i] - a[i] - 3 * c[i] + e[i]) * t ** 3) for i in (0, 1)))
-    return o
-
-def oni(r0, a, e):
-    """Masque d'oni vu de face, cornes vers l'extérieur du cercle."""
-    L = repere(r0, a, 0, e)
-    deux = lambda pts: [[L(s_ * x, y) for x, y in pts] for s_ in (-1, 1)]
-    for q in deux([(.045, .10), (.105, .075), (.150, .150), (.165, .235), (.135, .320), (.128, .235), (.092, .165)]):  # cornes
-        forme(courbe(q), vide=True), forme(courbe(q), v=240)
-    for h in (.115, .150, .185):
-        for q in deux([(.072 + (h - .1) * .55, h + .006), (.128 + (h - .1) * .42, h - .012)]):
-            ligne(q, 2.4, 0)
-    for k, (x, y) in enumerate(((.150, .055), (.172, -.005), (.160, -.065))):  # crinière en pointes
-        for q in deux([(x - .05, y + .035), (x + .055 - .008 * k, y + .045), (x - .03, y - .03)]):
-            forme(q, vide=True), forme(q, sur=dl), forme(q, 2)
-    face = [(0, .118), (.075, .122), (.128, .075), (.138, .0), (.122, -.070), (.090, -.130), (.045, -.172), (0, -.180)]
-    tour = courbe([L(x, y) for x, y in face] + [L(-x, y) for x, y in face[-2:0:-1]])
-    forme(tour, vide=True), forme(tour, sur=dl, v=165), forme(tour, 4.5)
-    for q in deux([(.008, .018), (.050, .050), (.118, .095), (.122, .070), (.060, .018), (.014, -.012)]):  # sourcils
-        forme(q)
-    for q in deux([(.022, -.012), (.060, .010), (.108, .048), (.100, .008), (.062, -.018)]):  # yeux
-        forme(courbe(q, 5), vide=True), forme(courbe(q, 5))
-    for q in deux([(.066, .022), (.074, .004), (.066, -.016), (.058, .002)]):
-        d.polygon(q, fill=0), dl.polygon(q, fill=0)
-    nez = courbe([L(x, y) for x, y in ((0, .010), (.018, -.020), (.044, -.050), (.030, -.066), (0, -.058), (-.030, -.066), (-.044, -.050), (-.018, -.020))], 5)
-    forme(nez, vide=True), forme(nez, sur=dl), forme(nez, 3)
-    for q in deux([(.016, -.052), (.030, -.056)]):
-        ligne(q, 5)
-    gueule = courbe([L(x, y) for x, y in ((0, -.082), (.050, -.080), (.104, -.052), (.092, -.100), (.050, -.140), (0, -.148), (-.050, -.140), (-.092, -.100), (-.104, -.052), (-.050, -.080))], 6)
-    forme(gueule, vide=True), forme(gueule, 3.6)
-    for x, h, l_ in ((.012, .020, .011), (.034, .022, .010), (.058, .062, .014), (.080, .020, .009)):  # dents du haut, grands crocs
-        for q in deux([(x - l_, -.082 + .1 * max(0, x - .05)), (x + l_, -.080 + .3 * max(0, x - .05)), (x + .002, -.082 - h)]):
-            forme(q)
-    for x, h in ((.022, .020), (.072, .046)):
-        for q in deux([(x - .012, -.144 + .5 * max(0, x - .04)), (x + .012, -.138 + .5 * max(0, x - .04)), (x + .004, -.142 + h)]):
-            forme(q)
-    for h in (.078, .098):  # rides du front, joues
-        ligne([L(-.040, h - .004), L(0, h - .016), L(.040, h - .004)], 2.4)
-    for q in deux([(.120, -.020), (.092, -.040), (.112, -.072)]):
-        ligne(q, 2.4)
-
-def main_os(r0, a, e):
-    """Main de squelette aux griffes ouvertes, tendue vers l'extérieur."""
-    L = repere(r0, a, 0, e)
-    def os_(p, q, l0, l1):
-        (x0, y0), (x1, y1) = p, q
-        g = math.hypot(x1 - x0, y1 - y0)
-        u, v = (x1 - x0) / g, (y1 - y0) / g
-        pts = []
-        for s_ in (1, -1):
-            c = [(0, l0), (.18, l0 * .55), (.5, l0 * .42), (.82, l1 * .55), (1, l1)]
-            pts += [(x0 + u * g * t - v * w * s_, y0 + v * g * t + u * w * s_) for t, w in (c if s_ > 0 else c[::-1])]
-        pts = [L(*q) for q in pts]
-        forme(pts, vide=True), forme(pts, v=235)
-    for x in (-.018, .018):
-        os_((x * .9, -.20), (x, -.085), .012, .015)
-    paume = courbe([L(x, y) for x, y in ((-.040, -.075), (0, -.088), (.040, -.075), (.046, -.045), (0, -.035), (-.046, -.045))], 5)
-    forme(paume, vide=True), forme(paume, sur=dl), forme(paume, 3)
-    for k, (b, l) in enumerate(((-38, .84), (-13, 1.0), (10, 1.04), (33, .92))):
-        x, y = -.036 + .024 * k, -.036
-        for q, (g, t) in enumerate(((.078, 0), (.052, 13), (.040, 26))):
-            c = b + (t if b < 0 else -t)
-            x1, y1 = x + sin(c) * g * l, y + cos(c) * g * l
-            os_((x, y), (x1, y1), .0125 - .002 * q, .0115 - .002 * q)
-            x, y = x1 + sin(c) * .006, y1 + cos(c) * .006
-        c = b + (42 if b < 0 else -42)
-        griffe = [L(x + cos(c) * .010, y - sin(c) * .010), L(x + sin(c) * .050, y + cos(c) * .050), L(x - cos(c) * .010, y + sin(c) * .010)]
-        forme(griffe, vide=True), forme(griffe, sur=dl), forme(griffe, 1.8)
-    x, y = .050, -.062
-    for c, g in ((78, .062), (48, .044)):
-        x1, y1 = x + sin(c) * g, y + cos(c) * g
-        os_((x, y), (x1, y1), .012, .010)
-        x, y = x1 + sin(c) * .006, y1 + cos(c) * .006
-    forme([L(x + .008, y - .006), L(x + .012, y + .046), L(x - .009, y + .006)], sur=dl)
-
-def follet(r0, a, e, sens=1):
-    """Feu follet (hitodama) : boule claire et queue qui serpente."""
-    L = repere(r0, a, 0, e)
-    axe = [(sens * .060 * math.sin(3.6 * t) * t ** .7, .0 + .26 * t) for t in (k / 26 for k in range(27))]
-    ep = lambda t: .052 * math.sqrt(max(0, 1 - ((t - .14) / .16) ** 2)) if t < .14 else .052 * (1 - (t - .14) / .86) ** 1.4
-    g, h = [], []
-    for k, (x, y) in enumerate(axe):
-        (x0, y0), (x1, y1) = axe[max(0, k - 1)], axe[min(26, k + 1)]
-        l = math.hypot(x1 - x0, y1 - y0)
-        g.append(L(x - (y1 - y0) / l * ep(k / 26), y + (x1 - x0) / l * ep(k / 26))), h.append(L(x + (y1 - y0) / l * ep(k / 26), y - (x1 - x0) / l * ep(k / 26)))
-    forme(g + h[::-1], vide=True), forme(g + h[::-1], sur=dl), forme(g + h[::-1], 2.8)
-    rond(L(0, .036), .021 * e)
-
-def yokai_coeur():
-    rond((C, C), .70, vide=True)
-    cercle(.70, 6), cercle(.682, 1.6, 190)
-    for i in range(3):
-        main_os(.475, i * 120 + 60, 1.02)
-        for s in (-1, 1):
-            follet(.300, i * 120 + 60 + s * 31, .62, s), follet(.545, i * 120 + 60 + s * 25.5, .46, -s)
-    for i in range(3):
-        oni(.440, i * 120, 1.0)
-    rond((C, C), .222, vide=True)
-    cercle(.222, 5), cercle(.204, 1.6, 190)
-    for k in range(12):  # crocs tournés vers les pieds
-        forme([P(.200, k * 30 - 9), P(.200, k * 30 + 9), P(.128 if k % 2 else .108, k * 30)], v=235)
-    cercle(.095, 2.4)
-
-def yokai_bord():
-    anneau(.735, .895)
-    cercle(.738, 6), cercle(.892, 6), cercle(.756, 1.6, 180), cercle(.874, 1.6, 180)
-    for i in range(12):
-        a = i * 30
-        oeil = [P(.815 + .047 * math.sin(math.pi * k / 16) * (1 if s > 0 else -1), a + s * (-9 + 18 * k / 16)) for s in (1, -1) for k in range(17)]
-        oeil = [P(.815 + .049 * math.sin(math.pi * k / 16), a - 9.4 + 18.8 * k / 16) for k in range(17)] + [P(.815 - .040 * math.sin(math.pi * k / 16), a + 9.4 - 18.8 * k / 16) for k in range(17)]
-        forme(oeil), rond(P(.818, a), .036, 0, 0), rond(P(.818, a), .034, 0, 255, dl)
-        L = repere(.818, a)
-        for m in (d, dl):
-            m.polygon([L(0, .034), L(.009, 0), L(0, -.034), L(-.009, 0)], fill=0)
-        rond(L(-.013, .013), .006)
-        for s in (-1, 1):  # crocs entre les yeux, haut et bas
-            forme([P(.872, a + 15 + s * 1.2), P(.872, a + 15 + s * 5.2), P(.800, a + 15 + s * 2.6)]), forme([P(.758, a + 15 - 2.4), P(.758, a + 15 + 2.4), P(.812, a + 15)], sur=dl)
-    for i in range(24):  # flammes autour
-        L = repere(.900, i * 15 + 7.5, 0, 1)
-        h, s = (.086, 1) if i % 2 else (.056, -1)
-        q = courbe([L(x, y) for x, y in ((-.034, 0), (-.026 * s - .004, h * .45), (s * .020, h), (.020 * s + .004, h * .40), (.034, 0), (0, -.004))], 6)
-        forme(q, vide=True), forme(q, sur=dl), forme(q, 2.2)
-
 # nom : dessin, pas de répétition en degrés, plaque, métal, laque
 RENARD = ((10, 4, 4), (240, 214, 178), (190, 36, 12))
 TEMPS = ((6, 12, 14), (226, 190, 140), (48, 232, 214))
@@ -721,10 +591,8 @@ CERF = ((5, 8, 22), (222, 232, 255), (90, 150, 255))
 SAGITTAIRE = ((5, 8, 22), (214, 226, 255), (255, 184, 92))
 MEDUSE = ((4, 14, 10), (236, 212, 160), (24, 206, 112))
 VITRAIL = ((22, 14, 70), (196, 232, 255), (255, 92, 176))
-SAMOURAI = ((14, 5, 44), (226, 208, 255), (122, 56, 255))
 THEATRE = ((14, 6, 15), (244, 232, 240), (255, 62, 150))
-DESSINS = {"CercleYokaiCoeur1": (yokai_coeur, 120, *SAMOURAI), "CercleYokaiBord1": (yokai_bord, 30, *SAMOURAI),
-           "CercleMeduseCoeur1": (meduse_coeur, 60, *MEDUSE), "CercleMeduseBord1": (meduse_bord, 30, *MEDUSE),
+DESSINS = {"CercleMeduseCoeur1": (meduse_coeur, 60, *MEDUSE), "CercleMeduseBord1": (meduse_bord, 30, *MEDUSE),
            "CercleRenardCoeur1": (renard_coeur, 40, *RENARD), "CercleRenardBord1": (renard_bord, 30, *RENARD),
            "CercleTempsCoeur1": (temps_coeur, 120, *TEMPS), "CercleTempsBord1": (temps_bord, 90, *TEMPS),
            "CercleCerfCoeur1": (cerf_coeur, 120, *CERF), "CercleCerfBord1": (cerf_bord, 60, *CERF),
