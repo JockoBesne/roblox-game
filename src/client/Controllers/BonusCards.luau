@@ -1,9 +1,9 @@
 --!strict
 -- Écran du choix de bonus (GAME.md, section 5) : 3 cartes pendant la pause, un clic, un doigt ou la manette envoie
--- ChooseBonus. Carte joker avec les deux cases pleines : on montre les deux cartes tenues (toucher = la remplacer)
--- et un bouton pour jeter la nouvelle. Le serveur décide : sans choix à temps, il prend une carte au hasard. L'écran se ferme au choix ou à
--- la fin de la pause. Affichage seulement. Style cartoon : cartes dessinées par Controllers/CardFace, animées par
--- Controllers/CardReveal.
+-- ChooseBonus ; le bouton « Passer » n'en prend aucune. Carte joker avec les deux cases pleines : on montre les deux
+-- cartes tenues (toucher = la remplacer) et un bouton pour jeter la nouvelle. Le serveur décide : sans choix à temps,
+-- il prend une carte au hasard. L'écran se ferme au choix ou à la fin de la pause. Affichage seulement. Style cartoon :
+-- cartes dessinées par Controllers/CardFace, animées par Controllers/CardReveal.
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
@@ -145,6 +145,25 @@ local function chain(buttons: { GuiButton })
 	end
 end
 
+-- Bouton sous les cartes : « Passer » ou « jeter ».
+local function bottomButton(root: Frame, name: string, text: string, colors: Cartoon.Pair): TextButton
+	local button = Cartoon.button(root, name, text, colors, 30)
+	button.AnchorPoint = Vector2.new(0.5, 1)
+	button.Position = UDim2.fromScale(0.5, 1)
+	button.Size = UDim2.fromScale(0.34, 0.11)
+	button.Modal = true
+	return button
+end
+
+-- Manette : bas depuis une carte = le bouton du dessous, haut = retour aux cartes.
+local function chainBottom(cards: { GuiButton }, button: GuiButton)
+	for _, card in cards do
+		card.NextSelectionDown = button
+	end
+	button.NextSelectionUp = cards[math.ceil(#cards / 2)]
+	button.NextSelectionLeft, button.NextSelectionRight, button.NextSelectionDown = button, button, button
+end
+
 -- Les deux cases sont pleines : les cartes tenues remplacent les trois proposées. `pick(case)` : 1 ou 2 pour
 -- remplacer, 0 pour jeter.
 local function showReplace(
@@ -159,8 +178,6 @@ local function showReplace(
 			child:Destroy()
 		end
 	end
-	row.Size = UDim2.fromScale(1, 0.56) -- place pour le bouton « jeter » en dessous
-	row.Position = UDim2.fromScale(0.5, 0.83)
 
 	local buttons: { GuiButton } = {}
 	local faces: { CardFace.Face } = {}
@@ -178,21 +195,13 @@ local function showReplace(
 		end
 	end
 
-	local discard = Cartoon.button(root, "Discard", Texts.BonusDiscard, Cartoon.RED, 30)
-	discard.AnchorPoint = Vector2.new(0.5, 1)
-	discard.Position = UDim2.fromScale(0.5, 1)
-	discard.Size = UDim2.fromScale(0.34, 0.12)
-	discard.Modal = true
+	local discard = bottomButton(root, "Discard", Texts.BonusDiscard, Cartoon.RED)
 	discard.Activated:Connect(function()
 		pick(0, faces)
 	end)
 
 	chain(buttons)
-	for _, button in buttons do
-		button.NextSelectionDown = discard
-	end
-	discard.NextSelectionUp = buttons[1]
-	discard.NextSelectionLeft, discard.NextSelectionRight, discard.NextSelectionDown = discard, discard, discard
+	chainBottom(buttons, discard)
 	if UserInputService.GamepadEnabled then
 		GuiService.SelectedObject = discard -- jamais présélectionner une carte à remplacer
 	end
@@ -293,8 +302,8 @@ local function open(offer: Types.BonusOffer)
 	local row = Instance.new("Frame")
 	row.Name = "Cards"
 	row.AnchorPoint = Vector2.new(0.5, 1)
-	row.Position = UDim2.fromScale(0.5, 1)
-	row.Size = UDim2.fromScale(1, if smallScreen then 0.72 else 0.7)
+	row.Position = UDim2.fromScale(0.5, 0.87) -- place pour le bouton du dessous
+	row.Size = UDim2.fromScale(1, 0.6)
 	row.BackgroundTransparency = 1
 	row.Parent = root
 
@@ -331,6 +340,17 @@ local function open(offer: Types.BonusOffer)
 		end)
 	end
 
+	local skip = bottomButton(root, "Skip", Texts.BonusSkip, Cartoon.BLUE)
+	skip.Interactable = false -- comme les cartes : un appui en fin de vague ne doit pas passer le choix sans les voir
+	skip.Activated:Connect(function()
+		if chosen then
+			return
+		end
+		chosen = true
+		skip:Destroy()
+		send("", 0, faces, nil) -- id vide : le serveur ne donne rien
+	end)
+
 	for index, bonus in bonuses do
 		local slot, face = makeCard(bonus, index, noteOf(bonus, owned[bonus.id] or 0), smallScreen)
 		slot.Parent = row
@@ -352,6 +372,7 @@ local function open(offer: Types.BonusOffer)
 				return
 			end
 			chosen = true
+			skip:Destroy()
 			local held = BonusData.heldJokers(Players.LocalPlayer)
 			if not BonusData.isJoker(bonus) or table.find(held, "") then
 				send(bonus.id, 0, faces, face)
@@ -377,9 +398,14 @@ local function open(offer: Types.BonusOffer)
 	-- Manette : la carte du milieu est présélectionnée, le stick passe d'une carte à l'autre, A valide.
 	-- Le stick reste sur les cartes (pas de saut vers les boutons du reste de l'écran).
 	chain(cards :: { any })
+	chainBottom(cards :: { any }, skip)
 	-- Sélection une fois toutes les cartes retournées.
 	task.delay(shown, function()
-		if gui == screen and not chosen and UserInputService.GamepadEnabled and GuiService.SelectedObject == nil then
+		if gui ~= screen or chosen then
+			return
+		end
+		skip.Interactable = true
+		if UserInputService.GamepadEnabled and GuiService.SelectedObject == nil then
 			GuiService.SelectedObject = cards[math.ceil(#cards / 2)]
 		end
 	end)

@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "已拥有：%d/%d",
 	["BonusFull"] = "小丑牌已满",
 	["BonusReplaceTitle"] = "%s：替换哪张卡？（%d秒）",
+	["BonusSkip"] = "跳过",
 	["BonusDiscard"] = "丢弃新卡",
 	["Joker"] = "小丑牌",
 	["ComboFigure"] = "特技 +%d！",
