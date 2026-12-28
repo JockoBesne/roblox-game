@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "所持：%d/%d",
 	["BonusFull"] = "ジョーカー満杯",
 	["BonusReplaceTitle"] = "%s：どのカードと交換する？（%d秒）",
+	["BonusSkip"] = "スキップ",
 	["BonusDiscard"] = "新しいカードを捨てる",
 	["Joker"] = "ジョーカー",
 	["ComboFigure"] = "トリック +%d！",

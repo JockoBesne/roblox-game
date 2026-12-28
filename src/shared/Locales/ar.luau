@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "لديك: %d/%d",
 	["BonusFull"] = "الجوكر ممتلئ",
 	["BonusReplaceTitle"] = "%s: أي بطاقة تستبدل؟ (%d ث)",
+	["BonusSkip"] = "تخطٍّ",
 	["BonusDiscard"] = "تخلَّ عن الجديدة",
 	["Joker"] = "جوكر",
 	["ComboFigure"] = "حركة +%d!",

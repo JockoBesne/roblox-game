@@ -449,6 +449,7 @@ return {
 	["BonusOwned"] = "Есть: %d/%d",
 	["BonusFull"] = "Джокеры заполнены",
 	["BonusReplaceTitle"] = "%s: какую карту заменить? (%d с)",
+	["BonusSkip"] = "ПРОПУСТИТЬ",
 	["BonusDiscard"] = "СБРОСИТЬ НОВУЮ",
 	["Joker"] = "ДЖОКЕР",
 	["ComboFigure"] = "ТРЮК +%d!",

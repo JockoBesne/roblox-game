@@ -439,6 +439,7 @@ return {
 	["BonusOwned"] = "Ya tienes: %d/%d",
 	["BonusFull"] = "Jokers llenos",
 	["BonusReplaceTitle"] = "%s: ¿en lugar de cuál? (%d s)",
+	["BonusSkip"] = "PASAR",
 	["BonusDiscard"] = "DESCARTAR LA NUEVA",
 	["ComboFigure"] = "¡TRUCO +%d!",
 	["ComboBroken"] = "¡Combo roto!",
