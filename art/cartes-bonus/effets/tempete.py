@@ -1,139 +1,138 @@
-# Images de l'effet Tempête d'aura (Controllers/AuraStormFx), dessinées par calcul, au trait des cartes.
-#   blender -b --factory-startup --python .claude/skills/roblox-vfx-animation/scripts/blender_job.py -- \
-#     art/cartes-bonus/effets/tempete.py art/cartes-bonus/effets/tempete
-# aura : 16 images de 256 (4 x 4), autour du joueur. impact : la balle qui éclate au ciel. rafale : au sol, à la fin.
-# tourbillon : aux pieds, tant que la tempête est prête. Le cyclone : tempete_cyclone.py.
+# Images de l'effet Tempête d'aura (Controllers/AuraStormFx), calculées ici : de la lumière, sans contour ni aplat.
+# Elles s'ajoutent à l'image du jeu (LightEmission) : ce qui est transparent ne se voit pas, ce qui est clair brille.
+#   <python de Blender> art/cartes-bonus/effets/tempete.py        -> art/cartes-bonus/effets/tempete/*.png
+# aura : colonne d'énergie, se répète de bas en haut (elle défile). vent : l'œil de la tempête, au sol. foudre : électricité au
+# sol. onde : le souffle final. lueur : point de lumière (balles aspirées, étincelles, ombre au sol).
 import os
+import struct
+import sys
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-SOMBRE = (52, 26, 10)
-OR, CLAIR, BLANC = (255, 190, 44), (255, 232, 130), (255, 252, 228)
+DOSSIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tempete")
+CHAUD = ((0.0, (150, 38, 6)), (0.25, (226, 88, 10)), (0.5, (255, 158, 28)), (0.75, (255, 212, 96)), (1.0, (255, 250, 226)))
 
 
-class Toile:  # x et y de -1 à 1, y vers le haut ; calculée k fois plus grande, puis réduite : bords lisses
-    def __init__(self, n, k=4):
-        self.n, self.k, self.px = n, k, 2 / (n * k)
-        a = ((np.arange(n * k) + 0.5) * self.px - 1).astype(np.float32)
-        self.x, self.y = np.meshgrid(a, -a)
-        self.rgb, self.a = np.zeros(self.x.shape + (3,), np.float32), np.zeros(self.x.shape, np.float32)
-
-    def poser(self, champ, couleur, force=1.0):  # champ > 0 : dedans
-        a = np.clip(champ / self.px + 0.5, 0, 1) * force
-        neuf = a + self.a * (1 - a)
-        self.rgb = (np.asarray(couleur, np.float32) * a[..., None] + self.rgb * (self.a * (1 - a))[..., None]) / np.maximum(neuf, 1e-6)[..., None]
-        self.a = neuf
-
-    def rendu(self, fond=(230, 160, 40)):  # fond : teinte sous le transparent, pas de bord noir
-        pre = np.dstack([self.rgb * self.a[..., None], self.a]).reshape(self.n, self.k, self.n, self.k, 4).mean((1, 3))
-        a = pre[..., 3]
-        rgb = np.where(a[..., None] > 0.004, pre[..., :3] / np.maximum(a, 1e-4)[..., None], np.array(fond, np.float32))
-        return np.dstack([rgb / 255, a])
+def bruit(h, l, long_x, long_y, graine):  # brouillard qui se répète sur les bords ; grains de long_x par long_y points ; de 0 à 1
+    fy, fx = np.fft.fftfreq(h)[:, None], np.fft.rfftfreq(l)[None]
+    blanc = np.random.default_rng(graine).standard_normal((h, l))
+    y = np.fft.irfft2(np.fft.rfft2(blanc) * np.exp(-((fx * long_x) ** 2 + (fy * long_y) ** 2) * 6), (h, l))
+    return np.clip(0.5 + (y - y.mean()) / y.std() * 0.2, 0, 1)
 
 
-def melange(u, *couleurs):  # u de 0 à 1 le long des couleurs
-    p = np.linspace(0, 1, len(couleurs))
-    return np.stack([np.interp(u, p, [c[k] for c in couleurs]) for k in range(3)], -1)
+def flou(x, r):
+    fy, fx = np.fft.fftfreq(x.shape[0])[:, None], np.fft.rfftfreq(x.shape[1])[None]
+    return np.fft.irfft2(np.fft.rfft2(x) * np.exp(-2 * (np.pi * r) ** 2 * (fx**2 + fy**2)), x.shape)
 
 
-def trait(c, points, gros):  # ligne brisée : gros(part du chemin) donne la demi-épaisseur ; > 0 dedans
-    champ = np.full(c.x.shape, -9.0, np.float32)
-    n = len(points) - 1
-    for i, ((ax, ay), (bx, by)) in enumerate(zip(points, points[1:])):
-        dx, dy = bx - ax, by - ay
-        u = np.clip(((c.x - ax) * dx + (c.y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
-        champ = np.maximum(champ, gros((i + u) / n) - np.hypot(c.x - ax - u * dx, c.y - ay - u * dy))
-    return champ
+def lisse(x, a, b):
+    u = np.clip((x - a) / (b - a), 0, 1)
+    return u * u * (3 - 2 * u)
 
 
-def polygone(c, points):  # distance signée au bord ; > 0 dedans
-    loin, dedans = np.full(c.x.shape, 9.0, np.float32), np.zeros(c.x.shape, bool)
-    for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
-        dx, dy = bx - ax, by - ay
-        u = np.clip(((c.x - ax) * dx + (c.y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
-        loin = np.minimum(loin, np.hypot(c.x - ax - u * dx, c.y - ay - u * dy))
-        if dy:
-            dedans ^= ((ay > c.y) != (by > c.y)) & (c.x < (c.y - ay) * dx / dy + ax)
-    return np.where(dedans, loin, -loin)
+def chauffe(force, fond=1.0):  # force de 0 à 1 : braise, or, puis blanc
+    force = np.clip(force, 0, 1)
+    pas, couleurs = [c[0] for c in CHAUD], np.array([c[1] for c in CHAUD], float)
+    rgb = np.stack([np.interp(force, pas, couleurs[:, k]) for k in range(3)], -1)
+    return np.concatenate([rgb, (np.clip(force * 1.25, 0, 1) ** fond * 255)[..., None]], -1).astype(np.uint8)
 
 
-def etoile(rayon, creux, n, tourne=0.0):
-    return [((rayon if i % 2 == 0 else creux) * np.sin(np.pi * i / n + tourne), (rayon if i % 2 == 0 else creux) * np.cos(np.pi * i / n + tourne))
-            for i in range(2 * n)]
+def pris(champ, x, y):  # valeur du brouillard en x, y (en points), entre les points aussi
+    h, l = champ.shape
+    x0, y0 = np.floor(x).astype(int), np.floor(y).astype(int)
+    u, v = x - x0, y - y0
+    at = lambda i, j: champ[(y0 + j) % h, (x0 + i) % l]
+    return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v
 
 
-def eclat():  # l'étoile à neuf pointes de la carte, vide au centre : la balle vient d'y disparaître
-    c = Toile(256)
-    dehors, dedans = polygone(c, etoile(0.88, 0.52, 9)), polygone(c, etoile(0.42, 0.24, 9, np.pi / 9))
-    c.poser(np.minimum(dehors + 0.07, 0.05 - dedans), SOMBRE)
-    r = np.hypot(c.x, c.y)
-    c.poser(np.minimum(dehors, -dedans), melange(np.clip((r - 0.25) / 0.6, 0, 1), BLANC, CLAIR, OR, (255, 140, 24)))
-    return c.rendu()
+def aura():
+    h, l = 512, 256
+    x = np.linspace(-1, 1, l)[None] + 0 * np.zeros((h, 1))
+    tord = (bruit(h, l, 50, 90, 1) - 0.5) * 0.5 + (bruit(h, l, 14, 40, 2) - 0.5) * 0.22
+    bord = 0.66 + (bruit(h, l, 60, 36, 3) - 0.5) * 0.75  # le bord avance et recule : des langues
+    dedans = lisse(bord - np.abs(x + tord), -0.05, 0.4)
+    colonnes, lignes = np.meshgrid(np.arange(l), np.arange(h))
+    fils = sum(p * lisse(pris(bruit(h, l, lx, ly, g), colonnes + tord * 60, lignes), 0.42, 0.88) for p, lx, ly, g in ((0.55, 9, 110, 4), (0.5, 4, 70, 14), (0.3, 2, 40, 24)))
+    voile = bruit(h, l, 34, 60, 5)
+    force = dedans * (0.12 + 0.3 * voile + 0.8 * fils)
+    return chauffe(force * lisse(1 - np.abs(x), 0, 0.2), 1.15)
 
 
-def aura(t):  # grandes langues d'énergie qui montent le long du joueur ; t de 0 à 1, puis ça recommence
-    c = Toile(256)
-    champ = 0.42 * (1 - np.hypot(c.x / 0.42, (c.y + 0.34) / 0.5))
-    n = 6
-    for cote in (-1, 1):
-        for i in range(-1, n + 1):
-            u = (i + t + (0.5 if cote > 0 else 0)) / n  # chaque langue avance d'une place, puis la suivante la remplace
-            if not 0 <= u <= 1:
-                continue
-            f = np.pi * (u - 0.42)
-            force = np.sin(np.pi * np.clip(u, 0, 1)) ** 0.7
-            x, y = 0.4 * np.cos(f), -0.34 + 0.46 * np.sin(f)
-            long = (0.36 + 0.42 * u + 0.08 * np.sin(9 * u)) * force
-            points = [(cote * (x - 0.1), y - 0.08), (cote * (x + 0.09 * force), y + 0.16 * long), (cote * (x * 0.86 + 0.08), y + 0.6 * long), (cote * (x * 0.62 + 0.03), y + 1.05 * long)]
-            champ = np.maximum(champ, trait(c, points, lambda v: 0.17 * force * (1 - v) ** 0.8 + 0.001))
-    bat = 0.05 * np.sin(2 * np.pi * t)
-    champ = np.maximum(champ, trait(c, [(0, -0.1), (0.05 * np.cos(2 * np.pi * t), 0.4), (-0.05 * np.cos(2 * np.pi * t), 0.86 + bat)], lambda v: 0.24 * (1 - v) ** 0.8 + 0.001))
-    corps = np.clip((np.hypot(c.x / 0.3, (c.y + 0.32) / 0.5) - 0.8) / 0.3, 0.0, 1)  # à peu près vide là où est le joueur
-    for retrait, couleur in ((-0.03, SOMBRE), (0.0, (240, 134, 20)), (0.035, OR), (0.075, CLAIR), (0.125, BLANC)):
-        c.poser(champ - retrait, couleur)
-    c.a = c.a * (0.1 + 0.9 * corps)
-    return c.rendu()
+def rond(n):
+    y, x = np.mgrid[0:n, 0:n] * 2 / (n - 1) - 1
+    return np.hypot(x, y), np.arctan2(y, x)
 
 
-def souffle(taille, n, gros, tours, bords):  # des virgules de vent qui tournent en rond ; bords : rayon au départ et à la pointe
-    c = Toile(taille, 2)
-    r, a = np.hypot(c.x, c.y), np.arctan2(c.y, c.x)
-    pas = 2 * np.pi / n
-    a = (a + pas / 2) % pas - pas / 2  # un secteur, les autres sont pareils
-    x, y = r * np.cos(a), r * np.sin(a)
-    chemin = [(rayon, angle) for rayon, angle in zip(np.linspace(*bords, 15), np.linspace(0, tours * 2 * np.pi, 15))]
-    champ = np.full(r.shape, -9.0, np.float32)
-    for j in range(-int(tours * n) - 2, 2):
-        points = [(q * np.cos(b + j * pas), q * np.sin(b + j * pas)) for q, b in chemin]
-        for i, ((ax, ay), (bx, by)) in enumerate(zip(points, points[1:])):
-            dx, dy = bx - ax, by - ay
-            u = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
-            part = (i + u) / 14
-            champ = np.maximum(champ, gros * np.sin(np.pi * np.clip(part, 0.001, 0.999) ** 1.6) ** 0.8 - np.hypot(x - ax - u * dx, y - ay - u * dy))
-    for retrait, couleur in ((-0.2, SOMBRE), (0.0, (244, 150, 26)), (0.3, OR), (0.62, BLANC)):
-        c.poser(champ - retrait * gros, couleur)
-    return c.rendu()
+def vent():
+    r, a = rond(1024)
+    enroule = 2.1 * np.log(np.maximum(r, 0.02))
+    tour = (a + enroule) / (2 * np.pi)  # constant le long d'un bras
+    voile = pris(bruit(512, 1024, 30, 60, 5), tour * 1024, np.log(np.maximum(r, 0.02)) * 300)
+    fins = pris(bruit(512, 1024, 5, 110, 6), tour * 1024, np.log(np.maximum(r, 0.02)) * 210)
+    bras = 0.5 + 0.5 * np.cos(3 * (a + enroule) + 5 * (voile - 0.5))
+    force = bras**1.6 * (0.18 + 0.5 * voile) + bras * lisse(fins, 0.56, 0.9) * 0.75
+    return chauffe(force * lisse(r, 0.09, 0.22) * (1 - lisse(r, 0.62, 0.99)), 1.2)
 
 
-def planche(images, colonnes):
-    return np.concatenate([np.concatenate(images[i : i + colonnes], 1) for i in range(0, len(images), colonnes)], 0)
+def foudre():
+    n, hasard = 1024, np.random.default_rng(11)
+    trace = np.zeros((n, n))
+
+    def branche(p, angle, long, force, niveau):
+        pas = 7.0
+        for i in range(int(long / pas)):
+            angle += hasard.normal(0, 0.34)
+            vise = np.arctan2(p[1] - n / 2, p[0] - n / 2)  # toujours vers le dehors
+            angle += 0.16 * np.angle(np.exp(1j * (vise - angle)))
+            q = p + pas * np.array([np.cos(angle), np.sin(angle)])
+            for u in np.linspace(0, 1, 10):
+                x, y = (p + (q - p) * u).astype(int)
+                if 0 <= x < n and 0 <= y < n:
+                    trace[y, x] = max(trace[y, x], force * (1 - 0.75 * i * pas / long))
+            p = q
+            if niveau < 3 and hasard.random() < 0.085:
+                branche(p, angle + hasard.choice([-1, 1]) * hasard.uniform(0.4, 0.9), long * hasard.uniform(0.25, 0.5), force * 0.6, niveau + 1)
+
+    for i in range(7):
+        a = 2 * np.pi * (i + hasard.uniform(-0.25, 0.25)) / 7
+        branche(np.array([n / 2 + 60 * np.cos(a), n / 2 + 60 * np.sin(a)]), a, hasard.uniform(330, 450), 1.0, 0)
+    force = flou(trace, 1.3) * 3.6 + flou(trace, 5) * 4.5 + flou(trace, 20) * 6
+    r, _ = rond(n)
+    return chauffe(force * (1 - lisse(r, 0.85, 0.99)), 1.0)
+
+
+def onde():
+    r, a = rond(1024)
+    tour = (a / (2 * np.pi)) * 1024
+    fines = pris(bruit(256, 1024, 2.2, 160, 8), tour, r * 120)
+    larges = pris(bruit(256, 1024, 26, 200, 18), tour, r * 120)
+    force = 0
+    for recul, large, poids, g in ((0.0, 0.012, 0.8, 9), (0.035, 0.02, 0.45, 10), (0.09, 0.03, 0.3, 12)):  # trois fronts qui se suivent
+        front = r + recul + 0.07 * (pris(bruit(64, 1024, 22, 60, g), tour, 0 * r) - 0.5)
+        force = force + poids * np.exp(-(((front - 0.9) / large) ** 2)) * (0.35 + 0.9 * larges)
+    traine = np.clip(r / 0.9, 0, 1) ** 5 * (1 - lisse(r, 0.88, 0.95))
+    return chauffe(force + traine * (0.08 + 0.35 * larges + 0.7 * lisse(fines, 0.52, 0.9)), 1.1)
+
+
+def lueur():
+    r, _ = rond(128)
+    force = np.exp(-((r / 0.16) ** 2)) + 0.45 * np.exp(-((r / 0.42) ** 2))
+    alpha = np.clip(force, 0, 1) * (1 - lisse(r, 0.75, 1))
+    return np.concatenate([np.full((128, 128, 3), 255.0), alpha[..., None] * 255], -1).astype(np.uint8)  # blanche : la couleur vient du jeu
 
 
 def ecrire(nom, rgba):
-    h, w = rgba.shape[:2]
-    img = bpy.data.images.new(nom, w, h, alpha=True)
-    img.alpha_mode = "STRAIGHT"
-    img.colorspace_settings.name = "Non-Color"
-    img.pixels = np.clip(rgba, 0, 1)[::-1].astype(np.float32).ravel()
-    img.filepath_raw, img.file_format = os.path.join(OUTPUT_DIR, nom + ".png"), "PNG"
-    img.save()
+    h, l = rgba.shape[:2]
+    lignes = b"".join(b"\0" + rgba[i].tobytes() for i in range(h))
+    bloc = lambda t, d: struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d))
+    with open(os.path.join(DOSSIER, nom + ".png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", l, h, 8, 6, 0, 0, 0)) + bloc(b"IDAT", zlib.compress(lignes, 9)) + bloc(b"IEND", b""))
 
 
-TOUT = [lambda k=k: aura(k / 16) for k in range(16)]
-TOUT += [eclat, lambda: souffle(1024, 11, 0.032, 0.16, (0.72, 0.95)), lambda: souffle(256, 4, 0.085, 0.3, (0.45, 0.86))]
-with ThreadPoolExecutor(6) as equipe:
-    faits = list(equipe.map(lambda f: f(), TOUT))
-ecrire("aura.flipbook", planche(faits[:16], 4))
-for nom, im in zip(("impact", "rafale", "tourbillon"), faits[16:]):
-    ecrire(nom, im)
+if __name__ == "__main__":
+    os.makedirs(DOSSIER, exist_ok=True)
+    demandes = sys.argv[1:] or ["aura", "vent", "foudre", "onde", "lueur"]
+    with ThreadPoolExecutor(5) as equipe:
+        list(equipe.map(lambda nom: ecrire(nom, globals()[nom]()), demandes))
