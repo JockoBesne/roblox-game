@@ -22,11 +22,12 @@ local Testers = require(script.Parent.Parent.Testers)
 
 local LOAD_WAIT = 30 -- secondes : un reçu peut arriver avant la sauvegarde
 local PASS_TRIES = 4 -- réponses « pas le pass » avant d'y croire
+local PASS_TRIES_BOUGHT = 15 -- juste après l'achat : Roblox peut tarder à le savoir
 local PASS_WAIT = 30 -- secondes, au plus, entre deux essais
 
 local Purchases = {}
 
-type Receipt = { PlayerId: number, ProductId: number, PurchaseId: string }
+type Receipt = { PlayerId: number, ProductId: number, PurchaseId: string, CurrencySpent: number }
 
 -- ChestsAllowed (Systems/Chests) n'existe qu'au hub, un peu après l'arrivée : un reçu en attente peut venir avant.
 local function chestsAllowed(player: Player): boolean
@@ -60,7 +61,8 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 	local drawn: ChestRules.Drawn? = nil
 	PlayerData.apply(player, function(data)
 		local coins
-		honored, coins, drawn = PurchaseRules.grant(data, offer, receipt.PurchaseId)
+		coins, drawn = PurchaseRules.grant(data, offer, receipt.PurchaseId, receipt.CurrencySpent)
+		honored = true
 		if coins > 0 then
 			Analytics.coinsBought(player, coins, data.Coins, offer.id)
 		end
@@ -80,7 +82,7 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 end
 
 -- Demande à Roblox si le joueur a le pass (jamais au client). Un appel raté est retenté tant que le joueur est là.
-local function checkPass(player: Player)
+local function checkPass(player: Player, tries: number)
 	if Testers[player.UserId] and not RunService:IsStudio() then
 		player:SetAttribute("CoinPass", true)
 		return
@@ -89,7 +91,7 @@ local function checkPass(player: Player)
 		return
 	end
 	local answers, try = 0, 0
-	while player.Parent == Players and answers < PASS_TRIES do
+	while player.Parent == Players and answers < tries do
 		try += 1
 		local ok, status = pcall(function()
 			return (MarketplaceService :: any):GetPassOwnershipAsync(player, Robux.coinPass)
@@ -110,12 +112,14 @@ function Purchases.init()
 	MarketplaceService.ProcessReceipt = processReceipt :: any
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, pass, bought)
 		if bought and pass == Robux.coinPass then
-			checkPass(player)
+			checkPass(player, PASS_TRIES_BOUGHT)
 		end
 	end)
-	Players.PlayerAdded:Connect(checkPass)
+	Players.PlayerAdded:Connect(function(player)
+		checkPass(player, PASS_TRIES)
+	end)
 	for _, player in Players:GetPlayers() do
-		task.spawn(checkPass, player)
+		task.spawn(checkPass, player, PASS_TRIES)
 	end
 end
 
