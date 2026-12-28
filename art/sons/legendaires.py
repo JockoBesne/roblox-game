@@ -35,25 +35,7 @@ def aile(d=0.34):  # un battement d'aile
     return swish(d, 160, 1600, 0.4)
 
 
-def phenix_envol():  # A : le plus proche de l'image, le cri au premier plan
-    accord = choir((-12, 0, 4, 7, 12), 1.7, 0.25, 0.9)
-    return salle(mix(2.9,
-        (0, glide(0.4, 170, 48, 0.09) * 0.8), (0, forme(embrase(0.45), (0, 0.25), (0.4, 1), (0.45, 0)) * 0.5),  # un vide juste avant le cri
-        (0.02, forme(brasier(1.9), (0, 0), (0.1, 0.5), (0.4, 0.5), (0.5, 0.9), (1.9, 0)) * 0.32),
-        (T_AILES - 0.08, aile() * 0.8), (T_AILES, cri(1.0, 1150, 2050, 1250, 0.7) * 0.75), (T_AILES, glide(0.5, 130, 55, 0.12)),
-        (T_AILES + 0.48, aile() * 0.35), (T_AILES + 1.0, aile() * 0.3), (T_AILES + 0.05, accord * 0.65),
-        (1.5, forme(crepite(1.1, 30, 1200, 5000), (0, 1), (1.1, 0)) * 0.08)), 1.2, 0.28)
-
-
-def phenix_epique():  # B : grand et grave, cuivres et explosion, le cri au loin
-    cuivres = [(T_AILES + 0.02 * i, saw(note(s), 1.7, 0.04, 0.75, 0.5) * 0.2, c) for i, (s, c) in enumerate(((-12, 0), (-5, -0.4), (0, 0.4), (4, -0.6), (7, 0.6)))]
-    return salle(mix(3.1,
-        (0, forme(embrase(0.5), (0, 0.4), (0.42, 1), (0.5, 0)) * 0.6), (0, glide(0.4, 200, 60, 0.1) * 0.8),
-        (T_AILES, boum(1.6, 1.0) * 0.65), *cuivres, (T_AILES, choir((0, 7, 12), 1.9, 0.12, 1.0) * 0.5),
-        (T_AILES + 0.2, cri(0.8, 950, 1700, 1050, 0.5) * 0.2), (T_AILES, forme(brasier(1.8), (0, 1), (1.8, 0)) * 0.3)), 1.5, 0.3)
-
-
-def phenix_magique():  # C : clair et doux, notes qui montent, cri chanté comme une flûte
+def phenix():  # clair et doux : notes qui montent, cri chanté comme une flûte (choisi par Gweny le 28/12/2026 parmi trois)
     montee = [(0.08 + 0.075 * i, bell(note(s), 1.4, 0.5, 0.32), -0.6 + 0.2 * i) for i, s in enumerate((0, 4, 7, 12, 16, 19, 24))]
     return salle(mix(2.9,
         (0, forme(embrase(0.6), (0, 0.5), (0.5, 1), (0.6, 0)) * 0.4), (0, glide(0.4, 150, 60, 0.1) * 0.7), *montee,
@@ -62,9 +44,7 @@ def phenix_magique():  # C : clair et doux, notes qui montent, cri chanté comme
 
 
 SONS = {
-    "PhenixA": dict(f=phenix_envol, dit="Le feu prend, un cri d'aigle, des ailes, un choeur chaud"),
-    "PhenixB": dict(f=phenix_epique, dit="Explosion et cuivres, le cri au loin : le plus grandiose"),
-    "PhenixC": dict(f=phenix_magique, dit="Clochettes qui montent, cri chanté comme une flûte : le plus doux"),
+    "PhenixC": dict(f=phenix, dit="Clochettes qui montent, cri chanté comme une flûte"),  # garder ce nom : il fixe le hasard, donc le son exact
 }
 
 if __name__ == "__main__":
