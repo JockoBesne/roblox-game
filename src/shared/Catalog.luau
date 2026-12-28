@@ -7,8 +7,22 @@
 -- Le serveur reprend toujours le prix d'ici (Systems/Shop) : celui affiché par le client ne compte pas.
 
 export type Category = "Trails" | "Auras" | "Figures" | "Counters" | "Emotes"
-export type Rarity = "Common" | "Rare" | "Epic" | "Legendary"
+export type Rarity = "Common" | "Rare" | "Epic" | "Legendary" | "Mythic"
 export type Item = { id: string, name: string, category: Category, rarity: Rarity, price: number }
+-- Coffre (#172). price : en pièces, nil = en Robux. odds : chance en % de chaque rareté (somme : 100). only : les seuls objets
+-- d'une rareté que le coffre contient (Util/ChestOdds.pool). refund : pièces rendues quand le joueur a tout de la rareté tirée.
+-- spill : quand il a tout d'une rareté, sa part passe à celle-ci. pity : au after-ième coffre d'affilée sans légendaire ni
+-- mythique, ces chances remplacent odds.
+export type Chest = {
+	id: string, -- son nom : Texts.ShopChests
+	rarity: Rarity,
+	price: number?,
+	odds: { [Rarity]: number },
+	only: { [Rarity]: { string } },
+	refund: number,
+	spill: { [Rarity]: Rarity }?,
+	pity: { after: number, odds: { [Rarity]: number } }?,
+}
 
 local Catalog = {}
 
@@ -16,9 +30,9 @@ local Catalog = {}
 Catalog.studioTest = if game:GetService("RunService"):IsStudio() then { coins = 300 } else nil
 
 Catalog.categories = { "Trails", "Auras", "Figures", "Counters", "Emotes" } :: { Category }
-Catalog.rarities = { "Common", "Rare", "Epic", "Legendary" } :: { Rarity } -- du commun au légendaire
+Catalog.rarities = { "Common", "Rare", "Epic", "Legendary", "Mythic" } :: { Rarity } -- du commun au mythique
 
--- Prix par rareté (GAME.md, section 9).
+-- Prix par rareté (GAME.md, section 9). Pas de mythique : jamais en pièces.
 Catalog.prices = { Common = 500, Rare = 2000, Epic = 6000, Legendary = 15000 } :: { [Rarity]: number }
 
 -- `price` : seulement pour Tiger Instinct, le grand but de ceux qui ne paient pas.
@@ -27,7 +41,7 @@ local function item(id: string, name: string, category: Category, rarity: Rarity
 end
 
 Catalog.items = {
-	-- Traînées de dash (10)
+	-- Traînées de dash (9 ; la 10e, Blackout, est mythique : Catalog.reserved)
 	item("InkStroke", "Ink Stroke", "Trails", "Common"),
 	item("PetalStorm", "Petal Storm", "Trails", "Common"),
 	item("Static", "Static", "Trails", "Common"),
@@ -37,7 +51,6 @@ Catalog.items = {
 	item("HeroLanding", "Hero Landing", "Trails", "Rare"),
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
-	item("Eclipse", "Blackout", "Trails", "Legendary"), -- id inchangé : il est dans les sauvegardes
 	-- Auras, toutes de BBCypher
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("GhostFog", "Ghost Fog", "Auras", "Common"),
@@ -111,8 +124,52 @@ Catalog.reserved = {
 	reserved("KingsAura", "King's Aura", "Auras", "Legendary"), -- passe Or, dernier palier (Pass.items)
 	reserved("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
 	reserved("Puppeteer", "Puppeteer", "Auras", "Legendary"),
-	reserved("EclipseAura", "Eclipse", "Auras", "Legendary"),
+	reserved("EclipseAura", "Eclipse", "Auras", "Mythic"),
+	reserved("Eclipse", "Blackout", "Trails", "Mythic"), -- id inchangé : il est dans les sauvegardes
 } :: { Item }
+
+-- Coffres de l'onglet CHESTS (chiffres de Gwendal, #337, 27/12/2026). Pas encore en vente : la boutique affiche COMING SOON.
+-- TODO(Paul) : tirage et vente côté serveur, à partir de Util/ChestOdds.rows, avec PolicyService
+-- (ArePaidRandomItemsRestricted) et le compteur du violet sauvegardé. Pas de limite de coffres par jour (BBCypher, 28/12).
+local COIN_LEGENDARIES = { "Puppeteer", "CleanCut" }
+Catalog.chests = {
+	{
+		id = "CommonChest",
+		rarity = "Common",
+		price = 300,
+		odds = { Common = 85, Rare = 13.9, Epic = 1, Legendary = 0.1 },
+		only = { Legendary = COIN_LEGENDARIES },
+		refund = 100,
+		spill = { Legendary = "Epic" },
+	},
+	{
+		id = "RareChest",
+		rarity = "Rare",
+		price = 1200,
+		odds = { Rare = 90, Epic = 9.5, Legendary = 0.5 },
+		only = { Legendary = COIN_LEGENDARIES },
+		refund = 400,
+		spill = { Legendary = "Epic" },
+	},
+	-- La figure mythique Total Eclipse s'ajoute à Mythic une fois publiée (Config.FigureStyles).
+	{
+		id = "EpicChest",
+		rarity = "Epic",
+		price = 4500,
+		odds = { Epic = 97, Legendary = 2.7, Mythic = 0.3 },
+		only = { Legendary = COIN_LEGENDARIES, Mythic = { "EclipseAura", "Eclipse" } }, -- « Eclipse » : la traînée Blackout
+		refund = 1500,
+		spill = { Legendary = "Mythic", Mythic = "Legendary" },
+		pity = { after = 15, odds = { Legendary = 90, Mythic = 10 } :: { [Rarity]: number } },
+	},
+	{
+		id = "LegendaryChest", -- 499 Robux : produit à créer (Shared/Robux)
+		rarity = "Legendary",
+		odds = { Legendary = 100 },
+		only = { Legendary = { "JadeDragon", "Puppeteer", "CleanCut" } },
+		refund = 0, -- jamais de doublon : il ne se vend plus à qui a les trois
+	},
+} :: { Chest }
 
 -- Tous les objets, réservés compris ; et id → objet
 Catalog.all = table.move(Catalog.reserved, 1, #Catalog.reserved, #Catalog.items + 1, table.clone(Catalog.items))

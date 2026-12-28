@@ -232,9 +232,24 @@ return {
 		Figures = "TRICKS",
 		Counters = "COUNTERS",
 		Emotes = "EMOTES",
+		Chests = "CHESTS", -- coffres (#172)
 		Offers = "OFFERS", -- offres en Robux, dernier onglet
 	},
-	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
+	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY", Mythic = "MYTHIC" },
+	-- Onglet des coffres (#172) et rubrique des chances, obligatoire avant tout achat au hasard (règles Roblox).
+	ShopChests = {
+		CommonChest = "Common Chest",
+		RareChest = "Rare Chest",
+		EpicChest = "Epic Chest",
+		LegendaryChest = "Legendary Chest",
+	},
+	ShopOdds = "DROP RATES",
+	ShopOddsDetails = "DETAILS", -- la chance de chaque objet
+	ShopOddsBack = "BACK",
+	ShopOddsEach = "Each item: %s%%",
+	ShopOddsRefund = "You own them all: %d coins back", -- tout possédé dans cette rareté
+	ShopOddsPity = "Chest no. %d in a row without a legendary or mythic is guaranteed:",
+	ShopOddsRounded = "Rates are rounded: the total may not be exactly 100%.",
 	ShopDescriptions = {
 		Trails = "A trail that follows every dash you make.",
 		Auras = "An aura that surrounds your character, in the hub and in the arena.",
@@ -244,7 +259,6 @@ return {
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
 	ChestTap = "TAP!",
-	ChestMythic = "MYTHIC", -- le coffre au-dessus du légendaire (nom provisoire)
 	ChestContinue = "TAP TO CONTINUE",
 
 	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.

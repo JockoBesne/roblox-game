@@ -30,7 +30,7 @@ Robux.offers = {
 	{ id = "Timekeeper", product = 0, items = { "Timekeeper" }, coins = 0 }, -- 299
 	{ id = "JadeDragon", product = 0, items = { "JadeDragon" }, coins = 0 }, -- 699
 	{ id = "Puppeteer", product = 0, items = { "Puppeteer" }, coins = 0 }, -- 699
-	{ id = "Eclipse", product = 0, items = { "Eclipse" }, coins = 0 }, -- 699, traînée Blackout
+	{ id = "Eclipse", product = 0, items = { "Eclipse" }, coins = 0 }, -- traînée Blackout, mythique : prix à revoir (699 quand elle était légendaire)
 	{ id = "CleanCut", product = 0, items = { "CleanCut" }, coins = 0 }, -- 699
 	{ id = "EclipseAura", product = 0, items = { "EclipseAura" }, coins = 0 }, -- 1 699
 } :: { Offer }
