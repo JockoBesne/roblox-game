@@ -1,6 +1,6 @@
 --!strict
 -- Réglages du joueur (menu Réglages, Controllers/SettingsMenu) : touches du clavier et boutons de la manette de chaque
--- action, sensibilité de la souris, volume des effets, éléments affichés à l'écran, force des effets de caméra. Règle
+-- action, langue, sensibilité de la souris, volume des effets, éléments affichés à l'écran, force des effets de caméra. Règle
 -- pure, client et serveur : touches permises, valeurs par défaut, nettoyage d'une valeur reçue d'un client ou lue dans
 -- une sauvegarde.
 -- Sauvegardés par Systems/PlayerData (attribut Settings, JSON). Testé dans tests/Cases/Settings_Test.
@@ -16,6 +16,7 @@ export type Data = {
 	Mouse: number, -- sensibilité de la souris, Settings.MOUSE_MIN à MOUSE_MAX (1 : celle de Roblox)
 	-- Boutons tactiles déplacés (Controllers/TouchButtons) : action → { x, y } en tailles du bouton de saut.
 	Touch: { [string]: { number } },
+	Language: string, -- Settings.languages
 }
 
 local Settings = {}
@@ -25,6 +26,22 @@ Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Fig
 Settings.padActions = { "Jump", "Dash", "Figure", "Emote", "Interact", "Menu" }
 Settings.shows = { "Controls", "Combo", "Coins" }
 Settings.touchButtons = { "Jump", "Dash", "Figure", "Emote" }
+-- Langues du menu : « auto » suit le compte Roblox, « en » est la langue de Texts, les autres ont leur fichier dans
+-- Shared/Locales. Nom affiché, dans la langue elle-même : languageNames.
+Settings.languages = { "auto", "en", "fr", "es", "pt", "de", "it", "ru", "zh", "ko", "ja", "ar" }
+Settings.languageNames = {
+	en = "English",
+	fr = "Français",
+	es = "Español",
+	pt = "Português",
+	de = "Deutsch",
+	it = "Italiano",
+	ru = "Русский",
+	zh = "简体中文",
+	ko = "한국어",
+	ja = "日本語",
+	ar = "العربية",
+} :: { [string]: string }
 local TOUCH_MAX = 30 -- tailles du bouton de saut : plus large que le plus large des écrans
 Settings.MOUSE_MIN = 0.1 -- jamais 0 : la caméra ne tournerait plus
 Settings.MOUSE_MAX = 3
@@ -158,6 +175,7 @@ function Settings.default(): Data
 		CameraFx = 1,
 		Mouse = 1,
 		Touch = {},
+		Language = "auto",
 	}
 end
 
@@ -224,6 +242,9 @@ function Settings.clean(raw: unknown): Data
 	end
 	if between(t.Mouse, Settings.MOUSE_MIN, Settings.MOUSE_MAX) then
 		result.Mouse = t.Mouse
+	end
+	if table.find(Settings.languages, t.Language) then
+		result.Language = t.Language
 	end
 	if typeof(t.Touch) == "table" then
 		for _, name in Settings.touchButtons do

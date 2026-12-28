@@ -7,7 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Pass = require(ReplicatedStorage.Shared.Pass)
 
 -- Ce que ces règles lisent et écrivent de la sauvegarde (PlayerDataRules.Data).
-type Data = { Coins: number, Pass: Pass.State }
+type Data = { Coins: number, Owned: { [string]: boolean }, Pass: Pass.State }
 
 local MAX_STARS = Pass.tiers * Pass.starsPerTier
 
@@ -52,25 +52,33 @@ function PassRules.buy(data: Data, today: number): boolean
 	return true
 end
 
--- Récupère une case. Renvoie les pièces données, 0 si elle n'est pas (ou plus) à récupérer.
-function PassRules.claim(data: Data, tier: number, gold: boolean): number
+-- Récupère une case. Renvoie les pièces données, et faux si elle n'est pas (ou plus) à récupérer.
+function PassRules.claim(data: Data, tier: number, gold: boolean): (number, boolean)
 	PassRules.refresh(data)
 	local reward = Pass.reward(tier, gold)
 	if not reward or not Pass.claimable(data.Pass, tier, gold) then
-		return 0
+		return 0, false
 	end
 	data.Pass.Claimed[Pass.key(tier, gold)] = true
+	if reward.item and not data.Owned[reward.item] then
+		data.Owned[reward.item] = true
+		return 0, true
+	end
 	data.Coins += reward.coins
-	return reward.coins
+	return reward.coins, true
 end
 
--- Récupère toutes les cases prêtes. Renvoie les pièces données.
-function PassRules.claimAll(data: Data): number
-	local coins = 0
+-- Récupère toutes les cases prêtes. Renvoie les pièces données, et faux s'il n'y en avait aucune.
+function PassRules.claimAll(data: Data): (number, boolean)
+	local coins, some = 0, false
 	for tier = 1, Pass.tiers do
-		coins += PassRules.claim(data, tier, false) + PassRules.claim(data, tier, true)
+		for _, gold in { false, true } do
+			local given, taken = PassRules.claim(data, tier, gold)
+			coins += given
+			some = some or taken
+		end
 	end
-	return coins
+	return coins, some
 end
 
 -- Sauvegarde abîmée : ce qui est illisible repart de zéro, le reste (passe acheté, cases prises) est gardé.

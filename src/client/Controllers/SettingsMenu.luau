@@ -4,7 +4,8 @@
 --   puis appui sur la nouvelle ; au clavier, Retour arrière annule (Échap ouvre le menu de Roblox) ; à la manette,
 --   le bouton actuel annule. Une touche déjà prise par une autre action s'échange avec elle. Caché sur téléphone
 --   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
--- - AFFICHAGE : éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
+-- - AFFICHAGE : langue (liste déroulante ; au hub, le choix ferme le menu et le jeu redémarre, Server/Systems/Settings),
+--   éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
 -- - SON : volume des effets.
 -- Ouverture : roue dentée en haut à droite, collée aux pièces, ou la touche « Ouvrir les réglages » (P, croix haut).
 -- Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings) et reviennent par l'attribut
@@ -58,6 +59,7 @@ local MOUSE: { [Enum.UserInputType]: string } = {
 }
 local RESTART_DELAY = 0.6 -- s : le relâchement du clic qui vient d'être choisi ne relance pas une capture
 local CAPTURE_DELAY = 0.2 -- s : l'appui qui lance la capture n'est pas pris pour la nouvelle touche
+local LANGUAGE_ROW = 42 -- px : un choix de la liste des langues
 local DIM = 0.55 -- transparence d'un onglet inactif
 local TAB_COLORS: { [string]: Cartoon.Pair } =
 	{ Controls = Cartoon.BLUE, Display = Cartoon.GREEN, Sound = Cartoon.VIOLET }
@@ -229,7 +231,7 @@ function SettingsMenu.start()
 	headerLine.Position = UDim2.fromScale(0, 1)
 	headerLine.Size = UDim2.new(1, 0, 0, 3)
 	headerLine.Parent = header
-	local title = label(T.Title .. "!", 32, nil, 3)
+	local title = label(T.Title .. Texts.TitleMark, 32, nil, 3)
 	title.Position = UDim2.fromOffset(20, 12)
 	title.Size = UDim2.new(1, -90, 1, -24)
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -307,6 +309,8 @@ function SettingsMenu.start()
 	local message = ""
 	local refresh: () -> () = function() end -- définie plus bas
 	local editButtons: () -> () = function() end -- idem
+	local saveLanguage: () -> () = function() end -- idem
+	local listing = false -- liste des langues dépliée
 
 	local function startCapture(kind: "Keys" | "Pad", action: string)
 		if os.clock() - capturedAt < RESTART_DELAY then
@@ -430,6 +434,69 @@ function SettingsMenu.start()
 	end
 
 	local function displayRows(order: number)
+		order += 1
+		local function languageName(language: string): string
+			return SettingsRules.languageNames[language] or T.LanguageAuto
+		end
+		local pick = button(
+			row(body, order, "Language", T.Language),
+			"Pick",
+			`{languageName(draft.Language)}  {if listing then "▲" else "▼"}`,
+			Cartoon.BLUE,
+			160
+		)
+		local picked = pick:FindFirstChild("Label") :: TextLabel
+		picked.FontFace = Cartoon.fontFor(picked.Text)
+		pick.Activated:Connect(function()
+			listing = not listing
+			refresh()
+			-- Téléphone : la liste dépliée remonte en haut, sinon on n'en verrait qu'une ligne.
+			local short = body.AbsoluteSize.Y < 5 * LANGUAGE_ROW
+			task.defer(function() -- hauteur de la liste connue seulement après la mise en page
+				body.CanvasPosition = Vector2.new(0, if listing and short then ROW + 8 else 0)
+			end)
+		end)
+		if listing then
+			order += 1
+			local list = Instance.new("Frame")
+			list.Name = "Languages"
+			list.BackgroundTransparency = 1
+			list.AutomaticSize = Enum.AutomaticSize.Y
+			list.Size = UDim2.fromScale(1, 0)
+			list.LayoutOrder = order
+			list.Parent = body
+			local grid = Instance.new("UIGridLayout")
+			grid.CellSize = UDim2.new(1 / 3, -6, 0, LANGUAGE_ROW) -- 3 colonnes : presque tout tient sur un téléphone
+			grid.CellPadding = UDim2.fromOffset(8, 8)
+			grid.SortOrder = Enum.SortOrder.LayoutOrder
+			grid.Parent = list
+			for i, language in SettingsRules.languages do
+				local current = language == draft.Language
+				local pair = if current then Cartoon.GREEN else Cartoon.VIOLET
+				local choice = Cartoon.button(list, language, languageName(language), pair, 20)
+				choice.LayoutOrder = i
+				local name = choice:FindFirstChild("Label") :: TextLabel
+				name.FontFace = Cartoon.fontFor(name.Text) -- chaque langue dans son écriture
+				choice.Activated:Connect(function()
+					listing = false
+					draft.Language = language
+					if Place == "Hub" then
+						saveLanguage() -- le serveur redémarre le jeu, si ce n'est pas déjà la langue à l'écran
+						return
+					end
+					refresh()
+					local again = body:FindFirstChild("Pick", true)
+					if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and again then
+						GuiService.SelectedObject = again :: GuiObject
+					end
+				end)
+			end
+		end
+		order += 1
+		local note = label(if Place == "Hub" then T.LanguageNote else T.LanguageNoteMatch, 14, Cartoon.MUTED)
+		note.Size = UDim2.new(1, 0, 0, 20)
+		note.LayoutOrder = order
+		note.Parent = body
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		for _, name in SettingsRules.shows do
 			if name == "Controls" and touch then
@@ -458,6 +525,7 @@ function SettingsMenu.start()
 		b.Activated:Connect(function()
 			tab = name
 			capture = nil
+			listing = false
 			message = ""
 			refresh()
 		end)
@@ -515,7 +583,9 @@ function SettingsMenu.start()
 	end
 
 	reset.Activated:Connect(function()
+		local language = draft.Language
 		draft = SettingsRules.default()
+		draft.Language = language -- sinon « Par défaut » redémarrerait le jeu
 		capture = nil
 		message = ""
 		refresh()
@@ -523,17 +593,22 @@ function SettingsMenu.start()
 
 	local release: (() -> ())? = nil
 	local editing = false -- boutons en cours de déplacement : la touche Réglages ne fait rien
-	local function setOpen(visible: boolean)
+	local function setOpen(visible: boolean, save: boolean?)
 		if editing or window.Visible == visible then
 			return
+		end
+		if visible and player:GetAttribute("Settings") == nil then
+			return -- sauvegarde pas encore chargée : fermer le menu l'écraserait avec les réglages par défaut
 		end
 		window.Visible = visible
 		backdrop.Visible = visible
 		open.Visible = not visible
+		gui.DisplayOrder = if visible then 14 else 11 -- ouverte, elle couvre les boutons des autres menus
 		capture = nil
 		message = ""
 		if visible then
 			draft = Settings.get()
+			listing = false
 			release = Freeze.hold("SettingsOpen", function()
 				-- B peut être le bouton qu'on choisit : capture en cours, ou finie à l'instant par ce même appui.
 				if not capture and os.clock() - capturedAt > CAPTURE_DELAY then
@@ -552,10 +627,13 @@ function SettingsMenu.start()
 				release()
 				release = nil
 			end
-			if not same(draft, Settings.get()) then
+			if save or not same(draft, Settings.get()) then
 				Net.fireServer("SaveSettings", HttpService:JSONEncode(draft))
 			end
 		end
+	end
+	saveLanguage = function() -- envoyée même inchangée : c'est aussi le nouvel essai d'un redémarrage raté
+		setOpen(false, true)
 	end
 	open.Activated:Connect(function()
 		setOpen(true)

@@ -1,7 +1,8 @@
 --!strict
 -- Sons du joueur (Config.Sounds), entendus par lui seul : esquive, figure, palier (appelés par Controllers/Combo),
 -- gestes (Sounds.move, appelé par Controllers/MoveFx, Jump et Footsteps), saut avec la carte Ressort
--- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
+-- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), ouverture d'un
+-- coffre (Controllers/ChestOpening), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 -- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
 -- Roblox ajoute aux autres personnages (saut, atterrissage, course, chute) : groupe « Effets ». Sur son propre
@@ -36,6 +37,20 @@ export type Name =
 	| "Level"
 	| "Music"
 	| "MusicHot"
+	| "ChestLand"
+	| "ChestKnock"
+	| "ChestNote"
+	| "ChestEvolve"
+	| "ChestDawn"
+	| "ChestEclipse"
+	| "ChestHush"
+	| "ChestOpen1"
+	| "ChestOpen2"
+	| "ChestOpen3"
+	| "ChestOpen4"
+	| "ChestOpen5"
+	| "ChestCard"
+
 export type Move =
 	"Jump"
 	| "Salto"
@@ -230,8 +245,10 @@ function Sounds.init()
 	make(output, "HoleRumble", Config.Sounds.HoleRumble)
 	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
 	make(output, "HoleBoom", Config.Sounds.HoleBoom)
-	for name, setting in Config.Sounds.Exercise do
-		make(output, name :: any, setting)
+	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest } do
+		for name, setting in group do
+			make(output, name :: any, setting)
+		end
 	end
 	for move, setting in Config.Sounds.Moves do
 		make(output, `Move{move}` :: any, setting)

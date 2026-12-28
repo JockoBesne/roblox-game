@@ -221,6 +221,23 @@ return {
 			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
 			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Ouverture d'un coffre (#172, Controllers/ChestOpening) : sons maison, sources art/sons/coffres.py.
+		-- Sons d'art/sons/coffres, publiés au nom du groupe.
+		Chest = {
+			ChestLand = { Id = "rbxassetid://92951005721305", Volume = 0.55, Speed = 1 }, -- il touche le sol
+			ChestKnock = { Id = "rbxassetid://85559180001242", Volume = 0.48, Speed = 1 }, -- chaque appui
+			ChestNote = { Id = "rbxassetid://84829203580959", Volume = 0.3, Speed = 1 }, -- la note de l'appui, plus haute à chaque fois et avec la rareté
+			ChestEvolve = { Id = "rbxassetid://131032718424274", Volume = 0.42, Speed = 1 }, -- il devient bleu ou violet
+			ChestDawn = { Id = "rbxassetid://78233808038490", Volume = 0.58, Speed = 1 }, -- violet → or
+			ChestEclipse = { Id = "rbxassetid://101774070414967", Volume = 0.62, Speed = 1 }, -- or → mythique
+			ChestHush = { Id = "rbxassetid://95990376781685", Volume = 0.35, Speed = 1 }, -- souffle retenu, à partir d'épique
+			ChestOpen1 = { Id = "rbxassetid://79067526479670", Volume = 0.5, Speed = 1 }, -- ouverture, du commun au mythique
+			ChestOpen2 = { Id = "rbxassetid://103778340435426", Volume = 0.56, Speed = 1 },
+			ChestOpen3 = { Id = "rbxassetid://102449833256652", Volume = 0.56, Speed = 1 },
+			ChestOpen4 = { Id = "rbxassetid://83673744123730", Volume = 0.48, Speed = 1 },
+			ChestOpen5 = { Id = "rbxassetid://88059825163888", Volume = 0.5, Speed = 1 },
+			ChestCard = { Id = "rbxassetid://94199412128084", Volume = 0.42, Speed = 1 }, -- la carte se pose
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 	},
 
 	-- Animations des personnages (issue #62), jouées par Controllers/Animations. Speed : 2 = deux fois plus vite.
@@ -251,6 +268,10 @@ return {
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 	},
+	-- Roue d'emotes : Free emplacements offerts, puis un prix en pièces par emplacement en plus (5 en tout au plus,
+	-- Util/Equipped.EMOTE_SLOTS). Prix provisoires, à fixer avec Gwendal.
+	EmoteSlots = { Free = 3, Prices = { 2000, 6000 } },
+
 	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.
 	-- Faites par art/emotes/exporter.py, publiées par le groupe.
 	Emotes = {
@@ -338,7 +359,12 @@ return {
 	-- Pièces gagnées pendant une Coupe (GAME.md, section 7), sauvegardées par Systems/PlayerData.
 	Coins = {
 		PerWave = 10, -- par vague survécue
-		Milestones = { [5] = 25, [10] = 50, [15] = 75, [20] = 100, [25] = 500 }, -- en plus, à ces vagues
+		Milestones = { [5] = 25, [10] = 50, [15] = 100, [20] = 175, [25] = 400 }, -- en plus, à ces vagues
+		-- Bonus de pièces : ils s'additionnent (jamais multipliés entre eux), et le total s'arrête à MaxMultiplier.
+		PiggyBank = 0.2, -- par carte Tirelire
+		ArenaKing = 1, -- Roi de l'arène
+		Pass = 1, -- game pass « Pièces x2 » (Shared/Robux)
+		MaxMultiplier = 2.5,
 	},
 
 	-- Récap de fin de Coupe (Controllers/RunSummary) : paliers de chaque ligne de statistique, du plus facile au plus dur
@@ -395,6 +421,8 @@ return {
 		MaxBoost = 0.15,
 		-- Combo : +1 point par esquive tous les ComboEvery niveaux, soit +5 au niveau Max (Util/Level.combo).
 		ComboEvery = 100,
+		-- Paquet de pièces tous les Every niveaux : First au premier, Step de plus à chaque fois, Max au plus.
+		Coins = { Every = 5, First = 200, Step = 100, Max = 1000 },
 	},
 
 	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
@@ -427,14 +455,45 @@ return {
 			} :: { [string]: { Tier: number, Height: number, Hide: { string } } },
 			RepSeconds = 2,
 			RepFastest = 1,
-			Kilos = { 40, 5000 }, -- d'une répétition, du premier au dernier haltère (Util/Reps.kilos)
+			-- Poids affichés, sans effet sur la progression : { numéro de l'objet, kilos } pour quelques repères de chaque
+			-- arène, les autres sont calculés entre les deux (Util/Reps.weight). Un objet change de rang : revoir ses repères.
+			Weights = {
+				Sport = { { 1, 40 }, { 42, 1200 }, { 60, 5000 } }, -- des haltères, du bois à l'aura suprême
+				Forest = { { 1, 50 }, { 40, 5000 }, { 50, 50000 }, { 60, 1e11 } }, -- rochers, puis montagnes dès le 51
+				-- barre, juke-box, voiture, zeppelin, maison, gratte-ciel, planète
+				Neon = {
+					{ 1, 20 },
+					{ 25, 150 },
+					{ 37, 1500 },
+					{ 44, 60000 },
+					{ 45, 100000 },
+					{ 58, 1e9 },
+					{ 60, 1e11 },
+				},
+				-- amphore pleine, éléphant, colonne Trajane, Colisée, Rome
+				Gladiator = { { 1, 50 }, { 28, 6000 }, { 44, 1.1e6 }, { 58, 2.4e8 }, { 60, 1e11 } },
+				-- chaudron, moto, monster truck, train, tour de l'horloge, cathédrale, les Enfers
+				Inferno = {
+					{ 1, 60 },
+					{ 18, 250 },
+					{ 32, 5500 },
+					{ 36, 100000 },
+					{ 49, 8.7e6 },
+					{ 56, 2e8 },
+					{ 60, 1e11 },
+				},
+			} :: { [string]: { { number } } },
 			-- À l'écran, les squats suivent la musique (art/haltere/sons.py) : un tous les SquatBeats temps de Beat s, et
 			-- deux fois plus vite en bonus. Elle accélère avec les haltères, jusqu'à TempoMax.
 			Beat = 0.6,
 			SquatBeats = 2,
 			TempoMax = 1.2,
-			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, près
-			-- d'une heure à la fin. Environ 20 h sans cliquer, 10 h en touchant tout. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- Heures pour tout débloquer sans cliquer (Gwendal, 27/12/2026), environ moitié moins en touchant tout.
+			Hours = { Sport = 4, Forest = 6, Neon = 8, Gladiator = 10, Inferno = 12 } :: { [string]: number },
+			-- Courbe des répétitions à atteindre pour chaque nouvel haltère (le premier est donné), de plus en plus longs.
+			-- Util/Reps.tiers la réduit pour tenir dans Hours : lire les paliers d'une arène là-bas, jamais ici.
+			-- Ne jamais allonger une arène déjà en ligne : des joueurs reperdraient des objets. Haltères :
+			-- Controllers/ExerciseGear et Texts.Training.Gear.
 			-- stylua: ignore
 			Tiers = {
 				10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450,

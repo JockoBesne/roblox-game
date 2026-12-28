@@ -150,4 +150,12 @@ return function(t)
 		expect.truthy(has(all, "CrowdWins"))
 		expect.falsy(has(CupRules.won(2, false, 7), "CrowdWins"))
 	end)
+
+	t.test("Overtime : vagues survécues en dernier survivant, jamais en solo", function()
+		local cup = CupRules.new()
+		expect.equal(CupRules.survivorWave(cup, 2, 4), 0)
+		expect.equal(CupRules.survivorWave(cup, 1, 4), 1)
+		expect.equal(CupRules.survivorWave(cup, 1, 4), 2)
+		expect.equal(CupRules.survivorWave(CupRules.new(), 1, 1), 0)
+	end)
 end

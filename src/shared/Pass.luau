@@ -5,10 +5,10 @@
 --   donnent le plus (100 par jour, un palier), une Coupe donne une étoile par vague survécue.
 -- - Voie gratuite : un palier sur deux, plus tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers.
 --   Jamais d'avantage en jeu dans la voie Or : des pièces, et plus tard des cosmétiques.
--- - Montants de Gwendal (#260, 23/12/2026). En attendant les auras, des pièces : 250 dans les cases gratuites 15 et 30,
---   400 dans les cases Or 10, 20 et 30, comme les autres grands paliers.
+-- - Montants et auras de Gwendal (#260, 27/12/2026).
 
-export type Reward = { coins: number }
+-- item : objet du catalogue. Le joueur l'a déjà : il reçoit les pièces (coins) à la place. Sans item : les pièces.
+export type Reward = { coins: number, item: string? }
 
 local Pass = {}
 
@@ -21,7 +21,15 @@ Pass.endDay = DateTime.fromUniversalTime(2027, 2, 2).UnixTimestamp // 86400
 Pass.tiers = 30
 Pass.starsPerTier = 100
 Pass.bigEvery = 5 -- un grand palier tous les 5
-Pass.price = 5000 -- pièces (toute la voie Or en rend 4 800)
+-- Auras de la saison, par case (Pass.key). King's Aura est introuvable ailleurs ; les autres se vendent aussi en pièces.
+Pass.items = {
+	F15 = "SpiritGlow",
+	F30 = "SoulFire",
+	G10 = "LuckySpark",
+	G20 = "Overcharged",
+	G30 = "KingsAura",
+} :: { [string]: string }
+Pass.price = 10000 -- pièces (toute la voie Or en rend 3 600, plus les 3 auras)
 
 Pass.challengeStars = { Easy = 20, Medium = 30, Hard = 50 } :: { [string]: number }
 Pass.starsPerWave = 1
@@ -41,7 +49,7 @@ function Pass.reward(tier: number, gold: boolean): Reward?
 		return nil
 	end
 	if Pass.isBig(tier) then
-		return { coins = if gold then BIG_GOLD else BIG_FREE }
+		return { coins = if gold then BIG_GOLD else BIG_FREE, item = Pass.items[Pass.key(tier, gold)] }
 	elseif gold or tier % 2 == 1 then
 		return { coins = SMALL }
 	end

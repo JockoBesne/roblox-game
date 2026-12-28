@@ -26,6 +26,19 @@ return function(t)
 		expect.equal(data.Pad.Dash, "ButtonR1")
 	end)
 
+	t.test("langue : une langue du menu est gardée, le reste repart sur auto", function()
+		for value, kept in { fr = "fr", en = "en", auto = "auto", xx = "auto" } do
+			expect.equal(
+				with(function(d)
+					d.Language = value
+				end).Language,
+				kept
+			)
+		end
+		expect.equal(Settings.clean({ Volume = 0.5 }).Language, "auto") -- sauvegarde d'avant ce choix
+		expect.equal(Settings.clean({ Language = { "fr" } }).Language, "auto")
+	end)
+
 	t.test("touche interdite, en double ou manquante : les touches repartent du défaut", function()
 		expect.deepEqual(
 			with(function(d)

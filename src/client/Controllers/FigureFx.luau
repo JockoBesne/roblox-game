@@ -399,7 +399,8 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 		or (
 			otherGhosts < MAX_OTHER_GHOSTS
 			and camera ~= nil
-			and (camera.CFrame.Position - root.Position).Magnitude < GHOST_RANGE
+			-- L'aperçu de la boutique est filmé de loin sur un grand écran.
+			and (character.Name == "CosmeticDemo" or (camera.CFrame.Position - root.Position).Magnitude < GHOST_RANGE)
 		)
 	if ghostsAllowed and not own then
 		otherGhosts += 1

@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Daily = require(ReplicatedStorage.Shared.Daily)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
@@ -34,6 +35,7 @@ type Data = {
 	Progress: { [string]: number },
 	Achievements: { [string]: number },
 	Title: string,
+	Owned: { [string]: boolean },
 	Pass: Pass.State,
 }
 -- Coupe finie, telle que la voit la sauvegarde.
@@ -75,7 +77,7 @@ local function pay(data: Data, slot: number, today: number): boolean
 	end
 	local reward = Daily.rewards[challenge.difficulty]
 	data.Coins += reward.coins
-	data.XP += reward.xp
+	Level.gain(data, reward.xp)
 	PassRules.addStars(data, Pass.challengeStars[challenge.difficulty], today)
 	challenges.Claimed[slot] = true
 	return true

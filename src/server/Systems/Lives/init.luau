@@ -35,6 +35,11 @@ local function number(player: Player, name: string): number
 	return if typeof(value) == "number" then value else 0
 end
 
+-- Multiplicateur de pièces au moment de payer : cartes de la manche et game pass (Systems/Purchases).
+local function multiplier(player: Player): number
+	return LivesRules.withPass(number(player, "CoinMultiplier"), player:GetAttribute("CoinPass") == true)
+end
+
 local function resetForRound(player: Player)
 	player:SetAttribute("Lives", Config.Lives.Start)
 	player:SetAttribute("MaxLives", Config.Lives.Start)
@@ -68,7 +73,7 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 		-- Vague survécue : seuls les joueurs encore en jeu sont payés.
 		for _, player in Players:GetPlayers() do
 			if Round.isPlaying(player) then
-				local coins = LivesRules.coinsForWave(state.wave, number(player, "CoinMultiplier"))
+				local coins = LivesRules.coinsForWave(state.wave, multiplier(player))
 				player:SetAttribute("Coins", number(player, "Coins") + coins)
 				PlayerData.addCoins(player, coins, "Vague") -- versées à chaque vague : rien de perdu si le joueur quitte
 			end
@@ -152,7 +157,7 @@ function Lives.addCoins(player: Player, coins: number, source: string?)
 	if Round.isTraining() then
 		return -- entraînement : pas de pièces
 	end
-	local total = math.floor(coins * math.max(1, number(player, "CoinMultiplier")) + 0.5)
+	local total = math.floor(coins * multiplier(player) + 0.5)
 	if total > 0 then
 		player:SetAttribute("Coins", number(player, "Coins") + total)
 		PlayerData.addCoins(player, total, source or "Combo")
