@@ -986,7 +986,7 @@ def lyre(p):  # la lyre de Néron, dorée, sept cordes
     o.lathe(p("Dark"), [(0, 0), (0, 0.42), (0.06, 0.42), (0.1, 0.3), (0.14, 0.3), (0.14, 0)], Matrix.Diagonal((1, 0.7, 1, 1)), 14)
 
 
-def tonneau(p):  # tonneau de vin percé d'un robinet, la coupe se remplit
+def tonneau(p):  # tonneau d'huile d'olive percé d'un robinet, la jarre se remplit
     m = o.T((0, 0, 0.92)) @ o.rot("X", 90)
     prof = [(-0.82, 0.55), (-0.5, 0.68), (0, 0.74), (0.5, 0.68), (0.82, 0.55)]
     for k in range(16):  # douelles
@@ -999,25 +999,32 @@ def tonneau(p):  # tonneau de vin percé d'un robinet, la coupe se remplit
         h = 2 * math.sqrt(0.51 ** 2 - x * x)
         o.box(p("Main"), (x, -0.77, 0.92), (0.185, 0.03, h))
     o.box(p("Dark"), (0, -0.8, 0.92), (0.96, 0.05, 0.12))
-    o.text(p("Dark"), "VINVM", (0, -0.79, 1.14), 0.21, 0.03, 0.008)
+    o.text(p("Dark"), "OLEVM", (0, -0.79, 1.14), 0.21, 0.03, 0.008)
     o.rod(p("Trim"), (0, -0.78, 0.6), (0, -1.02, 0.6), 0.055, 0.045, 8)  # robinet
     o.rod(p("Trim"), (0, -1.0, 0.63), (0, -1.0, 0.48), 0.05, 0.035, 8)
     o.rod(p("Trim"), (-0.12, -0.93, 0.74), (0.12, -0.93, 0.74), 0.03, 0.03, 6)
     o.rod(p("Trim"), (0, -0.93, 0.6), (0, -0.93, 0.74), 0.025, 0.025, 6)
     o.rod(p("Cloth"), (0, -1.0, 0.5), (0, -1.0, 0.3), 0.018, 0.026, 6)
     c = o.T((0, -1.02, 0.0))
-    o.lathe(p("Trim"), [(0, 0), (0, 0.13), (0.04, 0.03), (0.12, 0.03), (0.17, 0.12), (0.34, 0.16), (0.34, 0.13), (0.29, 0.12), (0.29, 0)], c, 12)
-    o.lathe(p("Cloth"), [(0.29, 0), (0.29, 0.13), (0.31, 0.1), (0.31, 0)], c, 12)
+    # jarre ventrue à deux anses, sans pied : rien d'une coupe à boire
+    o.lathe(p("Main"), [(0, 0), (0, 0.12), (0.12, 0.21), (0.22, 0.2), (0.3, 0.15), (0.35, 0.19), (0.35, 0.15), (0.3, 0.12), (0.3, 0)], c, 14)
+    o.lathe(p("Cloth"), [(0.29, 0), (0.29, 0.14), (0.335, 0.15), (0.335, 0)], c, 14)
+    for s in (-1, 1):
+        o.tine(p("Main"), c @ Vector((s * 0.16, 0, 0.33)), c @ Vector((s * 0.29, 0, 0.29)), c @ Vector((s * 0.19, 0, 0.13)), r0=0.024, r1=0.024, segs=5)
     for y in (-0.48, 0.48):  # berceau
         o.slab(p("Dark"), [(-0.72, 0), (0.72, 0), (0.72, 0.2), (0.6, 0.5), (0.35, 0.26), (0, 0.17), (-0.35, 0.26), (-0.6, 0.5), (-0.72, 0.2)], 0.16, o.T((0, y, 0)))
     for x in (-0.6, 0.6):
         beam(p("Dark"), (x, -1.18, 0.05), (x, 0.7, 0.05), 0.12)
     o.box(p("Dark"), (0, -1.02, 0.0), (1.2, 0.36, 0.06))
-    for q in ((-0.18, -0.3, 1.74), (0.2, -0.24, 1.76), (0.0, -0.05, 1.8)):  # raisins et feuilles
-        grapes(p, q, 0.085, 3)
-    for a in (20, 100, 170, 250, 320):
-        o.slab(p("Leaf"), [(0, -0.16), (0.12, -0.06), (0.17, 0.08), (0.05, 0.07), (0, 0.18), (-0.05, 0.07), (-0.17, 0.08), (-0.12, -0.06)], 0.025,
-               o.T(Vector((0, -0.18, 1.68)) + polar(a, 0.33)) @ o.rot("Z", a + 90) @ o.rot("X", 60))
+    for side, y in ((-1, -0.3), (1, -0.1), (-1, 0.12)):  # rameaux d'olivier : feuilles étroites, grosses olives vertes
+        twig = smooth([(-0.1 * side, y, 1.67), (side * 0.18, y - 0.04, 1.75), (side * 0.46, y - 0.1, 1.6)], 3)
+        tube(p("Dark"), twig, 0.024, 0.014, 5)
+        for i, q in enumerate(twig[1:]):
+            for e in (-1, 1):
+                m = o.T(q) @ o.rot("Z", math.degrees(math.atan2(e * 0.9, side * 0.75)) - 90) @ o.rot("X", 90 - 70)
+                o.slab(p("Leaf"), [(0, 0), (0.042, 0.09), (0, 0.24), (-0.042, 0.09)], 0.02, m @ o.rot("X", -90))
+            if i % 2 == 0:
+                o.ball(p("Tree"), q + Vector((0, -0.08, 0.06)), (0.062, 0.062, 0.085), segs=8, rings=5)
 
 
 def cuirasse(p):  # cuirasse de centurion et sa cape, sur un porte-armure
@@ -2129,65 +2136,68 @@ def pyramide(p):  # pyramide de Cestius : marbre blanc, porte d'or, palmiers et 
         o.pebble(p("Stone"), q, (r, r * 0.8, r * 0.7), rng, segs=7)
 
 
-def taverne(p):  # la taverne : comptoir à jarres, auvent rayé, enseigne à l'amphore
-    o.box(p("Stone"), (0, 0, 0.05), (2.2, 1.7, 0.1))
-    o.box(p("Main"), (0, 0.24, 0.55), (1.7, 1.0, 0.9))
-    o.box(p("Dark"), (0, 0.24, 1.02), (1.78, 1.08, 0.06))
-    o.box(p("Main"), (-0.3, 0.24, 1.32), (1.1, 0.94, 0.56))  # étage
-    gable(p, (-0.3, 0.24, 1.6), 1.26, 1.06, 0.34, "Cloth", 9)
-    for i in range(5):  # terrasse : garde-corps, treille
-        o.box(p("Wood"), (0.34 + 0.12 * i, -0.24, 1.14), (0.03, 0.03, 0.2))
-    o.box(p("Wood"), (0.56, -0.24, 1.25), (0.62, 0.05, 0.04))
-    for x, y in ((0.82, -0.22), (0.82, 0.7), (0.32, -0.22)):
-        beam(p("Wood"), (x, y, 1.05), (x, y, 1.62), 0.05)
-    for i in range(5):
-        beam(p("Wood"), (0.24, -0.26 + 0.25 * i, 1.64), (0.9, -0.26 + 0.25 * i, 1.64), 0.04)
-    rng = random.Random(3)
-    for i in range(16):
-        o.ball(p("Leaf"), (0.3 + 0.56 * rng.random(), -0.26 + 1.0 * rng.random(), 1.69), (0.12, 0.12, 0.05), segs=6, rings=3)
-    for x, y in ((0.46, -0.2), (0.68, -0.16), (0.8, 0.2)):
-        grapes(p, (x, y, 1.6), 0.03, 3, "Trim")
-    for x in (-0.62, 0.02):  # fenêtres de l'étage
-        o.box(p("Lit"), (x, -0.235, 1.34), (0.2, 0.03, 0.28))
-        o.box(p("Dark"), (x, -0.245, 1.34), (0.02, 0.03, 0.28))
-        for s in (-1, 1):
-            o.box(p("Wood"), (x + s * 0.17, -0.25, 1.34), (0.12, 0.03, 0.3))
-        o.box(p("Wood"), (x, -0.28, 1.17), (0.36, 0.1, 0.05))
-        for e in (-0.1, 0, 0.1):
-            o.ball(p("Leaf"), (x + e, -0.29, 1.22), 0.05, segs=5, rings=4)
-    o.box(p("Lit"), (-0.24, -0.265, 0.58), (0.98, 0.03, 0.56))  # salle éclairée
-    for i in range(3):  # étagère d'amphores
-        o.lathe(p("Dark"), [(0, 0), (0, 0.03), (0.1, 0.06), (0.17, 0.03), (0.22, 0.04), (0.22, 0)], o.T((-0.54 + 0.26 * i, -0.3, 0.56)), 7)
-    o.box(p("Wood"), (-0.24, -0.3, 0.55), (0.96, 0.08, 0.025))
-    o.box(p("Stone"), (-0.24, -0.5, 0.28), (1.2, 0.32, 0.38))  # comptoir de marbre et ses jarres
-    o.box(p("Cream"), (-0.24, -0.5, 0.49), (1.28, 0.38, 0.05))
-    for i in range(4):
-        x = -0.68 + 0.29 * i
-        o.lathe(p("Dark"), [(0.5, 0), (0.5, 0.09), (0.54, 0.1), (0.54, 0.075), (0.52, 0.07), (0.52, 0)], o.T((x, -0.5, 0.015)), 10)
-        o.disc(p("Cloth"), (x, -0.665, 0.28), (0, 1, 0), 0.09, 0.03, 9)
-    for i in range(8):  # auvent rayé
-        x = -0.85 + 0.17 * i
-        m = o.T((x + 0.0, -0.27, 1.0)) @ o.rot("X", 24)
-        o.box(p("Cloth" if i % 2 else "Cream"), (0, -0.27, 0), (0.17, 0.56, 0.03), m)
-        o.slab(p("Cloth" if i % 2 else "Cream"), [(-0.085, 0), (0.085, 0), (0.06, -0.08), (0, -0.11), (-0.06, -0.08)], 0.025, m @ o.T((0, -0.55, 0)) @ o.rot("X", -24))
-    for x in (-0.9, 0.4):
-        beam(p("Wood"), (x, -0.76, 0.1), (x, -0.76, 0.78), 0.045)
-    o.box(p("Dark"), (0.62, -0.27, 0.42), (0.34, 0.03, 0.64))  # porte
-    o.box(p("Wood"), (0.62, -0.28, 0.41), (0.27, 0.03, 0.6))
-    o.ball(p("Trim"), (0.72, -0.31, 0.4), 0.025, segs=6, rings=4)
-    beam(p("Dark"), (0.86, -0.26, 0.98), (0.86, -0.74, 0.98), 0.04)  # enseigne
-    chain(p("Steel"), (0.86, -0.44, 0.98), (0.86, -0.44, 0.88), 0.05)
-    chain(p("Steel"), (0.86, -0.68, 0.98), (0.86, -0.68, 0.88), 0.05)
-    o.box(p("Wood"), (0.86, -0.56, 0.72), (0.045, 0.36, 0.32))
+def marche(p):  # le marché : halle à arcades, balance d'or au fronton, deux étals rayés et leurs cageots
+    o.box(p("Stone"), (0, -0.06, 0.05), (2.36, 1.9, 0.1))
+    o.box(p("Main"), (0, 0.36, 0.55), (1.9, 0.8, 0.9))  # la halle
+    for x, w, h in ((-0.62, 0.4, 0.66), (0, 0.5, 0.78), (0.62, 0.4, 0.66)):
+        panel(p("Lit", True), arch(w, h, 8), o.T((x, -0.044, 0.1)))
+        o.slab(p("Cream"), arch(w + 0.1, h + 0.05, 8)[1:] + arch(w, h, 8)[1:][::-1], 0.05, o.T((x, -0.05, 0.1)))
+    for x in (-0.92, -0.33, 0.33, 0.92):
+        column(p, (x, -0.1, 0.1), 0.86, 0.045, 6)
+    o.box(p("Cream"), (0, 0.33, 1.0), (2.04, 0.98, 0.09))  # corniche
+    for s in (-1, 1):  # toits bas des ailes, tuiles en côtes
+        m = o.T((s * 0.72, -0.15, 1.05)) @ o.rot("X", 17)
+        o.box(p("Cloth"), (0, 0.5, 0.0), (0.6, 1.04, 0.05), m)
+        for i in range(5):
+            o.box(p("Cloth"), (-0.25 + 0.125 * i, 0.5, 0.035), (0.045, 1.04, 0.035), m)
+        o.slab(p("Main"), [(-0.1, 0), (0.78, 0), (0.78, 0.24)], 0.56, o.T((s * 0.72, 0, 1.04)) @ o.rot("Z", 90))
+    o.box(p("Main"), (0, 0.36, 1.2), (0.86, 0.84, 0.36))  # nef du milieu
+    for x in (-0.26, 0, 0.26):
+        panel(p("Lit", True), arch(0.15, 0.24, 5), o.T((x, -0.064, 1.09)))
+    gable(p, (0, 0.33, 1.38), 1.06, 0.98, 0.36, "Cloth", 8)
+    y = -0.17  # la balance, au fronton
+    o.rod(p("Trim"), (0, y, 1.38), (0, y, 1.98), 0.022, 0.018, 6)
+    o.ball(p("Trim"), (0, y, 2.0), 0.045, segs=8, rings=5)
+    beam(p("Trim"), (-0.34, y, 1.89), (0.34, y, 1.89), 0.034)
     for s in (-1, 1):
-        o.slab(p("Trim"), [(-0.03, -0.11), (0.03, -0.11), (0.08, 0.0), (0.03, 0.08), (0.05, 0.12), (-0.05, 0.12), (-0.03, 0.08), (-0.08, 0.0)], 0.02, o.T((0.86 + s * 0.03, -0.56, 0.72)) @ o.rot("Z", 90))
-    for x, y, z in ((0.92, -0.66, 0.1), (0.98, -0.34, 0.1)):  # tonneaux
-        o.lathe(p("Wood"), [(0, 0), (0, 0.1), (0.14, 0.125), (0.28, 0.1), (0.28, 0)], o.T((x, y, z)), 10)
-        for e in (0.06, 0.22):
-            n.wire(p("Steel"), e, 0.112, 0.025, 10, o.T((x, y, z)))
+        for e in (-0.1, 0.1):
+            o.rod(p("Trim"), (s * 0.33, y, 1.89), (s * 0.33 + e, y, 1.64), 0.009, 0.009, 4)
+        o.lathe(p("Trim"), [(-0.05, 0), (-0.04, 0.07), (0, 0.13), (0.015, 0.13), (0.015, 0)], o.T((s * 0.33, y, 1.63)), 10)
+
+    for s, color in ((-1, "Cloth"), (1, "Water")):  # les étals : poteaux, toile rayée, table, cageots penchés
+        x0 = s * 0.67
+        for x in (-0.42, 0.42):
+            beam(p("Wood"), (x0 + x, -0.84, 0.1), (x0 + x, -0.84, 0.8), 0.045)
+        for i in range(6):
+            m = o.T((x0 - 0.4 + 0.16 * i, -0.2, 0.99)) @ o.rot("X", 17)
+            shade = color if i % 2 == 0 else "Cream"
+            o.box(p(shade), (0, -0.36, 0), (0.161, 0.74, 0.03), m)
+            o.slab(p(shade), [(-0.08, 0.01), (-0.08, -0.07), (-0.05, -0.11), (0.05, -0.11), (0.08, -0.07), (0.08, 0.01)], 0.025, m @ o.T((0, -0.72, 0)) @ o.rot("X", -17))
+        o.box(p("Wood"), (x0, -0.72, 0.24), (0.8, 0.36, 0.28))
+        for i, goods in enumerate(("Cloth", "Leaf", "Trim") if s < 0 else ("Trim", "Cloth", "Leaf")):
+            m = o.T((x0 - 0.265 + 0.265 * i, -0.8, 0.4)) @ o.rot("X", 24)
+            o.box(p("Dark"), (0, 0, 0), (0.25, 0.36, 0.09), m)
+            for e in (-1, 1):
+                o.box(p("Wood"), (e * 0.12, 0, 0.03), (0.022, 0.38, 0.11), m)
+                o.box(p("Wood"), (0, e * 0.18, 0.03), (0.25, 0.022, 0.11), m)
+            for j in range(9):  # pommes, choux, oranges
+                q = Vector((-0.07 + 0.07 * (j % 3), -0.115 + 0.115 * (j // 3), 0.075 + (0.025 if j == 4 else 0)))
+                o.ball(p(goods), m @ q, 0.052 if goods != "Leaf" else 0.058, segs=6, rings=3)
+    # devant, dans l'allée et sur les côtés : panier de pains, sacs de grain, fromages, rouleaux de tissu
+    q = o.T((-0.02, -0.68, 0.1))
+    o.lathe(p("Wood"), [(0, 0), (0, 0.1), (0.13, 0.15), (0.13, 0.12), (0.09, 0.11), (0.09, 0)], q, 10)
+    for i in range(5):
+        o.ball(p("Main"), q @ polar(72 * i, 0.06, 0.13), (0.045, 0.085, 0.04), o.I, o.rot("Z", 40 * i), segs=6, rings=3)
+    for x, y, h in ((1.08, -0.42, 0.24), (1.06, -0.18, 0.2)):
+        o.lathe(p("Cream"), [(0, 0), (0, 0.09), (h * 0.4, 0.115), (h * 0.8, 0.085), (h, 0.1), (h - 0.02, 0.075), (h - 0.02, 0)], o.T((x, y, 0.1)), 9)
+        o.lathe(p("Trim"), [(h - 0.03, 0), (h - 0.03, 0.08), (h + 0.035, 0)], o.T((x, y, 0.1)), 9)
+    for i, (y, z) in enumerate(((-0.46, 0.17), (-0.32, 0.17), (-0.39, 0.29))):
+        o.rod(p(("Cloth", "Water", "Leaf")[i]), (-1.14, y, z), (-1.0, y, z), 0.068, 0.068, 9)
+    for i in range(3):
+        o.disc(p("Trim"), (-1.06, -0.1, 0.13 + 0.065 * i), (0, 0, 1), 0.1 - 0.012 * i, 0.06, 12)
 
 
-def vignes(p):  # colline de vignes, terrasses et petite villa
+def vignes(p):  # colline aux raisins, terrasses et petite villa
     rng = random.Random(17)
     segs = 22
     edge = [1 + rng.uniform(-0.06, 0.06) for _ in range(segs)]
