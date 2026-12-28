@@ -227,6 +227,7 @@ return {
 			Phoenix = { Id = "", Volume = 0.8, Speed = 1, Others = 0.45 }, -- renaissance
 			EternalShield = { Id = "", Volume = 0.5, Speed = 1, Others = 0.2 }, -- la bulle arrive ou revient
 			EternalBreak = { Id = "", Volume = 0.45, Speed = 1, Others = 0.2 }, -- elle bloque une balle
+			ArenaKing = { Id = "", Volume = 0.6, Speed = 1, Others = 0.3 }, -- carte prise : la couronne descend
 		} :: { [string]: { Id: string, Volume: number, Speed: number, Others: number } },
 		-- Ouverture d'un coffre (#172, Controllers/ChestOpening) : sons maison, sources art/sons/coffres.py.
 		-- Sons d'art/sons/coffres, publiés au nom du groupe.

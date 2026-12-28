@@ -53,6 +53,7 @@ export type Name =
 	| "Phoenix"
 	| "EternalShield"
 	| "EternalBreak"
+	| "ArenaKing"
 
 export type Move =
 	"Jump"
