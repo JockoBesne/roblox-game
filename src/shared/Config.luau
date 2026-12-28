@@ -346,6 +346,7 @@ return {
 		-- Bonus de pièces : ils s'additionnent (jamais multipliés entre eux), et le total s'arrête à MaxMultiplier.
 		PiggyBank = 0.2, -- par carte Tirelire
 		ArenaKing = 1, -- Roi de l'arène
+		Pass = 1, -- game pass « Pièces x2 » (Shared/Robux)
 		MaxMultiplier = 2.5,
 	},
 

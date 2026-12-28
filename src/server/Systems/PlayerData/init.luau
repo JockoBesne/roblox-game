@@ -71,6 +71,7 @@ local function publish(player: Player, profile: Profile)
 	table.sort(owned)
 	player:SetAttribute("Owned", HttpService:JSONEncode(owned))
 	player:SetAttribute("Equipped", HttpService:JSONEncode(profile.Data.Equipped))
+	player:SetAttribute("FirstSeen", profile.Data.FirstSeen)
 	player:SetAttribute("EmoteSlots", PlayerDataRules.emoteSlots(profile.Data))
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
@@ -139,6 +140,9 @@ local function onPlayerAdded(player: Player)
 		pending[player] = nil
 		profile:EndSession() -- parti pendant le chargement
 		return
+	end
+	if profile.Data.FirstSeen == 0 then
+		profile.Data.FirstSeen = os.time()
 	end
 	profiles[player] = profile
 	local waiting = pending[player]
@@ -291,6 +295,18 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	if profile and transform(profile.Data) then
 		publish(player, profile)
 	end
+end
+
+-- Attend que la sauvegarde du joueur soit chargée. Faux s'il part ou si ça dure plus de `limit` secondes.
+function PlayerData.waitLoaded(player: Player, limit: number): boolean
+	local stop = os.clock() + limit
+	while not profiles[player] do
+		if player.Parent ~= Players or os.clock() > stop then
+			return false
+		end
+		task.wait(0.5)
+	end
+	return true
 end
 
 -- Écrit la sauvegarde tout de suite et attend que `test` soit vrai dans ce qui est vraiment enregistré (reçus Roblox).
