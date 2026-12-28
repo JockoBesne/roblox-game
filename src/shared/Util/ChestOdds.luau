@@ -30,11 +30,14 @@ function ChestOdds.pool(chest: Catalog.Chest, rarity: Catalog.Rarity): { Catalog
 end
 
 -- Du commun au mythique ; somme des chances : 100. Vide : plus rien à gagner, le coffre ne se vend plus à ce joueur.
-function ChestOdds.rows(chest: Catalog.Chest, owned: { [string]: boolean }): { Row }
+-- pity : le coffre garanti (chest.pity). Sans effet si le joueur a déjà tout ce qu'il garantit.
+function ChestOdds.rows(chest: Catalog.Chest, owned: { [string]: boolean }, pity: boolean?): { Row }
+	local odds = if pity and chest.pity then chest.pity.odds else chest.odds
 	local rows: { Row } = {}
+	local byRarity: { [Catalog.Rarity]: Row } = {}
 	local left = 0
 	for _, rarity: Catalog.Rarity in Catalog.rarities do
-		local chance = chest.odds[rarity]
+		local chance = odds[rarity]
 		if chance then
 			local items = {}
 			for _, item in ChestOdds.pool(chest, rarity) do
@@ -43,15 +46,23 @@ function ChestOdds.rows(chest: Catalog.Chest, owned: { [string]: boolean }): { R
 				end
 			end
 			left += #items
-			local below = rows[#rows]
-			if #items == 0 and rarity == "Legendary" and chest.spill and below then
-				below.chance += chance -- toutes ses légendaires : leur part passe à la rareté juste en dessous
-			else
-				table.insert(rows, { rarity = rarity, chance = chance, items = items })
-			end
+			local row: Row = { rarity = rarity, chance = chance, items = items }
+			table.insert(rows, row)
+			byRarity[rarity] = row
 		end
 	end
-	return if left > 0 then rows else {}
+	if left == 0 then
+		return if pity then ChestOdds.rows(chest, owned) else {}
+	end
+	local spill: { [Catalog.Rarity]: Catalog.Rarity } = chest.spill or {}
+	for from: Catalog.Rarity, to: Catalog.Rarity in spill do
+		local empty, target = byRarity[from], byRarity[to]
+		if empty and target and #empty.items == 0 and #target.items > 0 then
+			target.chance += empty.chance
+			table.remove(rows, table.find(rows, empty))
+		end
+	end
+	return rows
 end
 
 return ChestOdds

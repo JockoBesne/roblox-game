@@ -413,6 +413,7 @@ return {
 	["ShopOddsBack"] = "VOLTAR",
 	["ShopOddsEach"] = "Cada item: %s%%",
 	["ShopOddsRefund"] = "Você já tem todos: %d moedas de volta",
+	["ShopOddsPity"] = "Garantido no baú nº %d seguido sem lendário nem mítico:",
 	["ShopOddsRounded"] = "As chances são arredondadas: o total pode não dar exatamente 100%.",
 	["ShopChests.CommonChest"] = "Baú comum",
 	["ShopChests.RareChest"] = "Baú raro",

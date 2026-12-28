@@ -418,6 +418,7 @@ return {
 	["ShopOddsBack"] = "INDIETRO",
 	["ShopOddsEach"] = "Ogni oggetto: %s%%",
 	["ShopOddsRefund"] = "Li hai già tutti: %d monete indietro",
+	["ShopOddsPity"] = "Garantito al forziere n. %d di fila senza leggendario né mitico:",
 	["ShopOddsRounded"] = "Le probabilità sono arrotondate: il totale può non essere esattamente 100%.",
 	["ShopChests.CommonChest"] = "Forziere comune",
 	["ShopChests.RareChest"] = "Forziere raro",

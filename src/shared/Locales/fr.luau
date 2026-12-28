@@ -395,6 +395,7 @@ return {
 	["ShopOddsBack"] = "RETOUR",
 	["ShopOddsEach"] = "Chaque objet : %s %%",
 	["ShopOddsRefund"] = "Tu les as tous : %d pièces rendues",
+	["ShopOddsPity"] = "Garanti au %de coffre d'affilée sans légendaire ni mythique :",
 	["ShopOddsRounded"] = "Les chances sont arrondies : le total peut ne pas faire exactement 100 %.",
 	["ShopChests.CommonChest"] = "Coffre commun",
 	["ShopChests.RareChest"] = "Coffre rare",

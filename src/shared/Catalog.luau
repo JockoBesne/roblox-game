@@ -11,7 +11,8 @@ export type Rarity = "Common" | "Rare" | "Epic" | "Legendary" | "Mythic"
 export type Item = { id: string, name: string, category: Category, rarity: Rarity, price: number }
 -- Coffre (#172). price : en pièces, nil = en Robux. odds : chance en % de chaque rareté (somme : 100). only : les seuls objets
 -- d'une rareté que le coffre contient (Util/ChestOdds.pool). refund : pièces rendues quand le joueur a tout de la rareté tirée.
--- spill : quand il a toutes les légendaires, leur part passe à la rareté juste en dessous.
+-- spill : quand il a tout d'une rareté, sa part passe à celle-ci. pity : au after-ième coffre d'affilée sans légendaire ni
+-- mythique, ces chances remplacent odds.
 export type Chest = {
 	id: string, -- son nom : Texts.ShopChests
 	rarity: Rarity,
@@ -19,7 +20,8 @@ export type Chest = {
 	odds: { [Rarity]: number },
 	only: { [Rarity]: { string } },
 	refund: number,
-	spill: boolean?,
+	spill: { [Rarity]: Rarity }?,
+	pity: { after: number, odds: { [Rarity]: number } }?,
 }
 
 local Catalog = {}
@@ -128,7 +130,7 @@ Catalog.reserved = {
 
 -- Coffres de l'onglet CHESTS (chiffres de Gwendal, #337, 27/12/2026). Pas encore en vente : la boutique affiche COMING SOON.
 -- TODO(Paul) : tirage et vente côté serveur, à partir de Util/ChestOdds.rows, avec PolicyService
--- (ArePaidRandomItemsRestricted), 5 coffres en pièces par jour.
+-- (ArePaidRandomItemsRestricted) et le compteur du violet sauvegardé. Pas de limite de coffres par jour (BBCypher, 28/12).
 local COIN_LEGENDARIES = { "Puppeteer", "CleanCut" }
 Catalog.chests = {
 	{
@@ -138,7 +140,7 @@ Catalog.chests = {
 		odds = { Common = 85, Rare = 13.9, Epic = 1, Legendary = 0.1 },
 		only = { Legendary = COIN_LEGENDARIES },
 		refund = 100,
-		spill = true,
+		spill = { Legendary = "Epic" },
 	},
 	{
 		id = "RareChest",
@@ -147,9 +149,8 @@ Catalog.chests = {
 		odds = { Rare = 90, Epic = 9.5, Legendary = 0.5 },
 		only = { Legendary = COIN_LEGENDARIES },
 		refund = 400,
-		spill = true,
+		spill = { Legendary = "Epic" },
 	},
-	-- TODO(#337) : garantie et part des légendaires quand le joueur les a toutes, en discussion avec Gwendal.
 	-- La figure mythique Total Eclipse s'ajoute à Mythic une fois publiée (Config.FigureStyles).
 	{
 		id = "EpicChest",
@@ -158,6 +159,8 @@ Catalog.chests = {
 		odds = { Epic = 97, Legendary = 2.7, Mythic = 0.3 },
 		only = { Legendary = COIN_LEGENDARIES, Mythic = { "EclipseAura", "Eclipse" } }, -- « Eclipse » : la traînée Blackout
 		refund = 1500,
+		spill = { Legendary = "Mythic", Mythic = "Legendary" },
+		pity = { after = 15, odds = { Legendary = 90, Mythic = 10 } :: { [Rarity]: number } },
 	},
 	{
 		id = "LegendaryChest", -- 499 Robux : produit à créer (Shared/Robux)

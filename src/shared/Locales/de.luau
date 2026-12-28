@@ -418,6 +418,7 @@ return {
 	["ShopOddsBack"] = "ZURÜCK",
 	["ShopOddsEach"] = "Jeder Gegenstand: %s %%",
 	["ShopOddsRefund"] = "Du hast schon alle: %d Münzen zurück",
+	["ShopOddsPity"] = "Garantiert bei der %d. Truhe in Folge ohne Legendär oder Mythisch:",
 	["ShopOddsRounded"] = "Die Chancen sind gerundet: Die Summe kann leicht von 100 % abweichen.",
 	["ShopChests.CommonChest"] = "Normale Truhe",
 	["ShopChests.RareChest"] = "Seltene Truhe",

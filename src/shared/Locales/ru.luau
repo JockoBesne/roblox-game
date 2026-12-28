@@ -420,6 +420,7 @@ return {
 	["ShopOddsBack"] = "НАЗАД",
 	["ShopOddsEach"] = "Каждый предмет: %s%%",
 	["ShopOddsRefund"] = "У тебя уже есть всё: вернём %d монет",
+	["ShopOddsPity"] = "Гарантия на %d-м сундуке подряд без легендарного и мифического:",
 	["ShopOddsRounded"] = "Шансы округлены: сумма может немного отличаться от 100%.",
 	["ShopChests.CommonChest"] = "Обычный сундук",
 	["ShopChests.RareChest"] = "Редкий сундук",

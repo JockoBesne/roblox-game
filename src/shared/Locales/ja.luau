@@ -418,6 +418,7 @@ return {
 	["ShopOddsBack"] = "戻る",
 	["ShopOddsEach"] = "各アイテム：%s%%",
 	["ShopOddsRefund"] = "すべて所持済み：%dコインを返却",
+	["ShopOddsPity"] = "レジェンドもミシックも出ないまま連続%d個目の宝箱で確定：",
 	["ShopOddsRounded"] = "確率は四捨五入されているため、合計が100%にならない場合があります。",
 	["ShopChests.CommonChest"] = "コモンの宝箱",
 	["ShopChests.RareChest"] = "レアの宝箱",

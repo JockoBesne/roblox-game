@@ -417,6 +417,7 @@ return {
 	["ShopOddsBack"] = "뒤로",
 	["ShopOddsEach"] = "아이템당: %s%%",
 	["ShopOddsRefund"] = "모두 보유 중: 코인 %d개 반환",
+	["ShopOddsPity"] = "전설이나 신화 없이 연속 %d번째 상자에서 확정:",
 	["ShopOddsRounded"] = "확률은 반올림되어 합계가 정확히 100%가 아닐 수 있습니다.",
 	["ShopChests.CommonChest"] = "일반 상자",
 	["ShopChests.RareChest"] = "희귀 상자",

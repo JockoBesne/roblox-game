@@ -418,6 +418,7 @@ return {
 	["ShopOddsBack"] = "رجوع",
 	["ShopOddsEach"] = "كل عنصر: %s%%",
 	["ShopOddsRefund"] = "لديك كل العناصر: نعيد لك %d عملة",
+	["ShopOddsPity"] = "مضمون عند الصندوق رقم %d على التوالي دون أسطوري أو خرافي:",
 	["ShopOddsRounded"] = "الاحتمالات مقرّبة: قد لا يساوي المجموع 100% تمامًا.",
 	["ShopChests.CommonChest"] = "صندوق عادي",
 	["ShopChests.RareChest"] = "صندوق نادر",

@@ -69,11 +69,41 @@ return function(t)
 		end
 	end)
 
-	t.test("violet : la part des légendaires ne passe pas ailleurs, des pièces sont rendues", function()
+	t.test("violet : légendaires ou mythiques toutes possédées, leur part passe à l'autre", function()
 		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut"))
+		expect.equal(#rows, 2)
+		expect.equal(rows[2].rarity, "Mythic")
+		expect.truthy(math.abs(rows[2].chance - 3) < 1e-9)
+		rows = ChestOdds.rows(byId.EpicChest, own("EclipseAura", "Eclipse"))
+		expect.equal(#rows, 2)
+		expect.equal(rows[2].rarity, "Legendary")
+		expect.truthy(math.abs(rows[2].chance - 3) < 1e-9)
+	end)
+
+	t.test("violet : légendaires et mythiques toutes possédées, leur part devient des pièces rendues", function()
+		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "EclipseAura", "Eclipse"))
 		expect.equal(#rows, 3)
-		expect.equal(#rows[2].items, 0)
-		expect.equal(rows[3].chance, 0.3)
+		expect.truthy(math.abs(total(rows) - 100) < 1e-9)
+	end)
+
+	t.test(
+		"violet garanti : 90 / 10, 100 % si l'une des deux est finie, chances normales si les deux le sont",
+		function()
+			local rows = ChestOdds.rows(byId.EpicChest, {}, true)
+			expect.equal(#rows, 2)
+			expect.equal(rows[1].chance, 90)
+			expect.equal(rows[2].chance, 10)
+			rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut"), true)
+			expect.equal(#rows, 1)
+			expect.equal(rows[1].rarity, "Mythic")
+			expect.equal(rows[1].chance, 100)
+			rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "EclipseAura", "Eclipse"), true)
+			expect.equal(rows[1].rarity, "Epic")
+		end
+	)
+
+	t.test("garantie demandée sur un coffre qui n'en a pas : chances normales", function()
+		expect.equal(ChestOdds.rows(byId.CommonChest, {}, true)[1].chance, 85)
 	end)
 
 	t.test("plus rien à gagner : aucune ligne", function()

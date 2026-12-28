@@ -418,6 +418,7 @@ return {
 	["ShopOddsBack"] = "返回",
 	["ShopOddsEach"] = "每件物品：%s%%",
 	["ShopOddsRefund"] = "你已全部拥有：返还 %d 金币",
+	["ShopOddsPity"] = "连续第 %d 个宝箱仍未获得传说或神话时必得：",
 	["ShopOddsRounded"] = "概率经过四舍五入：总和可能不等于 100%。",
 	["ShopChests.CommonChest"] = "普通宝箱",
 	["ShopChests.RareChest"] = "稀有宝箱",

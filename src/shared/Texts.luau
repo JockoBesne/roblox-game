@@ -234,6 +234,7 @@ return {
 	ShopOddsBack = "BACK",
 	ShopOddsEach = "Each item: %s%%",
 	ShopOddsRefund = "You own them all: %d coins back", -- tout possédé dans cette rareté
+	ShopOddsPity = "Chest no. %d in a row without a legendary or mythic is guaranteed:",
 	ShopOddsRounded = "Rates are rounded: the total may not be exactly 100%.",
 	ShopDescriptions = {
 		Trails = "A trail that follows every dash you make.",

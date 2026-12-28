@@ -156,7 +156,7 @@ local function decimal(value: number): string
 end
 
 -- Chance de chaque objet d'un coffre, à lire avant l'achat (règles Roblox). Dans une rareté, tous ont la même chance.
-local function oddsDetails(chest: Catalog.Chest, rows: { ChestOdds.Row }): string
+local function oddsDetails(chest: Catalog.Chest, rows: { ChestOdds.Row }, pityRows: { ChestOdds.Row }?): string
 	local lines = {}
 	for _, row in rows do
 		local names = {}
@@ -170,6 +170,19 @@ local function oddsDetails(chest: Catalog.Chest, rows: { ChestOdds.Row }): strin
 			table.insert(lines, table.concat(names, ", "))
 		else
 			table.insert(lines, Texts.ShopOddsRefund:format(chest.refund))
+		end
+		table.insert(lines, "")
+	end
+	if chest.pity and pityRows then
+		table.insert(lines, Texts.ShopOddsPity:format(chest.pity.after))
+		for _, row in pityRows do
+			local color = RARITY[row.rarity][1]:ToHex()
+			table.insert(
+				lines,
+				`<font color="#{color}">{Texts.ShopRarities[row.rarity]}  {decimal(row.chance)}%</font>  {Texts.ShopOddsEach:format(
+					decimal(row.chance / #row.items)
+				)}`
+			)
 		end
 		table.insert(lines, "")
 	end
@@ -440,12 +453,18 @@ function Shop.start()
 	oddsText.Parent = oddsList
 	local details = false -- la chance de chaque objet, à la place des raretés
 
-	local function drawChest(chest: Catalog.Chest, rows: { ChestOdds.Row })
+	local function drawChest(chest: Catalog.Chest)
+		local mine = owned(player)
+		local rows = ChestOdds.rows(chest, mine)
+		local pityRows = if chest.pity then ChestOdds.rows(chest, mine, true) else nil
+		if pityRows and pityRows[1] and pityRows[1].rarity == "Epic" then
+			pityRows = nil -- il a déjà tout ce que la garantie donne
+		end
 		chestPhoto.Image = IMAGES[chest.id] or ""
 		chestName.Text = Cartoon.upper((Texts.ShopChests :: any)[chest.id])
 		Cartoon.setText(oddsButton, if details then Texts.ShopOddsBack else Texts.ShopOddsDetails)
 		oddsRows.Visible, oddsList.Visible = not details, details
-		oddsText.Text = oddsDetails(chest, rows)
+		oddsText.Text = oddsDetails(chest, rows, pityRows)
 		oddsRows:ClearAllChildren()
 		oddsButton.Visible = #rows > 0
 		if #rows == 0 then -- il a tout ce que le coffre contient
@@ -564,7 +583,7 @@ function Shop.start()
 		end
 		if chest then
 			character.show(nil, nil)
-			drawChest(chest, ChestOdds.rows(chest, owned(player)))
+			drawChest(chest)
 			setAction(Cartoon.GREY, Texts.ShopEmpty, false)
 			return
 		end

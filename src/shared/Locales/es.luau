@@ -416,6 +416,7 @@ return {
 	["ShopOddsBack"] = "VOLVER",
 	["ShopOddsEach"] = "Cada objeto: %s %%",
 	["ShopOddsRefund"] = "Ya los tienes todos: te devolvemos %d monedas",
+	["ShopOddsPity"] = "Garantizado en el cofre n.º %d seguido sin legendario ni mítico:",
 	["ShopOddsRounded"] = "Las probabilidades están redondeadas: el total puede no ser exactamente 100 %.",
 	["ShopChests.CommonChest"] = "Cofre común",
 	["ShopChests.RareChest"] = "Cofre raro",
