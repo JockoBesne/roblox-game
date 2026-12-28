@@ -469,14 +469,16 @@ return {
 					{ 52, 5e9 },
 					{ 60, 1e11 },
 				},
-				-- barre, juke-box, voiture, zeppelin, maison, gratte-ciel, planète
+				-- kettlebell, moteur, piano, food truck, métro, grande roue, gratte-ciel, pyramide, planète
 				Neon = {
-					{ 1, 20 },
-					{ 25, 150 },
-					{ 37, 1500 },
-					{ 44, 60000 },
-					{ 45, 100000 },
-					{ 58, 1e9 },
+					{ 1, 24 },
+					{ 10, 200 },
+					{ 30, 500 },
+					{ 32, 3500 },
+					{ 37, 40000 },
+					{ 46, 2.1e6 },
+					{ 53, 3.7e8 },
+					{ 56, 6e9 },
 					{ 60, 1e11 },
 				},
 				-- amphore pleine, éléphant, colonne Trajane, Colisée, Rome
