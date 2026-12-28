@@ -11,6 +11,11 @@ export type Row = { rarity: Catalog.Rarity, chance: number, items: { Catalog.Ite
 
 local ChestOdds = {}
 
+-- Vrai si le prochain coffre est le coffre garanti : `streak` coffres d'affilée sans légendaire ni mythique.
+function ChestOdds.guaranteed(chest: Catalog.Chest, streak: number): boolean
+	return chest.pity ~= nil and streak + 1 >= chest.pity.after
+end
+
 -- Contenu d'un coffre pour une rareté : sa liste (chest.only), sinon tout ce qui se vend en pièces dans cette rareté.
 function ChestOdds.pool(chest: Catalog.Chest, rarity: Catalog.Rarity): { Catalog.Item }
 	local list = {}

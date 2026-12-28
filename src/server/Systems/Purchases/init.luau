@@ -11,7 +11,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Analytics = require(script.Parent.Parent.Analytics)
+local ChestRules = require(script.Parent.Chests.ChestRules)
+local Chests = require(script.Parent.Chests)
 local ExerciseAd = require(script.Parent.ExerciseAd)
+local Place = require(ReplicatedStorage.Shared.Place)
 local PlayerData = require(script.Parent.PlayerData)
 local PurchaseRules = require(script.PurchaseRules)
 local Robux = require(ReplicatedStorage.Shared.Robux)
@@ -25,6 +28,20 @@ local Purchases = {}
 
 type Receipt = { PlayerId: number, ProductId: number, PurchaseId: string }
 
+-- ChestsAllowed (Systems/Chests) n'existe qu'au hub, un peu après l'arrivée : un reçu en attente peut venir avant.
+local function chestsAllowed(player: Player): boolean
+	local limit = os.clock() + LOAD_WAIT
+	while
+		Place == "Hub"
+		and player:GetAttribute("ChestsAllowed") == nil
+		and player.Parent == Players
+		and os.clock() < limit
+	do
+		task.wait(0.5)
+	end
+	return player:GetAttribute("ChestsAllowed") == true
+end
+
 local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 	local later = Enum.ProductPurchaseDecision.NotProcessedYet
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
@@ -35,10 +52,15 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 	if not offer then
 		return ExerciseAd.processReceipt(receipt)
 	end
+	-- Coffre : ouvert au hub seulement (l'animation y est), et là où le hasard payant est permis. Sinon le reçu attend.
+	if offer.chest and not chestsAllowed(player) then
+		return later
+	end
 	local honored = false
+	local drawn: ChestRules.Drawn? = nil
 	PlayerData.apply(player, function(data)
 		local coins
-		honored, coins = PurchaseRules.grant(data, offer, receipt.PurchaseId)
+		honored, coins, drawn = PurchaseRules.grant(data, offer, receipt.PurchaseId)
 		if coins > 0 then
 			Analytics.coinsBought(player, coins, data.Coins, offer.id)
 		end
@@ -47,6 +69,9 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 	if not honored then
 		warn(`[Achats] reçu {receipt.PurchaseId} non honoré ({offer.id})`)
 		return later
+	end
+	if drawn and offer.chest then
+		Chests.reveal(player, offer.chest, drawn)
 	end
 	local written = PlayerData.waitSaved(player, function(data)
 		return table.find(data.Receipts, receipt.PurchaseId) ~= nil
