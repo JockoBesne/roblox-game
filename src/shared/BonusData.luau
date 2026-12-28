@@ -181,7 +181,7 @@ local list: { Bonus } = {
 		rarity = "Legendary",
 		max = 1,
 		name = "Arena King",
-		description = "Coins ×2 and a golden aura",
+		description = "+100% coins and a golden aura",
 	},
 	{
 		id = "EternalShield",

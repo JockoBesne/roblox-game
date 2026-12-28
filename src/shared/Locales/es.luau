@@ -791,7 +791,7 @@ return {
 	["BonusCards.Phoenix.name"] = "Fénix",
 	["BonusCards.Phoenix.description"] = "Renaces una vez con 1 corazón",
 	["BonusCards.ArenaKing.name"] = "Rey de la arena",
-	["BonusCards.ArenaKing.description"] = "Monedas ×2 y aura dorada",
+	["BonusCards.ArenaKing.description"] = "+100 % de monedas y aura dorada",
 	["BonusCards.EternalShield.name"] = "Escudo eterno",
 	["BonusCards.EternalShield.description"] = "Tu burbuja vuelve 20 s después de cada bola bloqueada",
 	["BonusCards.AuraStorm.name"] = "Tormenta de aura",
