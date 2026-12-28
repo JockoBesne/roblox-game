@@ -72,7 +72,7 @@ local function counted(): number
 	if typeof(since) ~= "number" then
 		return number("ExerciseReps")
 	end
-	return Reps.live(number("ExerciseReps"), since, workspace:GetServerTimeNow())
+	return Reps.live(theme(), number("ExerciseReps"), since, workspace:GetServerTimeNow())
 end
 
 -- Temps de musique par squat : deux fois moins en bonus et en furie.
@@ -111,8 +111,8 @@ local function advance(character: Model, reps: number)
 	elseif not fury and boost == 0 then
 		shown += math.clamp(gap * 0.1, -reps / 2, reps / 2) -- petit écart : rattrapé en douceur, squat après squat
 	end
-	if Reps.tier(shown) > tier then
-		tier = Reps.tier(shown)
+	if Reps.tier(theme(), shown) > tier then
+		tier = Reps.tier(theme(), shown)
 		Sounds.setTempo(Reps.tempo(tier))
 		pace()
 		ExerciseFx.grow(character, tier)
@@ -135,7 +135,7 @@ local function onRep()
 	if beat then
 		pace(Reps.catchUp(beat, beats()))
 	end
-	local gain = Reps.perSquat(shown)
+	local gain = Reps.perSquat(theme(), shown)
 	if boost > 0 then
 		local extra = math.min(pending, share)
 		pending -= extra
@@ -266,7 +266,7 @@ local function begin()
 	end
 	startedAt = os.clock()
 	shown = counted()
-	tier = Reps.tier(shown)
+	tier = Reps.tier(theme(), shown)
 	local track = Animations.loop(name :: any)
 	if not track then
 		return -- animation absente : le compteur du serveur tourne quand même
@@ -298,7 +298,7 @@ local function begin()
 		task.wait(0.35) -- les bras sont en place
 		if run == mine and player.Character == character then
 			shown = counted() -- le serveur a compté pendant l'attente
-			tier = Reps.tier(shown)
+			tier = Reps.tier(theme(), shown)
 			Sounds.setTempo(Reps.tempo(tier))
 			pace()
 			refresh()
@@ -542,9 +542,9 @@ local function build(): ScreenGui
 		Cartoon.paint(heart, if fury then Cartoon.YELLOW else Cartoon.VIOLET)
 		count.Text = if fury then "x2" else string.format(T.FuryCount, number("ExerciseEnergy"), FREE.FuryHits)
 		local reps = if active then shown else counted()
-		local now = Reps.tier(reps)
-		local nextAt = Reps.nextAt(reps)
-		local before = FREE.Tiers[now] or 0
+		local now = Reps.tier(theme(), reps)
+		local nextAt = Reps.nextAt(theme(), reps)
+		local before = Reps.tiers(theme())[now] or 0
 		if now ~= drawn then
 			if drawn >= 0 and now > drawn then
 				flash.BackgroundTransparency = 0

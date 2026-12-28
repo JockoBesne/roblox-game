@@ -53,7 +53,7 @@ return {
 		-- Arène libre
 		Start = "TRAIN",
 		Stop = "STOP",
-		NewGear = "NEW WEIGHT",
+		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
 		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
@@ -93,7 +93,7 @@ return {
 			},
 			Gladiator = {
 				"AMPHORA", "NERO'S LYRE", "SHIELD AND SWORDS", "GLADIATOR HELMET",
-				"WINE BARREL", "CENTURION ARMOR", "GRAIN MILL", "WAR HORN",
+				"OLIVE OIL BARREL", "CENTURION ARMOR", "GRAIN MILL", "WAR HORN",
 				"LOOT CHEST", "GALLEY ANCHOR", "ORACLE'S TRIPOD", "TRAINING DUMMY",
 				"CAESAR'S THRONE", "LEGION STANDARD", "BANQUET TABLE", "ROWERS' DRUM",
 				"BALLISTA", "LION CAGE", "CHAMPION STATUE", "WHEAT CART",
@@ -101,7 +101,7 @@ return {
 				"NEPTUNE'S TRIDENT", "SUNDIAL", "BREAD OVEN", "WAR ELEPHANT",
 				"WATER WHEEL", "BUILDERS' CRANE", "ARENA GATE", "BATTERING RAM",
 				"OBELISK", "DOLPHIN FOUNTAIN", "SIEGE TOWER", "ARENA RHINO",
-				"PYRAMID OF CESTIUS", "ROMAN TAVERN", "WAR GALLEY", "VINEYARD HILL",
+				"PYRAMID OF CESTIUS", "ROMAN MARKET", "WAR GALLEY", "GRAPE HILL",
 				"TROJAN HORSE", "ROMAN APARTMENTS", "AQUEDUCT", "TRAJAN'S COLUMN",
 				"TEMPLE OF MARS", "LIGHTHOUSE OF ALEXANDRIA", "ANCIENT THEATER", "TRIUMPHAL ARCH",
 				"LEGION CAMP", "ROMAN BATHS", "COLOSSUS OF NERO", "CIRCUS MAXIMUS",

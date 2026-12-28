@@ -471,8 +471,12 @@ return {
 			Beat = 0.6,
 			SquatBeats = 2,
 			TempoMax = 1.2,
-			-- Répétitions à atteindre pour chaque nouvel haltère (le premier est donné) : quelques secondes au début, près
-			-- d'une heure à la fin. Environ 20 h sans cliquer, 10 h en touchant tout. Haltères : Controllers/ExerciseGear et Texts.Training.Gear.
+			-- Heures pour tout débloquer sans cliquer (Gwendal, 27/12/2026), environ moitié moins en touchant tout.
+			Hours = { Sport = 4, Forest = 6, Neon = 8, Gladiator = 10, Inferno = 12 } :: { [string]: number },
+			-- Courbe des répétitions à atteindre pour chaque nouvel haltère (le premier est donné), de plus en plus longs.
+			-- Util/Reps.tiers la réduit pour tenir dans Hours : lire les paliers d'une arène là-bas, jamais ici.
+			-- Ne jamais allonger une arène déjà en ligne : des joueurs reperdraient des objets. Haltères :
+			-- Controllers/ExerciseGear et Texts.Training.Gear.
 			-- stylua: ignore
 			Tiers = {
 				10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450,
