@@ -302,8 +302,8 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
 - **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
   portail éteint, aperçu flouté et « ? » (celui de l'Inferno est enchaîné). Arène atteinte (sauvegardé) : le portail
-  s'allume aux couleurs de l'arène, avec son nom. On ne choisit pas l'arène de départ d'une Coupe : elle se joue
-  toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
+  s'allume aux couleurs de l'arène, avec son nom ; celui de l'Inferno descend de sa colonne jusqu'au sol. On ne
+  choisit pas l'arène de départ d'une Coupe : elle se joue toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
   (issue #224) :
   - **Vagues infinies**, seul : les balles de l'arène dès la vague 1, de plus en plus dur sans fin après la vague 25.
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
@@ -317,7 +317,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
       27/12/2026), environ moitié moins en touchant tous les disques. Les répétitions comptent sans limite par jour : seule l'XP s'arrête
       à 60 min.
     - **Disques dorés** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
-      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse. Ils ne donnent ni XP ni pièces.
+      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse, chaque levée compte double. Ils ne donnent ni XP ni pièces.
     - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
   - **Classement des vagues par arène** : à côté de la carte du portail, le top 100 des records de vagues infinies de cette
     arène (tous les temps), avec la place et le record du joueur.

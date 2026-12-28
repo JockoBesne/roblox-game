@@ -1,6 +1,7 @@
 --!strict
--- Roue d'emotes (hub, salle d'attente, tribune ; jamais pendant une manche) : les emotes des emplacements du vestiaire, et
--- celle de l'aura si elle en a une (Shared/Util/Equipped.wheel). Jouées par Controllers/Emotes.
+-- Roue d'emotes (hub, salle d'attente, tribune ; jamais pendant une manche ni l'exercice de l'arène libre) : les emotes
+-- des emplacements du vestiaire, et celle de l'aura si elle en a une (Shared/Util/Equipped.wheel). Jouées par
+-- Controllers/Emotes.
 -- - Garder la touche « Emote » (G, croix vers le bas), viser avec la souris ou le stick droit, relâcher : l'emote part.
 -- - Téléphone : garder le bouton rond et glisser le doigt ; ou un simple appui, puis toucher une emote.
 -- - Ordinateur : aussi un petit bouton en bas à droite, puis cliquer une emote.
@@ -530,10 +531,11 @@ local function onAction(_: string, state: Enum.UserInputState, input: InputObjec
 	return Enum.ContextActionResult.Sink
 end
 
--- Relie la touche et les boutons aux emotes de la roue ; rien pendant une manche ou sans emote.
+-- Relie la touche et les boutons aux emotes de la roue ; rien pendant une manche, sans emote, ou pendant
+-- l'exercice de l'arène libre (une emote l'arrêterait).
 local bound = ""
 local function bind()
-	ids = if player:GetAttribute("Alive") == true
+	ids = if player:GetAttribute("Alive") == true or player:GetAttribute("ExerciseSince") ~= nil
 		then {}
 		else Equipped.wheel(Equipped.decode(player:GetAttribute("Equipped")))
 	button.Visible = #ids > 0 and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
@@ -593,6 +595,7 @@ function EmoteWheel.start()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(bind)
 	player:GetAttributeChangedSignal("Equipped"):Connect(bind)
 	player:GetAttributeChangedSignal("Alive"):Connect(bind)
+	player:GetAttributeChangedSignal("ExerciseSince"):Connect(bind)
 end
 
 return EmoteWheel
