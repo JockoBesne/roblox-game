@@ -87,9 +87,12 @@ return function(t)
 		expect.equal(Reps.live("Sport", 100, 10, 9), 100) -- heure du client un peu en retard
 	end)
 
-	t.test("furie au dernier haltère : 3, plus les 10 répétitions de 10 s à double vitesse", function()
-		expect.equal(Reps.hit("Sport", { energy = 4, furyUntil = 0, streak = 0 }, 1, false, 58700), 13)
-	end)
+	t.test(
+		"furie au dernier haltère : 3, plus les 30 répétitions de 10 s à double vitesse, levées comptées double",
+		function()
+			expect.equal(Reps.hit("Sport", { energy = 4, furyUntil = 0, streak = 0 }, 1, false, 58700), 33)
+		end
+	)
 
 	t.test("parfaits d'affilée : 3, 4, 5… jusqu'à 8 ; un clic raté remet à 3", function()
 		local run = { energy = 0, furyUntil = 1000, streak = 0 } -- en furie : la jauge attend, on ne voit que la série
@@ -113,7 +116,7 @@ return function(t)
 			expect.equal(Reps.hit("Sport", run, i, false, 0), 3)
 		end
 		expect.equal(run.energy, 4)
-		expect.equal(Reps.hit("Sport", run, 10, false, 0), 8) -- 3, plus les 5 répétitions de 10 s à double vitesse
+		expect.equal(Reps.hit("Sport", run, 10, false, 0), 18) -- 3, plus 15 : 20 répétitions en 10 s au lieu de 5
 		expect.equal(run.furyUntil, 20)
 		expect.equal(Reps.hit("Sport", run, 15, false, 0), 3)
 		expect.equal(run.energy, 0)

@@ -317,7 +317,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
       27/12/2026), environ moitié moins en touchant tous les disques. Les répétitions comptent sans limite par jour : seule l'XP s'arrête
       à 60 min.
     - **Disques dorés** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
-      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse. Ils ne donnent ni XP ni pièces.
+      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse, chaque levée compte double. Ils ne donnent ni XP ni pièces.
     - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
   - **Classement des vagues par arène** : à côté de la carte du portail, le top 100 des records de vagues infinies de cette
     arène (tous les temps), avec la place et le record du joueur.
