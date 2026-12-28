@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "所持：%d/%d",
 	["BonusFull"] = "ジョーカー満杯",
 	["BonusReplaceTitle"] = "%s：どのカードと交換する？（%d秒）",
+	["BonusSkip"] = "スキップ",
 	["BonusDiscard"] = "新しいカードを捨てる",
 	["Joker"] = "ジョーカー",
 	["ComboFigure"] = "トリック +%d！",
@@ -568,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "トリック",
 
 	["Profile.Open"] = "マイカード",
+	["Profile.View"] = "カードを見る",
+	["Profile.PlayerCard"] = "プレイヤーカード",
+	["Profile.NoTrophies"] = "まだトロフィーがありません",
 	["Profile.Tabs.Card"] = "カード",
 	["Profile.Tabs.Stats"] = "記録",
 	["Profile.Tabs.Wardrobe"] = "ワードローブ",

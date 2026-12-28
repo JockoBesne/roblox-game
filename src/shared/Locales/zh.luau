@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "已拥有：%d/%d",
 	["BonusFull"] = "小丑牌已满",
 	["BonusReplaceTitle"] = "%s：替换哪张卡？（%d秒）",
+	["BonusSkip"] = "跳过",
 	["BonusDiscard"] = "丢弃新卡",
 	["Joker"] = "小丑牌",
 	["ComboFigure"] = "特技 +%d！",
@@ -568,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "特技",
 
 	["Profile.Open"] = "我的卡片",
+	["Profile.View"] = "查看卡片",
+	["Profile.PlayerCard"] = "玩家卡片",
+	["Profile.NoTrophies"] = "还没有奖杯",
 	["Profile.Tabs.Card"] = "卡片",
 	["Profile.Tabs.Stats"] = "数据",
 	["Profile.Tabs.Wardrobe"] = "衣橱",

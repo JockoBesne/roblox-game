@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "Im Besitz: %d/%d",
 	["BonusFull"] = "Joker voll",
 	["BonusReplaceTitle"] = "%s: Welche Karte ersetzen? (%d s)",
+	["BonusSkip"] = "ÜBERSPRINGEN",
 	["BonusDiscard"] = "NEUE KARTE ABLEGEN",
 	["Joker"] = "JOKER",
 	["ComboFigure"] = "TRICK +%d!",
@@ -568,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "Trick",
 
 	["Profile.Open"] = "MEINE KARTE",
+	["Profile.View"] = "KARTE ANSEHEN",
+	["Profile.PlayerCard"] = "SPIELERKARTE",
+	["Profile.NoTrophies"] = "Noch keine Trophäen",
 	["Profile.Tabs.Card"] = "KARTE",
 	["Profile.Tabs.Stats"] = "STATS",
 	["Profile.Tabs.Wardrobe"] = "GARDEROBE",

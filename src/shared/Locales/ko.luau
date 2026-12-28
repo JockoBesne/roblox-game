@@ -446,6 +446,7 @@ return {
 	["BonusOwned"] = "보유: %d/%d",
 	["BonusFull"] = "조커 가득 참",
 	["BonusReplaceTitle"] = "%s: 어떤 카드를 바꿀까요? (%d초)",
+	["BonusSkip"] = "건너뛰기",
 	["BonusDiscard"] = "새 카드 버리기",
 	["Joker"] = "조커",
 	["ComboFigure"] = "트릭 +%d!",
@@ -567,6 +568,9 @@ return {
 	["Help.Touch.5.2"] = "트릭",
 
 	["Profile.Open"] = "내 카드",
+	["Profile.View"] = "카드 보기",
+	["Profile.PlayerCard"] = "플레이어 카드",
+	["Profile.NoTrophies"] = "아직 트로피가 없어요",
 	["Profile.Tabs.Card"] = "카드",
 	["Profile.Tabs.Stats"] = "통계",
 	["Profile.Tabs.Wardrobe"] = "옷장",

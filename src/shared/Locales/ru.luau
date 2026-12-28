@@ -449,6 +449,7 @@ return {
 	["BonusOwned"] = "Есть: %d/%d",
 	["BonusFull"] = "Джокеры заполнены",
 	["BonusReplaceTitle"] = "%s: какую карту заменить? (%d с)",
+	["BonusSkip"] = "ПРОПУСТИТЬ",
 	["BonusDiscard"] = "СБРОСИТЬ НОВУЮ",
 	["Joker"] = "ДЖОКЕР",
 	["ComboFigure"] = "ТРЮК +%d!",
@@ -570,6 +571,9 @@ return {
 	["Help.Touch.5.2"] = "Трюк",
 
 	["Profile.Open"] = "МОЯ КАРТА",
+	["Profile.View"] = "СМОТРЕТЬ КАРТУ",
+	["Profile.PlayerCard"] = "КАРТА ИГРОКА",
+	["Profile.NoTrophies"] = "Трофеев пока нет",
 	["Profile.Tabs.Card"] = "КАРТА",
 	["Profile.Tabs.Stats"] = "СТАТИСТИКА",
 	["Profile.Tabs.Wardrobe"] = "ГАРДЕРОБ",

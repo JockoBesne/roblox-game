@@ -436,6 +436,7 @@ return {
 	["BonusOwned"] = "Você já tem: %d/%d",
 	["BonusFull"] = "Jokers cheios",
 	["BonusReplaceTitle"] = "%s: no lugar de qual? (%d s)",
+	["BonusSkip"] = "PULAR",
 	["BonusDiscard"] = "DESCARTAR A NOVA",
 	["ComboFigure"] = "MANOBRA +%d!",
 	["ComboBroken"] = "Combo perdido!",
@@ -547,6 +548,9 @@ return {
 	["Help.Touch.5.2"] = "Manobra",
 
 	["Profile.Open"] = "MEU CARTÃO",
+	["Profile.View"] = "VER CARTÃO",
+	["Profile.PlayerCard"] = "CARTÃO DO JOGADOR",
+	["Profile.NoTrophies"] = "Nenhum troféu ainda",
 	["Profile.Tabs.Card"] = "CARTÃO",
 	["Profile.Tabs.Wardrobe"] = "VESTIÁRIO",
 	["Profile.Titles.Card"] = "MEU CARTÃO",

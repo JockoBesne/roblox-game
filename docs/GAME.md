@@ -519,6 +519,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Pendant la pause de 10 s entre deux vagues, 3 cartes tirées au hasard, on en prend une (clic, doigt ou manette).
 - Chacun choisit pour soi. Pas de choix au bout de 10 s = carte au hasard (jamais une qui en remplacerait une autre). Quand tout le monde a choisi, la vague
   suivante arrive 1,5 s plus tard (#132).
+- Bouton **Passer** sous les cartes : on ne prend rien et on garde ses bonus tels quels (BBCypher, 28/12/2026).
 - Les bonus durent toute la Coupe (on les garde en changeant d'arène), se cumulent, et disparaissent à la fin.
 - Rien ne s'achète : pas de relance de cartes payante.
 - *Prototype* = 3 cartes, 8 s, choix auto, 13 bonus (✅ dans la liste). *Sortie* = rareté par couleur, icônes des bonus au-dessus de

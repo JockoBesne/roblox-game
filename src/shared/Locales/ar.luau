@@ -447,6 +447,7 @@ return {
 	["BonusOwned"] = "لديك: %d/%d",
 	["BonusFull"] = "الجوكر ممتلئ",
 	["BonusReplaceTitle"] = "%s: أي بطاقة تستبدل؟ (%d ث)",
+	["BonusSkip"] = "تخطٍّ",
 	["BonusDiscard"] = "تخلَّ عن الجديدة",
 	["Joker"] = "جوكر",
 	["ComboFigure"] = "حركة +%d!",
@@ -568,6 +569,9 @@ return {
 	["Help.Touch.5.2"] = "حركة بهلوانية",
 
 	["Profile.Open"] = "بطاقتي",
+	["Profile.View"] = "عرض البطاقة",
+	["Profile.PlayerCard"] = "بطاقة اللاعب",
+	["Profile.NoTrophies"] = "لا جوائز بعد",
 	["Profile.Tabs.Card"] = "البطاقة",
 	["Profile.Tabs.Stats"] = "الإحصاءات",
 	["Profile.Tabs.Wardrobe"] = "الخزانة",
