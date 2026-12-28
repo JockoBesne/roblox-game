@@ -155,11 +155,22 @@ return {
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
 	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
 	Sounds = {
-		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- esquive ; plus aigu avec le combo
-		GrazeRise = 0.02, -- vitesse en plus par point de combo…
-		GrazeRiseCap = 20, -- …jusqu'à ce combo
-		Figure = { Id = "rbxassetid://9126076030", Volume = 0.8, Speed = 1 }, -- esquive en figure (×2)
-		-- Le même moment avec un style rare ou plus : son propre son (art/sons/figures.py ; vide = celui du dessus).
+		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- boules de la tribune (Controllers/TribuneDraw)
+		-- Combos (#362, Controllers/Combo et ComboEnd) : sons maison (art/sons/combos.py), famille « Rond » choisie par Gwendal.
+		Combo = {
+			ComboHit1 = { Id = "", Volume = 0.45, Speed = 1 }, -- esquive, un demi-ton plus haut à chaque fois (ComboSteps.pitch)
+			ComboHit2 = { Id = "", Volume = 0.48, Speed = 1 }, -- la même, plus lourde, dès x10
+			ComboHit3 = { Id = "", Volume = 0.5, Speed = 1 }, -- dès x20
+			ComboTrick = { Id = "", Volume = 0.55, Speed = 1 }, -- esquive en figure
+			ComboStep1 = { Id = "", Volume = 0.6, Speed = 1 }, -- palier x5
+			ComboStep2 = { Id = "", Volume = 0.65, Speed = 1 }, -- x10
+			ComboStep3 = { Id = "", Volume = 0.7, Speed = 1 }, -- x20, x35
+			ComboStep4 = { Id = "", Volume = 0.75, Speed = 1 }, -- x50, x75
+			ComboStep5 = { Id = "", Volume = 0.8, Speed = 1 }, -- x100 et plus
+			ComboBreak = { Id = "", Volume = 0.6, Speed = 1 }, -- une balle casse le combo
+			ComboEnd = { Id = "", Volume = 0.7, Speed = 1 }, -- le total défile, puis le mot claque
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Esquive en figure avec un style rare ou plus : son propre son (art/sons/figures.py), sinon Combo.ComboTrick.
 		FigureStyles = {
 			MartialSpirit = { Id = "rbxassetid://103131201786323", Volume = 0.8, Speed = 1 },
 			PrimaDonna = { Id = "rbxassetid://76898937260596", Volume = 0.8, Speed = 1 },
@@ -169,7 +180,7 @@ return {
 			TigerInstinct = { Id = "rbxassetid://90769109958196", Volume = 0.8, Speed = 1 },
 			TotalEclipse = { Id = "rbxassetid://83582096453096", Volume = 0.8, Speed = 1 },
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
-		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
+		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- boules de la tribune
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
 		-- Gestes (Controllers/MoveFx, Jump et Footsteps), famille « Impact » choisie par Gwendal le 27/12 : sons maison

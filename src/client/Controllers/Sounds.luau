@@ -19,8 +19,18 @@ local Settings = require(script.Parent.Settings)
 
 export type Name =
 	"Graze"
-	| "Figure"
 	| "Milestone"
+	| "ComboHit1"
+	| "ComboHit2"
+	| "ComboHit3"
+	| "ComboTrick"
+	| "ComboStep1"
+	| "ComboStep2"
+	| "ComboStep3"
+	| "ComboStep4"
+	| "ComboStep5"
+	| "ComboBreak"
+	| "ComboEnd"
 	| "Hit"
 	| "Eliminated"
 	| "Spring"
@@ -150,11 +160,15 @@ function Sounds.cut(move: Move, seconds: number)
 	tween:Play()
 end
 
--- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon celui de base.
-function Sounds.figure()
+-- Esquive en figure : le son du style équipé (Config.Sounds.FigureStyles), sinon celui du combo, à la hauteur `pitch`.
+function Sounds.figure(pitch: number)
 	local style = Equipped.decode(Players.LocalPlayer:GetAttribute("Equipped")).Figures
-	local name = `Figure{style or ""}`
-	Sounds.play((if players[name :: any] then name else "Figure") :: any)
+	local name: Name = `Figure{style or ""}` :: any
+	if players[name] then
+		Sounds.play(name)
+	else
+		Sounds.play("ComboTrick", pitch)
+	end
 end
 
 local function fade(name: Name, gain: number, seconds: number)
@@ -233,7 +247,6 @@ function Sounds.init()
 	output.Name = "JeuSons"
 	output.Parent = SoundService
 	make(output, "Graze", Config.Sounds.Graze)
-	make(output, "Figure", Config.Sounds.Figure)
 	make(output, "Milestone", Config.Sounds.Milestone)
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
@@ -245,7 +258,7 @@ function Sounds.init()
 	make(output, "HoleRumble", Config.Sounds.HoleRumble)
 	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
 	make(output, "HoleBoom", Config.Sounds.HoleBoom)
-	for _, group in { Config.Sounds.Exercise, Config.Sounds.Chest } do
+	for _, group in { Config.Sounds.Combo, Config.Sounds.Exercise, Config.Sounds.Chest } do
 		for name, setting in group do
 			make(output, name :: any, setting)
 		end

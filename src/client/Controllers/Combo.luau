@@ -11,6 +11,8 @@
 --   x500 TRANSCENDENT (trou noir). Au-delà de x500, l'entrée en scène de TRANSCENDENT revient tous les 50.
 -- - Barre de temps sous le compteur : le combo retombe quand elle est vide (Config.Combo.Time, sans nouvelle figure) ;
 --   elle clignote sur la fin, pour donner envie de ne pas le perdre.
+-- - Mon compteur (issue #362) est plus gros, surtout sur petit écran, et claque à chaque esquive ; à la fin du combo, le total
+--   défile et le mot du palier claque (Controllers/ComboEnd).
 -- - Grand titre à l'écran à x5, 10, 20, 35, 75 et tous les 50 (Texts.ComboStreaks), dans la couleur du combo,
 --   avec une arrivée de plus en plus spectaculaire selon le rang (rayons, flash, tremblement). Jamais ceux des
 --   autres joueurs (décision de Paul : le panneau Top combos suffit). « Combo brisé ! » quand une balle casse mon gros combo. Perdre son combo puis remonter rejoue tout (couleurs, entrée divine, annonces).
@@ -24,6 +26,7 @@ local TweenService = game:GetService("TweenService")
 
 local Announcer = require(script.Parent.Announcer)
 local CharacterFx = require(script.Parent.CharacterFx)
+local ComboEnd = require(script.Parent.ComboEnd)
 local ComboFx = require(script.Parent.ComboFx)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
@@ -40,13 +43,15 @@ local SIZE = Vector2.new(4.5, 2.4) -- studs, au combo 1
 local GROW = 0.02 -- taille en plus par point de combo…
 local GROW_CAP = 25 -- …jusqu'à ce combo
 local OTHERS = 0.6 -- compteur des autres joueurs plus petit que le mien : lisible à 12 sans gêner
-local WARN = 2 -- secondes restantes où la barre clignote
+local MINE = 1.15 -- mon compteur, sur un grand écran…
+local MINE_PHONE = 1.75 -- …et au plus, sur un petit
+local MINE_HEIGHT = 700 -- pixels : sous MINE_HEIGHT / MINE de haut, il grossit pour rester lisible
+local MINE_MAX = 2.1 -- taille au plus, combo compris : plus gros, il cacherait les balles
+local MINE_BOTTOM = 1.7 -- studs au-dessus de la tête : le bas du compteur, qui ne grandit que vers le haut
+local TOTAL_FROM = 10 -- à partir de là, le total défile à la fin du combo
+local WARN = 2 -- secondes restantes où la barre clignote et où la mienne tremble
 -- Paliers du grand titre, dans l'ordre. Sert aussi au saut du compteur.
-local STREAKS: { number } = {} -- les clés de Texts.ComboStreaks, triées
-for m in Texts.ComboStreaks do
-	table.insert(STREAKS, m)
-end
-table.sort(STREAKS)
+local STREAKS = ComboSteps.sorted(Texts.ComboStreaks)
 local LAST = STREAKS[#STREAKS]
 local FIRE = "rbxasset://textures/particles/fire_main.dds"
 local SPARK = "rbxasset://textures/particles/sparkles_main.dds"
@@ -221,6 +226,7 @@ type View = {
 	gradients: { UIGradient },
 	strokes: { UIStroke },
 	halo: ImageLabel,
+	bar: Frame,
 	fill: Frame,
 	flames: ParticleEmitter,
 	sparks: ParticleEmitter,
@@ -230,6 +236,7 @@ type View = {
 }
 
 local views: { [Player]: View } = {}
+local hits = 0 -- mes esquives depuis le début du combo : chaque son est plus haut que le précédent
 
 local function tierOf(combo: number): Tier
 	for _, tier in TIERS do
@@ -422,6 +429,7 @@ local function viewOf(player: Player): View?
 		gradients = gradients,
 		strokes = strokes,
 		halo = halo,
+		bar = bar,
 		fill = fill,
 		flames = flames,
 		sparks = sparks,
@@ -471,6 +479,33 @@ end
 
 local figureShownAt: { [Player]: number } = {}
 
+-- Mon compteur est agrandi, surtout sur petit écran (il se mesure en studs : sur un téléphone, il serait minuscule).
+local function boost(): number
+	local camera = workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else 1080
+	return math.clamp(MINE_HEIGHT / math.max(height, 1), MINE, MINE_PHONE)
+end
+
+-- Le compteur claque : il arrive à `size` fois sa taille et y revient en rebondissant.
+local function kick(view: View, size: number, tilt: number, seconds: number)
+	view.pop.Size = UDim2.fromScale(size, size)
+	view.pop.Rotation = (if math.random() < 0.5 then -1 else 1) * tilt
+	TweenService:Create(
+		view.pop,
+		TweenInfo.new(seconds, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromScale(1, 1), Rotation = 0 }
+	):Play()
+end
+
+-- Mon palier : des petits coups calés sur ceux du jingle, puis le gros.
+local function milestoneKick(view: View, jingle: number)
+	local small, slam = ComboSteps.slamAt(jingle)
+	for beat = 1, small do
+		task.delay((beat - 1) * ComboSteps.BEAT, kick, view, 1.2 + 0.08 * beat, 4, 0.2)
+	end
+	task.delay(slam, kick, view, 1.9, 14, 0.6)
+end
+
 -- « FIGURE +2 ! » : points gagnés (+3 avec la carte Artiste), bonus du niveau compris.
 local function figureText(player: Player): string
 	local points = if player:GetAttribute("Artist") == true then Config.Combo.ArtistPoints else Config.Combo.TrickPoints
@@ -496,6 +531,9 @@ end
 -- Entrée en scène de x50, x100, x150… : gros saut, étincelles, rayons qui s'ouvrent, onde de choc dès x100.
 local function entrance(player: Player, view: View, tier: Tier)
 	local jump = if tier.style == "Void" then 1.8 else 2.6 -- le trou noir grossit avec : trop, il cacherait le jeu
+	if player == Players.LocalPlayer then
+		jump = math.max(jump / boost(), 1.4) -- mon compteur est déjà agrandi
+	end
 	view.pop.Size = UDim2.fromScale(jump, jump)
 	view.pop.Rotation = 0
 	TweenService:Create(
@@ -521,9 +559,6 @@ local function entrance(player: Player, view: View, tier: Tier)
 			ComboFx.entrance(tier.style, head.Position)
 		end
 	end
-	if player == Players.LocalPlayer then
-		Sounds.play("Milestone")
-	end
 end
 
 -- `step` : points gagnés d'un coup (0 = simple remise à jour, sans saut). `trick` : esquive en figure (×2).
@@ -533,7 +568,8 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	if not view then
 		return
 	end
-	view.gui.Enabled = combo > 0 and Settings.shown("Combo") -- masquable dans le menu Réglages
+	local waiting = player == Players.LocalPlayer and ComboEnd.playing()
+	view.gui.Enabled = combo > 0 and not waiting and Settings.shown("Combo") -- masquable dans le menu Réglages
 	view.flames.Enabled, view.sparks.Enabled = view.gui.Enabled, view.gui.Enabled
 	if combo <= 0 then
 		view.flames.Rate = 0
@@ -580,7 +616,12 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		view.sparks.Speed = NumberRange.new(0.5, 1.5)
 	end
 	view.sparks.LightEmission = tier.glow
-	local scale = (1 + GROW * math.min(combo, GROW_CAP)) * (if player == Players.LocalPlayer then 1 else OTHERS)
+	local mine = player == Players.LocalPlayer
+	local scale = (1 + GROW * math.min(combo, GROW_CAP)) * (if mine then boost() else OTHERS)
+	if mine then
+		scale = math.min(scale, MINE_MAX)
+		view.gui.StudsOffset = Vector3.new(0, MINE_BOTTOM + SIZE.Y * scale / 2, 0)
+	end
 	view.gui.Size = UDim2.fromScale(SIZE.X * scale, SIZE.Y * scale)
 
 	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique,
@@ -604,26 +645,27 @@ local function show(player: Player, step: number, previous: number, trick: boole
 			entrance(player, view, tier)
 		else
 			local milestone = reached > 0
-			local kick = if milestone then 1.9 else 1.35
-			view.pop.Size = UDim2.fromScale(kick, kick)
-			view.pop.Rotation = (if math.random() < 0.5 then -1 else 1) * (if milestone then 14 else 7)
-			TweenService:Create(
-				view.pop,
-				TweenInfo.new(if milestone then 0.6 else 0.35, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out),
-				{ Size = UDim2.fromScale(1, 1), Rotation = 0 }
-			):Play()
+			if milestone and mine then
+				milestoneKick(view, ComboSteps.jingle(reached))
+			elseif milestone then
+				kick(view, 1.9, 14, 0.6)
+			elseif mine then
+				kick(view, if trick then 1.8 else 1.5, if trick then 12 else 7, 0.35)
+			else
+				kick(view, 1.35, 7, 0.35)
+			end
 			if milestone and combo >= BIG and view.gui.Enabled then
 				view.flames:Emit(25)
 				view.sparks:Emit(15)
 			end
-			if player == Players.LocalPlayer then
-				if milestone then
-					Sounds.play("Milestone")
-				elseif trick then
-					Sounds.figure()
-				else
-					Sounds.play("Graze", 1 + Config.Sounds.GrazeRise * math.min(combo, Config.Sounds.GrazeRiseCap))
-				end
+		end
+		if mine then
+			if reached > 0 then
+				Sounds.play(`ComboStep{ComboSteps.jingle(reached)}` :: any)
+			elseif trick then
+				Sounds.figure(ComboSteps.pitch(hits))
+			else
+				Sounds.play(`ComboHit{ComboSteps.force(combo)}` :: any, ComboSteps.pitch(hits))
 			end
 		end
 		if trick then
@@ -654,6 +696,13 @@ local function tick()
 		view.fill.Size = UDim2.fromScale(left / total, 1)
 		local blink = not paused and left < WARN and math.floor(clock * 8) % 2 == 0
 		view.fill.BackgroundTransparency = if blink then 0.7 else 0
+		if player == Players.LocalPlayer then
+			local nervous = not paused and left < WARN
+			local beat = math.floor(clock * 20)
+			view.bar.Position = if nervous
+				then UDim2.new(0.5, beat * 7 % (2 * SHAKE + 1) - SHAKE, 1, beat * 13 % (2 * SHAKE + 1) - SHAKE)
+				else UDim2.fromScale(0.5, 1)
+		end
 		for _, gradient in view.gradients do
 			gradient.Offset = Vector2.new(0, shine * 0.15)
 		end
@@ -873,6 +922,29 @@ local function hideTitle()
 	end
 end
 
+-- Couleurs d'un combo, pour Controllers/ComboEnd.
+local function paint(combo: number): (ColorSequence, Color3, Color3)
+	local tier = tierOf(combo)
+	return sequence(tier), tier.stroke, tier.middle
+end
+
+-- Mon combo est fini en pleine vague : il se brise s'il a été touché, puis son total défile s'il en vaut la peine.
+local function finish(combo: number, broken: boolean)
+	local view = views[Players.LocalPlayer]
+	local head = view and view.gui.Parent
+	local visible = Settings.shown("Combo") and Players.LocalPlayer:GetAttribute("Alive") ~= false -- dernier cœur : l'élimination prend toute la place
+	local total = combo >= TOTAL_FROM and visible
+	if broken and not total then
+		Announcer.show(Texts.ComboBroken) -- sinon le total le dit déjà, au même endroit de l'écran
+	end
+	if (broken or total) and visible and head and head:IsA("BasePart") then
+		ComboEnd.play(head, combo, view.gui.Size, view.gui.StudsOffset, broken, total, paint, function()
+			show(Players.LocalPlayer, 0, 0) -- le compteur du combo suivant, s'il a déjà commencé
+		end)
+		view.gui.Enabled = false
+	end
+end
+
 local function watch(player: Player)
 	local previous = number(player, "Combo")
 	local lastTrick = number(player, "LastTrickAt")
@@ -900,6 +972,12 @@ local function watch(player: Player)
 				view.startAt = workspace:GetServerTimeNow()
 				view.endsAt = endsAt
 			end
+			if player == Players.LocalPlayer then
+				hits += 1
+				if combo >= BIG then
+					ComboEnd.stop()
+				end
+			end
 			-- Rejoué si le joueur perd son combo et remonte.
 			local best = ComboSteps.crossed(STREAKS, previous, combo)
 			if best > 0 and player == Players.LocalPlayer then
@@ -908,11 +986,13 @@ local function watch(player: Player)
 		elseif combo == 0 and player == Players.LocalPlayer then
 			hideTitle()
 		end
-		if combo == 0 and previous >= BIG and player == Players.LocalPlayer then
-			-- Remis à zéro bien avant la fin du délai, en pleine vague : c'est une touche (pas le temps
-			-- écoulé, ni le retour à la salle d'attente).
-			if ReplicatedStorage:GetAttribute("Phase") == "Wave" and workspace:GetServerTimeNow() < endsAt - 0.3 then
-				Announcer.show(Texts.ComboBroken)
+		if combo == 0 and player == Players.LocalPlayer then
+			hits = 0
+			if previous >= BIG and ReplicatedStorage:GetAttribute("Phase") == "Wave" then
+				-- Remis à zéro bien avant la fin du délai, en pleine vague : c'est une touche (pas le temps écoulé, ni le
+				-- retour à la salle d'attente).
+				local broken = workspace:GetServerTimeNow() < endsAt - 0.3
+				task.defer(finish, previous, broken) -- après Alive, écrit juste ensuite par le serveur
 			end
 		end
 		-- Esquive en figure : le serveur publie LastTrickAt juste avant Combo.
