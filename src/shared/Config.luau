@@ -268,6 +268,9 @@ return {
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 	},
+	-- Célébration de la mascotte du Stade (Controllers/Mascot), à publier au nom du groupe. Vide : elle ne bouge pas.
+	MascotAnimation = "",
+
 	-- Roue d'emotes : Free emplacements offerts, puis un prix en pièces par emplacement en plus (5 en tout au plus,
 	-- Util/Equipped.EMOTE_SLOTS). Prix provisoires, à fixer avec Gwendal.
 	EmoteSlots = { Free = 3, Prices = { 2000, 6000 } },
