@@ -115,7 +115,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
 -- Dash(direction: Vector3)  -- valider avec Check.direction
 -- Figure(name: string)      -- nom de la figure : Check.string, puis l'une de Shared/FigurePoses
--- ChooseBonus(id: string)   -- valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
+-- ChooseBonus(id: string)   -- "" = ne rien prendre ; sinon valider avec Check.string, puis vérifier que l'id fait partie de l'offre du joueur
 -- LeaveQueue()              -- sans argument (Check.none) ; le joueur doit être dans la file
 -- DrawBall()                -- sans argument (Check.none) ; en tribune, pendant une vague, un tirage par arène
 -- ThrowBall(point: Vector3) -- Check.vector3 ; ramené dans l'arène par le serveur

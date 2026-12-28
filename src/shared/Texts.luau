@@ -292,6 +292,7 @@ return {
 	BonusOwned = "Owned: %d/%d",
 	BonusFull = "Jokers full", -- carte joker (épique, légendaire) quand les deux cases sont prises
 	BonusReplaceTitle = "%s: replace which card? (%d s)", -- nom de la nouvelle carte, secondes
+	BonusSkip = "SKIP", -- ne prendre aucune des 3 cartes
 	BonusDiscard = "DISCARD NEW CARD",
 
 	-- Combos (GAME.md, section 4 « Les annonces »)

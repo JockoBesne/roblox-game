@@ -457,6 +457,7 @@ return {
 	["BonusOwned"] = "보유: %d/%d",
 	["BonusFull"] = "조커 가득 참",
 	["BonusReplaceTitle"] = "%s: 어떤 카드를 바꿀까요? (%d초)",
+	["BonusSkip"] = "건너뛰기",
 	["BonusDiscard"] = "새 카드 버리기",
 	["Joker"] = "조커",
 	["ComboFigure"] = "트릭 +%d!",

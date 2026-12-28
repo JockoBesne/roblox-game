@@ -458,6 +458,7 @@ return {
 	["BonusOwned"] = "Già prese: %d/%d",
 	["BonusFull"] = "Jolly pieni",
 	["BonusReplaceTitle"] = "%s: quale carta sostituire? (%d s)",
+	["BonusSkip"] = "SALTA",
 	["BonusDiscard"] = "SCARTA LA NUOVA",
 	["Joker"] = "JOLLY",
 	["ComboFigure"] = "ACROBAZIA +%d!",
