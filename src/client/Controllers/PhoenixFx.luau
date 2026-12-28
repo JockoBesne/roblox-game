@@ -345,11 +345,11 @@ function PhoenixFx.play(character: Model, untilTime: number)
 	flame.Enabled = true
 	back.Parent = torso
 	local left = math.clamp(untilTime - workspace:GetServerTimeNow(), 0.1, 10)
-	task.delay(left - 0.7, function()
+	task.delay(left - 1.1, function()
 		flame.Rate = 6
 		flame.Size = NumberSequence.new(0.6, 0.3)
 	end)
-	task.delay(left, function()
+	task.delay(left - 0.45, function() -- les dernières flammes meurent avec l'invincibilité, jamais après
 		flame.Enabled = false
 		Debris:AddItem(back, 0.6)
 	end)

@@ -203,6 +203,9 @@ local function draw(medal: Medal, now: number, dt: number, root: Vector3, eye: V
 		seen = 0
 	end
 
+	if seen <= 0 and medal.seen <= 0 then
+		return -- déjà effacé (recharge chez les autres) : rien à redessiner
+	end
 	-- Toute la bulle s'efface ensemble : près de moi (Controllers/NearFade) ou pendant une scène (Controllers/Mogged).
 	local bubble = medal.bubble
 	local limit = if bubble and bubble.Parent then 1 - bubble.LocalTransparencyModifier else 1

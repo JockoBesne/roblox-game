@@ -94,6 +94,12 @@ local function holder(name: string, size: Vector3): Part
 	return part
 end
 
+-- Sans image, un Beam est un ruban blanc plein qui cacherait les balles : on ne l'allume pas (image vide ou refusée).
+local broken: { [string]: boolean } = {}
+local function drawable(image: string): boolean
+	return image ~= "" and not broken[image]
+end
+
 local function ribbon(parent: Part, image: string): (Beam, Attachment, Attachment)
 	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 	a.Parent, b.Parent = parent, parent
@@ -107,6 +113,7 @@ local function ribbon(parent: Part, image: string): (Beam, Attachment, Attachmen
 	beam.LightInfluence = 0
 	beam.Brightness = 1.6
 	beam.Segments = 1
+	beam.Enabled = drawable(image)
 	beam.Parent = parent
 	return beam, a, b
 end
@@ -248,7 +255,8 @@ local function pose(it: Scene, t: number, body: Vector3, center: Vector3, reach:
 	it.aura.CFrame = CFrame.lookAt(middle, eye) * CFrame.new(0, 0, 1.2) -- derrière le joueur
 	local cell = math.floor(t * 22) % 16
 	it.label.ImageRectOffset = Vector2.new(cell % 4, cell // 4) * 256
-	it.label.ImageTransparency = 1 - lit * (1 - leave)
+	local near = math.clamp(((eye - middle).Magnitude - 4) / 6, 0, 1) -- caméra collée au joueur : l'aura couvrirait l'écran
+	it.label.ImageTransparency = 1 - lit * (1 - leave) * near
 
 	local flick = math.floor(t / FLICKER)
 	local radius = math.max(reach * grown(t) * (1 + 0.1 * leave), 2.4 * lit)
@@ -263,7 +271,7 @@ local function pose(it: Scene, t: number, body: Vector3, center: Vector3, reach:
 	-- Petits éclairs dressés sur l'anneau : ils sautent d'un endroit à l'autre.
 	local up = t > OPEN and leave < 0.5
 	for i, beam in it.pillars do
-		beam.Enabled = up
+		beam.Enabled = up and drawable(beam.Texture)
 		if up then
 			local angle = 2 * math.pi * ((i * 0.618 + flick * 0.377) % 1)
 			local out = Vector3.new(math.cos(angle), 0, math.sin(angle))
@@ -280,7 +288,7 @@ end
 local function poseArc(arc: Arc, age: number, body: Vector3)
 	local on = age >= -LEAP and age < ARC
 	for _, beam in arc.beams do
-		beam.Enabled = on
+		beam.Enabled = on and drawable(beam.Texture)
 	end
 	if not on then
 		return
@@ -437,7 +445,9 @@ function AuraStormFx.start()
 		end
 	end
 	task.spawn(function()
-		ContentProvider:PreloadAsync(list)
+		ContentProvider:PreloadAsync(list, function(id: string, status: Enum.AssetFetchStatus)
+			broken[id] = status ~= Enum.AssetFetchStatus.Success
+		end)
 	end)
 end
 

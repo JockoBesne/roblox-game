@@ -143,6 +143,9 @@ end
 function Sounds.moment(name: Name, mine: boolean)
 	local player = players[name]
 	if player then
+		if not mine and player.IsPlaying and gains[name] == 1 then
+			return -- celui d'un autre ne coupe pas le mien
+		end
 		gains[name] = if mine then 1 else Config.Sounds.Legendary[name].Others
 		player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
 		Sounds.play(name)

@@ -194,10 +194,11 @@ function Balls.start()
 	Net.onClient("BallFired", onFired)
 	Net.onClient("BallPopped", function(id: number, position: Vector3)
 		local ball = shown[id]
-		local wait = if ball then AuraStormFx.catch(ball.part, position) else nil
+		local at = if ball then ball.part.Position else position -- là où on la voit : avec du ping, elle est plus loin
+		local wait = if ball then AuraStormFx.catch(ball.part, at) else nil
 		if ball and wait then
 			ball.still = true
-			task.delay(wait, remove, id, position)
+			task.delay(wait, remove, id, at)
 		else
 			remove(id, position)
 		end

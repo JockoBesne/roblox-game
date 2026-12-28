@@ -340,6 +340,9 @@ end
 
 local function watch(target: Player): { RBXScriptConnection }
 	local wasAlive = target:GetAttribute("Alive") == true
+	if target:GetAttribute("Phoenix") == true then
+		PhoenixFx.prepare() -- il avait déjà la carte quand on arrive
+	end
 	ArenaKingFx.update(target, true) -- arrivé en cours de manche : le roi a déjà ses pièces
 	return {
 		target:GetAttributeChangedSignal("Phoenix"):Connect(function()
