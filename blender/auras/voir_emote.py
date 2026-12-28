@@ -20,6 +20,8 @@ SCENES = {
     "anim_emote_eclipse": dict(fiches=("M1_eclipse", "M1_emote"), objets="Eclipse", eteint={n: (.15, 12.6) for n in ("Lune", "Rayons", "Diamant", "Foudre", "SolFendu")}, sorte=lambda n: n.rstrip("0123456789")),
     "anim_emote_marionnettiste": dict(fiches=("L3_marionnettiste", "L3_emote"), objets="Marionnettiste", eteint={n: (.10, 14.5) for n in ("CercleBord", "CercleCoeur")}, contour="ff3a96",
                                       sorte=lambda n: n if n.startswith("Paume") else "Phalange" + n[-1]),
+    "anim_emote_gardien": dict(fiches=("L4_gardien", "L4_emote"), objets="Gardien", eteint={n: (.50, 14.4) for n in ("CercleBord", "CercleCoeur")}, contour="ff3a96", encre=.92,
+                               sorte=lambda n: n if n.startswith("Epee") else ("Torse Tete PecD PecG DosD DosG EpauleD EpauleG BrasD AvantD PoingD BrasG AvantG PoingG".split() + ["Pan"] * 10)[int(n[5:]) - 1]),
 }
 
 def calcul(d, k, haut, tour, zoom, milieu):
@@ -89,6 +91,7 @@ def calcul(d, k, haut, tour, zoom, milieu):
             points(p + b * t[0] / 2, np.broadcast_to(hx("ffa070"), (4000, 3)))
             continue
         ve, tr = lire(f"{ICI}/objets/{S['objets']}{S['sorte'](nom)}.mesh")
+        tr = tr[ve[tr[:, 0], 6] < S.get("encre", 9)]  # le trait d'encre est une coque retournée : invisible de face
         t = np.array(t)
         q = ve[:, :3] * t
         A, B, C = (q[tr[:, i]] for i in range(3))

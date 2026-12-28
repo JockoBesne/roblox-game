@@ -1,4 +1,4 @@
-"""Cercles magiques gravés des épiques E4 (renard), E5 (temps) et E6 (cerf, sagittaire), et de la légendaire L3 (marionnettiste). PNG 1024, trois encres : plaque sombre, métal clair, laque de couleur.
+"""Cercles magiques gravés des épiques E4 (renard), E5 (temps) et E6 (cerf, sagittaire), et des légendaires L3 (marionnettiste) et L4 (gardien). PNG 1024, trois encres : plaque sombre, métal clair, laque de couleur.
 Chaque dessin se répète tous les `pas` degrés (vérifié) : il peut tourner sans qu'on voie les copies se relayer.
 Usage : python cercles_epiques.py nom dossier   (noms : voir DESSINS, en bas)"""
 import math
@@ -454,17 +454,70 @@ def theatre_bord():
         if i % 3 == 1:
             eclat(P(.958, i * 10 + 5), .022)
 
+# ---------- L4 : rosace de vitrail brisée puis ressoudée ; arcs brisés, trèfles, coutures de lumière ----------
+def ogive(r0, r1, a, demi, n=24):
+    """Verrière en arc brisé : montants droits depuis le cercle r0, pointe vive en r1."""
+    q = [(k / n, 1 - max(0, (k / n - .5) / .5) ** 1.9) for k in range(n + 1)]
+    cote = lambda s: [P(r0 + (r1 - r0) * u, a + s * demi * w) for u, w in q]
+    return cote(-1) + cote(1)[::-1]
+
+def couture(r0, a0, r1, a1, graine, w=5):
+    """Fissure ressoudée : ligne brisée, épaisseur inégale, gouttes aux coudes."""
+    import random
+    A, n = random.Random(graine), 9
+    pts = [P(r0 + (r1 - r0) * k / n + A.uniform(-.012, .012) * (0 < k < n), a0 + (a1 - a0) * k / n + A.uniform(-3, 3) * (0 < k < n)) for k in range(n + 1)]
+    for v, e, sur in ((0, 2.6, d), (0, 2.6, dl), (255, 1, d)):
+        ligne(pts, w * e, v, sur)
+    for q in pts[1:-1]:
+        rond(q, A.uniform(.003, .008))
+
+def vitrail_coeur():
+    rond((C, C), .70, vide=True)
+    for i in range(12):  # verrières, une sur deux plus sombre
+        a = i * 30
+        forme(ogive(.24, .64, a, 13.2), v=150 if i % 2 else 95, sur=dl)
+        forme(ogive(.24, .64, a, 13.2), 3.6), forme(ogive(.27, .585, a, 9.6), 1.6, 190)
+        for k in (-1, 0, 1):  # trèfle dans la pointe
+            rond(P(.475 + (.030 if k == 0 else 0), a + k * 2.6), .020, 2)
+        ligne([P(.27, a), P(.45, a)], 1.8, 200)
+        for h in (.33, .39):
+            ligne(arc(h, a - 9, a + 9, 8), 1.3, 170)
+        rond(P(.645, a + 15), .026, 2.4), rond(P(.645, a + 15), .012, 0, 255, dl)
+    cercle(.70, 5), cercle(.684, 1.6, 190)
+    rond((C, C), .235, vide=True)
+    cercle(.235, 4.5), cercle(.215, 1.5, 190)
+    for k in range(24):
+        forme(ogive(.13, .205, k * 15, 6.4, 10), 2)
+    cercle(.125, 2.4)
+    for i in range(3):  # les trois coutures qui tiennent la rosace
+        couture(.13, i * 120 + 8, .70, i * 120 + 34, 5, 6), couture(.42, i * 120 + 22, .69, i * 120 + 62, 9, 4)
+
+def vitrail_bord():
+    anneau(.735, .895)
+    cercle(.738, 5), cercle(.752, 1.5, 180), cercle(.880, 5), cercle(.866, 1.5, 180)
+    for i in range(12):
+        a = i * 30
+        for k in range(3):
+            b = a + 5 + k * 10
+            forme(ogive(.765, .856, b, 4.3, 14), v=130 if k == 1 else 85, sur=dl), forme(ogive(.765, .856, b, 4.3, 14), 2.4)
+            ligne([P(.768, b), P(.835, b)], 1.4, 190)
+        couture(.738, a + 1, .880, a - 2, 3, 4)
+        L = repere(.90, a + 15)  # fleuron du pourtour
+        forme([L(-.030, -.012), L(0, .060), L(.030, -.012), L(0, .004)]), rond(P(.915, a), .009)
+
 # nom : dessin, pas de répétition en degrés, plaque, métal, laque
 RENARD = ((10, 4, 4), (240, 214, 178), (190, 36, 12))
 TEMPS = ((6, 12, 14), (226, 190, 140), (48, 232, 214))
 CERF = ((5, 8, 22), (222, 232, 255), (90, 150, 255))
 SAGITTAIRE = ((5, 8, 22), (214, 226, 255), (255, 184, 92))
+VITRAIL = ((22, 14, 70), (196, 232, 255), (255, 92, 176))
 THEATRE = ((14, 6, 15), (244, 232, 240), (255, 62, 150))
 DESSINS = {"CercleRenardCoeur1": (renard_coeur, 40, *RENARD), "CercleRenardBord1": (renard_bord, 30, *RENARD),
            "CercleTempsCoeur1": (temps_coeur, 120, *TEMPS), "CercleTempsBord1": (temps_bord, 90, *TEMPS),
            "CercleCerfCoeur1": (cerf_coeur, 120, *CERF), "CercleCerfBord1": (cerf_bord, 60, *CERF),
            "CercleSagittaireCoeur1": (sagittaire_coeur, 120, *SAGITTAIRE), "CercleSagittaireBord1": (sagittaire_bord, 60, *SAGITTAIRE),
-           "CercleTheatreCoeur1": (theatre_coeur, 120, *THEATRE), "CercleTheatreBord1": (theatre_bord, 30, *THEATRE)}
+           "CercleTheatreCoeur1": (theatre_coeur, 120, *THEATRE), "CercleTheatreBord1": (theatre_bord, 30, *THEATRE),
+           "CercleVitrailCoeur1": (vitrail_coeur, 120, *VITRAIL), "CercleVitrailBord1": (vitrail_bord, 30, *VITRAIL)}
 
 if __name__ == "__main__":
     nom, dossier = sys.argv[1:]

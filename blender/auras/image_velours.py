@@ -1,13 +1,14 @@
 """Fumée royale de la King's Aura : coeur noir, bords rouge braise (éclairée par derrière), fins fils d'or emportés par le même air.
 Même simulation que image_brume.py (grains portés par un courant d'air), en haute définition et avec la couleur dans l'image.
 Planche 2048 (4x4, cases de 512). Calcul réparti sur plusieurs processus.
-Usage (python de Blender, pour numpy) : python.exe image_velours.py sortie.png [graine] [millions de grains] [réserve.raw] [royale|cendre|jade|encre|eclipse|theatre]
+Usage (python de Blender, pour numpy) : python.exe image_velours.py sortie.png [graine] [millions de grains] [réserve.raw] [royale|cendre|jade|encre|eclipse|theatre|aurore]
 réserve : garde la simulation (longue) pour régler ensuite les couleurs en quelques secondes
 cendre : même fumée en noir et ivoire, éclairée par la lune, pour l'aura « Lune aux corbeaux »
 jade : encre noire aux crêtes de jade, pour l'aura « Dragon de jade »
 encre : encre de Kraken aux crêtes violettes, pour l'aura « Appel des abysses »
 eclipse : fumée d'onyx aux bords rouge sang et fils incandescents, pour l'aura « Éclipse »
-theatre : velours noir aux plis prune et fils de soie rose, pour l'aura « Le Marionnettiste »"""
+theatre : velours noir aux plis prune et fils de soie rose, pour l'aura « Le Marionnettiste »
+aurore : brume turquoise aux crêtes claires et veines roses, pour l'aura « Le Gardien recollé »"""
 import os
 import subprocess
 import sys
@@ -66,7 +67,8 @@ def main():
     encre = sys.argv[5:] == ["encre"]
     eclipse = sys.argv[5:] == ["eclipse"]
     theatre = sys.argv[5:] == ["theatre"]
-    cendre = jade or encre or eclipse or theatre or sys.argv[5:] == ["cendre"]  # même éclairage que la cendre
+    aurore = sys.argv[5:] == ["aurore"]
+    cendre = jade or encre or eclipse or theatre or aurore or sys.argv[5:] == ["cendre"]  # même éclairage que la cendre
     o = outils(int(graine), 1000, 0)
     np = o["np"]
     if reserve and os.path.exists(reserve):
@@ -97,8 +99,11 @@ def main():
     if theatre:
         FUMEE = [(0, (112, 34, 84)), (.12, (56, 16, 46)), (.30, (20, 7, 20)), (.55, (8, 3, 9)), (1, (2, 1, 3))]
         OR = [(0, (196, 30, 110)), (.4, (255, 84, 166)), (1, (255, 220, 240))]
-    crete = np.array([255, 44, 46] if eclipse else [214, 96, 168] if theatre else [92, 232, 182] if jade else [158, 96, 255] if encre else [236, 226, 204]) / 255
-    fin = .6 if eclipse else .55 if theatre else .5 if jade or encre else .35 if cendre else 1  # fils : discrets dans la cendre
+    if aurore:
+        FUMEE = [(0, (178, 255, 246)), (.12, (132, 244, 236)), (.30, (88, 226, 228)), (.55, (52, 198, 212)), (1, (30, 156, 186))]
+        OR = [(0, (226, 70, 160)), (.4, (255, 132, 200)), (1, (255, 226, 244))]
+    crete = np.array([214, 255, 250] if aurore else [255, 44, 46] if eclipse else [214, 96, 168] if theatre else [92, 232, 182] if jade else [158, 96, 255] if encre else [236, 226, 204]) / 255
+    fin = 1.1 if aurore else .6 if eclipse else .55 if theatre else .5 if jade or encre else .35 if cendre else 1  # fils : discrets dans la cendre
 
     def case(n):
         f, g = D[n]
@@ -131,7 +136,7 @@ def main():
             if k % 5 == 0:
                 print(note)
     f = np.round(np.clip(feuille, 0, 1) * 255).astype(np.uint8)
-    f[f[..., 3] == 0] = (70, 5, 12, 0) if eclipse else (72, 20, 54, 0) if theatre else (20, 60, 52, 0) if jade else (48, 20, 92, 0) if encre else (60, 56, 60, 0) if cendre else (60, 6, 16, 0)
+    f[f[..., 3] == 0] = (90, 220, 220, 0) if aurore else (70, 5, 12, 0) if eclipse else (72, 20, 54, 0) if theatre else (20, 60, 52, 0) if jade else (48, 20, 92, 0) if encre else (60, 56, 60, 0) if cendre else (60, 6, 16, 0)
     src = open(f"{ICI}/image_brume.py", encoding="utf-8").read()
     exec(src[src.index("def png("):src.index("\nim = ")].replace("1024, 1024", f"{cote * 512}, {cote * 512}").replace("lignes, 9", "lignes, 5"), o)
     o["png"](sortie, f)

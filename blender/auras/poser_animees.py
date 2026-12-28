@@ -1,5 +1,5 @@
 """Donne à Studio les objets, les peaux et les animations d'une aura à objets 3D (aperçu, sur ce PC seulement).
-Usage (racine du projet) : python blender/auras/poser_animees.py dragon|eclipse|marionnettiste [X Z]
+Usage (racine du projet) : python blender/auras/poser_animees.py dragon|eclipse|marionnettiste|gardien [X Z]
 Avant : les scripts de l'aura (dragon.py ; eclipse.py et eclipse_images.py ; marionnettiste.py et marionnettiste_images.py), puis emote_*_poses.py.
 Sans `poses` dans SCENES, l'aura n'a pas encore d'emote : seul son module d'objets est rangé.
 Se sert de apercus.py, du skill fabrique-aura (sur le PC de BBCypher pour l'instant).
@@ -20,6 +20,7 @@ SCENES = {
     "dragon": dict(numero="L2", aura='Legendary["L2 Dragon de jade"]', fiche="L2_dragon_jade", poses=("appelle", "tete", "descend")),
     "eclipse": dict(numero="M1", aura='Mythic["M1 Éclipse"]', fiche="M1_eclipse", poses=("leve", "flotte", "ecrase")),
     "marionnettiste": dict(numero="L3", aura='Legendary["L3 Le Marionnettiste"]', fiche="L3_marionnettiste", poses=("danse", "regne", "ferme")),
+    "gardien": dict(numero="L4", aura='Legendary["L4 Le Gardien recollé"]', fiche="L4_gardien", poses=("brise", "garde", "tranche")),
 }
 ICI, nom, S = "blender/auras", sys.argv[1], SCENES[sys.argv[1]]
 Nom, anim, emote_ = nom.capitalize(), f"anim_{nom}", f"anim_emote_{nom}"

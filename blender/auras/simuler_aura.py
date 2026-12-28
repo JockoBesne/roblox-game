@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
-PX, W, H = 40, 440, 420
+PX, W, H = int(os.environ.get("PX", 40)), 440, 420
 TEMPS = tuple(map(float, os.environ.get("TEMPS", "6.1,7.4").split(",")))
 VUES = ((23, 180), (23, 0), (12, 125), (40, 180))  # hauteur de caméra, tour : 180 = de dos, comme en jeu
 
