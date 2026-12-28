@@ -42,41 +42,41 @@ export type Sold = "Common" | "Rare" | "Epic" -- les coffres qu'on peut acheter
 export type Opening = { chest: Sold, item: Catalog.Item, mythic: boolean?, done: (() -> ())? }
 type Look = { chest: string, light: string, size: number, base: number }
 
--- TODO(Paul) : publier les 11 images d'art/coffres (Coffre_*, Lumiere_*, Eclipse) et mettre leurs numéros (aperçu : sur le PC de BBCypher seulement).
+-- Images d'art/coffres, publiées au nom du groupe.
 -- size : largeur de l'image, en parts de la scène ; base : hauteur du pied du coffre dans l'image.
 local LOOKS: { Look } = {
 	{
-		chest = "rbxasset://textures/vfx-preview/coffres1-Coffre_Common.png",
-		light = "rbxasset://textures/vfx-preview/coffres1-Lumiere_Common.png",
+		chest = "rbxassetid://81484431768313",
+		light = "rbxassetid://71625019290706",
 		size = 0.72,
 		base = 0.93,
 	},
 	{
-		chest = "rbxasset://textures/vfx-preview/coffres1-Coffre_Rare.png",
-		light = "rbxasset://textures/vfx-preview/coffres1-Lumiere_Rare.png",
+		chest = "rbxassetid://107616201784237",
+		light = "rbxassetid://134567926849434",
 		size = 0.74,
 		base = 0.93,
 	},
 	{
-		chest = "rbxasset://textures/vfx-preview/coffres1-Coffre_Epic.png",
-		light = "rbxasset://textures/vfx-preview/coffres1-Lumiere_Epic.png",
+		chest = "rbxassetid://125955150527235",
+		light = "rbxassetid://120443925894764",
 		size = 0.85,
 		base = 0.935,
 	},
 	{
-		chest = "rbxasset://textures/vfx-preview/coffres1-Coffre_Legendary.png",
-		light = "rbxasset://textures/vfx-preview/coffres1-Lumiere_Legendary.png",
+		chest = "rbxassetid://91444296234781",
+		light = "rbxassetid://84039757429623",
 		size = 1,
 		base = 0.885,
 	},
 	{ -- mythique : il flotte, son pied est la pointe de sa quille
-		chest = "rbxasset://textures/vfx-preview/coffres1-Coffre_Mythic.png",
-		light = "rbxasset://textures/vfx-preview/coffres1-Lumiere_Mythic.png",
+		chest = "rbxassetid://132778033774006",
+		light = "rbxassetid://95428653525297",
 		size = 1.08,
 		base = 0.8,
 	},
 }
-local CORONA = "rbxasset://textures/vfx-preview/coffres1-Eclipse.png" -- couronne du soleil, blanche, teintée ici
+local CORONA = "rbxassetid://140319658232366" -- couronne du soleil, blanche, teintée ici
 local CELL = 512 -- quatre poses par image : fermé, entrouvert, à moitié, ouvert
 local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- tache de lumière douce
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
@@ -452,7 +452,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	end)
 	-- Le nom de la rareté, lettre par lettre.
 	local rarity = if opening.mythic then Texts.ChestMythic else Texts.ShopRarities[item.rarity]
-	local title = ShinyText.word(stage, "Title", rarity .. " !", 14)
+	local title = ShinyText.word(stage, "Title", rarity .. Texts.TitleMark, 14)
 	title.frame.Position, title.frame.Rotation = UDim2.fromScale(0.5, 0.1), -3
 	local titleSize = (0.5 + 0.09 * rank) * math.min(0.17, 1 / ShinyText.ratio(title)) -- hauteur des lettres, en part de la scène
 	-- Effets de l'ouverture, connus au cinquième appui.

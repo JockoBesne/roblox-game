@@ -15,11 +15,11 @@ local ShinyText = {}
 
 -- colors : les couleurs qui coulent, en boucle ; wave : hauteur de la vague (en parts de lettre) ; shake : tremblement (degrés).
 export type Look = { colors: { Color3 }, wave: number, shake: number }
-type Letter = { label: TextLabel, scale: UIScale, band: UIGradient, x: number }
+type Letter = { label: TextLabel, scale: UIScale, band: UIGradient, x: number, cell: number }
 export type Word = { frame: Frame, scale: UIScale, width: number, letters: { Letter } }
 
 local LETTER = 90 -- taille des lettres avant mise à l'échelle (px ; Roblox ne dépasse pas 100)
-local CELL = LETTER * 1.4 -- largeur du cadre d'une lettre
+local CELL = LETTER * 1.4 -- cadre d'une lettre
 local STAGGER = 0.045 -- s entre deux lettres
 local DROP = 0.24 -- s : chute d'une lettre
 local EVERY, CROSS = 1.9, 0.65 -- le reflet passe toutes les EVERY s, en CROSS s
@@ -89,14 +89,24 @@ function ShinyText.word(parent: Instance, name: string, value: string, zindex: n
 	local scale = Instance.new("UIScale")
 	scale.Parent = frame
 	local letters: { Letter } = {}
-	for first, last in utf8.graphemes(value) do
+	local pieces: { { number } } = {}
+	if value:find("[\214-\225]") then -- arabe… : les lettres se lient, on garde le mot entier (comme ArenaTitle)
+		pieces[1] = { 1, #value }
+	else
+		for first, last in utf8.graphemes(value) do
+			table.insert(pieces, { first, last })
+		end
+	end
+	for _, piece in pieces do
+		local first, last = piece[1], piece[2]
 		local char = value:sub(first, last)
 		if char ~= " " then
+			local cell = math.max(CELL, span(char) + CELL - LETTER)
 			local label = Cartoon.label(frame, "Letter", char, LETTER, nil, 7)
 			label.AutoLocalize = false -- sinon Roblox traduirait chaque lettre comme un mot
 			label.TextScaled = false
 			label.TextSize = LETTER
-			label.AnchorPoint, label.Size = Vector2.new(0.5, 0.5), UDim2.fromOffset(CELL, CELL)
+			label.AnchorPoint, label.Size = Vector2.new(0.5, 0.5), UDim2.fromOffset(cell, CELL)
 			label.ZIndex = #letters + 1
 			local shade = Instance.new("UIGradient")
 			shade.Rotation = 90
@@ -109,6 +119,7 @@ function ShinyText.word(parent: Instance, name: string, value: string, zindex: n
 				scale = pop,
 				band = ShinyText.gleam(label),
 				x = (span(value:sub(1, last)) - span(char) / 2) / width,
+				cell = cell,
 			})
 		end
 	end
@@ -140,7 +151,7 @@ function ShinyText.draw(word: Word, t: number, born: number, look: Look, size: n
 		letter.label.Rotation = 26 * (1 - fall) * (if i % 2 == 0 then 1 else -1)
 			+ look.shake * math.sin(t * 47 + i * 2.1) * math.sin(t * 5.3 + i)
 		letter.label.TextColor3 = ShinyText.tint(look.colors, letter.x * 0.75 - t * 0.45)
-		letter.band.Offset = Vector2.new((light - letter.x) * word.width / CELL, 0)
+		letter.band.Offset = Vector2.new((light - letter.x) * word.width / letter.cell, 0)
 	end
 end
 

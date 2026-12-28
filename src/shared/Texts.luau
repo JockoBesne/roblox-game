@@ -229,7 +229,7 @@ return {
 		Emotes = "An emote to show off in the hub and between rounds.",
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
-	ChestTap = "TAP !",
+	ChestTap = "TAP!",
 	ChestMythic = "MYTHIC", -- le coffre au-dessus du légendaire (nom provisoire)
 	ChestContinue = "TAP TO CONTINUE",
 
