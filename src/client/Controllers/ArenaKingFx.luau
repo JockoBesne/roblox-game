@@ -15,7 +15,7 @@ local RunService = game:GetService("RunService")
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Sounds = require(script.Parent.Sounds)
 
-local ArenaKingFx = {}
+local ArenaKingFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 -- Images à publier au nom du groupe ; vide : rien ne s'affiche à cet endroit.
 local IMAGES = {

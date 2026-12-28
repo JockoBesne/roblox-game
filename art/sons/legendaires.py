@@ -95,10 +95,43 @@ def roi_cloches():  # cloches claires qui montent, accord de cristal et de voix,
         (T_COURONNE, choir((0, 7, 12, 16), 1.5, 0.06, 0.9) * 0.4), *pieces(1.6, 13, T_COURONNE + 0.12)), 1.2, 0.28)
 
 
+T_ECLAIR = 0.02  # la tempête part tout de suite : les balles éclatent au même instant (AuraStormFx)
+
+
+def claque(force=1.0, aigu=7000):  # l'éclair : un claquement sec, puis de l'électricité qui s'éparpille
+    d = 0.5
+    return mix(d, (0, noise(0.12, 700, aigu) * np.exp(-time(0.12) / 0.022) * 0.9 * force), (0, glide(0.3, 420, 110, 0.08) * 0.8 * force),
+        (0.03, forme(crepite(0.4, 26, 1200, 6000), (0, 1), (0.4, 0)) * 0.3 * force))
+
+
+def eclats(n, debut, fin, haut=(1300, 3000), force=0.16):  # les balles qui éclatent l'une après l'autre, de tous les côtés
+    return [(debut + (fin - debut) * i / n + rng.uniform(0, 0.02), bell(rng.uniform(*haut), 0.3, 0.07, force), rng.uniform(-0.8, 0.8)) for i in range(n)]
+
+
+def tempete_cristal():  # A : claquement clair, notes de cristal qui se répandent avec la vague
+    gamme = [(T_ECLAIR + 0.06 + 0.06 * i, verre(s, 1.0, 0.46 - 0.025 * i), (-1) ** i * (0.15 + 0.08 * i)) for i, s in enumerate((24, 19, 16, 12, 16, 19, 24, 28, 31))]
+    accord = [(T_ECLAIR, bell(note(s), 1.3, 0.45, 0.24)) for s in (0, 7, 12, 16)]
+    return salle(mix(1.9, (T_ECLAIR, claque(1.4, 6000)), *accord, *gamme, *eclats(9, 0.06, 0.4)), 1.1, 0.28)
+
+
+def tempete_harpe():  # B : une harpe électrique qui part dans tous les sens, un souffle qui court au loin
+    cordes = [(T_ECLAIR + 0.035 * i, corde(s, 1.2, 0.34), (-1) ** i * 0.6) for i, s in enumerate((0, 7, 12, 16, 19, 24, 28, 31, 36))]
+    souffle = forme(vent(0.9, lambda t: 700 * 2 ** (2 * t), 0.9), (0, 0.9), (0.15, 1), (0.9, 0))
+    return salle(mix(1.9, (T_ECLAIR, claque(1.7, 5000)), *cordes, (T_ECLAIR, souffle * 0.35), *eclats(9, 0.06, 0.4, (900, 2200), 0.12)), 1.0, 0.25)
+
+
+def tempete_tonnerre():  # C : un vrai coup de tonnerre, rond, avec un choeur clair au-dessus
+    return salle(mix(2.4, (T_ECLAIR, claque(1.8, 7000)), (T_ECLAIR, boum(1.5, 0.6) * 0.55), (T_ECLAIR + 0.03, choir((0, 7, 12, 16), 1.5, 0.08, 1.0) * 0.5),
+        *eclats(12, 0.05, 0.5)), 1.5, 0.3)
+
+
 SONS = {
     "PhenixC": dict(f=phenix, dit="Clochettes qui montent, cri chanté comme une flûte"),  # garder ces noms : ils fixent le hasard, donc le son exact
     "BouclierA": dict(f=bouclier_cristal, dit="Huit notes de cristal qui montent, puis la bulle se referme : clair et précieux", pic=T_FERME),
     "RoiA": dict(f=roi_cloches, dit="Cloches claires qui montent, accord chanté quand la couronne s'arrête, pièces qui tintent", pic=T_COURONNE),
+    "TempeteA": dict(f=tempete_cristal, dit="Un claquement clair, puis des notes de cristal qui se répandent", pic=T_ECLAIR),
+    "TempeteB": dict(f=tempete_harpe, dit="Une harpe électrique qui part dans tous les sens, un souffle qui s'éloigne", pic=T_ECLAIR),
+    "TempeteC": dict(f=tempete_tonnerre, dit="Un coup de tonnerre rond, avec un choeur clair au-dessus", pic=T_ECLAIR),
     "BouclierBrise": dict(f=bouclier_brise, dit="La bulle bloque une balle : du verre fin qui éclate"),
 }
 

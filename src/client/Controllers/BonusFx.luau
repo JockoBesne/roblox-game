@@ -7,9 +7,9 @@
 -- - Vie en plus : gerbe rose qui monte de la poitrine.
 -- - Bouclier bulle : bulle autour du personnage tant qu'elle est prête, qui éclate quand elle bloque une balle.
 -- - Jokers (effet durable) : contour lumineux du personnage à la couleur de la carte, plus
---   Fantôme : volutes bleues ; Phénix : braises qui montent ; Roi de l'arène : aura dorée (déjà dans CharacterFx).
+--   Fantôme : volutes bleues ; Phénix : braises qui montent ; Roi de l'arène : pièces d'or (ArenaKingFx).
 -- - Cartes de #227. Les ondes sont des anneaux au sol, à la taille réelle de l'effet : elles ne cachent pas les balles.
---   Onde de choc : anneau bleu. Tempête d'aura : deux grands anneaux dorés, larges comme l'arène. Sans-faute : une médaille
+--   Onde de choc : anneau bleu. Tempête d'aura : des éclairs vers chaque balle (AuraStormFx). Sans-faute : une médaille
 --   s'envole au-dessus de la tête. Aimant à frissons : anneau rose à chaque esquive, large comme la zone. Élan : traits de
 --   vent dans le dos. Dos au mur : un cœur bat sur la poitrine quand il n'en reste qu'un. Artiste : taches de peinture au
 --   sol à chaque figure. Bulle d'aura : l'aura se resserre et devient une bulle violette. Pacte du vampire : des
@@ -24,6 +24,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local AuraStormFx = require(script.Parent.AuraStormFx)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local CharacterFx = require(script.Parent.CharacterFx)
@@ -537,6 +538,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			character:WaitForChild("Humanoid", 10)
 			character:WaitForChild("UpperTorso", 10) -- torso() : les effets du torse ne doivent pas changer de pièce ensuite
 			refresh(target, true)
+			AuraStormFx.update(target)
 		end),
 		on("Bonuses", function()
 			local character = target.Character
@@ -558,6 +560,7 @@ local function watch(target: Player): { RBXScriptConnection }
 				updateBubble(target, character, false)
 			end
 			updateHeart(target)
+			AuraStormFx.update(target)
 		end),
 		on("Joker", function()
 			refresh(target)
@@ -585,6 +588,7 @@ local function watch(target: Player): { RBXScriptConnection }
 		end),
 		on("AuraStorm", function()
 			refresh(target)
+			AuraStormFx.update(target)
 		end),
 		on("ShockwaveAt", function()
 			local at, feet = chestOf(target), feetOf(target)
@@ -595,22 +599,7 @@ local function watch(target: Player): { RBXScriptConnection }
 			end
 		end),
 		on("AuraStormAt", function()
-			local at, feet = chestOf(target), feetOf(target)
-			if at and feet then
-				local _, radius = Ballistics.arena()
-				local colors = ColorSequence.new(Color3.new(1, 1, 1), GOLD)
-				CharacterFx.ring(feet, colors, radius * 2, 0.9)
-				task.delay(
-					0.2,
-					CharacterFx.ring,
-					feet + Vector3.new(0, 0.03, 0),
-					ColorSequence.new(GOLD),
-					radius * 2,
-					0.9
-				)
-				CharacterFx.shockwave(at, GOLD, 12, 0.4)
-				CharacterFx.sparks(at, 24, GOLD)
-			end
+			AuraStormFx.strike(target)
 		end),
 		on("MomentumUntil", function()
 			updateMomentum(target)
@@ -727,6 +716,7 @@ function BonusFx.start()
 			end
 		end
 		connections[target] = nil
+		AuraStormFx.forget(target)
 		local bubble = bubbles[target]
 		if bubble then
 			bubble:Destroy()

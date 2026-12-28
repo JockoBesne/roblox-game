@@ -54,6 +54,7 @@ export type Name =
 	| "EternalShield"
 	| "EternalBreak"
 	| "ArenaKing"
+	| "AuraStorm"
 
 export type Move =
 	"Jump"
