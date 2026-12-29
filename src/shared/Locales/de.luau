@@ -668,6 +668,8 @@ return {
 	["Daily.Done"] = "ABGEHOLT",
 	["Daily.Hint"] = "Jede überstandene Welle gibt auch %d Stern für deinen Pass!",
 
+	["Group.Join"] = "GRUPPE BEITRETEN",
+	["Group.Bonus"] = "+%d %% MÜNZEN",
 	["Gift.Title"] = "TAGESGESCHENK",
 	["Gift.Day"] = "TAG %d",
 	["Gift.Claim"] = "ABHOLEN",

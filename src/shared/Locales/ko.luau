@@ -675,6 +675,8 @@ return {
 	["Daily.Done"] = "받음",
 	["Daily.Hint"] = "웨이브를 넘길 때마다 패스용 별 %d개도 받아요!",
 
+	["Group.Join"] = "그룹 가입하기",
+	["Group.Bonus"] = "코인 +%d%%",
 	["Gift.Title"] = "오늘의 선물",
 	["Gift.Day"] = "%d일차",
 	["Gift.Claim"] = "받기",

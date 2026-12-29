@@ -676,6 +676,8 @@ return {
 	["Daily.Done"] = "已领取",
 	["Daily.Hint"] = "每撑过一波还能获得%d颗通行证星星！",
 
+	["Group.Join"] = "加入群组",
+	["Group.Bonus"] = "金币 +%d%%",
 	["Gift.Title"] = "每日礼物",
 	["Gift.Day"] = "第%d天",
 	["Gift.Claim"] = "领取",

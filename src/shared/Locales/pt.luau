@@ -655,6 +655,8 @@ return {
 	["Daily.Done"] = "RECEBIDO",
 	["Daily.Hint"] = "Cada onda vencida também dá %d estrela para o seu passe!",
 
+	["Group.Join"] = "ENTRE NO GRUPO",
+	["Group.Bonus"] = "+%d%% DE MOEDAS",
 	["Gift.Title"] = "PRESENTE DO DIA",
 	["Gift.Day"] = "DIA %d",
 	["Gift.Claim"] = "PEGAR",
