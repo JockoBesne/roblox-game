@@ -39,7 +39,7 @@ local function inWave(): boolean
 end
 
 local function busy(playerGui: Instance): boolean
-	return inWave() or playerGui:FindFirstChild("BonusCards") ~= nil
+	return inWave() or playerGui:FindFirstChild("BonusCards") ~= nil or playerGui:FindFirstChild("ChestOpening") ~= nil -- son voile cacherait le bandeau
 end
 
 -- Milieu du bandeau : en haut au hub et sur le récap ; en partie, sous le personnage (les annonces sont au-dessus).
@@ -112,7 +112,7 @@ local function show(playerGui: Instance, achievement: AchievementList.Achievemen
 
 	local stay = if #waiting >= CROWD then RUSHED else STAY
 	local started = os.clock()
-	while os.clock() - started < stay and not inWave() do
+	while os.clock() - started < stay and not busy(playerGui) do
 		task.wait(0.1)
 	end
 	local read = os.clock() - started >= math.min(stay, RUSHED)

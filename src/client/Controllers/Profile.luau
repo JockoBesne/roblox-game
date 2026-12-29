@@ -129,25 +129,6 @@ local function gridOf(parent: Instance, view: View, columns: number, ratio: numb
 	return s
 end
 
--- Vide une grille avant de la redessiner. À la manette, la case choisie est retrouvée par son nom une fois refaite.
-local function clearButtons(parent: Instance)
-	local chosen = GuiService.SelectedObject
-	if chosen and chosen.Parent == parent then
-		local name = chosen.Name
-		task.defer(function()
-			local same = parent:FindFirstChild(name)
-			if same and same:IsA("GuiObject") then
-				GuiService.SelectedObject = same
-			end
-		end)
-	end
-	for _, child in parent:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
-	end
-end
-
 local function decode(name: string): any
 	local raw = player:GetAttribute(name)
 	local ok, data = pcall(HttpService.JSONDecode, HttpService, if typeof(raw) == "string" then raw else "{}")
@@ -435,7 +416,7 @@ local function cardPage(page: Frame, view: View, openTrophies: () -> ()): () -> 
 			return -- rien de nouveau : seuls les ✓ changent
 		end
 		unlocked = #list
-		clearButtons(badges)
+		Juice.clear(badges)
 		table.clear(marks)
 		local order: { [string]: number } = {}
 		for i, achievement in list do
@@ -470,7 +451,7 @@ local function cardPage(page: Frame, view: View, openTrophies: () -> ()): () -> 
 
 	-- Un titre par case : sa médaille, son ruban, la condition ; pas encore gagné, son avancée.
 	local function drawTitles()
-		clearButtons(titles)
+		Juice.clear(titles)
 		local worn = player:GetAttribute("Title")
 		local got, all = 0, 0
 		for i, entry in Achievements.entries() do
@@ -574,7 +555,7 @@ local function cardPage(page: Frame, view: View, openTrophies: () -> ()): () -> 
 		noBadges.Visible, see.Visible = false, false
 		for _, id in { "AvatarBorder", "CardBorder" } do
 			if showing ~= id and borderMarks[id] then
-				clearButtons(grids[id]) -- cadres animés : ils ne tournent pas derrière un autre onglet
+				Juice.clear(grids[id]) -- cadres animés : ils ne tournent pas derrière un autre onglet
 				local cells: { [string]: any } = borderMarks :: any
 				cells[id] = nil
 			end
@@ -1020,7 +1001,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 	local function drawSlots(all: { [string]: string })
 		slotRow.Visible = category == "Emotes"
 		place(grid, 0.01, if slotRow.Visible then 0.25 else 0.015, 0.98, if slotRow.Visible then 0.735 else 0.97)
-		clearButtons(slotRow)
+		Juice.clear(slotRow)
 		if not slotRow.Visible then
 			return
 		end
@@ -1092,7 +1073,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 		for id, b in buttons do
 			paintTab(b, id == category)
 		end
-		clearButtons(grid)
+		Juice.clear(grid)
 		local count = 0
 		for i, item in Catalog.all do
 			if item.category ~= category or not table.find(ownedIds, item.id) then

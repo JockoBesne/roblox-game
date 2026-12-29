@@ -924,11 +924,7 @@ function Shop.start()
 	end
 
 	local function drawFilters()
-		for _, child in filters:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
+		Juice.clear(filters)
 		local counts: { [string]: number } = {}
 		local total = 0
 		for _, item in onSale do
@@ -993,11 +989,7 @@ function Shop.start()
 		local list = visibleItems()
 		soon.Visible = #list == 0
 		drawFilters()
-		for _, child in grid:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
+		Juice.clear(grid)
 		table.clear(outlines)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))

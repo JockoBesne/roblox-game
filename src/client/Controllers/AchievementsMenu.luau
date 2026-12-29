@@ -369,11 +369,7 @@ function AchievementsMenu.start()
 		end
 		totalText.Text = `{got} / {#entries}`
 
-		for _, child in families:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
+		Juice.clear(families)
 		for order, family in AchievementList.families do
 			local counts = perFamily[family.id] or { 0, 0 }
 			local active = family.id == current
@@ -416,11 +412,7 @@ function AchievementsMenu.start()
 			end)
 		end
 
-		for _, child in grid:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
+		Juice.clear(grid)
 		if selected == nil then
 			for _, entry in entries do
 				if entry.achievement.family == current then

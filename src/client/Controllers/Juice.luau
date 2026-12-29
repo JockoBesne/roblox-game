@@ -338,7 +338,7 @@ end
 
 function glide(gui: GuiObject)
 	local glass = glasses[gui]
-	if not glass or glass.busy or wave() or not onScreen(gui) then
+	if not glass or glass.busy or wave() or GuiService.ReducedMotionEnabled or not onScreen(gui) then
 		return
 	end
 	local streaks = glass.streaks
@@ -523,6 +523,25 @@ local function headline(window: GuiObject): { GuiObject }
 		end
 	end
 	return list
+end
+
+-- Vide une grille avant de la redessiner. À la manette, la case choisie est retrouvée par son nom une fois refaite.
+function Juice.clear(parent: Instance)
+	local chosen = GuiService.SelectedObject
+	if chosen and chosen.Parent == parent then
+		local name = chosen.Name
+		task.defer(function()
+			local same = parent:FindFirstChild(name)
+			if same and same:IsA("GuiObject") then
+				GuiService.SelectedObject = same
+			end
+		end)
+	end
+	for _, child in parent:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
 end
 
 function Juice.close(gui: GuiObject, done: () -> ())
