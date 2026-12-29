@@ -308,8 +308,8 @@ return {
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 	},
-	-- Célébration de la mascotte du Stade (Controllers/Mascot), à publier au nom du groupe. Vide : elle ne bouge pas.
-	MascotAnimation = "",
+	-- Célébration de la mascotte du Stade (Controllers/Mascot), publiée au nom du groupe. Vide : elle ne bouge pas.
+	MascotAnimation = "rbxassetid://79177233469691",
 	-- Danse de César dans sa loge (Controllers/ScubaDance), publiée au nom du groupe. Vide : il reste debout.
 	CesarAnimation = "rbxassetid://106035137075540",
 
