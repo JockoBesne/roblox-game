@@ -73,7 +73,7 @@ local DRAWINGS: { [string]: { number } } = {
 	Emotes = XPBar.NOTE,
 }
 -- Lots et pièces : leur case dans la planche (art/monnaie/paquets.png, 3 x 2) et leur couleur, plus riche à chaque palier.
-local PACKS_SHEET, PACKS_CELL = "", 320 -- px
+local PACKS_SHEET, PACKS_CELL = "rbxassetid://109030524828101", 320 -- px
 local PACKS: { [string]: { cell: Vector2, rarity: Catalog.Rarity } } = {
 	Coins1000 = { cell = Vector2.new(0, 0), rarity = "Common" },
 	Coins5000 = { cell = Vector2.new(1, 0), rarity = "Rare" },

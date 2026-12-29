@@ -20,8 +20,9 @@ local PassArt = require(script.Parent.PassArt)
 local Badge = {}
 
 -- Images : art/succes/exporter.py, mêmes ordres de cases.
-local FRAMES, FRAME_CELL = "", 256 -- cadres.png, 4 x 3
-local DRAWINGS, HIDDEN, CELL = "", "", 128 -- dessins.png, 8 x 8, puis caches.png, 8 x 4
+local FRAMES, FRAME_CELL = "rbxassetid://82447827455017", 256 -- cadres.png, 4 x 3
+-- dessins.png, 8 x 8, puis caches.png, 8 x 4
+local DRAWINGS, HIDDEN, CELL = "rbxassetid://103538549544335", "rbxassetid://99911862344307", 128
 
 type Look = {
 	ring: Cartoon.Pair,

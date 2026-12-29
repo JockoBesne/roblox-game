@@ -142,7 +142,7 @@ function Cartoon.label(
 end
 
 -- La pièce du jeu, la même partout : carrée, centrée sur sa position, taille en part de la hauteur du parent.
-local COIN = "" -- art/monnaie/piece.png
+local COIN = "rbxassetid://136172010091584" -- art/monnaie/piece.png
 function Cartoon.coin(parent: Instance, zindex: number?): ImageLabel
 	local coin = Instance.new("ImageLabel")
 	coin.Name = "Coin"
