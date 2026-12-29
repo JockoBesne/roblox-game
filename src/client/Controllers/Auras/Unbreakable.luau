@@ -79,10 +79,11 @@ local function gesteAura(t: number): Geste
 	}
 end
 
--- Cadre d'un os : y de a vers b, x vers l'extérieur du corps.
-local function segment(a: Vector3, b: Vector3, dehors: Vector3, s: number): CFrame
+-- Cadre d'un os : y de a vers b, x vers l'extérieur du corps. `normale` : celle du plan du bras, pour que l'os ne se retourne
+-- jamais d'un coup pendant une frappe.
+local function segment(a: Vector3, b: Vector3, normale: Vector3, s: number): CFrame
 	local y = (b - a).Unit
-	return CFrame.fromMatrix(a, s * (dehors - y * dehors:Dot(y)).Unit, y)
+	return CFrame.fromMatrix(a, s * normale:Cross(y), y)
 end
 
 -- Pose le gardien ; rend la place de ses poings et de sa rosace.
@@ -97,8 +98,9 @@ local function poser(pieces: Kit.Pieces, centre: CFrame, t: number, g: Geste): {
 		local d = math.min((cible - epaule).Magnitude, 2 * OS - 0.02)
 		local coude = epaule + n * d / 2 + (dehors - n * dehors:Dot(n)).Unit * math.sqrt(OS ^ 2 - d * d / 4)
 		local main = epaule + n * d
-		local avant = segment(coude, main, dehors, s)
-		membres["Bras" .. l] = segment(epaule, coude, dehors, s)
+		local normale = n:Cross(dehors).Unit
+		local avant = segment(coude, main, normale, s)
+		membres["Bras" .. l] = segment(epaule, coude, normale, s)
 		membres["Avant" .. l], membres["Poing" .. l] = avant, avant.Rotation + main
 	end
 	local cadres: { [string]: CFrame }, suivis: { [string]: Vector3 } = {}, {}
