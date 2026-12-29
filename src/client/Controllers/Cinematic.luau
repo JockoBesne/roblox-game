@@ -1,6 +1,6 @@
 --!strict
--- Cinématique d'arrivée dans une arène, côté affichage : la caméra passe devant les personnages du décor (public,
--- cerf, androïdes, César, vampire), puis descend se placer derrière le joueur.
+-- Cinématique d'arrivée dans une arène, côté affichage : la caméra passe devant les personnages du décor (public et
+-- mascotte, cerf, androïdes, César, vampire), puis descend se placer derrière le joueur.
 -- - Lobby (1re arène) : passage tant que le serveur attend le groupe (Systems/Round), descente pendant « Prêt… » ;
 -- - Reveal (arènes suivantes) : passage, puis descente avant la vague. Dans le Colisée, la caméra arrive de
 --   l'extérieur et entre par une arcade dont la porte s'ouvre (décor : blender/entree_colisee.luau).
@@ -16,6 +16,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Mascot = require(script.Parent.Mascot)
 local Settings = require(script.Parent.Settings)
 
 local Cinematic = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -109,15 +110,18 @@ local function enterColosseum(t: number): (Vector3, number, number, number)
 	return place, yaw, pitch, smooth((130 - radius) / 30)
 end
 
+local MASCOT_AT = 4 -- s : la mascotte du Stade part en courant quand la caméra arrive sur elle (Controllers/Mascot)
+
 -- Étapes : secondes, place de la caméra, point regardé. La dernière étape, lointaine, garde un mouvement lent si l'attente
 -- du groupe dure. Durée utile = Config.Arena.RevealDuration moins la descente (DIVE + 0,5).
-local DEFAULT = path({ -- Stade : au ras du public, la coupe, puis recul au-dessus du terrain
+local DEFAULT = path({ -- Stade : au ras du public, la coupe, puis la mascotte en face et sa célébration
 	key(0, -24, 40, 62, -66, 44, 56),
-	key(2.2, -46, 38, 34, -76, 40, 0),
-	key(4.2, -46, 37, 8, -76, 38, -4),
-	key(7, 16, 38, 14, -30, 10, 0),
-	key(11, 38, 36, 0, 0, 0, 0),
-	key(16, 34, 36, -20, 0, 0, 0),
+	key(1.5, -45, 38, 34, -76, 40, 2),
+	key(2.7, -42, 37.5, 10, -76, 38, -4),
+	key(4.1, 4, 41, 14, 72, 38, -3),
+	key(5.6, 40, 41, 12, 78, 38, 0),
+	key(7.5, 50, 40, 9, 78, 38, 0),
+	key(16, 46, 40, -12, 78, 38, 0),
 })
 local FLIGHTS: { [string]: Flight } = {
 	Forest = path({ -- le cerf, de face puis de profil
@@ -241,6 +245,9 @@ local function begin(untilDive: number, planned: number)
 	startedAt = now - math.max(planned - untilDive, 0)
 	turn = 0
 	flight = FLIGHTS[currentTheme()] or DEFAULT
+	if flight == DEFAULT then
+		Mascot.celebrate(startedAt + MASCOT_AT - now)
+	end
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
 end
 
