@@ -10,6 +10,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Freeze = require(script.Parent.Freeze)
@@ -57,10 +58,10 @@ function GiftMenu.start()
 	gui.DisplayOrder = 12 -- comme les autres menus du hub
 	gui.Parent = playerGui
 
-	local openButton = HubButtons.new(gui, "Gift", "🎁", PINK, compact)
+	local openButton = HubButtons.new(gui, "Gift", "", PINK, compact)
 	local setBadge = PassArt.badge(openButton)
-	local present = openButton:FindFirstChild("Label") :: TextLabel
-	Juice.alive(present, "Swing")
+	local present = Badge.icon(openButton, "Day7")
+	place(present, 0.5, 0.45, 0.86, 0.86)
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
@@ -93,7 +94,8 @@ function GiftMenu.start()
 
 	local headerH = 0.15
 	local header = Cartoon.header(window, headerH, radius)
-	Cartoon.title(header, T.Title, 0.04, 0.6)
+	place(Badge.icon(header, "Day7"), 0.07, 0.5, 1.05, 1.05)
+	Cartoon.title(header, T.Title, 0.14, 0.5)
 	local purse = box(header, "Coins", Cartoon.ROW, true)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
 	place(purse, 0.92, 0.5, 0.23, 0.6)

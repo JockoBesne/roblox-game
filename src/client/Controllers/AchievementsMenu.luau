@@ -3,7 +3,8 @@
 -- Familles à gauche avec leur avancement, médaillons de la famille au milieu, succès choisi en grand à droite :
 -- condition, avancée (barre), titre qu'il donne et bouton pour le porter. Données : Controllers/Achievements.
 -- Second onglet, ARÈNES : les 5 arènes, ce que leur entraînement rapporte et le niveau du joueur (Controllers/Arenas).
--- Ouverture : bouton SUCCÈS du menu de gauche (Controllers/HubButtons). Menu ouvert : le joueur ne bouge plus (Freeze).
+-- Pastille rouge sur le bouton et sur la famille : succès obtenus pas encore regardés (Achievements.isNew).
+-- Ouverture : bouton SUCCÈS du menu de gauche (Controllers/HubButtons), ou AchievementsMenu.open(). Menu ouvert : le joueur ne bouge plus (Freeze).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -19,6 +20,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Juice = require(script.Parent.Juice)
+local PassArt = require(script.Parent.PassArt)
 local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -43,7 +45,10 @@ local FAMILY_ICONS: { [AchievementList.Family]: string } = {
 	Hidden = "Lock",
 }
 
-local AchievementsMenu = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
+local AchievementsMenu = {
+	Place = "Hub", -- hub seulement (Shared/Bootstrap)
+	open = function() end, -- remplacée par start(), une fois la fenêtre construite
+}
 
 local function box(parent: Instance, name: string): Frame
 	local f = Instance.new("Frame")
@@ -95,6 +100,15 @@ function AchievementsMenu.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local openButton = HubButtons.new(gui, "Achievements", T.Open, Cartoon.VIOLET, compact)
+	local setNew = PassArt.badge(openButton)
+	local function countNew()
+		local count = 0
+		for _, entry in Achievements.entries() do
+			count += if Achievements.isNew(entry.achievement.id) then 1 else 0
+		end
+		setNew(count)
+	end
+	countNew()
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
@@ -137,11 +151,15 @@ function AchievementsMenu.start()
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.title(header, T.Title .. Texts.TitleMark, 0.03, if compact then 0.28 else 0.35)
+	local title = HubButtons.title(header, "Achievements", T.Title .. Texts.TitleMark, if compact then 0.31 else 0.385)
 	local tabs: { [string]: TextButton } = {}
 	for i, tab in { { id = "Badges", text = T.Open }, { id = "Arenas", text = Texts.Arenas.Tab } } do
 		local b = Cartoon.button(header, tab.id, tab.text, Cartoon.ROW, 24)
 		Juice.sound(b, "UiTab")
+		Cartoon.withIcon(
+			b,
+			if tab.id == "Arenas" then Badge.icon(b, "Gladiator") else HubButtons.icon(b, "Achievements")
+		)
 		b.AnchorPoint = Vector2.new(0, 0.5)
 		place(b, (if compact then 0.327 else 0.398) + (i - 1) * 0.156, 0.5, 0.14, 0.56)
 		tabs[tab.id] = b
@@ -252,6 +270,7 @@ function AchievementsMenu.start()
 
 	local current: string = AchievementList.families[1].id
 	local selected: string? = nil -- id du succès affiché à droite
+	local recent: { [string]: boolean } = {} -- étiquette « nouveau » : tant qu'on reste sur la famille
 	local shown: string? = nil -- le dernier dessiné à droite : un autre arrive avec une animation
 
 	local function entryOf(id: string, entries: { Achievements.Entry }): Achievements.Entry?
@@ -322,6 +341,23 @@ function AchievementsMenu.start()
 		local entries = Achievements.entries()
 		local got = 0
 		local perFamily: { [string]: { number } } = {}
+		local news: { [string]: number } = {}
+		local seen = {}
+		for _, entry in entries do
+			local a = entry.achievement
+			if Achievements.isNew(a.id) then
+				if a.family == current then
+					recent[a.id] = true
+					table.insert(seen, a.id)
+				else
+					news[a.family] = (news[a.family] or 0) + 1
+				end
+			end
+		end
+		if #seen > 0 then
+			Achievements.see(seen)
+			countNew()
+		end
 		for _, entry in entries do
 			local f = perFamily[entry.achievement.family] or { 0, 0 }
 			f[2] += 1
@@ -364,10 +400,12 @@ function AchievementsMenu.start()
 			count.Position = UDim2.fromScale(0.95, 0.44)
 			count.Size = UDim2.fromScale(0.26, 0.5)
 			count.TextXAlignment = Enum.TextXAlignment.Right
+			PassArt.badge(b)(news[family.id] or 0)
 			Juice.sound(b, "UiTab")
 			b.Activated:Connect(function()
 				current = family.id
 				selected = nil
+				table.clear(recent)
 				grid.CanvasPosition = Vector2.zero
 				local pad = GuiService.SelectedObject ~= nil
 				redraw()
@@ -418,6 +456,19 @@ function AchievementsMenu.start()
 					1.5
 				)
 				place(caption, 0, 0.78, 1, 0.16)
+				if recent[a.id] then
+					local tag = PassArt.box(cell, "New", Cartoon.RED, true)
+					tag.AnchorPoint = Vector2.new(0.5, 0.5)
+					tag.Rotation = -8
+					tag.ZIndex = 4
+					place(tag, 0.3, 0.1, 0.56, 0.15)
+					Cartoon.corner(tag, UDim.new(0.35, 0))
+					Cartoon.outline(tag, 2.5)
+					local text = Cartoon.label(tag, "Text", T.New, 18, nil, 1.5)
+					text.ZIndex = 5
+					place(text, 0.08, 0.12, 0.84, 0.7)
+					Juice.alive(tag, "Beat", "Often")
+				end
 				Cartoon.corner(cell, UDim.new(0, 12))
 				local ring = Instance.new("UIStroke") -- choisi : cadre blanc autour de la case
 				ring.Name = "Chosen"
@@ -503,6 +554,19 @@ function AchievementsMenu.start()
 			release = Freeze.hold("AchievementsOpen", function()
 				setOpen(false)
 			end)
+			table.clear(recent)
+			for _, entry in Achievements.entries() do -- quelque chose de neuf : on ouvre dessus
+				if Achievements.isNew(entry.achievement.id) then
+					current, selected = entry.achievement.family, entry.achievement.id
+					for order, family in AchievementList.families do
+						if family.id == current then
+							local step = if compact then 48 else 60 -- bouton et écart
+							families.CanvasPosition = Vector2.new(0, math.max(order - 3, 0) * step)
+						end
+					end
+					break
+				end
+			end
 			showTab("Badges")
 			animate(true)
 		else
@@ -519,6 +583,9 @@ function AchievementsMenu.start()
 	openButton.Activated:Connect(function()
 		setOpen(true)
 	end)
+	AchievementsMenu.open = function()
+		setOpen(true)
+	end
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)
@@ -539,6 +606,7 @@ function AchievementsMenu.start()
 		end
 	end
 	Achievements.changed.connect(later)
+	Achievements.changed.connect(countNew)
 	player:GetAttributeChangedSignal("BestArena"):Connect(later)
 	player:GetAttributeChangedSignal("XP"):Connect(later)
 	player:GetAttributeChangedSignal("Title"):Connect(function()

@@ -111,6 +111,7 @@ function PassArt.badge(parent: GuiObject): (number) -> ()
 	Cartoon.outline(dot, 2)
 	local text = Cartoon.label(dot, "Count", "", 20, nil, 1.5)
 	PassArt.place(text, 0.1, 0.12, 0.8, 0.76)
+	text.ZIndex = 6 -- fenêtres en ZIndexBehavior Global : sinon derrière sa pastille
 	return function(count: number)
 		dot.Visible = count > 0
 		text.Text = tostring(count)

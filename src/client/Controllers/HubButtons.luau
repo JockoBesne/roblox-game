@@ -53,7 +53,7 @@ local HEIGHT = 0.598 -- du haut de PASS au bas des tuiles
 type Slot = { y: number, right: boolean?, tile: boolean?, beside: boolean? } -- y : milieu du bouton, 0 = haut du menu
 local SLOTS: { [string]: Slot } = {
 	Pass = { y = 0.044 },
-	Gift = { y = 0.044, beside = true }, -- petit carré à droite de PASS ; son texte est un émoji
+	Gift = { y = 0.044, beside = true }, -- petit carré à droite de PASS ; son dessin est posé par Controllers/GiftMenu
 	Profile = { y = 0.163 },
 	Group = { y = 0.163, beside = true }, -- sous le cadeau ; élargi par Controllers/GroupButton
 	Shop = { y = 0.282 },
@@ -76,6 +76,14 @@ function HubButtons.icon(parent: Instance, name: string): ImageLabel
 	image.Parent = parent
 	Juice.alive(image, MOVES[name])
 	return image
+end
+
+-- Titre d'une fenêtre, avec le pictogramme de son bouton ; `width` : jusqu'où il va, en part du bandeau.
+function HubButtons.title(header: Instance, name: string, text: string, width: number): TextLabel
+	local icon = HubButtons.icon(header, name)
+	icon.Position = UDim2.fromScale(0.05, 0.5)
+	icon.Size = UDim2.fromScale(1.12, 1.12)
+	return Cartoon.title(header, text, 0.095, width - 0.095)
 end
 
 function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoon.Pair, compact: boolean): TextButton

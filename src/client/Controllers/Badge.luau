@@ -6,7 +6,8 @@
 -- - Pas encore obtenu : même forme en gris, dessin éteint, cadenas, sans animation.
 -- Badge.new(parent, achievement, unlocked, secret, still?) : un cadre carré (taille au choix de l'appelant) ; ses
 -- animations s'arrêtent quand il est détruit ; still : aucune animation (longues listes).
--- Badge.icon(parent, id) : le dessin seul (onglets). Pas de init/start : une boîte à outils pour les écrans.
+-- Badge.icon(parent, id) : le dessin seul (onglets, menus). Badge.empty(parent, id, texte) : liste vide, un dessin et une
+-- phrase. Pas de init/start : une boîte à outils pour les écrans.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -20,7 +21,7 @@ local Badge = {}
 
 -- Images : art/succes/exporter.py, mêmes ordres de cases.
 local FRAMES, FRAME_CELL = "", 256 -- cadres.png, 4 x 3
-local DRAWINGS, HIDDEN, CELL = "", "", 128 -- dessins.png, 8 x 8, puis caches.png, 8 x 3
+local DRAWINGS, HIDDEN, CELL = "", "", 128 -- dessins.png, 8 x 8, puis caches.png, 8 x 4
 
 type Look = {
 	ring: Cartoon.Pair,
@@ -73,6 +74,16 @@ local LOCKED_CORE: Cartoon.Pair = { Color3.fromHex("5a5384"), Color3.fromHex("2b
 local SECRET_CORE: Cartoon.Pair = { Color3.fromHex("5a4a96"), Color3.fromHex("1a1238") }
 
 Badge.LOOKS = LOOKS
+-- Dessin de chaque rayon de la boutique et du vestiaire (Texts.ShopCategories).
+Badge.CATEGORIES = {
+	Chests = "Chest",
+	Trails = "Comet",
+	Auras = "Combo350",
+	Figures = "FirstFigure",
+	Counters = "Sharpshooter",
+	Emotes = "Unbothered",
+	Offers = "Day7",
+} :: { [string]: string }
 
 -- Succès dans l'ordre des dessins (64 dans dessins.png, la suite dans caches.png) : id, fond clair en haut,
 -- foncé en bas, mouvement du dessin (Juice.alive).
@@ -157,7 +168,23 @@ local MEDALS = {
 	{ "FastStart", "7f8fff", "271e92", "Dash" },
 	{ "CloseCall", "5a8ad8", "253b9e", "Beat" },
 	{ "TripleJump", "ffd9a0", "d2721f", "Hop" },
+	-- Menus : pas des succès, seulement leur dessin (Badge.icon)
 	{ "Lock", "ffffff", "ffffff", "Swing" },
+	{ "Graph", "ffffff", "ffffff", "Hop" },
+	{ "Globe", "ffffff", "ffffff", "Swing" },
+	{ "Frame", "ffffff", "ffffff", "Swing" },
+	{ "Bar", "ffffff", "ffffff", "Beat" },
+	{ "Portrait", "ffffff", "ffffff", "Beat" },
+	{ "Phoenix", "ffffff", "ffffff", "Float" },
+	{ "Impact", "ffffff", "ffffff", "Beat" },
+	{ "Ribbon", "ffffff", "ffffff", "Swing" },
+	{ "Medal", "ffffff", "ffffff", "Swing" },
+	{ "Chest", "ffffff", "ffffff", "Shake" },
+	{ "Comet", "ffffff", "ffffff", "Dash" },
+	{ "EmptyBox", "ffffff", "ffffff", "Hop" },
+	{ "Pie", "ffffff", "ffffff", "Turn" },
+	{ "Screen", "ffffff", "ffffff", "Hop" },
+	{ "Speaker", "ffffff", "ffffff", "Beat" },
 }
 local FIRST_SHEET = 64
 local drawings: { [string]: { index: number, colors: Cartoon.Pair, move: Juice.Move } } = {}
@@ -201,6 +228,21 @@ function Badge.icon(parent: Instance, id: string, pace: (Juice.Pace | "Still")?)
 		Juice.alive(image, drawings[id].move, pace)
 	end
 	return image
+end
+
+-- Liste vide : le dessin qui flotte sur des rayons, la phrase dessous. Remplit `parent`.
+function Badge.empty(parent: Instance, id: string, text: string): Frame
+	local holder = PassArt.box(parent, "Empty")
+	holder.Size = UDim2.fromScale(1, 1)
+	local rays = PassArt.sprite(holder, "Rays", { Cartoon.WHITE[1], Cartoon.VIOLET[1] }, 0.5, 0.36, 1.1)
+	rays.ImageTransparency = 0.75
+	Juice.spin(rays, 30)
+	local icon = Badge.icon(holder, id, "Often")
+	PassArt.place(icon, 0.5, 0.36, 0.5, 0.5)
+	local label = Cartoon.label(holder, "Text", text, 26, nil, 2)
+	label.TextWrapped = true
+	PassArt.place(label, 0.04, 0.72, 0.92, 0.26)
+	return holder
 end
 
 function Badge.new(

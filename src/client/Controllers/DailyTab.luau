@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Juice = require(script.Parent.Juice)
@@ -24,16 +25,17 @@ local COLORS: { [string]: Cartoon.Pair } = {
 	Medium = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
 	Hard = { Color3.fromHex("ff6b8a"), Color3.fromHex("d1265c") },
 }
+-- Dessins de Controllers/Badge.
 local ICONS: { [Daily.Stat]: string } = {
-	Grazes = "💨",
-	Figures = "🤸",
-	Dashes = "⚡",
-	Jumps = "🦘",
-	Cards = "🃏",
-	BestCombo = "🔥",
-	Wave = "🌊",
-	Cups = "🥇",
-	Wins = "🏆",
+	Grazes = "CloseShave",
+	Figures = "FirstFigure",
+	Dashes = "FastStart",
+	Jumps = "TripleJump",
+	Cards = "Jackpot",
+	BestCombo = "Unstoppable",
+	Wave = "LockedIn",
+	Cups = "Veteran",
+	Wins = "MainCharacter",
 }
 
 type Slot = { challenge: Daily.Challenge, progress: number, claimed: boolean }
@@ -103,7 +105,8 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 	Cartoon.corner(timer, UDim.new(0.35, 0))
 	Cartoon.outline(timer, 3)
 	local timerText = Cartoon.label(timer, "Text", "", 22, Cartoon.YELLOW[1], 1.5)
-	place(timerText, 0.05, 0.16, 0.9, 0.6)
+	place(timerText, 0.15, 0.16, 0.81, 0.6)
+	place(Badge.icon(timer, "Overtime"), 0.075, 0.46, 1.15, 1.15)
 	local hint = Cartoon.label(page, "Hint", string.format(T.Hint, Pass.starsPerWave), 20, Cartoon.MUTED, 0)
 	hint.TextXAlignment = Enum.TextXAlignment.Right
 	place(hint, 0.38, 0.02, 0.61, 0.07)
@@ -131,8 +134,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 		place(medal, 0.5, 0.235, 0.29, 0.29)
 		Cartoon.corner(medal, UDim.new(0.5, 0))
 		Cartoon.outline(medal, line)
-		local icon = Cartoon.label(medal, "Icon", "", 90, nil, 0)
-		place(icon, 0.17, 0.14, 0.66, 0.66)
+		local icon: ImageLabel? = nil
 
 		local tag = box(card, "Difficulty", Cartoon.WHITE)
 		tag.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -177,7 +179,9 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 		local stars = chip(rewards, 2, 0.27, tostring(Pass.challengeStars[difficulty]))
 		place(stars:FindFirstChild("Text") :: TextLabel, 0.44, 0.2, 0.5, 0.6)
 		PassArt.sprite(stars, "Star", Cartoon.YELLOW, 0.24, 0.5, 0.95)
-		chip(rewards, 3, 0.38, string.format(T.XP, reward.xp))
+		local xp = chip(rewards, 3, 0.4, string.format(T.XP, reward.xp))
+		place(xp:FindFirstChild("Text") :: TextLabel, 0.34, 0.2, 0.62, 0.6)
+		place(Badge.icon(xp, "Level50"), 0.17, 0.48, 0.95, 0.95)
 
 		local claim = Cartoon.button(body, "Claim", "", Cartoon.GREEN, 28)
 		place(claim, 0.08, 0.76, 0.84, 0.2)
@@ -195,8 +199,14 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 			card.Visible = true
 			stars.Visible = not seasonOver()
 			local done = ready(slot)
-			icon.Text = ICONS[slot.challenge.stat]
-			Juice.alive(icon, if done then "Beat" else "Swing", if done then "Often" else nil)
+			if not before or before.challenge ~= slot.challenge or ready(before) ~= done then
+				if icon then
+					icon:Destroy()
+				end
+				local new = Badge.icon(medal, ICONS[slot.challenge.stat], if done then "Often" else nil)
+				place(new, 0.5, 0.46, 0.74, 0.74)
+				icon = new
+			end
 			description.Text = slot.challenge.description
 			count.Text = `{slot.progress} / {slot.challenge.goal}`
 			local share = slot.progress / slot.challenge.goal

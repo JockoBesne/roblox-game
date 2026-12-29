@@ -14,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Daily = require(ReplicatedStorage.Shared.Daily)
@@ -154,7 +155,8 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 	place(stripText, 0.05, 0.12, 0.9, 0.64)
 
 	local markSize = if gold then 0.36 else 0.2
-	local lock = PassArt.mark(button, "Lock", "🔒", Cartoon.ROW)
+	local lock = Badge.icon(button, "Lock", "Touch")
+	lock.Name = "Lock"
 	place(lock, 0.87, if gold then 0.2 else 0.12, markSize, markSize)
 	local veil = box(button, "Veil", Cartoon.WINDOW)
 	veil.BackgroundTransparency = 0.45
@@ -265,7 +267,7 @@ function PassMenu.start()
 	local headerH = if compact then 0.15 else 0.13
 	local yellow = Cartoon.YELLOW
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.title(header, T.Title .. Texts.TitleMark, 0.03, 0.36)
+	local title = HubButtons.title(header, "Pass", T.Title .. Texts.TitleMark, 0.4)
 	local tabs: { [string]: TextButton } = {}
 	local tabBadges: { [string]: (number) -> () } = {}
 	for i, tab in { { id = "Track", text = T.Tabs.Track }, { id = "Daily", text = T.Tabs.Daily } } do
@@ -273,6 +275,10 @@ function PassMenu.start()
 		b.AnchorPoint = Vector2.new(0, 0.5)
 		place(b, 0.42 + (i - 1) * 0.165, 0.5, 0.145, 0.56)
 		Juice.sound(b, "UiTab")
+		Cartoon.withIcon(
+			b,
+			if tab.id == "Track" then HubButtons.icon(b, "Pass") else Badge.icon(b, "ChallengeAccepted")
+		)
 		tabs[tab.id] = b
 		tabBadges[tab.id] = PassArt.badge(b)
 	end

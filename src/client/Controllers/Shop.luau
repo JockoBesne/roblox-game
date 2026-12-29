@@ -22,6 +22,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
@@ -301,18 +302,7 @@ function Shop.start()
 	local headerH = if compact then 0.15 else 0.13
 	local header = Cartoon.header(window, headerH, radius)
 
-	local icon = box(header, "Icon", Color3.new(1, 1, 1), 0)
-	icon.AnchorPoint = Vector2.new(0, 0.5)
-	icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	place(icon, 0.02, 0.5, 0.64, 0.64)
-	icon.Rotation = 8
-	Cartoon.paint(icon, Cartoon.RED, true)
-	Cartoon.corner(icon, UDim.new(0.25, 0))
-	Cartoon.outline(icon, 3)
-	local star = Cartoon.label(icon, "Star", "★", 30, Cartoon.YELLOW[1])
-	place(star, 0.15, 0.1, 0.7, 0.7)
-
-	Cartoon.title(header, Texts.ShopTitle .. Texts.TitleMark, if compact then 0.1 else 0.085, 0.4)
+	HubButtons.title(header, "Shop", Texts.ShopTitle .. Texts.TitleMark, 0.49)
 
 	local purse = box(header, "Coins", Color3.new(1, 1, 1), 0)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
@@ -533,8 +523,9 @@ function Shop.start()
 		end
 	end
 
-	local soon = Cartoon.label(catalog, "Soon", Texts.ShopEmpty, 34, Cartoon.MUTED, 0)
-	place(soon, 0.1, 0.4, 0.8, 0.15)
+	local soon = box(catalog, "Soon", Color3.new(), 1)
+	place(soon, 0.1, 0.26, 0.8, 0.46)
+	Badge.empty(soon, "EmptyBox", Texts.ShopEmpty)
 
 	-- Offres créées sur Roblox, dans l'ordre d'affichage ; prix en Robux par id d'offre, lus une fois.
 	local offers: { Catalog.Item } = {}
@@ -1033,6 +1024,7 @@ function Shop.start()
 			22
 		)
 		Juice.sound(tab, "UiTab")
+		Cartoon.withIcon(tab, Badge.icon(tab, Badge.CATEGORIES[category]))
 		tab.LayoutOrder = order
 		tab.Size = UDim2.fromScale(1, math.min(if compact then 0.15 else 0.12, 1 / #categories - 0.025))
 		tab.Activated:Connect(function()

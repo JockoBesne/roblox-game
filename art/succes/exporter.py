@@ -1,6 +1,6 @@
 # Médailles des succès (Controllers/Badge) : la forme du cadre dit la difficulté, chaque succès a son dessin.
-# python exporter.py -> cadres.png (4 x 3 cases de 256 px), dessins.png (8 x 8 cases de 128 px) et caches.png (8 x 3 cases de
-# 128 px : trophées cachés, cadenas), à publier sur Roblox au nom du groupe. Demande Edge ou Chrome.
+# python exporter.py -> cadres.png (4 x 3 cases de 256 px), dessins.png (8 x 8 cases de 128 px) et caches.png (8 x 4 cases de
+# 128 px : trophées cachés, cadenas, icônes des menus), à publier sur Roblox au nom du groupe. Demande Edge ou Chrome.
 # Ordre des cases : CADRES, DESSINS et CACHES ci-dessous, les mêmes que FRAMES et MEDALS dans Badge.
 import math, os, subprocess, tempfile
 INK='#1b1030' # Cartoon.INK
@@ -163,6 +163,22 @@ CACHES={
 'CloseCall':rond(50,50,44,'#8fe3ff')+rond(50,50,36,'#c9f4ff',0)+g(coeur(),25,27,.5)+l('M18 42C21 30 28 22 38 18','#fff',7),
 'TripleJump':''.join(p(f'M50 {y}L86 {y+26}V{y+42}L50 {y+18}L14 {y+42}V{y+26}z',c,5) for y,c in ((50,'#2a6bff'),(27,'#4fc3ff'),(4,'#c9f6ff'))),
 'Lock':p('M30 48V32a20 20 0 0 1 40 0V48','none',18)+l('M30 48V32a20 20 0 0 1 40 0V48','#e4e0f5',7)+boite(16,44,68,48,10,'#ffc933')+f('M22 50H78V58H22z','#fff0a0')+rond(50,66,7,INK,0)+l('M50 68V78',INK,7),
+# Menus (pas des succès)
+'Graph':boite(6,8,88,84,13,'#2a7de0')+boite(18,54,16,26,4,'#5ee35a',4)+boite(42,40,16,40,4,'#ffd22e',4)+boite(66,24,16,56,4,'#ff5a7d',4)+l('M16 42L38 28L52 32L76 13','#fff',6),
+'Globe':rond(50,50,44,'#4fc3ff')+f('M18 26C30 20 44 22 46 30C48 40 34 40 34 50C34 60 22 60 14 52C10 42 12 32 18 26zM58 14C74 16 86 28 90 42C82 48 72 42 66 34C58 32 54 22 58 14zM56 54C68 50 80 58 78 68C72 80 62 88 56 86C50 78 60 72 54 66C50 62 50 56 56 54z','#5ee35a')+l('M20 34C24 24 30 19 38 16','#fff',6),
+'Frame':boite(16,4,68,92,12,'#ffc933')+boite(26,15,48,70,6,'#6a2fd6',4)+rond(50,42,12,'#ffd0a1',4)+p('M31 80C31 58 69 58 69 80z','#4fc3ff',4)+l('M23 26V14H34','#fffbd6',5)+eclat(82,14,16,'#fff',4),
+'Bar':boite(3,40,94,32,16,'#30265c')+boite(9,46,58,20,10,'#ffd22e',0)+l('M18 52H50','#fff6b0',5)+g(etoile('#4fc3ff','#d6f4ff'),44,16,.56),
+'Portrait':rond(50,50,45,'#ffc933')+rond(50,50,34,'#4f9dff',4)+f('M50 16A34 34 0 0 1 84 50A34 34 0 0 1 76 71C72 58 28 58 24 71A34 34 0 0 1 50 16z','#8fd0ff')+rond(50,43,14,'#ffd0a1',4)+p('M24 72C28 56 72 56 76 72C70 80 60 84 50 84S30 80 24 72z','#ff5a7d',4)+l('M14 38C18 26 26 18 36 14','#fffbd6',5),
+'Phoenix':p('M50 60C36 76 34 88 42 96C46 88 50 90 50 96C50 90 54 88 58 96C66 88 64 76 50 60z','#ffd22e',5)+''.join(f'<g transform="translate({0 if s==1 else 100} 0) scale({s} 1)">{p("M46 66C20 74 2 54 4 14C12 26 20 28 26 30C24 20 26 12 30 6C34 24 46 34 48 46z","#ff5a1f")}{l("M38 56C24 56 14 44 13 32M42 46C36 40 33 32 33 24","#ffd22e",5)}</g>' for s in (1,-1))+p('M50 22C62 22 64 34 60 44C64 58 58 72 50 76C42 72 36 58 40 44C36 34 38 22 50 22z','#ff8a2e')+p('M44 24C42 12 50 8 50 2C56 10 58 14 56 24z','#ffd22e',4)+p('M45 38H55L50 48z','#ffe14d',3)+rond(44,33,2.6,INK,0)+rond(56,33,2.6,INK,0),
+'Impact':p(poly(9,48,26,rot=-80),'#ff4a3a')+p(poly(9,32,17,rot=-60),'#ffd22e',4)+rond(50,50,11,'#fff',0),
+'Ribbon':p('M4 40H26V82H4L14 61z','#c9346a')+p('M96 40H74V82H96L86 61z','#c9346a')+boite(14,26,72,42,7,'#ff5a8a')+l('M22 34H78','#ffc0d4',5)+f(poly(5,16,7,cx=50,cy=50),'#fff'),
+'Medal':p('M24 4H44L56 40H40z','#4fc3ff')+p('M76 4H56L44 40H60z','#ff5a7d')+rond(50,64,31,'#ffc933')+rond(50,64,21,'#ffa51f',0)+f(poly(5,17,7.5,cx=50,cy=65),'#fff6b0')+l('M27 54C30 46 36 41 42 39','#fff6b0',5),
+'Chest':p('M10 46C10 20 24 12 34 12H66C76 12 90 20 90 46z','#c9783a')+boite(8,44,84,46,7,'#a8572a')+f('M14 50H86V56H14z','#d98a4a')+p('M24 14H36V90H24zM64 14H76V90H64z','#ffc933',4)+boite(40,38,20,26,5,'#ffe14d',5)+rond(50,49,4,INK,0)+l('M50 50V56',INK,4)+l('M18 34C20 26 24 22 28 20','#ffc08a',4),
+'Comet':p('M96 4C80 40 62 70 44 84L16 56C30 38 60 20 96 4z','#4fc3ff')+f('M90 10C74 34 58 56 42 70L30 58C44 42 66 24 90 10z','#c9f6ff')+g(etoile(),-2,42,.58),
+'EmptyBox':p('M10 42L50 58V96L10 78z','#c98a4e')+p('M90 42L50 58V96L90 78z','#a8622d')+p('M10 42L50 28L90 42L50 58z','#5a3418',5)+p('M10 42L50 58L36 72L-2 54z','#e0a868',5)+p('M90 42L50 58L64 72L102 54z','#d0925a',5)+l('M42 16C40 6 56 4 57 13C58 20 50 20 50 27',INK,13)+l('M42 16C40 6 56 4 57 13C58 20 50 20 50 27','#ffe14d',6),
+'Pie':rond(47,53,40,'#4fc3ff')+f('M47 53L14 76A40 40 0 0 0 82 73z','#2a7de0')+p('M55 45V5A40 40 0 0 1 95 45z','#ffd22e')+l('M66 18C74 21 80 27 83 35','#fff6b0',5),
+'Screen':boite(5,12,90,60,9,'#4a4470')+boite(14,21,72,42,4,'#4fc3ff',4)+f('M14 63L38 36L54 52L64 44L86 63z','#5ee35a')+rond(70,33,6,'#ffe14d',0)+p('M38 72H62L68 90H32z','#8d86b0'),
+'Speaker':p('M6 36H26L52 12V88L26 64H6z','#4fc3ff')+l('M14 44H27L42 30','#d6f4ff',5)+l('M64 36C71 44 71 56 64 64M76 24C91 38 91 62 76 76',INK,17)+l('M64 36C71 44 71 56 64 64M76 24C91 38 91 62 76 76','#ffd22e',7),
 }
 
 nav=next(x for x in (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Google\Chrome\Application\chrome.exe') if os.path.exists(x))
@@ -176,7 +192,7 @@ def rendre(nom,colonnes,lignes,case,marge,dessins):
     open(page,'w',encoding='utf8').write(f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="{L}" height="{H}" style="display:block">{DEFS}{o}</svg>')
     subprocess.run([nav,'--headless=new','--disable-gpu','--hide-scrollbars','--default-background-color=00000000',f'--user-data-dir={tmp}/u',f'--window-size={L},{H}',f'--screenshot={ici}/{nom}','file:///'+page.replace('\\','/')],timeout=60,check=True)
 if __name__=='__main__':
-    assert len(DESSINS)==64 and len(CADRES)==12,(len(DESSINS),len(CADRES))
+    assert len(DESSINS)==64 and len(CADRES)==12 and len(CACHES)==32,(len(DESSINS),len(CADRES),len(CACHES))
     rendre('cadres.png',4,3,256,4,CADRES)
     rendre('dessins.png',8,8,128,7,DESSINS.values())
-    rendre('caches.png',8,3,128,7,CACHES.values())
+    rendre('caches.png',8,4,128,7,CACHES.values())

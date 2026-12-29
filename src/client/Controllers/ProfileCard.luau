@@ -28,6 +28,8 @@ local XPBar = require(script.Parent.XPBar)
 local T = Texts.Profile
 
 local ProfileCard = { RATIO = 0.7 } -- largeur / hauteur
+local SECRET: Cartoon.Pair = { Color3.fromHex("8b7bff"), Color3.fromHex("33207d") } -- ruban des succès secrets
+local FOOTER = { "MainCharacter", "Unstoppable", "LockedIn" } -- dessins des 3 chiffres (Controllers/Badge)
 
 export type Info = {
 	userId: number,
@@ -80,6 +82,14 @@ function ProfileCard.ribbon(parent: Instance, achievement: AchievementList.Achie
 	local ribbon = box(parent, "Ribbon")
 	local mythic = achievement ~= nil and achievement.tier == "Aura" and unlocked
 	local colors = if achievement and unlocked then Badge.LOOKS[achievement.tier].ring else Cartoon.GREY
+	if achievement and unlocked and achievement.tier == "Hidden" then
+		colors = SECRET -- son anneau est gris : on le croirait verrouillé
+	end
+	Cartoon.corner(ribbon, UDim.new(0.3, 0))
+	Cartoon.outline(ribbon, 3)
+	if achievement and unlocked then
+		Cartoon.glass(ribbon)
+	end
 	local paint = Cartoon.paint(ribbon, colors, not mythic)
 	if mythic then
 		paint.Color = Badge.RAINBOW
@@ -87,8 +97,6 @@ function ProfileCard.ribbon(parent: Instance, achievement: AchievementList.Achie
 		paint.Offset = Vector2.new(-0.25, 0)
 		loop(paint, 2, { Offset = Vector2.new(0.25, 0) }, true)
 	end
-	Cartoon.corner(ribbon, UDim.new(0.3, 0))
-	Cartoon.outline(ribbon, 3)
 	local text = Cartoon.label(ribbon, "Text", if achievement then Cartoon.upper(achievement.name) else T.NoTitle, 28)
 	place(text, 0.05, 0.12, 0.9, 0.66)
 	return ribbon
@@ -219,8 +227,10 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		Cartoon.paint(cell, Cartoon.WINDOW)
 		Cartoon.corner(cell, UDim.new(0.3, 0))
 		Cartoon.outline(cell, 2)
+		local icon = Badge.icon(cell, FOOTER[i], if podiumRim then "Still" else nil)
+		place(icon, 0.19, 0.48, 1.05, 1.05)
 		footer[i] = Cartoon.label(cell, "Text", "", 22, Cartoon.YELLOW[1])
-		place(footer[i], 0.06, 0.16, 0.88, 0.68)
+		place(footer[i], 0.37, 0.16, 0.59, 0.68)
 	end
 
 	if podiumRim then -- lu de loin : tout est plus gros, et les chiffres sont sous leur symbole
@@ -239,7 +249,8 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 			place(slot.button, 0.04 + (i - 1) * 0.315, 0.59, 0.29, 0.195)
 			local cell = footer[i].Parent :: Frame
 			place(cell, 0.04 + (i - 1) * 0.315, 0.8, 0.29, 0.18)
-			place(footer[i], 0.04, 0.03, 0.92, 0.94)
+			place(cell:FindFirstChild("Icon") :: ImageLabel, 0.5, 0.27, 0.6, 0.6)
+			place(footer[i], 0.04, 0.5, 0.92, 0.46)
 			fill(footer[i])
 		end
 	end
@@ -306,10 +317,9 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 				slot.shown = id
 			end
 		end
-		local gap = if podiumRim then "\n" else " "
-		footer[1].Text = `🏆{gap}{XPBar.spaced(info.stats[1] or 0)}`
-		footer[2].Text = `🔥{gap}x{XPBar.spaced(info.stats[2] or 0)}`
-		footer[3].Text = `🌊{gap}{XPBar.spaced(info.stats[3] or 0)}`
+		footer[1].Text = XPBar.spaced(info.stats[1] or 0)
+		footer[2].Text = `x{XPBar.spaced(info.stats[2] or 0)}`
+		footer[3].Text = XPBar.spaced(info.stats[3] or 0)
 	end
 	refresh()
 

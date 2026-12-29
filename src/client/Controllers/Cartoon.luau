@@ -212,6 +212,34 @@ function Cartoon.button(parent: Instance, name: string, value: string, pair: Pai
 	return b
 end
 
+-- Pose une icône à gauche du texte d'un bouton (Cartoon.button), quelles que soient ses proportions.
+-- `size` : hauteur de l'icône en part de celle du bouton ; elle dépasse un peu, comme un autocollant.
+function Cartoon.withIcon(b: TextButton, icon: ImageLabel, size: number?)
+	local height = size or 1
+	local label = b:FindFirstChild("Label") :: TextLabel
+	label.Parent = nil
+	icon.Parent = b
+	label.Parent = b -- après l'icône : le texte passe dessus
+	icon.ZIndex = b.ZIndex
+	icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	local fitted = 0
+	local function fit()
+		local pixels = b.AbsoluteSize
+		local shape = pixels.Y / math.max(pixels.X, 1)
+		if pixels.Y < 12 or math.abs(shape - fitted) < fitted * 0.1 then
+			return -- pas encore à l'écran, ou seulement en train de grossir
+		end
+		fitted = shape
+		local width = math.min(height * shape, 0.4) -- part de la largeur
+		icon.Size = UDim2.fromScale(width / shape, width / shape)
+		icon.Position = UDim2.fromScale(0.02 + width / 2, 0.45)
+		label.Position = UDim2.fromScale((0.03 + width + 0.95) / 2, 0.44)
+		label.Size = UDim2.fromScale(0.92 - width, label.Size.Y.Scale)
+	end
+	fit()
+	b:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+end
+
 -- Texte du Label d'un bouton fait par Cartoon.button.
 function Cartoon.setText(b: GuiObject, value: string)
 	local l = b:FindFirstChild("Label")

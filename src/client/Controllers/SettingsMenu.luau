@@ -18,8 +18,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Freeze = require(script.Parent.Freeze)
+local HubButtons = require(script.Parent.HubButtons)
 local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
@@ -528,6 +530,12 @@ function SettingsMenu.start()
 	for i, name in { "Controls", "Display", "Sound" } do
 		local b = Cartoon.button(tabsFrame, name, (T.Tabs :: any)[name], TAB_COLORS[name], 20)
 		Juice.sound(b, "UiTab")
+		Cartoon.withIcon(
+			b,
+			if name == "Controls"
+				then HubButtons.icon(b, "Keys")
+				else Badge.icon(b, if name == "Display" then "Screen" else "Speaker")
+		)
 		b.LayoutOrder = i
 		b.Size = UDim2.new(1 / 3, -6, 1, 0)
 		b.Activated:Connect(function()
