@@ -1,5 +1,5 @@
 # Pictogrammes du menu du hub et de la fenêtre d'aide (Controllers/HubButtons) : une seule planche, 4 colonnes de 256 px.
-# python exporter.py -> pictogrammes.png (à publier sur Roblox au nom du groupe). Demande Edge ou Chrome.
+# python exporter.py -> pictogrammes.png et maison.png (à publier sur Roblox au nom du groupe). Demande Edge ou Chrome.
 import os, subprocess, tempfile
 K='stroke="#1b1030" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"'
 I={
@@ -20,8 +20,14 @@ I={
 ORDRE=['pass','carte','shop','succes','aide','avis','balle','coeur','cartes','flamme','touches','etoile'] # même ordre que ICONS
 CASE=256; MARGE=18 # la marge évite qu'une case déborde sur sa voisine
 g=''.join(f'<svg x="{i%4*CASE+MARGE}" y="{i//4*CASE+MARGE}" width="{CASE-2*MARGE}" height="{CASE-2*MARGE}" viewBox="0 0 100 100" overflow="visible">{I[n]}</svg>' for i,n in enumerate(ORDRE))
-tmp=tempfile.mkdtemp(); page=os.path.join(tmp,'p.html')
-open(page,'w',encoding='utf8').write(f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="1024" height="768" style="display:block">{g}</svg>')
+# Maison du bouton HUB (Controllers/Replay) : une image à part, pour ne pas charger toute la planche en partie.
+MAISON=f'<path d="M68 14h14v26H68z" fill="#ff8a4d" {K}/><path d="M18 46h64v44H18z" fill="#fff6dc" {K}/><path d="M50 8L5 52h90z" fill="#ff5a5a" {K}/><path d="M50 16L26 40" stroke="#ffb1ba" stroke-width="6" stroke-linecap="round"/><path d="M39 62h22v28H39z" fill="#ffa51f" {K}/>'
+
 nav=next(p for p in (r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',r'C:\Program Files\Google\Chrome\Application\chrome.exe') if os.path.exists(p))
 ici=os.path.dirname(os.path.abspath(__file__))
-subprocess.run([nav,'--headless=new','--disable-gpu','--hide-scrollbars','--default-background-color=00000000',f'--user-data-dir={tmp}/u','--window-size=1024,768',f'--screenshot={ici}/pictogrammes.png','file:///'+page.replace('\\','/')],timeout=60,check=True)
+def rendre(nom,l,h,dessin):
+    tmp=tempfile.mkdtemp(); page=os.path.join(tmp,'p.html')
+    open(page,'w',encoding='utf8').write(f'<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="{l}" height="{h}" style="display:block">{dessin}</svg>')
+    subprocess.run([nav,'--headless=new','--disable-gpu','--hide-scrollbars','--default-background-color=00000000',f'--user-data-dir={tmp}/u',f'--window-size={l},{h}',f'--screenshot={ici}/{nom}','file:///'+page.replace('\\','/')],timeout=60,check=True)
+rendre('pictogrammes.png',1024,768,g)
+rendre('maison.png',256,256,f'<svg x="8" y="8" width="240" height="240" viewBox="0 0 100 100" overflow="visible">{MAISON}</svg>')

@@ -23,6 +23,16 @@ return {
 	Eliminated = "Eliminated!",
 	Spectating = "You're watching from the stands",
 
+	-- Seconde chance au dernier cœur perdu (Controllers/ReviveOffer). Body attend le numéro de la vague.
+	Revive = {
+		Title = "SECOND CHANCE",
+		Body = "Get back up with 1 heart in wave %d",
+		Buy = "REVIVE",
+		Waiting = "One moment…",
+		Refuse = "No thanks",
+		Once = "Once per Cup",
+	},
+
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
 		Sport = "The Stadium",
@@ -42,7 +52,7 @@ return {
 	Replay = "Play again",
 	Stay = "Stay", -- récap d'un éliminé : rester en tribune
 
-	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap, et bouton HUB de Controllers/Replay)
+	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap). Hub : le bouton HUB de Controllers/Replay
 	Training = {
 		Hub = "HUB",
 		Wave = "WAVE %d",
@@ -51,8 +61,6 @@ return {
 		XP = "+%s XP",
 		Limit = "Daily XP limit reached: come back tomorrow, or play for the record",
 		-- Arène libre
-		Start = "TRAIN",
-		Stop = "STOP",
 		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
 		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
@@ -162,6 +170,7 @@ return {
 	},
 	TribuneThrow = "Throw",
 	TribuneHelp = "Hold, aim, release",
+	TribuneHint = "Throw balls from the stands!", -- récap d'un éliminé, au-dessus de « Stay »
 	TribuneWait = "Wait…",
 	TribuneEmpty = "No throws left: more in the next arena",
 	TribunePredict = "Who will win?",
@@ -257,7 +266,7 @@ return {
 		Auras = "An aura that surrounds your character, in the hub and in the arena.",
 		Figures = "A new style for your tricks.",
 		Counters = "A new look for your combo counter.",
-		Emotes = "An emote to show off in the hub and between rounds.",
+		Emotes = "An emote to show off anywhere, even in the middle of a round.",
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
 	ChestTap = "TAP!",
@@ -610,6 +619,19 @@ return {
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+
+	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
+	InfoPanel = {
+		Out = "AURA DODGE IS OUT!",
+		OutLine = "5 arenas. 25 waves. 1 crown.",
+		New = "NEW STUFF EVERY 3-4 WEEKS",
+		NewLine = "Join our group so you don't miss it!",
+		Next = "NEXT EVENT",
+		InDays = "Starts in %dd %dh",
+		InHours = "Starts in %dh %02dm",
+		InMinutes = "Starts in %dm",
+		Live = "LIVE NOW!",
+	},
 
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {

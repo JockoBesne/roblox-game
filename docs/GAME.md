@@ -157,7 +157,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
 | Figure | Clic gauche ou E | Bouton rond | Y |
-| Emote (hors manche, si équipée) | G | Bouton rond | Croix vers le bas |
+| Emote (si équipée, aussi en manche) | G | Bouton rond | Croix vers le bas |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -314,7 +314,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
     Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport, pompes en
+  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
     Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, de 50 par
     minute en Sport à 450 en Inferno, 60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
@@ -416,11 +416,13 @@ Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le
 
 ### Les éliminés
 À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune (pas de retour
-en jeu). Il garde les pièces déjà gagnées. Deux choix (#130, #142) :
-- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut).
-- **Petit bouton « Rejouer »** en haut à droite : retour au hub, directement dans la file d'attente.
+en jeu). Il garde les pièces déjà gagnées. Trois choix (#130, #142, #387) :
+- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut). Le récap le dit : « Throw balls
+  from the stands! », avec les 4 balles.
+- **Bouton « Rejouer »**, dans le récap et en haut à droite : retour au hub, directement dans la file d'attente.
+- **Bouton « HUB »**, dans le récap : retour au hub, sans la file.
 
-Dans les deux cas, la Coupe compte dans ses statistiques.
+Dans tous les cas, la Coupe compte dans ses statistiques.
 
 ### La tribune *(Sortie)*
 - Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
@@ -888,7 +890,7 @@ Toute la monétisation est prévue pour la **Sortie** : le prototype n'a ni bout
 réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le jeu plante.
 
 ### Les règles de base
-- **Rien qui aide à gagner.** Tout ce qui s'achète est cosmétique ou accélère les gains de pièces.
+- **Rien qui aide à gagner**, sauf la seconde chance ci-dessous. Tout le reste est cosmétique ou accélère les gains de pièces.
 - **Jamais vendus** (ni en pièces ni en Robux) : titres, cosmétiques de niveau, badges.
 - Deux types d'achats Robux : **game passes** (achetés une fois, gardés pour toujours) et **produits de
   développeur** (rachetables, comme les packs de pièces).
@@ -1029,8 +1031,10 @@ qu'il compte :
 - Le compteur reste lisible par tous : les couleurs des paliers se voient toujours, et il ne grossit pas au point de
   cacher les balles.
 
-**Emotes** (7 objets). Utilisables dans le hub, en tribune et sur le podium, jamais pendant le jeu dans
-l'arène. Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
+**Emotes** (7 objets). Utilisables partout : hub, tribune, podium, et pendant le jeu dans l'arène
+(décision de Paul, 29/12/2026). En manche, effets et sons compris : c'est un risque
+assumé, le joueur immobile se met en danger et ses effets gênent aussi les autres.
+Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
 
 | Rareté | Ce que l'emote apporte |
 |---|---|
@@ -1176,6 +1180,13 @@ une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le p
 - Une fois par compte, dans les **7 jours** suivant la 1re partie. Limite affichée honnêtement, sans compte à
   rebours qui clignote.
 - Montrée **une seule fois** au récap de la 1re Coupe, ensuite seulement une icône en boutique.
+
+### La seconde chance *(idée de Gwendal, prix à valider)*
+- Au dernier cœur perdu, une fenêtre propose de se relever sur place avec **1 cœur**, pour **19 R** (repère : DOORS,
+  30 à 40 R, une fois par partie). 3 s d'invincibilité, envol du phénix.
+- **Une fois par Coupe**, en Coupe seulement. 8 s pour se décider ; bouton « Non merci » toujours visible.
+- Relevé pendant la pause : il choisit ses cartes, mais la vague manquée n'est pas payée.
+- La carte Phénix passe d'abord. Payé trop tard pour se relever : 570 pièces à la place.
 
 ### Les revenus sans achat
 | Source | Fonctionnement |

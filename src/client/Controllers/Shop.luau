@@ -14,6 +14,7 @@
 -- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
 -- rejoue l'objet choisi en boucle.
 
+local ContentProvider = game:GetService("ContentProvider")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
@@ -237,6 +238,15 @@ function Shop.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Global -- le voile (-1) et le fond (0) passent sous tout le reste
 	gui.DisplayOrder = 12 -- au-dessus du porte-monnaie et du HUD du hub, sous les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- Affiches des coffres téléchargées d'avance : la boutique s'ouvre dessus, même avec une connexion lente.
+	local photos: { Instance } = {}
+	for _, id in IMAGES do
+		local photo = Instance.new("ImageLabel")
+		photo.Image = id
+		table.insert(photos, photo)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, photos)
 
 	local openButton = HubButtons.new(gui, "Shop", Texts.ShopTitle, Cartoon.YELLOW, compact)
 
