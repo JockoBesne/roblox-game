@@ -1,5 +1,5 @@
 --!strict
--- Roue d'emotes (hub, salle d'attente, tribune ; jamais pendant une manche ni l'exercice de l'arène libre) : les emotes
+-- Roue d'emotes (partout, aussi pendant une manche ; jamais pendant l'exercice de l'arène libre) : les emotes
 -- des emplacements du vestiaire, et celle de l'aura si elle en a une (Shared/Util/Equipped.wheel). Jouées par
 -- Controllers/Emotes.
 -- - Garder la touche « Emote » (G, croix vers le bas), viser avec la souris ou le stick droit, relâcher : l'emote part.
@@ -79,7 +79,12 @@ local gui: ScreenGui
 local button: TextButton
 local cap: Frame
 local wheel: Wheel? = nil
-local ids: { string } = {} -- emotes de la roue ; vide : rien à jouer, ou manche en cours
+local ids: { string } = {} -- emotes de la roue ; vide : rien à jouer, ou exercice en cours
+
+-- Un menu ou le choix des cartes bonus occupe l'écran.
+local function busy(): boolean
+	return Freeze.held() or player:FindFirstChildOfClass("PlayerGui"):FindFirstChild("BonusCards") ~= nil
+end
 
 local function close(chosen: number?)
 	local open = wheel
@@ -265,6 +270,9 @@ end
 -- `at` : centre voulu (la souris) ; nil : le milieu de l'écran.
 local function show(at: Vector2?, finger: InputObject?, held: boolean)
 	close()
+	if busy() then
+		return
+	end
 	local screen = gui.AbsoluteSize
 	local radius = math.clamp(math.min(screen.X, screen.Y) * 0.4, 118, 250)
 	local margin = Vector2.one * math.min(radius * 1.1, math.min(screen.X, screen.Y) / 2)
@@ -447,7 +455,7 @@ local function aim()
 	local open = wheel
 	if not open then
 		return
-	elseif Freeze.held() then
+	elseif busy() then
 		close() -- un menu vient de s'ouvrir
 		return
 	end
@@ -486,7 +494,7 @@ local function release()
 	open.held = false
 	if open.picked then
 		choose(open.picked)
-	elseif os.clock() - open.openedAt > TAP then
+	elseif not open.finger and os.clock() - open.openedAt > TAP then -- au doigt : la roue reste ouverte, il touche une emote
 		close()
 	elseif Emotes.playing() then
 		close()
@@ -498,7 +506,7 @@ end
 
 local function onAction(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
 	-- Menu ouvert, ou bouton choisi avec la croix de la manette : la touche ne sert pas à l'emote.
-	if not wheel and (Freeze.held() or GuiService.SelectedObject) then
+	if not wheel and (busy() or GuiService.SelectedObject) then
 		return Enum.ContextActionResult.Pass
 	end
 	local touch = input.UserInputType == Enum.UserInputType.Touch
@@ -531,11 +539,11 @@ local function onAction(_: string, state: Enum.UserInputState, input: InputObjec
 	return Enum.ContextActionResult.Sink
 end
 
--- Relie la touche et les boutons aux emotes de la roue ; rien pendant une manche, sans emote, ou pendant
+-- Relie la touche et les boutons aux emotes de la roue ; rien sans emote, ou pendant
 -- l'exercice de l'arène libre (une emote l'arrêterait).
 local bound = ""
 local function bind()
-	ids = if player:GetAttribute("Alive") == true or player:GetAttribute("ExerciseSince") ~= nil
+	ids = if player:GetAttribute("ExerciseSince") ~= nil
 		then {}
 		else Equipped.wheel(Equipped.decode(player:GetAttribute("Equipped")))
 	button.Visible = #ids > 0 and UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
@@ -594,8 +602,10 @@ function EmoteWheel.start()
 	Settings.changed.connect(bind)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(bind)
 	player:GetAttributeChangedSignal("Equipped"):Connect(bind)
-	player:GetAttributeChangedSignal("Alive"):Connect(bind)
 	player:GetAttributeChangedSignal("ExerciseSince"):Connect(bind)
+	player:GetAttributeChangedSignal("Alive"):Connect(function()
+		close() -- éliminé, ou la manche commence
+	end)
 end
 
 return EmoteWheel

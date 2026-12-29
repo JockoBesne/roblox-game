@@ -11,6 +11,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Leaderboards = require(script.Parent.Leaderboards)
@@ -55,7 +56,7 @@ local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.Sta
 		end
 	elseif state.phase == "Wave" then
 		for player, run in runs do
-			if Round.isPlaying(player) then
+			if Round.isPlaying(player) and not AdminState.used[player] then
 				run.Wave = state.wave
 				local theme = Config.Arena.Order[run.Arena]
 				PlayerData.update(player, function(data)
@@ -73,6 +74,9 @@ local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.Sta
 end
 
 local function pay(player: Player, run: Run)
+	if AdminState.used[player] then
+		return
+	end
 	PlayerData.apply(player, function(data)
 		local theme = Config.Arena.Order[run.Arena]
 		local xp = TrainingRules.earn(data, theme, "Play", Daily.day(os.time()))

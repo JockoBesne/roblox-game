@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Robux = require(ReplicatedStorage.Shared.Robux)
@@ -45,7 +46,11 @@ local function finish(player: Player, revived: boolean): boolean
 end
 
 function Revive.offer(player: Player, done: (revived: boolean) -> ()): boolean
-	if Robux.revive.product == 0 or Round.isTraining() or used[player] or not Round.knockDown(player) then
+	if Robux.revive.product == 0 or Round.isTraining() or used[player] then
+		return false
+	end
+	-- Pouvoir admin utilisé : il ne compte plus parmi les vivants (RoundRules.aliveCount), les autres ne l'attendent pas.
+	if AdminState.used[player] or not Round.knockDown(player) then
 		return false
 	end
 	used[player] = true

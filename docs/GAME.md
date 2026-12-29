@@ -157,7 +157,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
 | Figure | Clic gauche ou E | Bouton rond | Y |
-| Emote (hors manche, si équipée) | G | Bouton rond | Croix vers le bas |
+| Emote (si équipée, aussi en manche) | G | Bouton rond | Croix vers le bas |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -314,7 +314,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
     Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport, pompes en
+  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
     Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, de 50 par
     minute en Sport à 450 en Inferno, 60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
@@ -1029,8 +1029,10 @@ qu'il compte :
 - Le compteur reste lisible par tous : les couleurs des paliers se voient toujours, et il ne grossit pas au point de
   cacher les balles.
 
-**Emotes** (7 objets). Utilisables dans le hub, en tribune et sur le podium, jamais pendant le jeu dans
-l'arène. Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
+**Emotes** (7 objets). Utilisables partout : hub, tribune, podium, et pendant le jeu dans l'arène
+(décision de Paul, 29/12/2026). En manche, effets et sons compris : c'est un risque
+assumé, le joueur immobile se met en danger et ses effets gênent aussi les autres.
+Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
 
 | Rareté | Ce que l'emote apporte |
 |---|---|

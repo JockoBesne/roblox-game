@@ -26,6 +26,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
@@ -93,8 +94,8 @@ end
 -- Change des compteurs (`apply`, facultatif), débloque ce qui est atteint, et publie si besoin (`refresh` : publier
 -- l'avancée même sans déblocage).
 local function progress(player: Player, apply: ((PlayerDataRules.Data) -> ())?, refresh: boolean?)
-	if apply and Round.isTraining() then
-		return -- entraînement : rien ne compte pour les succès
+	if apply and (Round.isTraining() or AdminState.used[player]) then
+		return -- entraînement ou pouvoir admin utilisé : rien ne compte pour les succès
 	end
 	PlayerData.update(player, function(data)
 		if apply then
@@ -173,7 +174,7 @@ end
 local function waveSurvived(state: RoundRules.State)
 	local alive = 0
 	for player in cups do
-		alive += if Round.isAlive(player) then 1 else 0
+		alive += if Round.isAlive(player) and not AdminState.used[player] then 1 else 0
 	end
 	for _, player in Players:GetPlayers() do
 		local cup = cupOf(player)
@@ -244,7 +245,7 @@ local function checkLastGladiator()
 	end
 	local survivor: Player? = nil
 	for player in cups do
-		if Round.isAlive(player) then
+		if Round.isAlive(player) and not AdminState.used[player] then
 			if survivor then
 				return -- encore au moins deux
 			end

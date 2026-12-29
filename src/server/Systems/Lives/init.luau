@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local PlayerData = require(script.Parent.PlayerData)
@@ -98,7 +99,7 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	then
 		-- Vague survécue : seuls les joueurs encore en jeu sont payés.
 		for _, player in Players:GetPlayers() do
-			if Round.isPlaying(player) then
+			if Round.isPlaying(player) and not AdminState.used[player] then
 				local coins = LivesRules.coinsForWave(state.wave, multiplier(player))
 				player:SetAttribute("Coins", number(player, "Coins") + coins)
 				PlayerData.addCoins(player, coins, "Vague") -- versées à chaque vague : rien de perdu si le joueur quitte
@@ -127,6 +128,9 @@ end
 local function hit(player: Player): (HitOutcome | "Down")?
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return nil -- on ne perd de vie que pendant une vague
+	end
+	if AdminState.god[player] then
+		return nil
 	end
 	local now = workspace:GetServerTimeNow()
 	if now < number(player, "InvincibleUntil") or now >= Round.getState().endsAt then
@@ -204,8 +208,8 @@ end
 -- Pièces gagnées en plus de la paie des vagues (combos, frôlements, cartes) : multipliées pareil, versées tout de
 -- suite. `source` : pour les statistiques (PlayerData.addCoins), "Combo" par défaut.
 function Lives.addCoins(player: Player, coins: number, source: string?)
-	if Round.isTraining() then
-		return -- entraînement : pas de pièces
+	if Round.isTraining() or AdminState.used[player] then
+		return -- entraînement ou pouvoir admin utilisé : pas de pièces
 	end
 	local total = math.floor(coins * multiplier(player) + 0.5)
 	if total > 0 then

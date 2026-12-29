@@ -32,8 +32,6 @@ return {
 	["Training.Limit"] = "Límite de XP del día alcanzado: vuelve mañana o juega por el récord",
 	["Training.Weights.3"] = "%s M T",
 	["Training.Weights.4"] = "%s MIL M T",
-	["Training.Start"] = "ENTRENAR",
-	["Training.Stop"] = "PARAR",
 	["Training.NewGear"] = "¡DESBLOQUEADO!",
 	["Training.Gear.Sport.1"] = "MADERA",
 	["Training.Gear.Sport.2"] = "PIEDRA",
@@ -417,7 +415,7 @@ return {
 	["ShopDescriptions.Auras"] = "Un aura que rodea a tu personaje, en el hub y en la arena.",
 	["ShopDescriptions.Figures"] = "Un nuevo estilo para tus trucos.",
 	["ShopDescriptions.Counters"] = "Un nuevo look para tu contador de combo.",
-	["ShopDescriptions.Emotes"] = "Un emote para lucirte en el hub y entre rondas.",
+	["ShopDescriptions.Emotes"] = "Un emote para lucirte donde quieras, incluso en plena ronda.",
 
 	["ShopCategories.Offers"] = "OFERTAS",
 	["ChestTap"] = "¡TOCA!",
