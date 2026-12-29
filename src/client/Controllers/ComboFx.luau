@@ -57,12 +57,12 @@ local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalé
 -- Planches animées, faites par art/combos/paliers.py et trou_noir.py (mêmes découpages là-bas) : une case = une image.
 type Sheet = { image: string, cell: Vector2, columns: number }
 local SHEETS: { [string]: Sheet } = {
-	-- Faites par art/combos/premiers.py, pas encore publiées (vide : rien ne s'affiche).
-	Fire = { image = "", cell = Vector2.new(512, 146), columns = 2 }, -- Flammes.png
-	Frost = { image = "", cell = Vector2.new(512, 146), columns = 2 }, -- Givre.png
-	Gems = { image = "", cell = Vector2.new(128, 128), columns = 4 }, -- Cristal.png
-	Sun = { image = "", cell = Vector2.new(512, 146), columns = 2 }, -- Soleil.png
-	Gauge = { image = "", cell = Vector2.new(64, 256), columns = 1 }, -- Jauge.png
+	-- Faites par art/combos/premiers.py.
+	Fire = { image = "rbxassetid://114902335876693", cell = Vector2.new(512, 146), columns = 2 }, -- Flammes.png
+	Frost = { image = "rbxassetid://87047414417591", cell = Vector2.new(512, 146), columns = 2 }, -- Givre.png
+	Gems = { image = "rbxassetid://138043784709940", cell = Vector2.new(128, 128), columns = 4 }, -- Cristal.png
+	Sun = { image = "rbxassetid://126451174031316", cell = Vector2.new(512, 146), columns = 2 }, -- Soleil.png
+	Gauge = { image = "rbxassetid://127777189081429", cell = Vector2.new(64, 256), columns = 1 }, -- Jauge.png
 	-- Publiées dans le groupe.
 	Nova = { image = "rbxassetid://71156054185732", cell = Vector2.new(512, 146), columns = 2 },
 	Infinity = {
