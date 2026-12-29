@@ -24,7 +24,10 @@ function GroupButton.start()
 		task.wait()
 	end
 	local ok, member = pcall(player.IsInGroupAsync, player, game.CreatorId)
-	if not ok or member then
+	if not ok then
+		warn(`[GroupButton] {member}`)
+		return
+	elseif member then
 		return
 	end
 
@@ -37,13 +40,13 @@ function GroupButton.start()
 
 	local button = HubButtons.new(gui, "Group", T.Join, Cartoon.BLUE, workspace.CurrentCamera.ViewportSize.Y < 500)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeXY
-	button.Size = UDim2.fromScale(0.86, 1)
+	button.Size = UDim2.fromScale(1.1, 1)
 	local join = button:FindFirstChild("Label") :: TextLabel
-	join.Position, join.Size = UDim2.fromScale(0.5, 0.27), UDim2.fromScale(0.88, 0.36)
+	join.Position, join.Size = UDim2.fromScale(0.5, 0.27), UDim2.fromScale(0.92, 0.38)
 	local bonus =
 		Cartoon.label(button, "Bonus", string.format(T.Bonus, Config.Coins.Group * 100), 48, Cartoon.YELLOW[1])
 	bonus.AnchorPoint = Vector2.new(0.5, 0.5)
-	bonus.Position, bonus.Size = UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.88, 0.4)
+	bonus.Position, bonus.Size = UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.92, 0.4)
 
 	local asking = false
 	button.Activated:Connect(function()
