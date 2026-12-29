@@ -146,13 +146,13 @@ return {
 		Nice = "NICE!",
 		Streak = "PERFECT x%d!",
 		AdBonus = "+%d%%",
-		AdWatch = "Watch an ad to fill your weight",
+		AdWatch = "Watch an ad to train faster",
 		FreeLimit = "Daily XP maxed out: keep lifting!",
 		Idle = "Still there? Tap the screen to stay",
 	},
 
 	-- Tribune (issue #248)
-	TribuneDraw = "Draw my ball",
+	TribuneDraw = "Get my ball",
 	TribuneDrawTitle = "Lucky draw",
 	TribuneEffects = {
 		Slow = "A sticky puddle that slows players down",
@@ -298,6 +298,7 @@ return {
 	LeaderboardTitles = { BestScore = "Best score", Wins = "Wins" },
 	LeaderboardPeriods = { Week = "This week", All = "All time" },
 	LeaderboardFree = "Up for grabs!", -- ligne sans joueur
+	PodiumTitle = "Top 3 this week", -- podium du hub : titre au-dessus du n°1, affiché en majuscules
 	PodiumFree = "This could be you!", -- podium du hub : carte d'une place libre (Controllers/Podium)
 	LeaderboardYou = "You: #%d",
 	LeaderboardNotRanked = "Not in the top %d yet",
@@ -585,12 +586,30 @@ return {
 	},
 
 	-- Hub : cadeau de connexion (Controllers/GiftMenu)
+	-- Tuto des nouveaux joueurs (#352, Controllers/Tutorial)
+	Tutorial = {
+		Start = "START HERE!",
+		Together = "PLAY WITH OTHERS!",
+		Move = "MOVE!",
+		Jump = "JUMP!",
+		Dash = "DASH!",
+		Trick = "TRICK!",
+		Nice = "NICE!",
+		Again = "TRY AGAIN!",
+		Ready = "YOU'RE READY!",
+		Skip = "SKIP",
+		Replay = "REPLAY THE TUTORIAL",
+	},
+
 	Gift = {
 		Title = "DAILY GIFT",
 		Day = "DAY %d",
 		Claim = "CLAIM",
 		Next = "Next gift in %dh %02dm",
 	},
+
+	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
+	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
 
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {

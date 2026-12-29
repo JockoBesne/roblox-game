@@ -324,7 +324,7 @@ return {
 	["Training.Nice"] = "¡BIEN!",
 	["Training.Streak"] = "¡PERFECTO x%d!",
 	["Training.AdBonus"] = "+%d%%",
-	["Training.AdWatch"] = "Mira un anuncio para llenar tu pesa",
+	["Training.AdWatch"] = "Mira un anuncio para entrenar más rápido",
 	["Training.FreeLimit"] = "XP del día al máximo: ¡la pesa sigue subiendo!",
 	["Training.Idle"] = "¿Sigues ahí? Toca la pantalla para quedarte",
 
@@ -454,6 +454,7 @@ return {
 	["LeaderboardPeriods.All"] = "De siempre",
 
 	["LeaderboardFree"] = "¡Puesto libre!",
+	["PodiumTitle"] = "Top 3 de la semana",
 	["PodiumFree"] = "¿Y si fueras tú?",
 	["LeaderboardYou"] = "Tú: #%d",
 	["LeaderboardNotRanked"] = "Aún fuera del top %d",
@@ -658,10 +659,24 @@ return {
 	["Daily.Done"] = "RECOGIDO",
 	["Daily.Hint"] = "¡Cada oleada superada también da %d estrella para tu pase!",
 
+	["Group.Join"] = "ÚNETE AL GRUPO",
+	["Group.Bonus"] = "+%d %% DE MONEDAS",
 	["Gift.Title"] = "REGALO DEL DÍA",
 	["Gift.Day"] = "DÍA %d",
 	["Gift.Claim"] = "RECOGER",
 	["Gift.Next"] = "Próximo regalo en %d h %02d min",
+
+	["Tutorial.Start"] = "¡EMPIEZA AQUÍ!",
+	["Tutorial.Together"] = "¡JUEGA CON LOS DEMÁS!",
+	["Tutorial.Move"] = "¡MUÉVETE!",
+	["Tutorial.Jump"] = "¡SALTA!",
+	["Tutorial.Dash"] = "¡DASH!",
+	["Tutorial.Trick"] = "¡TRUCO!",
+	["Tutorial.Nice"] = "¡BIEN!",
+	["Tutorial.Again"] = "¡OTRA VEZ!",
+	["Tutorial.Ready"] = "¡YA ESTÁS LISTO!",
+	["Tutorial.Skip"] = "SALTAR",
+	["Tutorial.Replay"] = "REPETIR EL TUTORIAL",
 
 	["Arenas.Tab"] = "ARENAS",
 	["Arenas.Title"] = "MIS ARENAS",

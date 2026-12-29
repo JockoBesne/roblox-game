@@ -236,8 +236,9 @@ Vitesse de course : 20.
   triche). Le serveur calcule la trajectoire de chaque balle et vérifie à chaque image la distance entre chaque
   balle et chaque joueur. L'écran du joueur reçoit seulement « balle tirée d'ici, dans cette direction, à cette
   vitesse » et l'affiche : peu de réseau, pas de triche possible.
-- La zone de touche est un peu plus petite que la balle affichée, pour compenser le petit retard du réseau et
-  rester indulgent avec les jeunes joueurs (#133).
+- La zone de touche est nettement plus petite que la balle affichée, pour compenser le petit retard du réseau et
+  rester indulgent avec les jeunes joueurs (#133). Une balle normale de 3 studs ne touche que sur 1,2 stud, contre 1,6
+  avant (décision de Paul, 29/12/2026) : elle peut sembler frôler le joueur sans le toucher, jamais l'inverse.
 - Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
 - **Ombre au sol sous chaque balle** *(Prototype, issue #146)* : un disque sombre et flou, de la taille de la
   balle, qui la suit au sol. Sur téléphone, Roblox coupe souvent les vraies ombres : sans elle, on juge mal où
@@ -254,7 +255,7 @@ précède son arrivée.
 |---|---|---|---|
 | Normale | 1 | Tout droit, vise le joueur (au sol ou en l'air) | Prototype |
 | Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
-| Rapide | 6 | Plus petite (2 studs), 30 % plus rapide | Sortie |
+| Rapide | 6 | Plus petite (2,5 studs à l'écran), 30 % plus rapide | Sortie |
 | Grosse | 11 | Lente, 4 studs, se saute | Sortie |
 | Rebond | 16 | Rebondit une fois sur le muret | Sortie |
 
@@ -342,7 +343,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     WEEKS. Join our group so you don't miss it! ». Textes changés à chaque mise à jour.
   - **Le prochain évènement**, avec un compte à rebours (« Starts in 2h 15m »), puis « LIVE NOW! ». Sans évènement
     prévu, la page ne s'affiche pas.
-- **Tuto des nouveaux joueurs** *(Sortie si Paul confirme, #352)* : on apprend en faisant, presque sans texte.
+- **Tuto des nouveaux joueurs** *(Sortie, #352)* : on apprend en faisant, presque sans texte.
   1. **Première arrivée** : des flèches au sol mènent au portail PLAY NOW (« START HERE! »). Les boutons du hub sont
      cachés, sauf les réglages, et le cadeau du jour ne s'ouvre pas encore. Le joueur part seul, sans attendre la file.
   2. **Quatre gestes, 30 s au plus**, dans l'arène Sport : esquiver, sauter, dasher, faire une figure. La touche demandée

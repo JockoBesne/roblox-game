@@ -111,7 +111,7 @@ Catalog.items = {
 } :: { Item }
 
 -- Objets jamais vendus en pièces : absents de la boutique, et leur prix infini rend l'achat impossible. Celui qui en a
--- déjà un le garde et peut le porter. Seul le compte testeur les a tous (Systems/PlayerData).
+-- déjà un le garde et peut le porter. Seul le compte testeur les a tous, sauf Catalog.gift (Systems/PlayerData).
 local function reserved(id: string, name: string, category: Category, rarity: Rarity): Item
 	return { id = id, name = name, category = category, rarity = rarity, price = math.huge }
 end
@@ -126,7 +126,10 @@ Catalog.reserved = {
 	reserved("CleanCut", "Clean Cut", "Emotes", "Legendary"),
 	reserved("EclipseAura", "Eclipse", "Auras", "Mythic"),
 	reserved("Eclipse", "Blackout", "Trails", "Mythic"), -- id inchangé : il est dans les sauvegardes
+	reserved("Unbreakable", "Unbreakable", "Auras", "Legendary"), -- Catalog.gift
 } :: { Item }
+-- Cadeau de BBCypher à une seule joueuse (#201) : jamais vendu ni tiré, même un compte testeur ne l'a pas.
+Catalog.gift = "Unbreakable"
 
 -- Coffres de l'onglet CHESTS (chiffres de Gwendal, #337, 27/12/2026). Tirage et vente : Systems/Chests.
 -- Coffres en pièces par jour et par joueur. BBCypher propose de l'enlever (math.huge) : Gwendal doit confirmer.

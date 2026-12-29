@@ -22,6 +22,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
+--                                    GroupMember (boolean : dans le groupe Roblox du jeu, +10 % de pièces),
 --                                    DashCooldown, DashStored, DashSince, DashingUntil (voir Systems/Dash),
 --                                    FigureUntil (number, temps serveur : fin de la figure ; voir Systems/Figures),
 --                                    LastTrickAt (number, temps serveur : dernière esquive en figure, Systems/Combo),
@@ -39,6 +40,10 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
 --                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
 --                                    (boolean), TravelFailedAt (number, temps serveur : un départ a raté). Voir Systems/Queue.
+--                                    Panneau d'infos (#175), sur ReplicatedStorage : EventName (string, "" = pas d'évènement),
+--                                    EventStart et EventEnd (number, heure Unix en secondes, 0 = pas d'évènement ; comparer
+--                                    avec workspace:GetServerTimeNow()). Restent en place après la fin. Une date peut changer sans le
+--                                    nom : relire les trois à chaque seconde. Réglés sur le Creator Hub : Systems/LiveEvent.
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
 --   Entraînement (#224) :             Training (boolean, ReplicatedStorage : ce serveur sert aux vagues infinies) ;
@@ -53,6 +58,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
 --                                    FirstSeen (number : première visite, os.time),
+--                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée),
 --                                    Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une

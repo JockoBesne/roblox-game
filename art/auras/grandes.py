@@ -1,6 +1,6 @@
-"""Monte les quatre grandes auras et leurs emotes : sources/ + numéros de images.json -> assets/Cosmetics/{Auras,Emotes}/<Id>.rbxm.
+"""Monte les cinq grandes auras et leurs emotes : sources/ + numéros de images.json -> assets/Cosmetics/{Auras,Emotes}/<Id>.rbxm.
 Usage, depuis la racine du dépôt : python art/auras/grandes.py   (il faut rojo). À relancer dès que des numéros sont remplis.
-À publier avec le groupe : les images de ce dossier, objets/*.obj, et les animations de AnimationsAuras.rbxm (emotes.py). Tous les
+À publier avec le groupe : les images de ce dossier, objets/*.obj, objets/Gardien.glb, et les animations de AnimationsAuras.rbxm (emotes.py). Tous les
 numéros vont dans images.json (nom -> rbxassetid://…). Ce qui n'a pas encore de numéro garde son adresse d'aperçu (vfx-preview),
 visible sur le PC du graphiste seulement, et le script le dit.
 images.json contient aussi les 50 images des 20 autres auras (issue #160) : ce script ne s'en sert pas.
@@ -17,9 +17,9 @@ import sys
 import tempfile
 import xml.etree.ElementTree as E
 
-AURAS = ("KingsAura", "JadeDragon", "Puppeteer", "EclipseAura")
+AURAS = ("KingsAura", "JadeDragon", "Puppeteer", "EclipseAura", "Unbreakable")
 APERCU = re.compile(r"rbxasset://textures/vfx-preview/(?:[0-9a-f]{8}-)?(\w+?)(?:_v7)?\.(?:png|mesh)")
-PEAUX = {"DragonPeau1": ("DragonLueur1", 1.4), "EclipsePeau1": ("EclipseLueur1", 1.6), "MarionnettistePeau1": ("MarionnettisteLueur1", 1.4)}
+PEAUX = {"DragonPeau1": ("DragonLueur1", 1.4), "EclipsePeau1": ("EclipseLueur1", 1.6), "MarionnettistePeau1": ("MarionnettisteLueur1", 1.4), "GardienPeau1": ("GardienLueur1", 1.4)}
 # Emote du roi : salves [seconde, nombre] et marches [allumé, éteint] ; les autres emotes les ont déjà (attribut Quand).
 ROI = {
     "Naissance": ([[0.35, 26], [11.5, 14]], []),

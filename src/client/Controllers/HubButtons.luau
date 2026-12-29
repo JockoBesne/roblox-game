@@ -38,6 +38,7 @@ local SLOTS: { [string]: Slot } = {
 	Pass = { y = 0.044 },
 	Gift = { y = 0.044, beside = true }, -- petit carré à droite de PASS ; son texte est un émoji
 	Profile = { y = 0.163 },
+	Group = { y = 0.163, beside = true }, -- sous le cadeau ; élargi par Controllers/GroupButton
 	Shop = { y = 0.282 },
 	Achievements = { y = 0.401 },
 	Help = { y = 0.541, tile = true },

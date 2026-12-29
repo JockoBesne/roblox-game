@@ -680,6 +680,13 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.Parent = scaled
 
+	if rank == 1 then -- titre au-dessus de la couronne ; suit l'île, pas la carte, pour ne pas tourner avec elle
+		local sign = ghost("Title", Vector3.new(44, 7, 0.1), cardHome * CFrame.new(0, 23, 0), model)
+		table.insert(base, { part = sign, rel = home:ToObjectSpace(sign.CFrame) })
+		local board = surface(sign, Vector2.new(880, 140), playerGui)
+		Cartoon.label(board, "Title", Cartoon.upper(Texts.PodiumTitle), 100, look.rim[1], 8)
+	end
+
 	-- Étincelles qui montent autour de la statue et de la carte.
 	local tall = screen.Size.Y + look.statue
 	local air = ghost("Air", Vector3.new(screen.Size.X * 1.5, tall, 8), home * CFrame.new(0, tall / 2, 0), model)
