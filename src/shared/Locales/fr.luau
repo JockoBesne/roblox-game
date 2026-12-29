@@ -647,6 +647,8 @@ return {
 	["Daily.Done"] = "RÉCUPÉRÉ",
 	["Daily.Hint"] = "Chaque vague passée donne aussi %d étoile pour ton pass !",
 
+	["Group.Join"] = "REJOINS LE GROUPE",
+	["Group.Bonus"] = "+%d %% DE PIÈCES",
 	["Gift.Title"] = "CADEAU DU JOUR",
 	["Gift.Day"] = "JOUR %d",
 	["Gift.Claim"] = "PRENDRE",

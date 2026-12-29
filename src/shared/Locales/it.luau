@@ -667,6 +667,8 @@ return {
 	["Daily.Done"] = "RITIRATO",
 	["Daily.Hint"] = "Ogni ondata superata dà anche %d stella per il tuo pass!",
 
+	["Group.Join"] = "UNISCITI AL GRUPPO",
+	["Group.Bonus"] = "+%d%% MONETE",
 	["Gift.Title"] = "REGALO DEL GIORNO",
 	["Gift.Day"] = "GIORNO %d",
 	["Gift.Claim"] = "RITIRA",

@@ -659,6 +659,8 @@ return {
 	["Daily.Done"] = "RECOGIDO",
 	["Daily.Hint"] = "¡Cada oleada superada también da %d estrella para tu pase!",
 
+	["Group.Join"] = "ÚNETE AL GRUPO",
+	["Group.Bonus"] = "+%d %% DE MONEDAS",
 	["Gift.Title"] = "REGALO DEL DÍA",
 	["Gift.Day"] = "DÍA %d",
 	["Gift.Claim"] = "RECOGER",

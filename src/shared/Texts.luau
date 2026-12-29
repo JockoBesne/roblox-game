@@ -608,6 +608,9 @@ return {
 		Next = "Next gift in %dh %02dm",
 	},
 
+	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
+	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {
 		Tab = "ARENAS",

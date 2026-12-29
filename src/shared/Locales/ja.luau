@@ -676,6 +676,8 @@ return {
 	["Daily.Done"] = "受取済み",
 	["Daily.Hint"] = "ウェーブを越えるたびにパス用の星も%d個もらえる！",
 
+	["Group.Join"] = "グループに参加",
+	["Group.Bonus"] = "コイン +%d%%",
 	["Gift.Title"] = "デイリーギフト",
 	["Gift.Day"] = "%d日目",
 	["Gift.Claim"] = "受け取る",
