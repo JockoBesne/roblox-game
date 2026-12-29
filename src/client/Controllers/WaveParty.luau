@@ -39,13 +39,30 @@ local function spot(side: number): CFrame?
 	return CFrame.lookAlong(at, Vector3.new(wall.X - center.X, 0, wall.Z - center.Z)) * CFrame.Angles(LEAN, 0, 0)
 end
 
-local function play()
+-- Une gerbe aux couleurs de l'arène `theme`, à cet endroit du monde (aussi Controllers/PortalTour).
+function WaveParty.spray(theme: string, at: CFrame)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local folder = assets and assets:FindFirstChild("Celebrations")
+	local template = folder and folder:FindFirstChild(theme)
+	if not (template and template:IsA("Attachment")) then
+		return
+	end
+	local spray = template:Clone()
+	spray.CFrame = at -- le Terrain est à l'origine : repère du monde
+	spray.Parent = workspace.Terrain
+	for _, emitter in spray:GetChildren() do
+		local count = emitter:GetAttribute("EmitCount")
+		if emitter:IsA("ParticleEmitter") and typeof(count) == "number" then
+			emitter:Emit(count)
+		end
+	end
+	Debris:AddItem(spray, LIFE)
+end
+
+local function play()
 	local arena = workspace:FindFirstChild("Arena")
 	local theme = arena and arena:GetAttribute("Theme")
-	local template = folder and typeof(theme) == "string" and folder:FindFirstChild(theme)
-	if not (template and template:IsA("Attachment")) then
+	if typeof(theme) ~= "string" then
 		return
 	end
 	for index, side in SIDES do
@@ -54,16 +71,7 @@ local function play()
 		end
 		local at = spot(side)
 		if at then
-			local spray = template:Clone()
-			spray.CFrame = at -- le Terrain est à l'origine : repère du monde
-			spray.Parent = workspace.Terrain
-			for _, emitter in spray:GetChildren() do
-				local count = emitter:GetAttribute("EmitCount")
-				if emitter:IsA("ParticleEmitter") and typeof(count) == "number" then
-					emitter:Emit(count)
-				end
-			end
-			Debris:AddItem(spray, LIFE)
+			WaveParty.spray(theme, at)
 		end
 	end
 end

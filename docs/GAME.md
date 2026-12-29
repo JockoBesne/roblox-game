@@ -353,6 +353,11 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
      est mise en avant avec une petite flèche. On ne peut pas perdre, et un bouton « Skip » est toujours visible.
   3. **Retour au hub** : le cadeau du jour s'ouvre, les boutons apparaissent, et les flèches ramènent au portail pour une
      première partie avec les autres.
+  4. **Après cette première partie** : la caméra s'élève au-dessus des portails, puis descend vers celui du Stade. Deux
+     cartes expliquent **Vagues infinies** et **AFK FARM** (gagner de l'XP même sans jouer). Des flèches mènent au
+     portail et montrent le bouton AFK FARM. « Skip » reste visible, et le cadeau du jour passe après.
+  5. **Premier passage à l'AFK FARM** : une bulle explique en faisant. Le personnage s'entraîne seul, on tape le disque
+     doré, les premiers XP tombent, puis elle montre le bouton HUB. Les vagues infinies sont expliquées, pas jouées.
 
 ### Le changement d'arène *(Prototype)*
 Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre en section 2), en **gardant ses

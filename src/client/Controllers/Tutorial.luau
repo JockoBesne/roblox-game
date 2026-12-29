@@ -1,6 +1,6 @@
 --!strict
 -- Tuto des nouveaux joueurs (#352, GAME.md section 6). Attribut Tutorial du joueur (serveur) : 0 = à faire, 1 = fait ou
--- passé, 2 = première partie lancée.
+-- passé, 2 = première partie lancée, 3 = portails expliqués (la suite du tuto : Controllers/PortalTour).
 -- 1. Hub, premier passage : flèches vers PLAY NOW, menus cachés. Le portail lance le tuto.
 -- 2. Le tuto se joue SANS changer de place : le stade Sport (Assets.Tutorial.Stadium, copié de la place Partie) est posé
 --    loin du hub, chez ce joueur seulement. Quatre gestes : esquiver, sauter, dasher, faire une figure. Sauf pour
@@ -90,7 +90,7 @@ local SLOTS, SLOT_GAP = 40, 600
 local MENUS = { "Shop", "PassMenu", "GiftMenu", "HelpMenu", "Profile", "AchievementsMenu", "GroupButton" }
 local ALL = { "XPBar", "Wallet", "ControlsHint", "QueueView", table.unpack(MENUS) } -- pendant le tuto
 
-local Tutorial = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
+local Tutorial = { Place = "Hub", MENUS = MENUS, ALL = ALL } -- hub seulement (Shared/Bootstrap)
 
 local player = Players.LocalPlayer
 local running = false
@@ -116,7 +116,7 @@ local function pause(seconds: number): boolean
 end
 
 -- Cache des écrans, y compris ceux créés plus tard. Renvoie la fonction qui les remet comme ils étaient.
-local function hide(names: { string }): () -> ()
+function Tutorial.hide(names: { string }): () -> ()
 	local playerGui = player:WaitForChild("PlayerGui")
 	local before: { [ScreenGui]: boolean } = {}
 	local function apply(gui: Instance)
@@ -408,7 +408,7 @@ function Tutorial.play()
 	local undo: { () -> () } = {}
 	local ok, problem = pcall(function(): any
 		view.cover()
-		table.insert(undo, hide(ALL))
+		table.insert(undo, Tutorial.hide(ALL))
 		-- Entré dans la file pendant le rideau : son bouton Quitter est caché, il partirait en plein tuto.
 		local function leaveQueue()
 			if player:GetAttribute("InQueue") == true then
@@ -484,11 +484,16 @@ local function giveUp(why: string)
 	end
 end
 
+-- Le tuto se joue en ce moment (première arrivée, ou rejoué depuis l'aide).
+function Tutorial.playing(): boolean
+	return running
+end
+
 function Tutorial.start()
 	while player:GetAttribute("Tutorial") == nil do -- sauvegarde pas encore chargée
 		player:GetAttributeChangedSignal("Tutorial"):Wait()
 	end
-	if player:GetAttribute("Tutorial") == 2 then
+	if player:GetAttribute("Tutorial") :: number >= 2 then
 		return
 	end
 	local hub = workspace:WaitForChild("Hub", 60)
@@ -511,7 +516,7 @@ function Tutorial.start()
 	while true do
 		local state = player:GetAttribute("Tutorial")
 		if state == 0 and source and not showMenus and not Freeze.held() then -- menu ouvert avant la sauvegarde : attendre sa fermeture
-			showMenus = hide(MENUS)
+			showMenus = Tutorial.hide(MENUS)
 		elseif state ~= 0 and showMenus then
 			showMenus()
 			showMenus = nil
