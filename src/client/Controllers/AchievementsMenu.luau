@@ -458,7 +458,7 @@ function AchievementsMenu.start()
 		if visible then
 			window.Visible = true -- avant de dessiner : la taille des cases se mesure
 		else
-			animate(false)
+			animate(false, clearBadges)
 		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
@@ -473,7 +473,6 @@ function AchievementsMenu.start()
 			if chosen and chosen:IsDescendantOf(window) then
 				GuiService.SelectedObject = nil -- manette : ne pas rester sur un bouton invisible
 			end
-			clearBadges()
 			if release then
 				release()
 				release = nil

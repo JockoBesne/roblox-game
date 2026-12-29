@@ -4,8 +4,9 @@
 --   Juice.enable(b, on) : bouton indisponible ; il ne fait plus que dire non.
 --   Juice.sound(b, nom) : son du clic, si ce n'est pas celui de base (onglet, équiper).
 --   Juice.say(nom) : son de ce qui vient de se passer ; il remplace celui du clic.
---   Juice.shine(b, on) : un reflet le traverse de temps en temps. Seulement les boutons importants.
---   local animate = Juice.window(window, backdrop) ; animate(visible) à chaque ouverture et fermeture.
+--   Juice.glass(gui, reflets) : les reflets de sa vitre (Cartoon.glass) glissent de temps en temps, et au survol.
+--   Juice.shine(b, on) : bouton important, ses reflets glissent deux fois plus souvent.
+--   local animate = Juice.window(window, backdrop) ; animate(visible, closed?) à chaque ouverture et fermeture.
 --   Juice.cascade(liste) : des éléments surgissent l'un après l'autre (à l'ouverture d'un onglet) ; Juice.cells(grille) : ses cases.
 --   Juice.close(gui, done) : même fermeture, pour une fenêtre détruite ensuite.
 -- Pendant une vague, un bouton ne fait que s'enfoncer : rien ne doit distraire des balles.
@@ -29,8 +30,10 @@ local SINK = Vector2.new(0, 0.1) -- enfoncé : la bande foncée du relief (Carto
 local LIGHT, SHADE, FLASH = 0.92, 0.84, 0.6 -- transparence du voile : blanc (survol), foncé (enfoncé), blanc (clic, dans une liste)
 local INK = Color3.fromHex("1b1030") -- Cartoon.INK (Cartoon se sert de ce module)
 
-local EVERY, STAGGER = 4, 0.15 -- s entre deux passages du reflet, puis d'un bouton au suivant
-local SWEEP = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+local EVERY = 2.5 -- s entre deux passages du reflet sur les boutons importants ; les autres, un passage sur deux
+local TRAVEL = 0.7 -- s que met la vague de reflets pour traverser l'écran, d'un bouton à l'autre
+local GO = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.In) -- les reflets sortent à droite…
+local COME = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- … et reviennent par la gauche
 
 local OPEN = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local CLOSE = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -40,10 +43,12 @@ local spoke = 0 -- dernier son lancé par Juice.say (os.clock)
 -- Cascade : attente entre deux éléments ; au-delà de MOST, plus d'attente en plus : ils ne se voient pas sans faire défiler.
 local RISE, STEP, MOST = 0.26, 0.04, 9
 local rising: { [GuiObject]: { tween: Tween, goal: number } } = {}
-local shiny: { [GuiButton]: boolean } = {}
+type Glass = { streaks: UIGradient, busy: boolean, shiny: boolean }
+local glasses: { [GuiObject]: Glass } = {}
 local sweeping = false -- boucle du reflet lancée
+local glide: (gui: GuiObject) -> () -- définie plus bas
 -- Dernier bouton cliqué : certains menus reconstruisent leurs boutons au clic, le remplaçant finit alors le rebond.
-local last: { parent: Instance?, name: string, at: number } = { parent = nil, name = "", at = 0 }
+local last = { path = "", at = 0 }
 
 local function wave(): boolean
 	return ReplicatedStorage:GetAttribute("Phase") == "Wave"
@@ -153,6 +158,7 @@ function Juice.button(b: GuiButton)
 	local pops = 0
 	local ready = false -- déjà touché. Centré à la première interaction : à la création, sa place n'est pas encore donnée
 	local veil: Frame? = nil
+	local lit = false -- survolé
 
 	local function hovered(): boolean
 		if b:GetAttribute("Off") or wave() then
@@ -200,6 +206,10 @@ function Juice.button(b: GuiButton)
 		end
 		down = now
 		look()
+		if over and not lit then
+			glide(b)
+		end
+		lit = over
 		if inList(b) then
 			ready = true
 			return
@@ -252,13 +262,13 @@ function Juice.button(b: GuiButton)
 			refuse(b)
 			return
 		end
-		last = { parent = b.Parent, name = b.Name, at = os.clock() }
+		last = { path = b:GetFullName(), at = os.clock() }
 		click(b)
 		pop()
 	end)
-	if b.Parent and b.Parent == last.parent and b.Name == last.name and os.clock() - last.at < 0.3 then
+	if os.clock() - last.at < 0.3 then
 		task.defer(function() -- une fois placé
-			if b.Parent then
+			if b.Parent and b:GetFullName() == last.path then
 				pop()
 			end
 		end)
@@ -268,73 +278,79 @@ function Juice.button(b: GuiButton)
 	end
 end
 
--- Affiché pour de bon : lui et tout ce qui le contient.
-local function onScreen(b: GuiButton): boolean
-	local at: Instance? = b
+-- Affiché pour de bon : lui et tout ce qui le contient, et pas caché plus bas dans une liste qui défile.
+local function onScreen(gui: GuiObject): boolean
+	local at: Instance? = gui
 	while at do
 		if at:IsA("LayerCollector") then
 			return at.Enabled
 		elseif at:IsA("GuiObject") and not at.Visible then
 			return false
+		elseif at:IsA("ScrollingFrame") then
+			local from, to = gui.AbsolutePosition, gui.AbsolutePosition + gui.AbsoluteSize
+			local first, final = at.AbsolutePosition, at.AbsolutePosition + at.AbsoluteSize
+			if to.X < first.X or to.Y < first.Y or from.X > final.X or from.Y > final.Y then
+				return false
+			end
 		end
 		at = at.Parent
 	end
 	return false
 end
 
-local BAND = NumberSequence.new({
-	NumberSequenceKeypoint.new(0, 1),
-	NumberSequenceKeypoint.new(0.38, 1),
-	NumberSequenceKeypoint.new(0.5, 0.35),
-	NumberSequenceKeypoint.new(0.62, 1),
-	NumberSequenceKeypoint.new(1, 1),
-})
-
-local function sweep(b: GuiButton)
-	if not (shiny[b] and onScreen(b)) or wave() then
+function glide(gui: GuiObject)
+	local glass = glasses[gui]
+	if not glass or glass.busy or wave() or not onScreen(gui) then
 		return
 	end
-	local frame = layer(b, "Shine")
-	frame.BackgroundColor3 = Color3.new(1, 1, 1)
-	local band = Instance.new("UIGradient")
-	band.Transparency = BAND
-	band.Rotation = 20
-	band.Offset = Vector2.new(-0.8, 0)
-	band.Parent = frame
-	play(band, SWEEP, { Offset = Vector2.new(0.8, 0) }).Completed:Once(function()
-		frame:Destroy()
+	local streaks = glass.streaks
+	local pane = streaks.Parent
+	if not pane or pane:GetAttribute("Dull") then
+		return
+	end
+	glass.busy = true
+	play(streaks, GO, { Offset = Vector2.new(1, 0) }).Completed:Once(function()
+		streaks.Offset = Vector2.new(-0.8, 0)
+		play(streaks, COME, { Offset = Vector2.zero }).Completed:Once(function()
+			glass.busy = false
+		end)
 	end)
 end
 
-function Juice.shine(b: GuiButton, on: boolean)
-	if not on then
-		if shiny[b] then
-			shiny[b] = false
-		end
-		return
-	end
-	if shiny[b] == nil then
-		b.Destroying:Once(function()
-			shiny[b] = nil
-		end)
-	end
-	shiny[b] = true
+function Juice.glass(gui: GuiObject, streaks: UIGradient)
+	glasses[gui] = { streaks = streaks, busy = false, shiny = false }
+	gui.Destroying:Once(function()
+		glasses[gui] = nil
+	end)
 	if sweeping then
 		return
 	end
 	sweeping = true
 	task.spawn(function()
+		local all = false
 		while true do
 			task.wait(EVERY)
-			local i = 0
-			for button, active in shiny do
-				if active and onScreen(button) then
-					task.delay(i * STAGGER, sweep, button)
-					i += 1
+			all = not all
+			local camera = workspace.CurrentCamera
+			if wave() or not camera then
+				continue
+			end
+			local screen = camera.ViewportSize
+			for button, glass in glasses do
+				if (all or glass.shiny) and onScreen(button) then -- une vague, du haut à gauche au bas à droite
+					local at = button.AbsolutePosition / screen
+					task.delay(math.clamp((at.X + at.Y) / 2, 0, 1) * TRAVEL, glide, button)
 				end
 			end
 		end
 	end)
+end
+
+function Juice.shine(b: GuiButton, on: boolean)
+	local glass = glasses[b]
+	if glass then
+		glass.shiny = on
+	end
 end
 
 function Juice.cascade(list: { GuiObject })
@@ -406,12 +422,13 @@ end
 
 -- `backdrop` : le voile derrière la fenêtre. À l'ouverture, appeler animate(true) en dernier : ce qui se mesure d'après la
 -- taille de la fenêtre se mesure en grand. Le menu retient lui-même s'il est ouvert : pendant la fermeture, elle se voit encore.
-function Juice.window(window: GuiObject, backdrop: GuiObject): (boolean) -> ()
+-- `closed` : appelé une fois la fenêtre fermée (vider son contenu avant la montrerait vide), sauf si elle est rouverte.
+function Juice.window(window: GuiObject, backdrop: GuiObject): (boolean, (() -> ())?) -> ()
 	local scale = scaleOf(window)
 	local dim = backdrop.BackgroundTransparency
 	local fade: Tween? = nil
 	local turn = 0
-	return function(visible: boolean)
+	return function(visible: boolean, closed: (() -> ())?)
 		turn += 1
 		local mine = turn
 		-- MA CARTE change la transparence du voile selon la page : on la relit, sauf au milieu d'un fondu
@@ -436,6 +453,9 @@ function Juice.window(window: GuiObject, backdrop: GuiObject): (boolean) -> ()
 			if turn == mine then -- pas rouverte entre-temps
 				window.Visible = false
 				scale.Scale = 1
+				if closed then
+					closed()
+				end
 			end
 		end)
 	end

@@ -147,6 +147,7 @@ function GiftMenu.start()
 
 	-- Redessine tout d'après les attributs et l'heure du serveur. Vrai si un cadeau attend.
 	local taken: number? = nil -- jours déjà pris au dernier dessin
+	local openedAt = 0 -- os.clock()
 	local function redraw(): boolean
 		local gift = read(player)
 		if not gift then
@@ -161,7 +162,9 @@ function GiftMenu.start()
 			local current = ready and i == done + 1
 			day.done.Visible = i <= done
 			day.border.Color = if current then Cartoon.YELLOW[1] else Cartoon.INK
-			day.scale.Scale = if not current then 1 elseif i == #days then 1.02 else 1.05 -- jour 7, deux fois plus large
+			if os.clock() - openedAt > 1 then -- pas pendant la cascade d'ouverture
+				day.scale.Scale = if not current then 1 elseif i == #days then 1.02 else 1.05 -- jour 7, deux fois plus large
+			end
 			day.frame.ZIndex = if current then 2 else 1
 		end
 		Cartoon.paint(claim, if ready then Cartoon.GREEN else Cartoon.GREY, true)
@@ -199,6 +202,7 @@ function GiftMenu.start()
 				cells[i] = day.frame
 			end
 			Juice.cascade(cells)
+			openedAt = os.clock()
 			animate(true)
 		else
 			local chosen = GuiService.SelectedObject

@@ -182,29 +182,35 @@ local function cardSample(cell: TextButton, view: View, level: number, text: str
 	place(Cartoon.label(cell, "Level", text, 22), 0.14, 0.36, 0.72, 0.28)
 end
 
+-- Largeur d'une case, sans ce que l'ouverture et le clic lui ajoutent.
+local function cellWidth(cell: TextButton): number
+	local layout = (cell.Parent :: Instance):FindFirstChildOfClass("UIGridLayout") :: UIGridLayout
+	return layout.CellSize.X.Offset
+end
+
 -- Case de la barre d'XP : la vraie barre, en petit et sans animation.
-local function barSample(cell: TextButton, view: View, level: number)
+local function barSample(cell: TextButton, level: number)
 	Cartoon.paint(cell, Cartoon.WINDOW)
 	local bar = XPBar.build(cell, level, true, true)
 	bar.Position = UDim2.fromScale(0.5, 1)
 	local fit = Instance.new("UIScale")
 	fit.Parent = bar
 	local function size()
-		fit.Scale = cell.AbsoluteSize.X / math.max(view.scale.Scale, 0.1) / (bar.Size.X.Offset + 60)
+		fit.Scale = cellWidth(cell) / (bar.Size.X.Offset + 60)
 	end
 	size()
 	cell:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
 end
 
 -- Case de la bordure du portrait : le vrai portrait, animé si le joueur peut le porter.
-local function avatarSample(cell: TextButton, view: View, level: number, owned: boolean, text: string?)
+local function avatarSample(cell: TextButton, level: number, owned: boolean, text: string?)
 	Cartoon.paint(cell, Cartoon.WINDOW)
 	local avatar = AvatarFrame.build(cell, level, level, if owned then "Lite" else "Still")
 	avatar.Position = UDim2.fromScale(0.5, if text then 0.46 else 0.53)
 	local fit = Instance.new("UIScale")
 	fit.Parent = avatar
 	local function size()
-		fit.Scale = cell.AbsoluteSize.X / math.max(view.scale.Scale, 0.1) / (AvatarFrame.SIZE + 40)
+		fit.Scale = cellWidth(cell) / (AvatarFrame.SIZE + 40)
 	end
 	size()
 	cell:GetPropertyChangedSignal("AbsoluteSize"):Connect(size)
@@ -237,9 +243,9 @@ local function borderCells(grid: ScrollingFrame, view: View, field: string): () 
 		if field == "CardBorder" then
 			cardSample(cell, view, shown, if choice == 0 then T.BorderAuto else string.format(T.Level, choice))
 		elseif field == "AvatarBorder" then
-			avatarSample(cell, view, shown, choice <= level, if choice == 0 then T.BorderAuto else nil)
+			avatarSample(cell, shown, choice <= level, if choice == 0 then T.BorderAuto else nil)
 		else
-			barSample(cell, view, shown)
+			barSample(cell, shown)
 			if choice == 0 then
 				local auto = Cartoon.label(cell, "Auto", T.BorderAuto, 16)
 				auto.ZIndex = FRONT
@@ -1121,7 +1127,7 @@ function Profile.start()
 		if visible then
 			window.Visible = true -- avant de dessiner : la taille des cases se mesure
 		else
-			animate(false)
+			animate(false, closePage)
 		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
@@ -1135,7 +1141,10 @@ function Profile.start()
 			showTab("Card", visited)
 			animate(true)
 		else
-			closePage() -- d'abord : quitter le plein écran du vestiaire choisit un bouton de la page
+			if leave then -- d'abord : quitter le plein écran du vestiaire choisit un bouton de la page
+				leave()
+				leave = nil
+			end
 			local chosen = GuiService.SelectedObject
 			if chosen and (chosen:IsDescendantOf(window) or not chosen:IsDescendantOf(game)) then
 				GuiService.SelectedObject = nil -- manette : ne pas rester sur un bouton invisible ou détruit

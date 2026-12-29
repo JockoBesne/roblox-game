@@ -33,6 +33,33 @@ Cartoon.GREY = { Color3.fromHex("8a86a3"), Color3.fromHex("5e5a78") } :: Pair --
 Cartoon.WINDOW = { Color3.fromHex("2b2152"), Color3.fromHex("1b1438") } :: Pair -- fond de fenêtre
 Cartoon.ROW = { Color3.fromHex("3d3170"), Color3.fromHex("30265c") } :: Pair -- lignes et panneaux
 Cartoon.MUTED = Color3.fromHex("c9c0f2") -- petits textes sur fond violet
+-- Couleurs plus vives sous une vitre (Cartoon.glass). Les couleurs absentes d'ici ne changent pas.
+local VIVID: { [Pair]: Pair } = {
+	[Cartoon.GREEN] = { Color3.fromHex("a4ff3d"), Color3.fromHex("1fd81f") },
+	[Cartoon.RED] = { Color3.fromHex("ff6b6b"), Color3.fromHex("ee1230") },
+	[Cartoon.BLUE] = { Color3.fromHex("5fe0ff"), Color3.fromHex("1f7bff") },
+	[Cartoon.VIOLET] = { Color3.fromHex("d08bff"), Color3.fromHex("7a2bff") },
+	[Cartoon.YELLOW] = { Color3.fromHex("fff04a"), Color3.fromHex("ff9d0a") },
+}
+local DULL: { [Pair]: boolean } = { [Cartoon.GREY] = true, [Cartoon.ROW] = true } -- éteint : pas de reflet
+-- Reflets en diagonale : une bande large, une fine.
+local STREAKS = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.2, 1),
+	NumberSequenceKeypoint.new(0.201, 0.58),
+	NumberSequenceKeypoint.new(0.38, 0.7),
+	NumberSequenceKeypoint.new(0.381, 1),
+	NumberSequenceKeypoint.new(0.43, 1),
+	NumberSequenceKeypoint.new(0.431, 0.62),
+	NumberSequenceKeypoint.new(0.48, 0.7),
+	NumberSequenceKeypoint.new(0.481, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+local RIM = NumberSequence.new({ -- liseré, plus clair en haut
+	NumberSequenceKeypoint.new(0, 0.1),
+	NumberSequenceKeypoint.new(0.6, 0.45),
+	NumberSequenceKeypoint.new(1, 0.7),
+})
 
 -- Dégradé vertical ; relief = bande foncée en bas et reflet clair en haut, comme un bouton qu'on a envie d'appuyer.
 function Cartoon.paint(gui: GuiObject, pair: Pair, relief: boolean?): UIGradient
@@ -45,6 +72,11 @@ function Cartoon.paint(gui: GuiObject, pair: Pair, relief: boolean?): UIGradient
 		created.Parent = gui
 		g = created
 	end
+	local glass = gui:FindFirstChild("Glass")
+	if glass then
+		glass:SetAttribute("Dull", DULL[pair] == true)
+		pair = VIVID[pair] or pair
+	end
 	local light, dark = pair[1], pair[2]
 	local paint = g :: UIGradient
 	if relief then
@@ -52,8 +84,8 @@ function Cartoon.paint(gui: GuiObject, pair: Pair, relief: boolean?): UIGradient
 		paint.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, light:Lerp(Color3.new(1, 1, 1), 0.3)),
 			ColorSequenceKeypoint.new(0.12, light),
-			ColorSequenceKeypoint.new(0.8, dark),
-			ColorSequenceKeypoint.new(0.81, lip),
+			ColorSequenceKeypoint.new(if glass then 0.83 else 0.8, dark),
+			ColorSequenceKeypoint.new(if glass then 0.84 else 0.81, lip),
 			ColorSequenceKeypoint.new(1, lip),
 		})
 	else
@@ -109,7 +141,39 @@ function Cartoon.label(
 	return l
 end
 
--- Bouton cartoon : dégradé avec relief, coins arrondis, contour, texte contouré dans un enfant « Label »
+-- Vitre posée sur un bouton ou une pastille de prix : liseré clair, reflets en diagonale qui glissent de temps en temps
+-- (Juice.glass), couleurs plus vives. À appeler après Cartoon.corner, avant Cartoon.paint et les textes.
+function Cartoon.glass(gui: GuiObject)
+	local glass = Instance.new("Frame")
+	glass.Name = "Glass"
+	glass.BackgroundColor3 = Color3.new(1, 1, 1)
+	glass.BorderSizePixel = 0
+	glass.Position = UDim2.fromOffset(2, 2)
+	glass.Size = UDim2.new(1, -4, 1, -4)
+	local corner = gui:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner:Clone().Parent = glass
+	end
+	local streaks = Instance.new("UIGradient")
+	streaks.Name = "Streaks"
+	streaks.Rotation = 22
+	streaks.Transparency = STREAKS
+	streaks.Parent = glass
+	local rim = Cartoon.outline(glass, 1.6, Color3.new(1, 1, 1))
+	local fade = Instance.new("UIGradient")
+	fade.Rotation = 90
+	fade.Transparency = RIM
+	fade.Parent = rim
+	glass:GetAttributeChangedSignal("Dull"):Connect(function()
+		local dull = glass:GetAttribute("Dull") == true
+		glass.BackgroundTransparency = if dull then 1 else 0
+		rim.Transparency = if dull then 0.65 else 0
+	end)
+	glass.Parent = gui
+	Juice.glass(gui, streaks)
+end
+
+-- Bouton cartoon : dégradé avec relief et vitre, coins arrondis, contour, texte contouré dans un enfant « Label »
 -- (un UIStroke ne peut pas entourer à la fois le cadre et le texte d'un même bouton).
 function Cartoon.button(parent: Instance, name: string, value: string, pair: Pair, maxSize: number?): TextButton
 	local b = Instance.new("TextButton")
@@ -117,10 +181,16 @@ function Cartoon.button(parent: Instance, name: string, value: string, pair: Pai
 	b.Text = ""
 	b.BorderSizePixel = 0
 	b.Parent = parent
-	Cartoon.paint(b, pair, true)
 	Cartoon.corner(b, UDim.new(0.25, 0))
 	Cartoon.outline(b, 3)
-	local l = Cartoon.label(b, "Label", value, maxSize or 22)
+	Cartoon.glass(b)
+	Cartoon.paint(b, pair, true)
+	local l = Cartoon.label(b, "Label", value, (maxSize or 22) * 1.25)
+	local stroke = l:FindFirstChildOfClass("UIStroke")
+	if stroke then -- contour épais, en part de la taille des lettres
+		stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+		stroke.Thickness = 0.12
+	end
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Position = UDim2.fromScale(0.5, 0.44) -- un peu haut : la bande du relief est en bas
 	l.Size = UDim2.fromScale(0.86, 0.56)

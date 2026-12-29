@@ -169,9 +169,10 @@ function SettingsMenu.start()
 	open.Size = UDim2.fromOffset(38, 38) -- 44 avec le contour, comme les pièces
 	open.BorderSizePixel = 0
 	open.Parent = gui
-	Cartoon.paint(open, Cartoon.BLUE, true)
 	Cartoon.corner(open, UDim.new(0.25, 0))
 	Cartoon.outline(open, 3)
+	Cartoon.glass(open)
+	Cartoon.paint(open, Cartoon.BLUE, true)
 	local gear = Instance.new("ImageLabel") -- enfant : le dégradé du bouton ne teinte pas l'icône
 	gear.Image = ICON
 	gear.ScaleType = Enum.ScaleType.Fit
@@ -545,6 +546,10 @@ function SettingsMenu.start()
 			local paint = b:FindFirstChild("Paint")
 			if paint and paint:IsA("UIGradient") then
 				paint.Transparency = NumberSequence.new(if active then 0 else DIM)
+				local glass = b:FindFirstChild("Glass")
+				if glass then
+					glass:SetAttribute("Dull", not active)
+				end
 			end
 			b.Rotation = if active then -2 else 0
 		end

@@ -148,6 +148,7 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 	place(strip, 0.08, 0.77, 0.84, 0.17)
 	Cartoon.corner(strip, UDim.new(0.35, 0))
 	Cartoon.outline(strip, 2)
+	Cartoon.glass(strip)
 	strip.Visible = not gold
 	local stripText = Cartoon.label(strip, "Text", "", 20, nil, 1.5)
 	place(stripText, 0.05, 0.12, 0.9, 0.64)
@@ -301,7 +302,9 @@ function PassMenu.start()
 		return wallet(player)
 	end)
 	local daily = DailyTab.build(dailyPage, compact, function(from, coins, stars)
-		Reward.show(fx, from, counter, { coins = coins, stars = stars, starGoal = tabs.Track })
+		if dailyPage.Visible then -- fenêtre refermée avant la réponse du serveur : trop tard pour fêter
+			Reward.show(fx, from, counter, { coins = coins, stars = stars, starGoal = tabs.Track })
+		end
 	end)
 
 	-- Avancée : médaillon du palier, étoiles, saison, puis les deux boutons.

@@ -145,6 +145,10 @@ local function setActive(gui: GuiObject, active: boolean)
 	local paint = gui:FindFirstChild("Paint") :: UIGradient?
 	if paint then
 		paint.Transparency = NumberSequence.new(if active then 0 else DIM)
+		local glass = gui:FindFirstChild("Glass")
+		if glass then
+			glass:SetAttribute("Dull", not active)
+		end
 	end
 	gui.Rotation = if active then -3 else 0
 end
@@ -856,6 +860,7 @@ function Shop.start()
 		place(state, 0.5, 0.86, 0.86, 0.2)
 		Cartoon.corner(state, UDim.new(0.3, 0))
 		Cartoon.outline(state, 2.5)
+		Cartoon.glass(state)
 		local stateText = Cartoon.label(state, "Text", "", 30, nil, 2.5)
 		place(stateText, 0.06, 0.07, 0.88, 0.72)
 		if Equipped.keyOf(equipped, item.id) then
