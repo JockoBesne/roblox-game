@@ -312,12 +312,14 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   choisit pas l'arène de départ d'une Coupe : elle se joue toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
   (issue #224) :
   - **Vagues infinies**, seul : les balles de l'arène dès la vague 1, de plus en plus dur sans fin après la vague 25.
-    XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
-    Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
+    XP **comme en Coupe** : score × arène (×1 en Sport … ×5 en Inferno), versée à chaque vague survécue, soit 1 000 par
+    vague en Sport et 5 000 en Inferno, plus les figures. Après la vague 25, le multiplicateur gagne +1 (×6 en Inferno).
+    Rien si on tombe dès la vague 1. 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
-    Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, de 50 par
-    minute en Sport à 450 en Inferno, 60 min payées par jour.
+  - **Arène libre** (bouton « AFK FARM »), seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
+    Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, par
+    minute : 500 en Sport, 1 000 en Forest, 1 500 en Neon, 2 000 en Gladiator, 2 500 en Inferno (Paul, 29/12/2026),
+    60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
       avec le premier, 1 s avec le dernier ; l'écran les montre en **kilos soulevés** (le poids de l'objet, en tonnes pour les plus gros), avec des squats calés sur la musique, et le personnage grandit jusqu'à +30 %. Tout débloquer demande,
       sans cliquer, **4 h au Stade, 6 h en Forest, 8 h en Neon, 10 h en Gladiator et 12 h en Inferno** (Gwendal,

@@ -2,7 +2,7 @@
 -- Arène libre (#224) : le joueur s'entraîne au centre de l'arène, son personnage répète le mouvement tout seul
 -- (Controllers/ExerciseView). Le serveur mesure le temps : chaque répétition va tout de suite dans la sauvegarde (la barre
 -- aussi, donc : son palier vient des répétitions), et l'XP AFK est versée toutes les Config.Training.StepSeconds
--- secondes (TrainingRules.earn), jusqu'à la limite du jour. Les répétitions, elles, comptent sans limite.
+-- secondes (TrainingRules.afk), jusqu'à la limite du jour. Les répétitions, elles, comptent sans limite.
 -- - L'exercice commence tout seul dès l'arrivée (décision de Paul, 29/12/2026 : se promener dans l'arène vide ne sert à
 --   rien) : personnage posé au centre et figé (attribut ExerciseSince). Mort : il reprend à la réapparition, et le temps
 --   pas encore payé est gardé. Pour sortir : bouton HUB (Controllers/Replay).
@@ -130,7 +130,7 @@ local function pay(player: Player)
 		return
 	end
 	PlayerData.apply(player, function(data)
-		local xp = TrainingRules.earn(data, theme(), "Afk", Daily.day(os.time()))
+		local xp = TrainingRules.afk(data, theme(), Daily.day(os.time()))
 		local before = player:GetAttribute("ExerciseXP")
 		player:SetAttribute("ExerciseXP", (if typeof(before) == "number" then before else 0) + xp)
 		return xp > 0

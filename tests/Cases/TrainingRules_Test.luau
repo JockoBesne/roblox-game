@@ -5,37 +5,48 @@ return function(t)
 	local TrainingRules = require(Systems.Training.TrainingRules)
 	local expect = t.expect
 
-	t.test("un versement de 30 s : la moitié de l'XP par minute de l'arène", function()
-		local data = PlayerDataRules.template()
-		expect.equal(TrainingRules.earn(data, "Sport", "Play", 10), 100)
-		expect.equal(data.Training.Play, 30)
-		expect.equal(TrainingRules.earn(data, "Inferno", "Afk", 10), 225)
-		expect.equal(data.Training.Afk, 30)
-		expect.equal(data.XP, 325)
+	t.test("AFK : un versement de 30 s donne la moitié de l'XP par minute de l'arène", function()
+		for theme, xp in { Sport = 250, Forest = 500, Neon = 750, Gladiator = 1000, Inferno = 1250 } do
+			local data = PlayerDataRules.template()
+			expect.equal(TrainingRules.afk(data, theme, 10), xp)
+			expect.equal(data.Training.Afk, 30)
+			expect.equal(data.XP, xp)
+		end
 	end)
 
 	t.test("60 min par jour et par activité, puis plus rien jusqu'au lendemain", function()
 		local data = PlayerDataRules.template()
 		for _ = 1, 120 do
-			expect.equal(TrainingRules.earn(data, "Sport", "Play", 10), 100)
+			expect.equal(TrainingRules.afk(data, "Sport", 10), 250)
 		end
-		expect.equal(TrainingRules.earn(data, "Sport", "Play", 10), 0)
-		expect.equal(data.XP, 12000)
-		expect.equal(TrainingRules.earn(data, "Sport", "Afk", 10), 25) -- sa propre limite
-		expect.equal(TrainingRules.earn(data, "Sport", "Play", 11), 100) -- minuit passé : le versement compte
-		expect.equal(data.Training.Play, 30)
-		expect.equal(data.Training.Afk, 0)
+		expect.equal(TrainingRules.afk(data, "Sport", 10), 0)
+		expect.equal(data.XP, 30000)
+		expect.equal(TrainingRules.spend(data.Training, "Play", 10), true) -- sa propre limite
+		expect.equal(TrainingRules.afk(data, "Sport", 11), 250) -- minuit passé : le versement compte
+		expect.equal(data.Training.Afk, 30)
+		expect.equal(data.Training.Play, 0)
+	end)
+
+	t.test("vagues infinies : même XP qu'une Coupe arrivée dans cette arène, plus après la vague 25", function()
+		for arena = 1, 5 do
+			local wave = arena * 5
+			expect.equal(TrainingRules.waveXP(arena, wave, 7300), PlayerDataRules.cupXP(wave, false, 7300))
+		end
+		expect.equal(TrainingRules.waveXP(5, 25, 1000), 5000)
+		expect.equal(TrainingRules.waveXP(5, 26, 1000), 6000)
+		expect.equal(TrainingRules.waveXP(1, 26, 1000), 2000)
+		expect.equal(TrainingRules.waveXP(1, 3, -50), 0)
 	end)
 
 	t.test("arène libre : le versement d'XP ne touche pas les répétitions ; limite du jour", function()
 		local data = PlayerDataRules.template()
-		TrainingRules.earn(data, "Sport", "Afk", 10)
+		TrainingRules.afk(data, "Sport", 10)
 		expect.equal(data.Training.Reps.Sport, nil)
 		expect.equal(TrainingRules.limited(data.Training, "Afk", 10), false)
 		data.Training.Afk = 3600
 		expect.equal(TrainingRules.limited(data.Training, "Afk", 10), true)
 		expect.equal(TrainingRules.limited(data.Training, "Afk", 11), false) -- le lendemain
-		expect.equal(TrainingRules.earn(data, "Sport", "Afk", 10), 0)
+		expect.equal(TrainingRules.afk(data, "Sport", 10), 0)
 	end)
 
 	t.test("répétitions : sans XP, et sans limite par jour", function()
@@ -66,7 +77,7 @@ return function(t)
 
 	t.test("arène inconnue : rien", function()
 		local data = PlayerDataRules.template()
-		expect.equal(TrainingRules.earn(data, "Lune", "Play", 10), 0)
+		expect.equal(TrainingRules.afk(data, "Lune", 10), 0)
 		expect.equal(data.XP, 0)
 	end)
 

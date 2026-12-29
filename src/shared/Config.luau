@@ -477,18 +477,15 @@ return {
 		Coins = { Every = 5, First = 200, Step = 100, Max = 1000 },
 	},
 
-	-- Entraînement dans les arènes (#224), Server.Systems.Training. XP par minute, en jouant (Play) et en restant AFK
-	-- (Afk) : chiffres de Gwendal et Chêne. Seulement de l'XP, jamais de pièces ni de succès.
+	-- Entraînement dans les arènes (#224), Server.Systems.Training. Seulement de l'XP, jamais de pièces ni de succès.
 	Training = {
-		XPPerMinute = {
-			Sport = { Play = 200, Afk = 50 },
-			Forest = { Play = 600, Afk = 150 },
-			Neon = { Play = 1000, Afk = 250 },
-			Gladiator = { Play = 1400, Afk = 350 },
-			Inferno = { Play = 1800, Afk = 450 },
-		} :: { [string]: { Play: number, Afk: number } },
+		-- AFK FARM (arène libre) : XP par minute, chiffres de Paul (29/12/2026).
+		AfkPerMinute = { Sport = 500, Forest = 1000, Neon = 1500, Gladiator = 2000, Inferno = 2500 } :: { [string]: number },
+		-- Vagues infinies : même XP qu'une Coupe (score × Level.ArenaMultiplier de l'arène). Au-delà de Endless.FromWave,
+		-- ce multiplicateur monte de EndlessBonus (comme ×5 → ×6 pour une Coupe gagnée en Inferno).
+		EndlessBonus = 1,
 		EndDuration = 20, -- après une défaite, sans clic sur REJOUER : retour au hub
-		StepSeconds = 30, -- l'XP est versée toutes les 30 s jouées
+		StepSeconds = 30, -- l'XP AFK est versée, et le temps de jeu compté, toutes les 30 s
 		DailySeconds = 3600, -- payées par jour et par activité ; ensuite on peut continuer, sans XP
 		-- Vagues infinies : après FromWave, chaque vague tire plus souvent et plus vite, jusqu'aux plafonds.
 		-- Arène libre : une répétition toutes les RepSeconds s avec le premier haltère, de plus en plus
