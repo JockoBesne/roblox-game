@@ -159,6 +159,9 @@ local function onPlayerAdded(player: Player)
 	elseif Testers[player.UserId] then -- jeu publié seulement : en Studio, on essaie les achats
 		PlayerDataRules.unlockAll(profile.Data)
 	end
+	-- Numéro de compte rangé dans la place (StringValue de CENTRE) : le dépôt est public. Absent : personne ne reçoit rien.
+	local owner = ServerStorage:FindFirstChild("UnbreakableOwner")
+	PlayerDataRules.giveGift(profile.Data, player.UserId, if owner and owner:IsA("StringValue") then owner.Value else nil)
 	publish(player, profile)
 	-- Hub : récap de la dernière Coupe, montré une seule fois.
 	if Place == "Hub" and not profile.Data.LastRun.Seen then

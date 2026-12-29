@@ -221,7 +221,9 @@ end
 -- victoires, records et répétitions de l'arène libre restent ceux du joueur.
 function PlayerDataRules.unlockAll(data: Data)
 	for _, item in Catalog.all do
-		data.Owned[item.id] = true
+		if item.id ~= Catalog.gift then
+			data.Owned[item.id] = true
+		end
 	end
 	data.EmoteSlots = #Config.EmoteSlots.Prices
 	data.Coins = math.max(data.Coins, 1000000)
@@ -230,6 +232,13 @@ function PlayerDataRules.unlockAll(data: Data)
 	PassRules.refresh(data)
 	data.Pass.Gold = true
 	data.Pass.Stars = Pass.tiers * Pass.starsPerTier
+end
+
+-- Aura cadeau (Catalog.gift) : seulement au compte `owner` (nil ou autre chose qu'un numéro de compte : personne).
+function PlayerDataRules.giveGift(data: Data, userId: number, owner: string?)
+	if owner == tostring(userId) then
+		data.Owned[Catalog.gift] = true
+	end
 end
 
 -- Carte publique du joueur (podium du hub), d'après une sauvegarde déjà nettoyée.
