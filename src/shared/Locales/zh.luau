@@ -335,7 +335,7 @@ return {
 	["Training.Perfect"] = "完美！",
 	["Training.Nice"] = "不错！",
 	["Training.Streak"] = "完美 x%d！",
-	["Training.AdWatch"] = "观看广告来填满你的重物",
+	["Training.AdWatch"] = "观看广告，训练更快",
 	["Training.FreeLimit"] = "今日经验已满：继续举！",
 	["Training.Idle"] = "还在吗？点击屏幕继续",
 
@@ -455,6 +455,7 @@ return {
 	["LeaderboardPeriods.Week"] = "本周",
 	["LeaderboardPeriods.All"] = "历史总榜",
 	["LeaderboardFree"] = "虚位以待！",
+	["PodiumTitle"] = "本周前三名",
 	["PodiumFree"] = "这里可以是你！",
 	["LeaderboardYou"] = "你：第%d名",
 	["LeaderboardNotRanked"] = "尚未进入前%d名",

@@ -326,7 +326,7 @@ return {
 	["Training.Perfect"] = "PERFETTO!",
 	["Training.Nice"] = "BENE!",
 	["Training.Streak"] = "PERFETTO x%d!",
-	["Training.AdWatch"] = "Guarda una pubblicità per riempire il peso",
+	["Training.AdWatch"] = "Guarda una pubblicità per allenarti più in fretta",
 	["Training.FreeLimit"] = "XP del giorno al massimo: continua a sollevare!",
 	["Training.Idle"] = "Ci sei ancora? Tocca lo schermo per restare",
 
@@ -446,6 +446,7 @@ return {
 	["LeaderboardPeriods.Week"] = "Questa settimana",
 	["LeaderboardPeriods.All"] = "Di sempre",
 	["LeaderboardFree"] = "Posto libero!",
+	["PodiumTitle"] = "Top 3 della settimana",
 	["PodiumFree"] = "Potresti essere tu!",
 	["LeaderboardYou"] = "Tu: #%d",
 	["LeaderboardNotRanked"] = "Non ancora nella top %d",

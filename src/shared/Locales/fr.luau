@@ -315,7 +315,7 @@ return {
 	["Training.Nice"] = "BIEN !",
 	["Training.Streak"] = "PARFAIT x%d !",
 	["Training.AdBonus"] = "+%d %%",
-	["Training.AdWatch"] = "Regarde une pub pour remplir ton haltère",
+	["Training.AdWatch"] = "Regarde une pub pour progresser plus vite",
 	["Training.FreeLimit"] = "XP du jour au maximum : l'haltère continue !",
 	["Training.Idle"] = "Toujours là ? Touche l'écran pour rester",
 
@@ -443,6 +443,7 @@ return {
 	["LeaderboardPeriods.All"] = "Tous les temps",
 
 	["LeaderboardFree"] = "Place à prendre !",
+	["PodiumTitle"] = "Top 3 de la semaine",
 	["PodiumFree"] = "Et si c'était toi ?",
 	["LeaderboardYou"] = "Toi : n°%d",
 	["LeaderboardNotRanked"] = "Pas encore dans le top %d",
@@ -608,7 +609,7 @@ return {
 	["Profile.Stats.LegendaryCards"] = "Cartes légendaires",
 	["Profile.Stats.Phoenix"] = "Renaissances du Phénix",
 	["Profile.Stats.Hits"] = "Touches reçues",
-	["Profile.Stats.TribuneHits"] = "Joueurs gênés en tribune",
+	["Profile.Stats.TribuneHits"] = "Joueurs touchés depuis la tribune",
 	["Profile.Stats.Predictions"] = "Pronostics justes",
 	["Profile.Stats.Time"] = "Temps de jeu",
 	["Profile.Stats.Achievements"] = "Succès obtenus",
