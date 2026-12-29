@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
-W, H, COL = 340, 480, 7
+W, H, COL = *map(int, os.environ.get("CADRE", "340x480").split("x")), int(os.environ.get("COL", 7))
 # par emote : fiches, objets, maillage de chaque pièce, instants où l'emote éteint certaines couches de l'aura
 SCENES = {
     "anim_emote_dragon": dict(fiches=("L2_dragon_jade", "L2_emote"), objets="Dragon", eteint={},
@@ -22,6 +22,9 @@ SCENES = {
                                       sorte=lambda n: n if n.startswith("Paume") else "Phalange" + n[-1]),
     "anim_emote_gardien": dict(fiches=("L4_gardien", "L4_emote"), objets="Gardien", eteint={n: (.50, 14.4) for n in ("CercleBord", "CercleCoeur")}, contour="ff3a96", encre=.92,
                                sorte=lambda n: n if n.startswith("Epee") else ("Torse Tete PecD PecG DosD DosG EpauleD EpauleG BrasD AvantD PoingD BrasG AvantG PoingG".split() + ["Pan"] * 10)[int(n[5:]) - 1]),
+    "anim_emote_spectre": dict(fiches=("L5_samourai", "L5_emote"), objets="Spectre", contour="faf4ff", tout=True, sorte=lambda n: n.removesuffix("J"),
+                               eteint={n: (.60, 16.2) for n in ("FlammeDos", "FlammeEpaule", "FlammePoing", "CercleBord", "CercleCoeur", "Fumee", "Lisere", "Foudre")} | {"Regard": (.95, 15.95)}
+                               | {n: (.60, 2.0) for n in ("Nappe", "FlammePied", "TempeteEclat", "TempeteBrume", "Braises")}),
 }
 
 def calcul(d, k, haut, tour, zoom, milieu):
@@ -56,9 +59,9 @@ def calcul(d, k, haut, tour, zoom, milieu):
         q = q[np.argsort(-p[q])]
         im[j[q], i[q]], prof[j[q], i[q]] = K[q], p[q]
     mat = lambda q: (np.array(q[:3]), np.array(q[3:]).reshape(3, 3))
-    peau = np.fromfile(f"{d}/peau.raw", np.uint8).reshape(512, 1024, 3) / 255.
-    peau = peau.reshape(64, 8, 128, 8, 3).mean((1, 3)).repeat(8, 0).repeat(8, 1)  # vue de loin : sans moyenne, les traits fins mouchettent
-    lueur = np.fromfile(f"{d}/lueur.raw", np.uint8).reshape(512, 1024) / 255.
+    peau = np.fromfile(f"{d}/peau.raw", np.uint8).reshape(-1, 1024, 3) / 255.
+    peau = peau.reshape(-1, 8, 128, 8, 3).mean((1, 3)).repeat(8, 0).repeat(8, 1)  # vue de loin : sans moyenne, les traits fins mouchettent
+    lueur = np.fromfile(f"{d}/lueur.raw", np.uint8).reshape(-1, 1024) / 255.
     for nom, (cf, t) in vue["corps"].items():
         p, M = mat(cf)
         n = int(max(t) * zoom * 1.7) + 2
@@ -104,7 +107,10 @@ def calcul(d, k, haut, tour, zoom, milieu):
         mix = lambda col: sum(w[:, [j]] * col[tr[i, j]] for j in range(3))
         no, uv = mix(ve[:, 3:6] / t) @ M.T, mix(ve[:, 6:8])
         no /= np.linalg.norm(no, axis=1, keepdims=True) + 1e-9
-        y, x = (np.clip(uv[:, 1], 0, .999) * 512).astype(int), (np.clip(uv[:, 0], 0, .999) * 1024).astype(int)
+        y, x = (np.clip(uv[:, 1], 0, .999) * len(peau)).astype(int), (np.clip(uv[:, 0], 0, .999) * 1024).astype(int)
+        if S.get("tout") and vue.get("style"):  # Highlight sur les objets aussi
+            points(mix(q) @ M.T + p, np.broadcast_to(hx(vue["style"]), (len(i), 3)))
+            continue
         points(mix(q) @ M.T + p, np.clip(peau[y, x] * (.42 + .62 * np.clip(no @ jour, 0, 1) + 1.15 * lueur[y, x])[:, None], 0, 1))
 
     instant = lambda e: suite[max(0, min(len(suite) - 1, round((e + 1.5) * 30) - 1))]

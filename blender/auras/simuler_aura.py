@@ -1,7 +1,7 @@
 """Aperçu d'une aura avant de la poser dans Studio : caméra penchée, sol, corps et profondeur (ZOffset compris).
 Lit la même fiche (fiches/*.json) que la pose dans Studio, donc les réglages vérifiés sont ceux posés.
 Usage : python simuler_aura.py fiche.json sortie.png [film]   (film : planche du mouvement de la cape)
-TEMPS=8.2,9.9 devant la commande : deux autres instants (le premier de nuit, le second de jour).
+TEMPS=8.2,9.9 (et PX=40, CADRE=660x640, MILIEU=.6 pour une aura géante) devant la commande : deux autres instants (le premier de nuit, le second de jour).
 (images dessinées avec PIL, calcul avec le Python de Blender, qui a numpy)"""
 import json
 import os
@@ -10,7 +10,8 @@ import sys
 import tempfile
 
 BLENDER = "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
-PX, W, H = int(os.environ.get("PX", 40)), 440, 420
+PX, W, H = int(os.environ.get("PX", 40)), *map(int, os.environ.get("CADRE", "440x420").split("x"))
+MILIEU = float(os.environ.get("MILIEU", .47))  # hauteur du centre du corps dans l'image ; plus grand pour une aura très haute
 TEMPS = tuple(map(float, os.environ.get("TEMPS", "6.1,7.4").split(",")))
 VUES = ((23, 180), (23, 0), (12, 125), (40, 180))  # hauteur de caméra, tour : 180 = de dos, comme en jeu
 
@@ -70,7 +71,7 @@ def calcul(fiche, dossier, film=0, vue=0):
         th, ct, st = np.radians(deg), np.cos(np.radians(tour)), np.sin(np.radians(tour))
         tourne = lambda x, z: (x * ct + z * st, z * ct - x * st)  # l'avant du personnage est vers -z
         s, c = np.sin(th), np.cos(th)
-        u, v = np.meshgrid((np.arange(W) - W / 2) / PX, (H * .47 - np.arange(H)) / PX)
+        u, v = np.meshgrid((np.arange(W) - W / 2) / PX, (H * MILIEU - np.arange(H)) / PX)
         z = (v + 3 * c) / s
         prof = np.where(z < 9, 3 * s + z * c, 99)
         im = np.where((z < 9)[..., None], hx(sol), hx(mur)).astype(np.float32)
@@ -78,7 +79,7 @@ def calcul(fiche, dossier, film=0, vue=0):
             nonlocal im, prof
             x, zz = tourne(x, zz)
             pp = (-y * s + zz * c).ravel()
-            i, j = np.round(x * PX + W / 2).astype(int).ravel(), np.round(H * .47 - (y * c + zz * s) * PX).astype(int).ravel()
+            i, j = np.round(x * PX + W / 2).astype(int).ravel(), np.round(H * MILIEU - (y * c + zz * s) * PX).astype(int).ravel()
             q = np.nonzero((i >= 0) & (i < W) & (j >= 0) & (j < H))[0]
             q = q[(al.ravel()[q] > .02) & (pp[q] - z < prof[j[q], i[q]] - 1e-3)]
             q = q[np.argsort(-pp[q])]
@@ -97,9 +98,16 @@ def calcul(fiche, dossier, film=0, vue=0):
         if F.get("objets"):  # objet 3D animé : module de ce dossier qui donne ses points colorés à l'instant T
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             suivi = lambda nom, t: __import__(F["objets"]).pose(t)[1][nom]
-            pt, co = __import__(F["objets"]).nuage(T, *(np.fromfile(f"{dossier}/{n}.raw", np.uint8).reshape(q).astype(np.float32) / 255 for n, q in (("peau", (512, 1024, 3)), ("lueur", (512, 1024)))))
+            pt, co, *chair = __import__(F["objets"]).nuage(T, *(np.fromfile(f"{dossier}/{n}.raw", np.uint8).reshape(q).astype(np.float32) / 255 for n, q in (("peau", (-1, 1024, 3)), ("lueur", (-1, 1024)))))
             pose_points(pt[:, 0], pt[:, 1], pt[:, 2], co, np.ones(len(pt)), ecrit=True)
         R, P = np.random.RandomState(4), []
+        if F.get("objets") and chair:  # pièces translucides : dessinées parmi les particules, à leur profondeur moyenne
+            for n in np.unique(chair[3]):  # une pièce à la fois, comme Roblox
+                q, col, al = (e[chair[3] == n] for e in chair[:3])
+                if al.min() >= 1:  # pièce pleine : dessinée avant les pièces translucides, comme Roblox
+                    pose_points(q[:, 0], q[:, 1], q[:, 2], col, al, ecrit=True)
+                    continue
+                P.append((float((-q[:, 1] * s + tourne(q[:, 0], q[:, 2])[1] * c).mean()), "chair", (q, col, al)))
         for k in [] if film else L:
             for px, py, pz in k["points"]:
                 d0 = R.rand() / k["rate"]
@@ -129,6 +137,10 @@ def calcul(fiche, dossier, film=0, vue=0):
             m = np.mean([k["p0"], k["p1"]], 0)
             P.append((-m[1] * s + tourne(m[0], m[2])[1] * c - k["z"], k))
         for e in sorted(P, key=lambda p: -p[0]):
+            if len(e) == 3:
+                q, col, al = e[2]
+                pose_points(q[:, 0], q[:, 1], q[:, 2], col, np.full(len(q), al))
+                continue
             if len(e) == 2:  # ruban : courbe de Bézier, largeur suivant l'axe Y des points d'attache
                 k = e[1]
                 t, r = np.meshgrid(np.linspace(0, 1, 300), np.linspace(-.5, .5, 90), indexing="ij")
