@@ -7,7 +7,6 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cartoon = require(script.Parent.Cartoon)
@@ -19,7 +18,7 @@ local T = Texts.InfoPanel
 
 local InfoPanel = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
-local W, H = 620, 420 -- dessiné petit (textes gros : on les lit de loin), puis agrandi
+local W, H = 620, 420 -- petit exprès, sans UIScale : Roblox plafonne les lettres à 100 px, agrandissement compris
 local SWAP = 8 -- secondes par page
 local FAR = 150 -- studs : plus loin, rien n'est dessiné
 local WHITE = Color3.new(1, 1, 1)
@@ -39,10 +38,10 @@ local function plate(parent: Instance, name: string, value: string, pair: Cartoo
 	Cartoon.paint(f, pair, true)
 	Cartoon.corner(f, UDim.new(0, 22))
 	Cartoon.outline(f, 5)
-	local l = Cartoon.label(f, "Label", value, 64, WHITE, 4)
+	local l = Cartoon.label(f, "Label", value, 84, WHITE, 4)
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Position = UDim2.fromScale(0.5, 0.45) -- un peu haut : la bande du relief est en bas
-	l.Size = UDim2.fromScale(0.92, 0.7)
+	l.Size = UDim2.fromScale(0.94, 0.76)
 	return f
 end
 
@@ -90,8 +89,7 @@ function InfoPanel.start()
 	gui.Active = false -- jamais de clic : le clic gauche peut être la touche d'une figure
 	gui.Face = Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	local zoom = if UserInputService.TouchEnabled then 1 else 1.6 -- téléphone : image plus légère
-	gui.CanvasSize = Vector2.new(W, H) * zoom
+	gui.CanvasSize = Vector2.new(W, H)
 	gui.ClipsDescendants = true
 	gui.LightInfluence = 0
 	gui.MaxDistance = FAR
@@ -101,34 +99,31 @@ function InfoPanel.start()
 	local back = Instance.new("Frame")
 	back.Name = "Back"
 	back.BorderSizePixel = 0
-	back.Size = UDim2.fromOffset(W, H)
+	back.Size = UDim2.fromScale(1, 1)
 	back.Parent = gui
 	Cartoon.paint(back, { Color3.fromHex("5a45c8"), Color3.fromHex("1f1645") })
-	local scale = Instance.new("UIScale")
-	scale.Scale = zoom
-	scale.Parent = back
 	local rays = XPBar.picture(back, XPBar.RAYS, Vector2.new(W, H) / 2, 900, 1, { WHITE, WHITE })
 	rays.ImageTransparency = 0.88
 
 	local news = newPage(back, "News")
 	news.ZIndex = 2
-	plate(news, "Title", T.Out, Cartoon.YELLOW, 22, 104)
-	text(news, "Line", T.OutLine, 42, WHITE, 140, 52)
+	plate(news, "Title", T.Out, Cartoon.YELLOW, 20, 104)
+	text(news, "Line", T.OutLine, 52, WHITE, 132, 58)
 	local card = Instance.new("Frame")
 	card.Name = "Card"
 	card.BorderSizePixel = 0
-	place(card, 24, 212, W - 48, 184)
+	place(card, 24, 200, W - 48, 200)
 	card.Parent = news
 	Cartoon.paint(card, Cartoon.ROW)
 	Cartoon.corner(card, UDim.new(0, 22))
 	Cartoon.outline(card, 5)
-	text(news, "New", T.New, 50, Cartoon.YELLOW[1], 224, 92)
-	text(news, "NewLine", T.NewLine, 38, WHITE, 320, 64)
+	text(news, "New", T.New, 60, Cartoon.YELLOW[1], 206, 118)
+	text(news, "NewLine", T.NewLine, 48, WHITE, 326, 66)
 
 	local event = newPage(back, "Event")
 	event.ZIndex = 2
 	local banner = plate(event, "Title", T.Next, Cartoon.VIOLET, 22, 92)
-	local name = text(event, "Name", "", 92, Cartoon.YELLOW[1], 126, 150)
+	local name = text(event, "EventName", "", 96, Cartoon.YELLOW[1], 126, 150)
 	local timer = plate(event, "Timer", "", Cartoon.BLUE, 290, 106)
 
 	local shown: Frame? = nil
