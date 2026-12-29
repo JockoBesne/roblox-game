@@ -333,6 +333,7 @@ return {
 
 	["TribuneThrow"] = "Lancer",
 	["TribuneHelp"] = "Maintiens, vise, lâche",
+	["TribuneHint"] = "Lance des balles depuis la tribune !",
 	["TribuneWait"] = "Attends…",
 	["TribuneEmpty"] = "Plus de lancers : reviens à la prochaine arène",
 	["TribunePredict"] = "Qui va gagner ?",

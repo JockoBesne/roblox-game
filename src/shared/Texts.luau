@@ -52,7 +52,7 @@ return {
 	Replay = "Play again",
 	Stay = "Stay", -- récap d'un éliminé : rester en tribune
 
-	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap, et bouton HUB de Controllers/Replay)
+	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap). Hub : le bouton HUB de Controllers/Replay
 	Training = {
 		Hub = "HUB",
 		Wave = "WAVE %d",
@@ -170,6 +170,7 @@ return {
 	},
 	TribuneThrow = "Throw",
 	TribuneHelp = "Hold, aim, release",
+	TribuneHint = "Throw balls from the stands!", -- récap d'un éliminé, au-dessus de « Stay »
 	TribuneWait = "Wait…",
 	TribuneEmpty = "No throws left: more in the next arena",
 	TribunePredict = "Who will win?",

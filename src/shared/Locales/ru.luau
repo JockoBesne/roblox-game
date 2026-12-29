@@ -353,6 +353,7 @@ return {
 	["TribuneEffects.Fire"] = "Пламя, которое отнимает жизнь",
 	["TribuneThrow"] = "Бросить",
 	["TribuneHelp"] = "Держи, целься, отпускай",
+	["TribuneHint"] = "Бросай мячи с трибуны!",
 	["TribuneWait"] = "Подожди…",
 	["TribuneEmpty"] = "Броски кончились: новые будут на следующей арене",
 	["TribunePredict"] = "Кто победит?",

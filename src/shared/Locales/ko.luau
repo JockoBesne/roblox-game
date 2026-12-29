@@ -350,6 +350,7 @@ return {
 	["TribuneEffects.Fire"] = "목숨 하나를 빼앗는 불길",
 	["TribuneThrow"] = "던지기",
 	["TribuneHelp"] = "누르고, 조준하고, 놓기",
+	["TribuneHint"] = "관중석에서 공을 던져라!",
 	["TribuneWait"] = "기다리세요…",
 	["TribuneEmpty"] = "던지기 끝: 다음 아레나에서 다시",
 	["TribunePredict"] = "누가 이길까요?",

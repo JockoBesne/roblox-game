@@ -39,7 +39,8 @@ local MARGIN = 8
 local PLATE = WIDTH - 2 * MARGIN
 local SCORE = 58 -- largeur du combo
 local PHONE_SCALE = 0.75
-local UNDER_REPLAY = 64 -- éliminé, spectateur ou entraînement : sous le bouton « Rejouer » ou « HUB » (Controllers/Replay)
+local UNDER_REPLAY = 64 -- éliminé ou spectateur : sous le bouton « Rejouer » (Controllers/Replay)
+local UNDER_HUB = 84 -- entraînement : sous le bouton « HUB », plus gros
 local STARS = 5 -- sur la plaque du premier
 local HOT = 20 -- 2e et 3e : flammes à partir de ce combo (le premier en a toujours)
 local WHITE = Color3.new(1, 1, 1)
@@ -279,8 +280,9 @@ local function refresh(panel: Panel)
 	-- Téléphone : même seuil que Controllers/HUD. Relu à chaque fois : au démarrage, la caméra n'a pas encore sa taille.
 	local phone = workspace.CurrentCamera.ViewportSize.Y < 500
 	panel.scale.Scale = if phone then PHONE_SCALE else 1
-	local inCorner = me:GetAttribute("Alive") == true and ReplicatedStorage:GetAttribute("Training") ~= true
-	panel.frame.Position = UDim2.new(1, -MARGIN, 0, if inCorner then MARGIN else UNDER_REPLAY)
+	local training = ReplicatedStorage:GetAttribute("Training") == true
+	local top = if training then UNDER_HUB elseif me:GetAttribute("Alive") == true then MARGIN else UNDER_REPLAY
+	panel.frame.Position = UDim2.new(1, -MARGIN, 0, top)
 
 	local combos: { [number]: number } = {}
 	local players: { [number]: Player } = {}

@@ -343,6 +343,7 @@ return {
 	["TribuneEffects.Fire"] = "Ein Feuer, das ein Leben kostet",
 	["TribuneThrow"] = "Werfen",
 	["TribuneHelp"] = "Halten, zielen, loslassen",
+	["TribuneHint"] = "Wirf Bälle von der Tribüne!",
 	["TribuneWait"] = "Warte…",
 	["TribuneEmpty"] = "Keine Würfe mehr: Neue gibt es in der nächsten Arena",
 	["TribunePredict"] = "Wer gewinnt?",
