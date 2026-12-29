@@ -448,7 +448,7 @@ return {
 	["ShopDescriptions.Auras"] = "허브와 아레나에서 캐릭터를 감싸는 오라예요.",
 	["ShopDescriptions.Figures"] = "트릭에 새로운 스타일을 더해요.",
 	["ShopDescriptions.Counters"] = "콤보 카운터의 새로운 모습이에요.",
-	["ShopDescriptions.Emotes"] = "허브와 라운드 사이에 뽐내는 이모트예요.",
+	["ShopDescriptions.Emotes"] = "허브는 물론 라운드 중에도 어디서든 뽐낼 수 있는 이모트.",
 	["LeaderboardTitles.BestScore"] = "최고 점수",
 	["LeaderboardTitles.Wins"] = "승리",
 	["LeaderboardPeriods.Week"] = "이번 주",

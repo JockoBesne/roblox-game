@@ -411,7 +411,7 @@ return {
 	["ShopDescriptions.Auras"] = "Un aura que rodea a tu personaje, en el hub y en la arena.",
 	["ShopDescriptions.Figures"] = "Un nuevo estilo para tus trucos.",
 	["ShopDescriptions.Counters"] = "Un nuevo look para tu contador de combo.",
-	["ShopDescriptions.Emotes"] = "Un emote para lucirte en el hub y entre rondas.",
+	["ShopDescriptions.Emotes"] = "Un emote para lucirte donde quieras, incluso en plena ronda.",
 
 	["ShopCategories.Offers"] = "OFERTAS",
 	["ChestTap"] = "¡TOCA!",

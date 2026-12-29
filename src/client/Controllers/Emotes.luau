@@ -1,8 +1,8 @@
 --!strict
 -- Joue une emote de la boutique (#160) sur son propre personnage : Roblox la montre d'elle-même aux autres, sans remote.
--- Choisie dans la roue (Controllers/EmoteWheel), hors des manches.
+-- Choisie dans la roue (Controllers/EmoteWheel), aussi pendant une manche (Paul, 29/12).
 --   Emotes.play(id) : le personnage se tourne vers la caméra et joue l'emote ; rend false si ce n'est pas possible.
---   Emotes.stop()   : l'arrête. Elle s'arrête aussi toute seule dès que le joueur bouge, saute, dashe ou entre dans l'arène.
+--   Emotes.stop()   : l'arrête. Elle s'arrête aussi toute seule dès que le joueur bouge, saute, ou dashe.
 -- L'entrée (Intro) se joue une fois, puis la boucle (Loop) prend le relais pendant OVERLAP secondes où les deux ont les
 -- mêmes poses (art/emotes/exporter.py) : l'enchaînement ne se voit pas. Effets et sons : Controllers/EmoteFx.
 
@@ -63,7 +63,6 @@ local function allowed(humanoid: Humanoid): boolean
 		and root ~= nil
 		and not root.Anchored -- exercice de l'arène libre, élimination : une autre animation joue
 		and humanoid.Parent == player.Character
-		and player:GetAttribute("Alive") ~= true -- jamais pendant une manche
 		and humanoid.MoveDirection.Magnitude < 0.1
 		and not humanoid.Jump
 		and humanoid.FloorMaterial ~= Enum.Material.Air
