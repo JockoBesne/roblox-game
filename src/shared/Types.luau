@@ -42,7 +42,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    (boolean), TravelFailedAt (number, temps serveur : un départ a raté). Voir Systems/Queue.
 --                                    Panneau d'infos (#175), sur ReplicatedStorage : EventName (string, "" = pas d'évènement),
 --                                    EventStart et EventEnd (number, heure Unix en secondes, 0 = pas d'évènement ; comparer
---                                    avec workspace:GetServerTimeNow()). Réglés en direct sur le Creator Hub : Systems/LiveEvent.
+--                                    avec workspace:GetServerTimeNow()). Restent en place après la fin. Une date peut changer sans le
+--                                    nom : relire les trois à chaque seconde. Réglés sur le Creator Hub : Systems/LiveEvent.
 --   Partie, sur chaque Player :      ReplayFailedAt (number, temps serveur : le retour au hub a raté, le bouton
 --                                    « Rejouer » revient ; voir Systems/HubReturn).
 --   Entraînement (#224) :             Training (boolean, ReplicatedStorage : ce serveur sert aux vagues infinies) ;

@@ -10,8 +10,13 @@ return function(t)
 		expect.equal(problem, nil)
 	end)
 
+	t.test("heure de Paris (+01:00) : la même que l'heure UTC", function()
+		local event = LiveEvent.parse("A", "2027-01-09T19:00:00+01:00", STOP)
+		expect.equal(event.start, 1799517600)
+	end)
+
 	t.test("pas de nom : pas d'évènement, et rien à signaler", function()
-		for _, name in { "", false } do
+		for _, name in { "", "  ", false } do
 			local event, problem = LiveEvent.parse(name or nil, START, STOP)
 			expect.equal(event, nil)
 			expect.equal(problem, nil)

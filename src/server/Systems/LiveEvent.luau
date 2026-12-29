@@ -1,6 +1,7 @@
 --!strict
 -- Prochain évènement, pour le panneau d'infos du hub (#175). Il se règle en direct sur le Creator Hub (Configs), sans
--- republier le jeu : EventName (texte), EventStart et EventEnd (dates en texte, "2027-01-09T18:00:00Z" = 18 h UTC).
+-- republier le jeu : EventName (texte), EventStart et EventEnd (dates en texte, "2027-01-09T19:00:00+01:00" = 19 h
+-- à Paris en hiver, +02:00 en été).
 -- Le serveur les recopie en attributs de ReplicatedStorage (voir Shared/Types). Réglage absent ou faux : pas d'évènement.
 
 local ConfigService = game:GetService("ConfigService")
@@ -23,7 +24,7 @@ end
 
 -- L'évènement réglé ; nil s'il n'y en a pas. Le second résultat dit ce qui est faux.
 function LiveEvent.parse(name: unknown, start: unknown, stop: unknown): (Event?, string?)
-	if name == nil or name == "" then
+	if name == nil or (type(name) == "string" and not name:find("%S")) then
 		return nil, nil
 	end
 	if type(name) ~= "string" or (utf8.len(name) or math.huge) > MAX_NAME then
@@ -31,7 +32,7 @@ function LiveEvent.parse(name: unknown, start: unknown, stop: unknown): (Event?,
 	end
 	local from, to = seconds(start), seconds(stop)
 	if not from or not to then
-		return nil, "EventStart et EventEnd : des dates comme 2027-01-09T18:00:00Z"
+		return nil, "EventStart et EventEnd : des dates comme 2027-01-09T19:00:00+01:00"
 	end
 	if to <= from then
 		return nil, "EventEnd doit être après EventStart"
@@ -45,7 +46,6 @@ local function apply(config: ConfigSnapshot)
 	if problem then
 		warn(`[LiveEvent] évènement ignoré. {problem}`)
 	end
-	-- Le nom en dernier : quand il change, les dates sont déjà à jour.
 	ReplicatedStorage:SetAttribute("EventStart", if event then event.start else 0)
 	ReplicatedStorage:SetAttribute("EventEnd", if event then event.stop else 0)
 	ReplicatedStorage:SetAttribute("EventName", if event then event.name else "")
