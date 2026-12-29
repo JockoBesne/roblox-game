@@ -26,8 +26,6 @@ return {
 	["Training.Weights.3"] = "%s Mln T",
 	["Training.Weights.4"] = "%s Mrd T",
 	["Training.AdBonus"] = "+%d%%",
-	["Training.Start"] = "ALLENATI",
-	["Training.Stop"] = "FERMA",
 	["Training.Hub"] = "HUB",
 	["Training.NewGear"] = "SBLOCCATO!",
 	["Training.Gear.Sport.1"] = "LEGNO",

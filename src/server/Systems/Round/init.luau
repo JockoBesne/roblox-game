@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
 local TrainingTicket = require(script.Parent.Parent.TrainingTicket)
@@ -168,13 +169,11 @@ local function placeFor(player: Player): BasePart?
 end
 
 local function aliveCount(): number
-	local count = 0
+	local list = {}
 	for player in spawnIndex do
-		if player:GetAttribute("Alive") == true then
-			count += 1
-		end
+		table.insert(list, { alive = player:GetAttribute("Alive") == true, admin = AdminState.used[player] == true })
 	end
-	return count
+	return RoundRules.aliveCount(list)
 end
 
 -- Joueurs dont l'appareil a fini de charger : PlayerAdded arrive bien avant, écran de chargement encore affiché.
@@ -188,12 +187,16 @@ local function loadedCount(): number
 	return count
 end
 
--- Le dernier en vie est parti pendant le trou noir : pas d'arène suivante (Reveal) pour relâcher les spectateurs.
-local function dropToTribune()
+local function cancelPulls()
 	for _, pull in pulls do
 		pull:Cancel()
 	end
 	table.clear(pulls)
+end
+
+-- Le dernier en vie est parti pendant le trou noir : pas d'arène suivante (Reveal) pour relâcher les spectateurs.
+local function dropToTribune()
+	cancelPulls()
 	for _, player in Players:GetPlayers() do
 		moveTo(player, Round.tribuneSpawn())
 		local root = rootOf(player)
@@ -214,6 +217,7 @@ local function onPhaseChanged(previous: RoundRules.State)
 	elseif state.phase == "Transition" then
 		suckUp() -- les joueurs en vie gardent leur place (pas de tirs : hors vague)
 	elseif state.phase == "Reveal" then
+		cancelPulls() -- trou noir écourté par le menu admin : la montée ne reprend pas les joueurs
 		showArena(Config.Arena.Order[state.arena])
 		for _, player in Players:GetPlayers() do
 			-- Posé encore figé, relâché un peu plus tard : le sol de la nouvelle arène a le temps d'arriver chez
@@ -413,6 +417,11 @@ end
 -- Tous les joueurs ont choisi leur carte bonus (Systems/Bonuses) : la vague suivante arrive vite.
 function Round.endPauseSoon()
 	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
+end
+
+-- Menu admin : fin immédiate de l'étape en cours.
+function Round.skip()
+	apply(RoundRules.skip(state, workspace:GetServerTimeNow()))
 end
 
 -- Point d'apparition de la tribune de l'arène en cours (nil sans carte).

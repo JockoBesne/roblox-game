@@ -51,8 +51,6 @@ return {
 		XP = "+%s XP",
 		Limit = "Daily XP limit reached: come back tomorrow, or play for the record",
 		-- Arène libre
-		Start = "TRAIN",
-		Stop = "STOP",
 		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
 		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes

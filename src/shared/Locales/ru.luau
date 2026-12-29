@@ -28,8 +28,6 @@ return {
 	["Training.Weights.3"] = "%s млн т",
 	["Training.Weights.4"] = "%s млрд т",
 	["Training.AdBonus"] = "+%d%%",
-	["Training.Start"] = "ТРЕНИРОВКА",
-	["Training.Stop"] = "СТОП",
 	["Training.Hub"] = "ХАБ",
 	["Training.NewGear"] = "ОТКРЫТО!",
 	["Training.Gear.Sport.1"] = "ДЕРЕВО",

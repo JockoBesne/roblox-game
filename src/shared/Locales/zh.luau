@@ -26,8 +26,6 @@ return {
 	["Training.Weights.3"] = "%sM吨",
 	["Training.Weights.4"] = "%sB吨",
 	["Training.AdBonus"] = "+%d%%",
-	["Training.Start"] = "训练",
-	["Training.Stop"] = "停止",
 	["Training.Hub"] = "大厅",
 	["Training.NewGear"] = "已解锁！",
 	["Training.Gear.Sport.1"] = "木头",

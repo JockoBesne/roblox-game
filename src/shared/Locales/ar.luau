@@ -26,8 +26,6 @@ return {
 	["Training.Weights.3"] = "%sM طن",
 	["Training.Weights.4"] = "%sB طن",
 	["Training.AdBonus"] = "+%d%%",
-	["Training.Start"] = "تدرّب",
-	["Training.Stop"] = "توقف",
 	["Training.Hub"] = "الردهة",
 	["Training.NewGear"] = "تم الفتح!",
 	["Training.Gear.Sport.1"] = "خشب",
