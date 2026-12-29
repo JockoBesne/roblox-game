@@ -84,7 +84,11 @@ local function build(run: any): ScreenGui
 		end
 		Net.fireServer("Replay")
 	end)
-	hub.Activated:Connect(Replay.hub)
+	hub.Activated:Connect(function()
+		if os.clock() - shownAt >= Config.Round.RecapGuard then
+			Replay.hub()
+		end
+	end)
 
 	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
 	return gui

@@ -35,7 +35,7 @@ end
 
 -- Bulle au-dessus de « Rester » : en tribune, on lance des balles (#387). Elle remplit la dernière case de la grille,
 -- vide (nombre impair de lignes), et le haut de la bande des boutons. `x` : milieu du bouton à montrer.
-local function tribuneHint(bottom: Frame, x: number)
+local function tribuneHint(bottom: Frame, x: number): Frame
 	local bubble = Instance.new("Frame")
 	bubble.Name = "TribuneHint"
 	bubble.BackgroundTransparency = 1
@@ -84,6 +84,7 @@ local function tribuneHint(bottom: Frame, x: number)
 	pop.Parent = bubble
 	local info = TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 1.2)
 	TweenService:Create(pop, info, { Scale = 1 }):Play()
+	return bubble
 end
 
 local function build(run: any): ScreenGui
@@ -133,21 +134,24 @@ local function build(run: any): ScreenGui
 		return x
 	end
 	local shownAt = os.clock()
-	local function leaveWith(button: TextButton, go: () -> ())
-		button.Activated:Connect(function()
-			if os.clock() - shownAt < Config.Round.RecapGuard then
-				return
-			end
-			Recap.hide()
-			go()
-		end)
+	local function tooSoon(): boolean
+		return os.clock() - shownAt < Config.Round.RecapGuard
 	end
 	local again = Cartoon.button(bottom, "Replay", Cartoon.upper(Texts.Replay), Cartoon.GREEN, 30)
 	place(again, 0.4915, 0.235)
-	leaveWith(again, Replay.go)
+	again.Activated:Connect(function()
+		if not tooSoon() then
+			Recap.hide()
+			Replay.go()
+		end
+	end)
 	local hub = Replay.hubButton(bottom, 30)
 	place(hub, 0.712, 0.17)
-	leaveWith(hub, Replay.hub)
+	hub.Activated:Connect(function()
+		if not tooSoon() then
+			Replay.hub() -- le récap reste ouvert : si le départ rate, on peut recommencer
+		end
+	end)
 
 	local label = Cartoon.upper(if over then Texts.Close else Texts.Stay)
 	local close = Cartoon.button(bottom, "Close", label, Cartoon.VIOLET, 30)
@@ -157,7 +161,19 @@ local function build(run: any): ScreenGui
 		Recap.hide()
 	end)
 	if not over then
-		tribuneHint(bottom, closeX)
+		local hint = tribuneHint(bottom, closeX)
+		-- La Coupe finit pendant que le récap est ouvert : plus rien à lancer, « Rester » devient « Fermer ».
+		local ended: RBXScriptConnection
+		ended = ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
+			if ReplicatedStorage:GetAttribute("Phase") == "End" then
+				ended:Disconnect()
+				hint:Destroy()
+				Cartoon.setText(close, Cartoon.upper(Texts.Close))
+			end
+		end)
+		gui.Destroying:Connect(function()
+			ended:Disconnect()
+		end)
 	end
 
 	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
