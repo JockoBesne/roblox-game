@@ -219,6 +219,7 @@ function Arenas.gain(parent: Instance, afk: boolean, i: number, label: boolean, 
 	local gain = if afk
 		then string.format(T.Rate, Config.Training.AfkPerMinute[ORDER[i]])
 		else string.format(T.WaveRate, Config.Score.PerWave * Config.Level.ArenaMultiplier[i])
+	gain = gain:gsub(" ", "\u{A0}") -- espace insécable : tout sur une ligne
 	local xp =
 		Cartoon.label(row, "XP", gain, maxSize, if label or Arenas.reached(i) then Cartoon.YELLOW[1] else Cartoon.MUTED)
 	xp.Position = UDim2.fromScale(if label then 0.5 else 0.24, 0.14)
