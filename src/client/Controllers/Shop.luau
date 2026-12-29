@@ -954,6 +954,15 @@ function Shop.start()
 		end
 	end
 
+	local function clearCards()
+		for _, child in grid:GetChildren() do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+		table.clear(outlines)
+	end
+
 	function redraw()
 		purseText.Text = tostring(Shop.wallet(player))
 		local allowed = player:GetAttribute("ChestsAllowed") == true
@@ -967,12 +976,7 @@ function Shop.start()
 		local list = visibleItems()
 		soon.Visible = #list == 0
 		drawFilters()
-		for _, child in grid:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
-		table.clear(outlines)
+		clearCards()
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if selected == nil or selected.category ~= currentCategory or not table.find(list, selected) then
@@ -1036,6 +1040,7 @@ function Shop.start()
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
 			character.stop()
+			clearCards() -- arrête et décharge leurs films
 			local chosen = GuiService.SelectedObject -- manette : ne pas rester sur un bouton invisible
 			if chosen and chosen:IsDescendantOf(window) then
 				GuiService.SelectedObject = nil

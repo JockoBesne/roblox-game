@@ -25,7 +25,6 @@ function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel
 	local label = Instance.new("ImageLabel")
 	label.Name = "Film"
 	label.BackgroundTransparency = 1
-	label.Image = film
 	label.ImageRectSize = CELL
 	label.ScaleType = Enum.ScaleType.Crop
 	label.Size = UDim2.fromScale(1, 1)
@@ -37,15 +36,27 @@ function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel
 	local rate = RATE[item.category] or 10
 	-- Traînées et figures vont de gauche à droite : un tour sur deux en miroir, le mannequin revient au lieu de sauter.
 	local mirrors = item.category == "Trails" or item.category == "Figures"
-	local start = math.random() * COUNT -- les cases ne bougent pas toutes en même temps
-	local began = os.clock()
+	local shift = #id * 5 + string.byte(id) -- les cases ne bougent pas toutes ensemble ; fixe : un redessin ne fait rien sauter
+	-- Téléphone : une planche pèse jusqu'à 4 Mo, on ne garde que celles à l'écran (et une carte de marge).
+	local list = parent:FindFirstAncestorWhichIsA("ScrollingFrame")
+	local function near(): boolean
+		if not list then
+			return true
+		end
+		local top, height = parent.AbsolutePosition.Y - list.AbsolutePosition.Y, parent.AbsoluteSize.Y * 2
+		return top > -height and top < list.AbsoluteSize.Y + height / 2
+	end
 	task.spawn(function()
 		while label.Parent do
-			local step = math.floor(start + (os.clock() - began) * rate)
-			local frame, flipped = step % COUNT, mirrors and step // COUNT % 2 == 1
-			local corner0 = Vector2.new(frame % COLUMNS, frame // COLUMNS) * CELL
-			label.ImageRectOffset = if flipped then corner0 + Vector2.new(CELL.X, 0) else corner0
-			label.ImageRectSize = if flipped then Vector2.new(-CELL.X, CELL.Y) else CELL
+			local shown = near()
+			label.Image = if shown then film else ""
+			if shown then
+				local step = math.floor(os.clock() * rate) + shift
+				local frame, flipped = step % COUNT, mirrors and step // COUNT % 2 == 1
+				local origin = Vector2.new(frame % COLUMNS, frame // COLUMNS) * CELL
+				label.ImageRectOffset = if flipped then origin + Vector2.new(CELL.X, 0) else origin
+				label.ImageRectSize = if flipped then Vector2.new(-CELL.X, CELL.Y) else CELL
+			end
 			task.wait(1 / rate)
 		end
 	end)
