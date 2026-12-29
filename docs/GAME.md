@@ -817,10 +817,10 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
   | Full House | 4 cœurs en même temps (27/12/2026) |
   | Overtime | 3 vagues survécues en dernier survivant dans la même Coupe, jamais en solo (27/12/2026) |
   | Bloodless (caché) | Traverser les 5 vagues de l'Inferno sans perdre de vie |
-  | Treasure Hunter (caché) | Retiré de la liste jusqu'à une mise à jour après la sortie (27/12/2026) |
+  | Treasure Hunter (caché) | Toucher les 5 objets cachés, un par arène libre (« les intrus », #209) ; clic ou doigt, même de loin |
 
-- **13 succès de combo de plus** (BBCypher et Paul, 22/12/2026 ; noms revus par Gwendal le 23/12), soit 80 succès en
-  tout avec les deux niveaux ci-dessus, sans Treasure Hunter.
+- **13 succès de combo de plus** (BBCypher et Paul, 22/12/2026 ; noms revus par Gwendal le 23/12), soit 81 succès en
+  tout avec les deux niveaux ci-dessus et Treasure Hunter.
 
   | Combo | Cadre | Nom |
   |---|---|---|

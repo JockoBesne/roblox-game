@@ -336,6 +336,7 @@ return {
 	["Training.Nice"] = "ナイス！",
 	["Training.Streak"] = "パーフェクト x%d！",
 	["Training.AdWatch"] = "広告を見てトレーニングを速くしよう",
+	["Training.Treasure"] = "お宝発見！%d/%d",
 	["Training.FreeLimit"] = "今日のXPは上限：そのまま持ち上げよう！",
 	["Training.Idle"] = "まだいる？画面をタップして続けよう",
 
@@ -764,6 +765,7 @@ return {
 	["Trophies.FullHouse.description"] = "ハートを同時に4つ持つ",
 	["Trophies.PlotArmor.description"] = "不死鳥で復活",
 	["Trophies.Overtime.description"] = "1回のカップで最後の生存者として3ウェーブ生き残る",
+	["Trophies.TreasureHunter.description"] = "5つのアリーナに隠された5つの物を見つける",
 	["Trophies.JumpRope.description"] = "転がるボールを100個跳び越える",
 	["Trophies.GhostMode.description"] = "ダッシュでボールをすり抜ける（ゴーストカード）",
 	["Trophies.CloseShave.description"] = "1,000個のボールをギリギリでかわす",

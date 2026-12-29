@@ -336,6 +336,7 @@ return {
 	["Training.Nice"] = "جيد!",
 	["Training.Streak"] = "مثالي x%d!",
 	["Training.AdWatch"] = "شاهد إعلانًا لتتدرب أسرع",
+	["Training.Treasure"] = "عثرت على كنز! %d/%d",
 	["Training.FreeLimit"] = "بلغ XP اليوم أقصاه: واصل الرفع!",
 	["Training.Idle"] = "هل ما زلت هنا؟ المس الشاشة للبقاء",
 
@@ -764,6 +765,7 @@ return {
 	["Trophies.FullHouse.description"] = "امتلك 4 قلوب في وقت واحد",
 	["Trophies.PlotArmor.description"] = "انبعث ببطاقة العنقاء",
 	["Trophies.Overtime.description"] = "انجُ من 3 موجات كآخر ناجٍ في كأس واحدة",
+	["Trophies.TreasureHunter.description"] = "اعثر على الأغراض الخمسة المخفية في الساحات الخمس",
 	["Trophies.JumpRope.description"] = "اقفز فوق 100 كرة متدحرجة",
 	["Trophies.GhostMode.description"] = "اعبر كرة بالاندفاع (بطاقة الشبح)",
 	["Trophies.CloseShave.description"] = "تفادَ 1,000 كرة بأعجوبة",

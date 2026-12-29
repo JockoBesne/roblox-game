@@ -325,6 +325,7 @@ return {
 	["Training.Streak"] = "¡PERFECTO x%d!",
 	["Training.AdBonus"] = "+%d%%",
 	["Training.AdWatch"] = "Mira un anuncio para entrenar más rápido",
+	["Training.Treasure"] = "¡TESORO ENCONTRADO! %d/%d",
 	["Training.FreeLimit"] = "XP del día al máximo: ¡la pesa sigue subiendo!",
 	["Training.Idle"] = "¿Sigues ahí? Toca la pantalla para quedarte",
 
@@ -746,6 +747,7 @@ return {
 	["Trophies.FullHouse.description"] = "Ten 4 corazones a la vez",
 	["Trophies.PlotArmor.description"] = "Renace con Fénix",
 	["Trophies.Overtime.description"] = "Sobrevive a 3 oleadas como último superviviente en una misma Copa",
+	["Trophies.TreasureHunter.description"] = "Encuentra los 5 objetos ocultos en el decorado de las 5 arenas",
 	["Trophies.JumpRope.description"] = "Salta 100 bolas rodantes",
 	["Trophies.GhostMode.description"] = "Atraviesa una bola con el dash (carta Fantasma)",
 	["Trophies.CloseShave.description"] = "Esquiva 1000 bolas por poco",

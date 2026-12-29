@@ -19,6 +19,7 @@ export type Name =
 	| "StartExercise"
 	| "StopExercise"
 	| "ExerciseHit"
+	| "FindTreasure"
 	| "WatchAd"
 	| "DrawBall"
 	| "ThrowBall"
@@ -64,6 +65,7 @@ local directions: { [Name]: Direction } = {
 	StartExercise = "ToServer", -- arène libre : commencer l'exercice, au centre de l'arène
 	StopExercise = "ToServer", -- arène libre : l'arrêter (bouton, ou le joueur bouge)
 	ExerciseHit = "ToServer", -- arène libre : un orbe cliqué (parfait ou non)
+	FindTreasure = "ToServer", -- arène libre : l'objet caché de l'arène touché (trophée Treasure Hunter)
 	WatchAd = "ToServer", -- arène libre : voir la pub proposée (carte « +15 % »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé
