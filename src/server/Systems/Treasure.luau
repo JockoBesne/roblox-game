@@ -34,11 +34,6 @@ end
 
 function Treasure.init()
 	PlayerData.changed.connect(publish) -- à l'arrivée, puis à chaque changement
-	Round.onPhaseChanged(function()
-		for _, player in Players:GetPlayers() do
-			publish(player) -- sauvegarde chargée avant que l'arène soit connue
-		end
-	end)
 	Net.on("FindTreasure", Check.none, function(player)
 		if Round.isFree() then
 			PlayerData.apply(player, function(data)
@@ -46,6 +41,15 @@ function Treasure.init()
 			end)
 		end
 	end, { rate = 1, burst = 3 })
+end
+
+function Treasure.start()
+	while not Round.modeKnown() do
+		task.wait(0.1)
+	end
+	for _, player in Players:GetPlayers() do
+		publish(player) -- sauvegarde chargée avant que l'arène soit connue
+	end
 end
 
 return Treasure
