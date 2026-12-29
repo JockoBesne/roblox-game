@@ -36,6 +36,11 @@ local SHADOW_HEIGHT = 0.1 -- au-dessus du sol et de ses taches de décor
 local shown: { [number]: Shown } = {}
 local folder: Folder? = nil
 
+local function viewScale(kind: Types.BallKind): number
+	local special = Config.Balls.Kinds[kind]
+	return special and special.ViewScale or 1
+end
+
 local function makePart(kind: Types.BallKind): BasePart
 	local template = BallAssets.find("Ball" .. kind)
 	local part: BasePart
@@ -62,6 +67,16 @@ local function makePart(kind: Types.BallKind): BasePart
 			trail.Parent = sphere
 		end
 		part = sphere
+	end
+	local scale = viewScale(kind)
+	if scale ~= 1 then
+		-- Seul Model sait agrandir d'un coup la pièce, ses soudures, ses attaches et ses particules.
+		local model = Instance.new("Model")
+		part.Parent = model
+		model.PrimaryPart = part
+		model:ScaleTo(scale)
+		part.Parent = nil
+		model:Destroy()
 	end
 	part.Anchored = true
 	part.CanCollide = false
@@ -141,7 +156,7 @@ local function onFired(data: Types.BallFired)
 	local template = BallAssets.find("BallShadow")
 	local shadow = if template and template:IsA("BasePart") then template:Clone() else nil
 	if shadow then
-		local scale = Ballistics.radius(data.kind) / Config.Balls.Radius
+		local scale = Ballistics.radius(data.kind) * viewScale(data.kind) / Config.Balls.Radius
 		shadow.Size = Vector3.new(shadow.Size.X * scale, shadow.Size.Y, shadow.Size.Z * scale)
 		shadow.Position = Vector3.new(data.origin.X, floorY, data.origin.Z)
 		shadow.Parent = folder
