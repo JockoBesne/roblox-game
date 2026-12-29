@@ -336,6 +336,7 @@ return {
 
 	["TribuneThrow"] = "Lanzar",
 	["TribuneHelp"] = "Mantén, apunta, suelta",
+	["TribuneHint"] = "¡Lanza bolas desde las gradas!",
 	["TribuneWait"] = "Espera…",
 	["TribuneEmpty"] = "Sin lanzamientos: habrá más en la próxima arena",
 	["TribunePredict"] = "¿Quién va a ganar?",

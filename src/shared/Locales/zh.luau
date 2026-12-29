@@ -345,6 +345,7 @@ return {
 	["TribuneEffects.Fire"] = "烈火，夺走一条命",
 	["TribuneThrow"] = "投掷",
 	["TribuneHelp"] = "按住、瞄准、松开",
+	["TribuneHint"] = "从看台上投球！",
 	["TribuneWait"] = "请稍候…",
 	["TribuneEmpty"] = "投掷次数用完：下个竞技场再来",
 	["TribunePredict"] = "谁会赢？",

@@ -416,11 +416,13 @@ Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le
 
 ### Les éliminés
 À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune (pas de retour
-en jeu). Il garde les pièces déjà gagnées. Deux choix (#130, #142) :
-- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut).
-- **Petit bouton « Rejouer »** en haut à droite : retour au hub, directement dans la file d'attente.
+en jeu). Il garde les pièces déjà gagnées. Trois choix (#130, #142, #387) :
+- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut). Le récap le dit : « Throw balls
+  from the stands! », avec les 4 balles.
+- **Bouton « Rejouer »**, dans le récap et en haut à droite : retour au hub, directement dans la file d'attente.
+- **Bouton « HUB »**, dans le récap : retour au hub, sans la file.
 
-Dans les deux cas, la Coupe compte dans ses statistiques.
+Dans tous les cas, la Coupe compte dans ses statistiques.
 
 ### La tribune *(Sortie)*
 - Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
