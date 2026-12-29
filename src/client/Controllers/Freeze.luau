@@ -3,9 +3,7 @@
 -- (contexte de Roblox coupé avec l'Input Action System, sinon PlayerModule), et les touches du dash et des figures
 -- sont avalées (priorité au-dessus de Controllers/Dash).
 -- Les boutons tactiles (saut, dash, figure) sont cachés : sinon on les voit dans le trou de la boutique et du vestiaire.
--- Cachés aussi pendant l'exercice de l'arène libre (attribut ExerciseSince) : le personnage est figé. Au doigt, le
--- déplacement est alors coupé (un geste pour tourner la caméra arrêterait l'exercice) : il reste le bouton ARRÊTER. Au
--- clavier et à la manette, bouger l'arrête toujours (Controllers/ExerciseView).
+-- Pareil pendant l'exercice de l'arène libre (attribut ExerciseSince) : le personnage est figé.
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   Freeze.held() : un menu est ouvert.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
@@ -57,7 +55,7 @@ end
 local function apply()
 	local free = holds == 0
 	local training = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil
-	move(free and not (training and UserInputService.PreferredInput == Enum.PreferredInput.Touch))
+	move(free and not training)
 	touchButtons(free and not training)
 end
 

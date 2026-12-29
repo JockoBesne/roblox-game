@@ -1,10 +1,10 @@
 --!strict
--- Arène libre (#224) : bouton S'ENTRAÎNER / ARRÊTER, XP gagnée, et une grosse barre en bas : l'haltère en cours à remplir,
+-- Arène libre (#224) : l'exercice commence tout seul (Systems/Exercise). XP gagnée, et une grosse barre en bas : l'haltère en cours à remplir,
 -- le suivant au bout. Le serveur compte des répétitions (Systems/Exercise, attributs Exercise* du Player) ; ici, les squats
 -- suivent la musique : chacun (repère « Rep » de l'animation) vaut Reps.perSquat, affiché en kilos, recalé sur le serveur.
 -- Le petit jeu des boutons et le mode furie : Controllers/ExerciseGame.
--- Bouger ou sauter arrête l'exercice (au doigt, seulement ARRÊTER : Controllers/Freeze). On le voit de dos au départ ;
--- la caméra reste au joueur, qui tourne autour.
+-- Le déplacement est coupé (Controllers/Freeze) ; on sort par le bouton HUB (Controllers/Replay). On le voit de dos au
+-- départ ; la caméra reste au joueur, qui tourne autour.
 -- Roblox déconnecte après 20 min sans rien toucher : message à Config.Training.Free.IdleWarning.
 
 local Players = game:GetService("Players")
@@ -30,7 +30,6 @@ local FREE = Config.Training.Free
 local ZOOM = 13 -- studs : pendant l'exercice, la caméra peut venir plus près que d'habitude
 local ROOM = 10 -- studs entre la caméra et le bout d'un grand haltère : elle tourne autour sans jamais entrer dedans
 local RECEDE = TweenInfo.new(0.9, Enum.EasingStyle.Quint, Enum.EasingDirection.Out) -- recul à un nouvel haltère
-local GRACE = 0.4 -- s après le départ : la touche encore enfoncée n'arrête pas l'exercice
 local LOAD = 10 -- s : au-delà, l'exercice continue sans attendre l'animation
 local RESYNC = 40 -- répétitions d'écart avec le serveur avant de recaler le compteur (la furie en compte jusqu'à 30 d'avance)
 local POP = TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -44,7 +43,6 @@ local player = Players.LocalPlayer
 local active: AnimationTrack? = nil -- boucle en cours
 local run = 0 -- numéro de l'exercice : la boucle est la même d'une fois à l'autre, ce qui attendait s'arrête s'il a changé
 local links: { RBXScriptConnection } = {}
-local startedAt = 0
 local shown = 0 -- répétitions affichées
 local tier = 0
 local fury = false
@@ -55,6 +53,8 @@ local boosted = 0 -- répétitions des pubs déjà montrées
 local far: number? = nil -- zoom le plus loin du joueur, à lui rendre après l'exercice
 local receding: Tween? = nil
 local refresh: () -> () = function() end
+local onSince: () -> ()
+local finish: () -> ()
 local pop: () -> () = function() end
 
 local function number(name: string): number
@@ -265,7 +265,6 @@ local function begin()
 	if active or not (character and root and root:IsA("BasePart") and name) then
 		return
 	end
-	startedAt = os.clock()
 	shown = counted()
 	tier = Reps.tier(theme(), shown)
 	local track = Animations.loop(name :: any)
@@ -279,12 +278,14 @@ local function begin()
 	Sounds.setTempo(Reps.tempo(tier))
 	pace()
 	table.insert(links, track:GetMarkerReachedSignal("Rep"):Connect(onRep))
-	-- Un autre geste l'a coupée : on arrête l'exercice.
+	-- Un autre geste l'a coupée : on la relance.
 	table.insert(
 		links,
 		track.Stopped:Once(function()
-			if run == mine then
-				Net.fireServer("StopExercise")
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if run == mine and player.Character == character and humanoid and humanoid.Health > 0 then
+				finish()
+				onSince()
 			end
 		end)
 	)
@@ -323,7 +324,7 @@ local function begin()
 	end)
 end
 
-local function finish()
+function finish()
 	local track = active
 	active = nil
 	run += 1
@@ -352,7 +353,7 @@ local function finish()
 	shown = counted()
 end
 
-local function onSince()
+function onSince()
 	if player:GetAttribute("ExerciseSince") ~= nil then
 		begin()
 	else
@@ -361,20 +362,10 @@ local function onSince()
 	refresh()
 end
 
-local function interrupt()
-	if player:GetAttribute("ExerciseSince") ~= nil and os.clock() - startedAt > GRACE then
-		Net.fireServer("StopExercise")
-	end
-end
-
+-- L'exercice a pu commencer avant que le personnage soit là, ou même avant ce script.
 local function watch(character: Model)
-	local humanoid = character:WaitForChild("Humanoid", 10)
-	if humanoid and humanoid:IsA("Humanoid") then
-		humanoid:GetPropertyChangedSignal("MoveDirection"):Connect(function()
-			if humanoid.MoveDirection.Magnitude > 0.1 then
-				interrupt()
-			end
-		end)
+	if character:WaitForChild("HumanoidRootPart", 10) and character:WaitForChild("Humanoid", 10) then
+		onSince()
 	end
 end
 
@@ -497,16 +488,17 @@ local function build(): ScreenGui
 
 	local xp = Cartoon.label(gui, "XP", "", 24, Cartoon.GREEN[1], 3)
 	xp.AnchorPoint = Vector2.new(0.5, 1)
-	xp.Position = UDim2.new(0.5, 0, 1, -146)
+	xp.Position = UDim2.new(0.5, 0, 1, -84)
 	xp.Size = UDim2.fromOffset(620, 28)
 
-	local button = Cartoon.button(gui, "Train", T.Start, Cartoon.GREEN, 28)
-	button.AnchorPoint = Vector2.new(0.5, 1)
-	button.Position = UDim2.new(0.5, 0, 1, -84)
-	button.Size = UDim2.fromOffset(210, 54)
-	button.Activated:Connect(function()
-		Net.fireServer(if player:GetAttribute("ExerciseSince") ~= nil then "StopExercise" else "StartExercise")
-	end)
+	local mouse = Instance.new("TextButton") -- invisible : libère la souris, ici tout se joue en cliquant
+	mouse.Name = "Mouse"
+	mouse.Size = UDim2.fromOffset(1, 1)
+	mouse.BackgroundTransparency = 1
+	mouse.Text = ""
+	mouse.Selectable = false
+	mouse.Modal = true
+	mouse.Parent = gui
 
 	local idle = Cartoon.label(gui, "Idle", T.Idle, 34, Cartoon.YELLOW[1], 3)
 	idle.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -529,14 +521,10 @@ local function build(): ScreenGui
 	function refresh()
 		local loaded = player:GetAttribute("ExerciseReps") ~= nil
 		gui.Enabled = ReplicatedStorage:GetAttribute("Phase") == "Free" and loaded
-		button.Modal = gui.Enabled -- libère la souris (caméra libre, première personne) : ici, tout se joue en cliquant
 		if not gui.Enabled then
 			return
 		end
-		local training = player:GetAttribute("ExerciseSince") ~= nil
-		Cartoon.setText(button, if training then T.Stop else T.Start)
-		Cartoon.paint(button, if training then Cartoon.RED else Cartoon.GREEN, true)
-		gauge.Visible = training
+		gauge.Visible = player:GetAttribute("ExerciseSince") ~= nil
 		local pair = if fury then Cartoon.YELLOW elseif boost > 0 then Cartoon.VIOLET else Cartoon.BLUE
 		Cartoon.paint(fill, pair)
 		icon.ImageColor3 = pair[1]
@@ -584,7 +572,6 @@ function ExerciseView.start()
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		refresh()
 	end)
-	UserInputService.JumpRequest:Connect(interrupt)
 	player.CharacterAdded:Connect(watch)
 	if player.Character then
 		task.spawn(watch, player.Character)
