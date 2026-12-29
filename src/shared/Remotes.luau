@@ -9,6 +9,8 @@ export type Name =
 	| "BallPopped"
 	| "BonusOffer"
 	| "CannonWarning"
+	| "Admin"
+	| "AdminShow"
 	| "Dash"
 	| "Figure"
 	| "ChooseBonus"
@@ -48,6 +50,8 @@ local directions: { [Name]: Direction } = {
 	BallPopped = "ToClient", -- une balle a touché un joueur et éclate, à tous (id, position)
 	BonusOffer = "ToClient", -- les 3 cartes proposées, au joueur concerné
 	CannonWarning = "ToClient", -- bonus Œil de lynx : un canon te vise, à toi seul (muzzle, couleur)
+	Admin = "ToServer", -- menu admin (Systems/Admin) : pouvoir et valeur, refusé à tout autre compte que Testers
+	AdminShow = "ToClient", -- effet ou message lancé par un admin, à tous (sorte, valeur)
 	Dash = "ToServer", -- le joueur dashe
 	Figure = "ToServer", -- le joueur lance une figure au sol (clic gauche ou E)
 	ChooseBonus = "ToServer", -- le joueur choisit une carte

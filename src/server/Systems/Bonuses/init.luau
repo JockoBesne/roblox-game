@@ -19,6 +19,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -82,6 +83,7 @@ function Bonuses.refresh(player: Player)
 		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed
 			* BonusRules.speed(mine, hearts, momentum)
 			* (1 + boost)
+			* (AdminState.speed[player] or 1)
 			* (if player:GetAttribute("Slowed") == true then Config.Tribune.SlowFactor else 1)
 	end
 end
