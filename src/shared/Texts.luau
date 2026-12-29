@@ -146,13 +146,13 @@ return {
 		Nice = "NICE!",
 		Streak = "PERFECT x%d!",
 		AdBonus = "+%d%%",
-		AdWatch = "Watch an ad to fill your weight",
+		AdWatch = "Watch an ad to train faster",
 		FreeLimit = "Daily XP maxed out: keep lifting!",
 		Idle = "Still there? Tap the screen to stay",
 	},
 
 	-- Tribune (issue #248)
-	TribuneDraw = "Draw my ball",
+	TribuneDraw = "Get my ball",
 	TribuneDrawTitle = "Lucky draw",
 	TribuneEffects = {
 		Slow = "A sticky puddle that slows players down",
@@ -298,6 +298,7 @@ return {
 	LeaderboardTitles = { BestScore = "Best score", Wins = "Wins" },
 	LeaderboardPeriods = { Week = "This week", All = "All time" },
 	LeaderboardFree = "Up for grabs!", -- ligne sans joueur
+	PodiumTitle = "Top 3 this week", -- podium du hub : titre au-dessus du n°1, affiché en majuscules
 	PodiumFree = "This could be you!", -- podium du hub : carte d'une place libre (Controllers/Podium)
 	LeaderboardYou = "You: #%d",
 	LeaderboardNotRanked = "Not in the top %d yet",

@@ -337,7 +337,7 @@ return {
 	["Training.Perfect"] = "ИДЕАЛЬНО!",
 	["Training.Nice"] = "ХОРОШО!",
 	["Training.Streak"] = "ИДЕАЛЬНО x%d!",
-	["Training.AdWatch"] = "Посмотри рекламу, чтобы заполнить вес",
+	["Training.AdWatch"] = "Посмотри рекламу, чтобы тренироваться быстрее",
 	["Training.FreeLimit"] = "XP на сегодня максимум: продолжай качаться!",
 	["Training.Idle"] = "Ты ещё здесь? Коснись экрана, чтобы остаться",
 
@@ -457,6 +457,7 @@ return {
 	["LeaderboardPeriods.Week"] = "Эта неделя",
 	["LeaderboardPeriods.All"] = "За всё время",
 	["LeaderboardFree"] = "Место свободно!",
+	["PodiumTitle"] = "Топ-3 недели",
 	["PodiumFree"] = "Здесь можешь быть ты!",
 	["LeaderboardYou"] = "Ты: №%d",
 	["LeaderboardNotRanked"] = "Пока не в топ-%d",
