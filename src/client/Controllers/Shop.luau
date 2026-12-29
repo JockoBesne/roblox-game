@@ -795,8 +795,9 @@ function Shop.start()
 			image.SizeConstraint = Enum.SizeConstraint.RelativeYY
 			image.ImageTransparency = faded
 			place(image, 0.5, 0.5, size, size)
+			return image
 		end
-		drawing(XPBar.RAYS, 2, 0.35, pair)
+		local rays = drawing(XPBar.RAYS, 2, 0.35, pair)
 		drawing(XPBar.GLOW, 1.5, 0.35, pair)
 		local pack = PACKS[item.id]
 		if pack then
@@ -811,6 +812,8 @@ function Shop.start()
 			image.ZIndex = art.ZIndex + 1
 			image.Parent = art
 			place(image, 0.5, 0.5, 0.98, 0.98)
+			Juice.spin(rays, 20)
+			Juice.alive(image, "Hop")
 		else
 			local light = pair[1]:Lerp(Color3.new(1, 1, 1), 0.6) -- plus clair que les rayons, sinon il s'y perd
 			drawing(DRAWINGS[item.category] or XPBar.CROWN, 0.78, 0, { light, pair[1] })

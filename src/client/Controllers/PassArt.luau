@@ -3,6 +3,7 @@
 -- Pas de init/start : une boîte à outils. Tout est en proportions du cadre parent.
 
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
 
 local PassArt = {}
 
@@ -104,6 +105,7 @@ function PassArt.badge(parent: GuiObject): (number) -> ()
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
 	dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	PassArt.place(dot, 0.97, 0.06, 0.6, 0.6)
+	Juice.alive(dot, "Beat", "Often")
 	dot.ZIndex = 5
 	Cartoon.corner(dot, UDim.new(0.5, 0))
 	Cartoon.outline(dot, 2)

@@ -124,6 +124,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 		place(top, 0, 0, 1, 0.42)
 		local rays = PassArt.sprite(top, "Rays", Cartoon.WHITE, 0.5, 0.55, 1.9)
 		rays.ImageTransparency = 0.72
+		Juice.spin(rays, 24)
 		local medal = box(card, "Medal", Cartoon.WHITE, true)
 		medal.AnchorPoint = Vector2.new(0.5, 0.5)
 		medal.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -195,6 +196,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 			stars.Visible = not seasonOver()
 			local done = ready(slot)
 			icon.Text = ICONS[slot.challenge.stat]
+			Juice.alive(icon, if done then "Beat" else "Swing", if done then "Often" else nil)
 			description.Text = slot.challenge.description
 			count.Text = `{slot.progress} / {slot.challenge.goal}`
 			local share = slot.progress / slot.challenge.goal

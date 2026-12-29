@@ -8,6 +8,7 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
@@ -18,9 +19,29 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Juice = require(script.Parent.Juice)
+local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local T = Texts.Achievements
+local FILL = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- barre d'avancée
+
+-- Dessin de chaque onglet : celui d'un succès de la famille.
+local FAMILY_ICONS: { [AchievementList.Family]: string } = {
+	Waves = "LockedIn",
+	Combo = "Unstoppable",
+	Wins = "MainCharacter",
+	Cups = "Veteran",
+	Figures = "FirstFigure",
+	Flawless = "Flawless",
+	Arenas = "IntoTheWoods",
+	Survival = "FullHouse",
+	Balls = "JumpRope",
+	Cards = "Jackpot",
+	Levels = "Level50",
+	Loyalty = "Day7",
+	Social = "SquadUp",
+	Hidden = "Lock",
+}
 
 local AchievementsMenu = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -231,6 +252,7 @@ function AchievementsMenu.start()
 
 	local current: string = AchievementList.families[1].id
 	local selected: string? = nil -- id du succès affiché à droite
+	local shown: string? = nil -- le dernier dessiné à droite : un autre arrive avec une animation
 
 	local function entryOf(id: string, entries: { Achievements.Entry }): Achievements.Entry?
 		for _, entry in entries do
@@ -258,7 +280,17 @@ function AchievementsMenu.start()
 		tierText.Text = (T.Tiers :: any)[a.tier]
 		description.Text = if entry.secret then T.SecretDescription else a.description
 		bar.Visible = not entry.unlocked and not entry.secret
-		fill.Size = UDim2.fromScale(math.clamp(entry.progress, 0, 1), 1)
+		local full = UDim2.fromScale(math.clamp(entry.progress, 0, 1), 1)
+		if shown ~= a.id then
+			shown = a.id
+			Juice.cascade({ big, tierTag })
+			fill.Size = UDim2.fromScale(0, 1)
+			if entry.unlocked then
+				local middle = bigHolder.AbsolutePosition + bigHolder.AbsoluteSize / 2 - detail.AbsolutePosition
+				Sparkles.burst(detail, middle / detail.AbsoluteSize, Cartoon.YELLOW, 1)
+			end
+		end
+		TweenService:Create(fill, FILL, { Size = full }):Play()
 		fill.Visible = entry.progress > 0
 		barText.Text = `{entry.value} / {a.goal}`
 
@@ -322,8 +354,11 @@ function AchievementsMenu.start()
 			local label = b:FindFirstChild("Label") :: TextLabel
 			label.TextXAlignment = Enum.TextXAlignment.Left
 			label.Text = family.name
-			label.Position = UDim2.fromScale(0.42, 0.44)
-			label.Size = UDim2.fromScale(0.66, 0.56)
+			label.Position = UDim2.fromScale(0.48, 0.44)
+			label.Size = UDim2.fromScale(0.5, 0.56)
+			local icon = Badge.icon(b, FAMILY_ICONS[family.id])
+			icon.Position = UDim2.fromScale(0.12, 0.45)
+			icon.Size = UDim2.fromScale(0.78, 0.78)
 			local count = Cartoon.label(b, "Count", `{counts[1]}/{counts[2]}`, 18, Cartoon.YELLOW[1], 1.5)
 			count.AnchorPoint = Vector2.new(1, 0.5)
 			count.Position = UDim2.fromScale(0.95, 0.44)
@@ -336,6 +371,7 @@ function AchievementsMenu.start()
 				grid.CanvasPosition = Vector2.zero
 				local pad = GuiService.SelectedObject ~= nil
 				redraw()
+				Juice.cells(grid)
 				if pad then -- manette : rester sur la famille choisie (le bouton a été refait)
 					GuiService.SelectedObject = families:FindFirstChild(family.id) :: GuiObject?
 				end
@@ -417,6 +453,7 @@ function AchievementsMenu.start()
 				end
 			end
 		end
+		shown = nil
 	end
 
 	local function showTab(id: string)

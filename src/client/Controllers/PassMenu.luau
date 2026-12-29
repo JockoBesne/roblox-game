@@ -184,6 +184,11 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 			showPrize(card.aura)
 			local claimable = Pass.claimable(state, tier, gold)
 			card.claimable = claimable
+			local hop: Juice.Move? = if claimable then "Hop" else nil
+			Juice.alive(coins, hop, "Often")
+			if emblem then
+				Juice.alive(emblem, hop, "Often")
+			end
 			local pair = if gold
 				then (if state.Gold then PassArt.GOLD else GOLD_OFF)
 				else (if big then FREE_BIG else FREE)
@@ -347,7 +352,7 @@ function PassMenu.start()
 	Cartoon.corner(barFill, UDim.new(0.5, 0))
 	local barText = Cartoon.label(bar, "Text", "", 22, nil, 2)
 	place(barText, 0.1, 0.12, 0.8, 0.76)
-	PassArt.sprite(bar, "Star", yellow, 0.005, 0.5, 1.9)
+	Juice.alive(PassArt.sprite(bar, "Star", yellow, 0.005, 0.5, 1.9), "Turn")
 
 	local claimAll = Cartoon.button(hero, "ClaimAll", "", Cartoon.GREEN, 24)
 	place(claimAll, 0.575, 0.2, 0.19, 0.6)
@@ -360,6 +365,7 @@ function PassMenu.start()
 	place(buyLabel, 0.62, 0.28, 0.66, 0.38)
 	local crown = PassArt.sprite(buy, "Crown", { Color3.fromHex("fff6b0"), Color3.fromHex("ffc21f") }, 0.15, 0.42, 0.8)
 	crown.Rotation = -10
+	Juice.alive(crown, "Swing")
 	local price = box(buy, "Price")
 	place(price, 0.29, 0.48, 0.66, 0.34)
 	PassArt.coin(price, 0.36, 0.5, 0.95)
@@ -387,7 +393,7 @@ function PassMenu.start()
 	-- Rangées un peu plus courtes que la piste : la barre de défilement est dessous.
 	local rows = 0.96
 	local freePlate = lane("FreeLane", T.Free, FREE, FREE_Y * rows, FREE_H * rows)
-	PassArt.sprite(freePlate, "Star", Cartoon.WHITE, 0.5, 0.32, 0.46)
+	Juice.alive(PassArt.sprite(freePlate, "Star", Cartoon.WHITE, 0.5, 0.32, 0.46), "Turn")
 	local goldPlate = lane("GoldLane", T.Gold, PassArt.GOLD, GOLD_Y * rows, GOLD_H * rows)
 	PassArt.sprite(goldPlate, "Crown", { Color3.fromHex("fffbd6"), Color3.fromHex("ffe14d") }, 0.5, 0.3, 0.6)
 

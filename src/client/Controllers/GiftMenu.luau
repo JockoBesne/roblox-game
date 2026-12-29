@@ -27,7 +27,7 @@ local box, place = PassArt.box, PassArt.place
 local PINK: Cartoon.Pair = { Color3.fromHex("ff9bcb"), Color3.fromHex("e0458c") }
 local ARRIVAL_DELAY = 1 -- s entre deux vérifications ; il en faut deux avant d'ouvrir : le hub se montre d'abord
 
-type Day = { frame: Frame, border: UIStroke, scale: UIScale, done: Frame }
+type Day = { frame: Frame, border: UIStroke, scale: UIScale, done: Frame, art: Frame }
 
 local GiftMenu = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -59,6 +59,8 @@ function GiftMenu.start()
 
 	local openButton = HubButtons.new(gui, "Gift", "🎁", PINK, compact)
 	local setBadge = PassArt.badge(openButton)
+	local present = openButton:FindFirstChild("Label") :: TextLabel
+	Juice.alive(present, "Swing")
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
@@ -135,7 +137,7 @@ function GiftMenu.start()
 		local done = PassArt.mark(card, "Done", "✓", Cartoon.GREEN)
 		place(done, 0.5, 0.48, 0.5, 0.5)
 		done.ZIndex = 3
-		days[i] = { frame = card, border = border, scale = scale, done = done }
+		days[i] = { frame = card, border = border, scale = scale, done = done, art = art }
 	end
 
 	local claim = Cartoon.button(window, "Claim", "", Cartoon.GREEN, 32)
@@ -157,10 +159,12 @@ function GiftMenu.start()
 		local now = workspace:GetServerTimeNow()
 		local done, ready = Daily.giftState(gift.Streak, gift.Last, Daily.day(now))
 		setBadge(if ready then 1 else 0)
+		Juice.alive(present, if ready then "Shake" else "Swing", if ready then "Often" else nil)
 		counter.sync(not opened)
 		for i, day in days do
 			local current = ready and i == done + 1
 			day.done.Visible = i <= done
+			Juice.alive(day.art, if current then "Hop" else nil, "Often")
 			day.border.Color = if current then Cartoon.YELLOW[1] else Cartoon.INK
 			if os.clock() - openedAt > 1 then -- pas pendant la cascade d'ouverture
 				day.scale.Scale = if not current then 1 elseif i == #days then 1.02 else 1.05 -- jour 7, deux fois plus large

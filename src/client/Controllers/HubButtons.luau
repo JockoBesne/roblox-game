@@ -6,6 +6,7 @@
 -- Pictogrammes : une seule planche, faite par art/menu-hub/exporter.py.
 
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
 
 local HubButtons = {}
 
@@ -25,6 +26,22 @@ local ICONS = { -- même ordre que ORDRE dans exporter.py
 	"Flame",
 	"Keys",
 	"Star",
+}
+
+-- Leur mouvement (Juice.alive).
+local MOVES: { [string]: Juice.Move } = {
+	Pass = "Swing",
+	Profile = "Swing",
+	Shop = "Hop",
+	Achievements = "Beat",
+	Help = "Swing",
+	Feedback = "Hop",
+	Ball = "Hop",
+	Heart = "Beat",
+	Cards = "Swing",
+	Flame = "Flame",
+	Keys = "Hop",
+	Star = "Turn",
 }
 
 -- Tailles en part de la hauteur de l'écran.
@@ -57,6 +74,7 @@ function HubButtons.icon(parent: Instance, name: string): ImageLabel
 	image.AnchorPoint = Vector2.new(0.5, 0.5)
 	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	image.Parent = parent
+	Juice.alive(image, MOVES[name])
 	return image
 end
 

@@ -6,6 +6,9 @@
 --   Juice.say(nom) : son de ce qui vient de se passer ; il remplace celui du clic.
 --   Juice.glass(gui, reflets) : les reflets de sa vitre (Cartoon.glass) glissent de temps en temps, et au survol.
 --   Juice.shine(b, on) : bouton important, ses reflets glissent deux fois plus souvent.
+--   Juice.alive(gui, mouvement, rythme?) : une icône bouge de temps en temps (Juice.Move), et quand on survole ou clique son
+--     bouton. "Often" : deux fois plus souvent (quelque chose à prendre). "Touch" : seulement au survol et au clic. nil : arrête.
+--   Juice.spin(gui, secondes) : tourne sans fin (rayons derrière un lot).
 --   local animate = Juice.window(window, backdrop) ; animate(visible, closed?) à chaque ouverture et fermeture.
 --   Juice.cascade(liste) : des éléments surgissent l'un après l'autre (à l'ouverture d'un onglet) ; Juice.cells(grille) : ses cases.
 --   Juice.close(gui, done) : même fermeture, pour une fenêtre détruite ensuite.
@@ -32,6 +35,35 @@ local INK = Color3.fromHex("1b1030") -- Cartoon.INK (Cartoon se sert de ce modul
 
 local EVERY = 2.5 -- s entre deux passages du reflet sur les boutons importants ; les autres, un passage sur deux
 local TRAVEL = 0.7 -- s que met la vague de reflets pour traverser l'écran, d'un bouton à l'autre
+-- Mouvements des icônes : étapes { s, degrés, x, y (en part de sa taille), largeur, hauteur }. Revient toujours à sa place.
+type Step = { number }
+local MOVES = {
+	Swing = { { 0.12, -11 }, { 0.2, 9 }, { 0.17, -5 }, { 0.15, 0 } },
+	Beat = {
+		{ 0.1, 0, 0, 0, 1.16, 1.16 },
+		{ 0.12, 0, 0, 0, 0.98, 0.98 },
+		{ 0.1, 0, 0, 0, 1.1, 1.1 },
+		{ 0.2, 0, 0, 0, 1, 1 },
+	},
+	Hop = {
+		{ 0.09, 0, 0, 0.05, 1.1, 0.88 },
+		{ 0.15, 0, 0, -0.16, 0.95, 1.08 },
+		{ 0.13, 0, 0, 0.04, 1.08, 0.9 },
+		{ 0.14, 0, 0, 0, 1, 1 },
+	},
+	Turn = { { 0.14, -18 }, { 0.42, 375 }, { 0.14, 360 } },
+	Shake = { { 0.05, -9 }, { 0.07, 9 }, { 0.07, -9 }, { 0.07, 8 }, { 0.07, -5 }, { 0.08, 0 } },
+	Flame = { -- le bas reste en place : monte de la moitié de ce qu'elle grandit
+		{ 0.11, -2, 0, -0.07, 0.95, 1.14 },
+		{ 0.1, 2, 0, 0.03, 1.05, 0.94 },
+		{ 0.1, -2, 0, -0.05, 0.96, 1.1 },
+		{ 0.15, 0, 0, 0, 1, 1 },
+	},
+	Dash = { { 0.12, 0, -0.08, 0.06, 0.94, 0.94 }, { 0.12, 0, 0.13, -0.11, 1.06, 1.06 }, { 0.2, 0, 0, 0, 1, 1 } },
+	Float = { { 0.45, 3, 0, -0.1, 1, 1 }, { 0.55, 0, 0, 0, 1, 1 } },
+} :: { [string]: { Step } }
+export type Move = "Swing" | "Beat" | "Hop" | "Turn" | "Shake" | "Flame" | "Dash" | "Float"
+export type Pace = "Often" | "Touch"
 local GO = TweenInfo.new(0.4, Enum.EasingStyle.Sine, Enum.EasingDirection.In) -- les reflets sortent à droite…
 local COME = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- … et reviennent par la gauche
 
@@ -45,7 +77,11 @@ local RISE, STEP, MOST = 0.26, 0.04, 9
 local rising: { [GuiObject]: { tween: Tween, goal: number } } = {}
 type Glass = { streaks: UIGradient, busy: boolean, shiny: boolean }
 local glasses: { [GuiObject]: Glass } = {}
-local sweeping = false -- boucle du reflet lancée
+type Alive = { move: Move, pace: Pace?, busy: boolean }
+local alive: { [GuiObject]: Alive } = {}
+local sweeping = false -- boucle des reflets et des icônes lancée
+local sweep: () -> () -- définie plus bas
+local stir: (b: GuiObject) -> () -- définie plus bas
 local glide: (gui: GuiObject) -> () -- définie plus bas
 -- Dernier bouton cliqué : certains menus reconstruisent leurs boutons au clic, le remplaçant finit alors le rebond.
 local last = { path = "", at = 0 }
@@ -208,6 +244,7 @@ function Juice.button(b: GuiButton)
 		look()
 		if over and not lit then
 			glide(b)
+			stir(b)
 		end
 		lit = over
 		if inList(b) then
@@ -265,6 +302,7 @@ function Juice.button(b: GuiButton)
 		last = { path = b:GetFullName(), at = os.clock() }
 		click(b)
 		pop()
+		stir(b)
 	end)
 	if os.clock() - last.at < 0.3 then
 		task.defer(function() -- une fois placé
@@ -322,6 +360,69 @@ function Juice.glass(gui: GuiObject, streaks: UIGradient)
 	gui.Destroying:Once(function()
 		glasses[gui] = nil
 	end)
+	sweep()
+end
+
+local function move(gui: GuiObject)
+	local state = alive[gui]
+	if not state or state.busy or wave() or GuiService.ReducedMotionEnabled or not onScreen(gui) then
+		return
+	end
+	state.busy = true
+	local turn, place, size = gui.Rotation, gui.Position, gui.Size
+	local pixels = gui.AbsoluteSize
+	task.spawn(function()
+		for _, step in MOVES[state.move] do
+			local w, h = step[5] or 1, step[6] or 1
+			play(gui, TweenInfo.new(step[1], Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
+				Rotation = turn + step[2],
+				Position = place + UDim2.fromOffset((step[3] or 0) * pixels.X, (step[4] or 0) * pixels.Y),
+				Size = UDim2.new(size.X.Scale * w, size.X.Offset * w, size.Y.Scale * h, size.Y.Offset * h),
+			}).Completed:Wait()
+		end
+		gui.Rotation, gui.Position, gui.Size = turn, place, size
+		state.busy = false
+	end)
+end
+
+-- Bouton survolé ou cliqué : ses icônes bougent.
+function stir(b: GuiObject)
+	for gui in alive do
+		if gui:IsDescendantOf(b) then
+			move(gui)
+		end
+	end
+end
+
+-- `gui` : placé par son milieu (AnchorPoint 0.5), sinon il s'étire vers le bas.
+function Juice.alive(gui: GuiObject, kind: Move?, pace: Pace?)
+	local state = alive[gui]
+	if not kind then
+		alive[gui] = nil
+	elseif state then
+		state.move, state.pace = kind, pace
+	else
+		alive[gui] = { move = kind, pace = pace, busy = false }
+		gui.Destroying:Once(function()
+			alive[gui] = nil
+		end)
+		sweep()
+	end
+end
+
+function Juice.spin(gui: GuiObject, seconds: number)
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	local tween = play(gui, TweenInfo.new(seconds, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1), {
+		Rotation = gui.Rotation + 360,
+	})
+	gui.Destroying:Once(function()
+		tween:Cancel()
+	end)
+end
+
+function sweep()
 	if sweeping then
 		return
 	end
@@ -336,10 +437,19 @@ function Juice.glass(gui: GuiObject, streaks: UIGradient)
 				continue
 			end
 			local screen = camera.ViewportSize
+			-- Une vague, du haut à gauche au bas à droite : les reflets, puis les icônes.
+			local function pass(gui: GuiObject, late: number, act: (GuiObject) -> ())
+				local at = gui.AbsolutePosition / screen
+				task.delay(late + math.clamp((at.X + at.Y) / 2, 0, 1) * TRAVEL, act, gui)
+			end
 			for button, glass in glasses do
-				if (all or glass.shiny) and onScreen(button) then -- une vague, du haut à gauche au bas à droite
-					local at = button.AbsolutePosition / screen
-					task.delay(math.clamp((at.X + at.Y) / 2, 0, 1) * TRAVEL, glide, button)
+				if (all or glass.shiny) and onScreen(button) then
+					pass(button, 0, glide)
+				end
+			end
+			for gui, state in alive do
+				if (state.pace == "Often" or (all and state.pace == nil)) and onScreen(gui) then
+					pass(gui, 0.25, move)
 				end
 			end
 		end
