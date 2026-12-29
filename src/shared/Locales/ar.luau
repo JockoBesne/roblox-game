@@ -335,7 +335,7 @@ return {
 	["Training.Perfect"] = "مثالي!",
 	["Training.Nice"] = "جيد!",
 	["Training.Streak"] = "مثالي x%d!",
-	["Training.AdWatch"] = "شاهد إعلانًا لملء وزنك",
+	["Training.AdWatch"] = "شاهد إعلانًا لتتدرب أسرع",
 	["Training.FreeLimit"] = "بلغ XP اليوم أقصاه: واصل الرفع!",
 	["Training.Idle"] = "هل ما زلت هنا؟ المس الشاشة للبقاء",
 
@@ -455,6 +455,7 @@ return {
 	["LeaderboardPeriods.Week"] = "هذا الأسبوع",
 	["LeaderboardPeriods.All"] = "كل الأوقات",
 	["LeaderboardFree"] = "مكان شاغر!",
+	["PodiumTitle"] = "أفضل 3 هذا الأسبوع",
 	["PodiumFree"] = "قد تكون أنت!",
 	["LeaderboardYou"] = "أنت: #%d",
 	["LeaderboardNotRanked"] = "لست بعد ضمن أفضل %d",

@@ -334,7 +334,7 @@ return {
 	["Training.Perfect"] = "완벽!",
 	["Training.Nice"] = "좋아!",
 	["Training.Streak"] = "완벽 x%d!",
-	["Training.AdWatch"] = "광고를 보고 중량을 채우세요",
+	["Training.AdWatch"] = "광고를 보고 더 빨리 훈련하세요",
 	["Training.FreeLimit"] = "오늘 XP 최대: 계속 들어 올리세요!",
 	["Training.Idle"] = "아직 계신가요? 화면을 터치하면 계속돼요",
 
@@ -454,6 +454,7 @@ return {
 	["LeaderboardPeriods.Week"] = "이번 주",
 	["LeaderboardPeriods.All"] = "전체 기간",
 	["LeaderboardFree"] = "빈자리!",
+	["PodiumTitle"] = "이번 주 TOP 3",
 	["PodiumFree"] = "당신이 될 수도 있어요!",
 	["LeaderboardYou"] = "나: %d위",
 	["LeaderboardNotRanked"] = "아직 상위 %d위 밖",
