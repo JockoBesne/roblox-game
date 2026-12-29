@@ -21,6 +21,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    manche en cours sans être éliminé ; écrit par Round seul, les vies appellent
 --                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
+--                                    ReviveUntil (number, temps serveur : à terre, seconde chance proposée
+--                                    jusque-là ; 0 = non),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
 --                                    GroupMember (boolean : dans le groupe Roblox du jeu, +10 % de pièces),
 --                                    DashCooldown, DashStored, DashSince, DashingUntil (voir Systems/Dash),
@@ -133,7 +135,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- Replay()                  -- sans argument (Check.none) ; le joueur ne doit pas être en train de jouer
 -- EnterTraining(arena: number, free: boolean) -- Check.integer, 1 à 5 ; arène débloquée (et exercice prêt en libre),
 --                             joueur ni en file ni déjà en partance ; hub
--- LeaveTraining()           -- sans argument (Check.none) ; seulement en entraînement
+-- LeaveMatch()              -- sans argument (Check.none) ; en entraînement, ou comme Replay : ne pas être en train de jouer
 -- ExerciseHit(perfect: boolean) -- pendant l'exercice, un toutes les 10 s au plus
 -- WatchAd()                 -- sans argument (Check.none) ; arène libre, pas à la limite du jour, haltère à remplir
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue

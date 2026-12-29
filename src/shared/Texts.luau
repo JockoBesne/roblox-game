@@ -23,6 +23,16 @@ return {
 	Eliminated = "Eliminated!",
 	Spectating = "You're watching from the stands",
 
+	-- Seconde chance au dernier cœur perdu (Controllers/ReviveOffer). Body attend le numéro de la vague.
+	Revive = {
+		Title = "SECOND CHANCE",
+		Body = "Get back up with 1 heart in wave %d",
+		Buy = "REVIVE",
+		Waiting = "One moment…",
+		Refuse = "No thanks",
+		Once = "Once per Cup",
+	},
+
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
 		Sport = "The Stadium",
@@ -42,7 +52,7 @@ return {
 	Replay = "Play again",
 	Stay = "Stay", -- récap d'un éliminé : rester en tribune
 
-	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap, et bouton HUB de Controllers/Replay)
+	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap). Hub : le bouton HUB de Controllers/Replay
 	Training = {
 		Hub = "HUB",
 		Wave = "WAVE %d",
@@ -160,6 +170,7 @@ return {
 	},
 	TribuneThrow = "Throw",
 	TribuneHelp = "Hold, aim, release",
+	TribuneHint = "Throw balls from the stands!", -- récap d'un éliminé, au-dessus de « Stay »
 	TribuneWait = "Wait…",
 	TribuneEmpty = "No throws left: more in the next arena",
 	TribunePredict = "Who will win?",

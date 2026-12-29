@@ -17,7 +17,7 @@ export type Name =
 	| "LeaveQueue"
 	| "Replay"
 	| "EnterTraining"
-	| "LeaveTraining"
+	| "LeaveMatch"
 	| "ExerciseHit"
 	| "WatchAd"
 	| "DrawBall"
@@ -43,6 +43,7 @@ export type Name =
 	| "ChestOpened"
 	| "MythicFound"
 	| "Tutorial"
+	| "Revive"
 export type Direction = "ToClient" | "ToServer"
 
 local directions: { [Name]: Direction } = {
@@ -62,7 +63,7 @@ local directions: { [Name]: Direction } = {
 	TribuneThrown = "ToClient", -- une balle de tribune part, à tous
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
 	EnterTraining = "ToServer", -- hub : partir s'entraîner dans une arène débloquée, vagues infinies ou arène libre (carte du portail)
-	LeaveTraining = "ToServer", -- partie : quitter l'entraînement (bouton HUB)
+	LeaveMatch = "ToServer", -- partie : repartir au hub sans la file : entraînement, éliminé ou spectateur (bouton HUB)
 	ExerciseHit = "ToServer", -- arène libre : un orbe cliqué (parfait ou non)
 	WatchAd = "ToServer", -- arène libre : voir la pub proposée (carte « +15 % »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
@@ -83,6 +84,7 @@ local directions: { [Name]: Direction } = {
 	OpenChest = "ToServer", -- hub : acheter et ouvrir un coffre en pièces
 	ChestOpened = "ToClient", -- ce que contenait le coffre, au joueur concerné
 	Tutorial = "ToServer", -- hub : étape du tuto passée (Shared/Tutorial.steps)
+	Revive = "ToServer", -- partie : seconde chance, payer (true) ou refuser (false)
 	MythicFound = "ToClient", -- un autre joueur a gagné un mythique dans un coffre
 }
 

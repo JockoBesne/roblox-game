@@ -61,7 +61,7 @@ end
 -- Le joueur vient d'être touché.
 function Combo.hit(player: Player)
 	local left = ComboRules.afterHit(number(player, "Combo"), player:GetAttribute("SafetyNet") == true)
-	if left > 0 and Round.isPlaying(player) then
+	if left > 0 and Round.isAlive(player) then
 		player:SetAttribute("Combo", left)
 	else
 		Combo.reset(player)

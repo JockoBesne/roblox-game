@@ -156,7 +156,8 @@ function RunSummary.window(gui: ScreenGui, title: string, pair: Cartoon.Pair): (
 end
 
 -- Nouveautés de la Coupe (record, arène), en gros texte jaune, rangées `order` et suivantes du contenu.
-function RunSummary.news(content: Instance, run: any, order: number)
+-- `left` : écrites à gauche, quand la droite est prise (bulle des Tribunes, Controllers/Recap).
+function RunSummary.news(content: Instance, run: any, order: number, left: boolean?)
 	local lines = {}
 	if run.NewRecord == true then
 		table.insert(lines, Texts.HubRecapNewRecord)
@@ -168,6 +169,9 @@ function RunSummary.news(content: Instance, run: any, order: number)
 		local l = Cartoon.label(content, "News", Cartoon.upper(line), 30, Cartoon.YELLOW[1], 2.5)
 		l.LayoutOrder = order + index - 1
 		l.Size = UDim2.fromScale(0.9, 0.05)
+		if left then
+			l.TextXAlignment = Enum.TextXAlignment.Left
+		end
 	end
 end
 

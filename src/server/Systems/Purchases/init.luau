@@ -17,6 +17,7 @@ local ExerciseAd = require(script.Parent.ExerciseAd)
 local Place = require(ReplicatedStorage.Shared.Place)
 local PlayerData = require(script.Parent.PlayerData)
 local PurchaseRules = require(script.PurchaseRules)
+local Revive = require(script.Parent.Revive)
 local Robux = require(ReplicatedStorage.Shared.Robux)
 local Testers = require(script.Parent.Parent.Testers)
 
@@ -61,7 +62,11 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 	local drawn: ChestRules.Drawn? = nil
 	PlayerData.apply(player, function(data)
 		local coins
-		coins, drawn = PurchaseRules.grant(data, offer, receipt.PurchaseId, receipt.CurrencySpent)
+		local given = offer
+		if offer == Robux.revive and not table.find(data.Receipts, receipt.PurchaseId) and not Revive.grant(player) then
+			given = PurchaseRules.inCoins(offer, receipt.CurrencySpent)
+		end
+		coins, drawn = PurchaseRules.grant(data, given, receipt.PurchaseId, receipt.CurrencySpent)
 		honored = true
 		if coins > 0 then
 			Analytics.coinsBought(player, coins, data.Coins, offer.id)
