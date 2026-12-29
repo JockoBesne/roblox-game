@@ -447,7 +447,7 @@ return {
 	["ShopDescriptions.Auras"] = "هالة تحيط بشخصيتك، في الردهة وفي الساحة.",
 	["ShopDescriptions.Figures"] = "أسلوب جديد لحركاتك.",
 	["ShopDescriptions.Counters"] = "شكل جديد لعداد الكومبو.",
-	["ShopDescriptions.Emotes"] = "تعبير تستعرضه في الردهة وبين الجولات.",
+	["ShopDescriptions.Emotes"] = "تعبير حركي تستعرض به في أي مكان، حتى أثناء الجولة.",
 	["LeaderboardTitles.BestScore"] = "أفضل نتيجة",
 	["LeaderboardTitles.Wins"] = "الانتصارات",
 	["LeaderboardPeriods.Week"] = "هذا الأسبوع",

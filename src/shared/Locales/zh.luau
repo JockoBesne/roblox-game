@@ -447,7 +447,7 @@ return {
 	["ShopDescriptions.Auras"] = "环绕角色的光环，大厅和竞技场都可见。",
 	["ShopDescriptions.Figures"] = "为你的特技换上新风格。",
 	["ShopDescriptions.Counters"] = "连击计数器的新外观。",
-	["ShopDescriptions.Emotes"] = "在大厅和回合之间秀出来的表情动作。",
+	["ShopDescriptions.Emotes"] = "随时随地都能炫耀的表情动作，回合中也可以。",
 	["LeaderboardTitles.BestScore"] = "最高得分",
 	["LeaderboardTitles.Wins"] = "胜场",
 	["LeaderboardPeriods.Week"] = "本周",

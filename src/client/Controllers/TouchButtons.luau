@@ -140,6 +140,11 @@ function layout()
 		local button = action ~= "Jump" and ContextActionService:GetButton(action)
 		local parent = button and button.Parent
 		if button and parent and parent:IsA("GuiObject") then
+			-- Le cadre des boutons bouge après le saut quand l'écran tourne : sans ça, ils restaient hors de l'écran.
+			if not parent:GetAttribute("Watched") then
+				parent:SetAttribute("Watched", true)
+				parent:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout)
+			end
 			local offset = offsets[action] or NONE
 			local corner = at + Vector2.new(spot[1] + offset[1], spot[2] + offset[2]) * j
 			if offset ~= NONE then
