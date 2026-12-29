@@ -309,6 +309,7 @@ return {
 		JadeDragon = { Loop = "rbxassetid://73832662233198" },
 		Puppeteer = { Loop = "rbxassetid://117830516978804" },
 		EclipseAura = { Loop = "rbxassetid://133634668256053" },
+		Unbreakable = { Loop = "rbxassetid://121163792704031" },
 	} :: { [string]: { Intro: string?, Loop: string } },
 
 	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).
