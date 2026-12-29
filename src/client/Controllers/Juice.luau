@@ -6,6 +6,7 @@
 --   Juice.say(nom) : son de ce qui vient de se passer ; il remplace celui du clic.
 --   Juice.shine(b, on) : un reflet le traverse de temps en temps. Seulement les boutons importants.
 --   local animate = Juice.window(window, backdrop) ; animate(visible) à chaque ouverture et fermeture.
+--   Juice.cascade(liste) : des éléments surgissent l'un après l'autre (à l'ouverture d'un onglet) ; Juice.cells(grille) : ses cases.
 --   Juice.close(gui, done) : même fermeture, pour une fenêtre détruite ensuite.
 -- Pendant une vague, un bouton ne fait que s'enfoncer : rien ne doit distraire des balles.
 -- Pas de init/start : une boîte à outils, comme Cartoon.
@@ -36,6 +37,9 @@ local CLOSE = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local SMALL, LEAVING = 0.82, 0.85 -- tailles de la fenêtre au début de l'ouverture et à la fin de la fermeture
 
 local spoke = 0 -- dernier son lancé par Juice.say (os.clock)
+-- Cascade : attente entre deux éléments ; au-delà de MOST, plus d'attente en plus : ils ne se voient pas sans faire défiler.
+local RISE, STEP, MOST = 0.26, 0.04, 9
+local rising: { [GuiObject]: { tween: Tween, goal: number } } = {}
 local shiny: { [GuiButton]: boolean } = {}
 local sweeping = false -- boucle du reflet lancée
 -- Dernier bouton cliqué : certains menus reconstruisent leurs boutons au clic, le remplaçant finit alors le rebond.
@@ -333,6 +337,68 @@ function Juice.shine(b: GuiButton, on: boolean)
 	end)
 end
 
+function Juice.cascade(list: { GuiObject })
+	if wave() then
+		return
+	end
+	local i = 0
+	for _, gui in list do
+		if not gui.Visible or inList(gui) then
+			continue
+		end
+		center(gui)
+		local scale, before = scaleOf(gui), rising[gui]
+		local goal = if before then before.goal elseif gui:IsA("GuiButton") then 1 else scale.Scale
+		scale.Scale = 0
+		local wait = math.min(i, MOST) * STEP
+		local tween = play(
+			scale,
+			TweenInfo.new(RISE, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, wait),
+			{ Scale = goal }
+		)
+		rising[gui] = { tween = tween, goal = goal }
+		tween.Completed:Once(function()
+			local now = rising[gui]
+			if now and now.tween == tween then
+				rising[gui] = nil
+			end
+		end)
+		i += 1
+	end
+end
+
+-- Pareil pour les cases d'une grille, dans leur ordre d'affichage.
+function Juice.cells(grid: Instance)
+	local list: { GuiObject } = {}
+	for _, child in grid:GetChildren() do
+		if child:IsA("GuiObject") then
+			table.insert(list, child)
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	Juice.cascade(list)
+end
+
+-- Ce que toutes les fenêtres ont en commun : titre, onglets et compteur du bandeau, puis les boutons posés dessus.
+local function headline(window: GuiObject): { GuiObject }
+	local list: { GuiObject } = {}
+	local header = window:FindFirstChild("Header")
+	for _, holder in { header or window, window } do
+		for _, child in holder:GetChildren() do
+			local button = child:IsA("GuiButton") and child.BackgroundTransparency < 1
+			local fixed = child.Name == "Square" or child.Name == "Line" -- morceaux du bandeau (Cartoon.header)
+			if
+				(button or (holder == header and not fixed and child:IsA("GuiObject"))) and not table.find(list, child)
+			then
+				table.insert(list, child :: GuiObject)
+			end
+		end
+	end
+	return list
+end
+
 function Juice.close(gui: GuiObject, done: () -> ())
 	Juice.say("UiClose")
 	play(scaleOf(gui), CLOSE, { Scale = LEAVING }).Completed:Once(done)
@@ -362,6 +428,7 @@ function Juice.window(window: GuiObject, backdrop: GuiObject): (boolean) -> ()
 			backdrop.BackgroundTransparency = 1
 			play(scale, OPEN, { Scale = 1 })
 			fade = play(backdrop, EASE, { BackgroundTransparency = dim })
+			Juice.cascade(headline(window))
 			Juice.say("UiOpen")
 			return
 		end

@@ -187,4 +187,14 @@ function Cartoon.header(window: GuiObject, height: number, radius: number): Fram
 	return header
 end
 
+-- Titre du bandeau : un peu penché, il remplit la hauteur. `width` en part du bandeau.
+function Cartoon.title(header: Instance, value: string, x: number, width: number): TextLabel
+	local title = Cartoon.label(header, "Title", value, 52, nil, 3.5)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Position = UDim2.fromScale(x, 0.08)
+	title.Size = UDim2.fromScale(width, 0.8)
+	title.Rotation = -2
+	return title
+end
+
 return Cartoon

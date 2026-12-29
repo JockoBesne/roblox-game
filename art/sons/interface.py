@@ -83,18 +83,10 @@ def eclat(force=1.0):  # le compteur est plein : accord brillant
     return mix(0.75, *[(i * 0.012, bell(note(s), 0.7, 0.18, 0.3 * force), c) for i, (s, c) in enumerate(((24, 0), (28, -0.4), (31, 0.4), (36, 0)))], (0, noise(0.2, 5000, 11000) * np.exp(-time(0.2) / 0.05) * 0.12 * force))
 
 
-def pluie1():  # arcade : des « blip » serrés, de plus en plus hauts
+def pluie():  # arcade : des « blip » serrés, de plus en plus hauts
     hauts = [780 * 2 ** (10 / 12 * i / (PIECES - 1)) for i in range(PIECES)]
     blip = lambda f: mix(0.07, (0, glide(0.06, f * 0.72, f * 1.3, 0.016, 0.02) * 0.75), (0, ring(0.03, [f * 4], [0.006], [0.12])))
     return mix(1.3, *[(t, blip(f)) for t, f in zip(moments(), hauts)], (PLUIE, eclat()))
-
-
-def pluie2():  # vraies pièces : du métal qui tinte, de plus en plus haut
-    def piece(p):
-        son = lambda k: ring(0.16, [1180 * p * k, 2090 * p * k, 3370 * p * k, 4910 * p * k], [0.05, 0.045, 0.03, 0.015], [0.5, 0.45, 0.28, 0.14])
-        return mix(0.2, (0, son(1)), (0.018, son(1.06) * 0.45), (0, noise(0.012, 2500, 8000) * np.exp(-time(0.012) / 0.003) * 0.3))
-
-    return mix(1.3, *[(t, piece(0.85 * 2 ** (8 / 12 * i / (PIECES - 1))), (-1) ** i * 0.3) for i, t in enumerate(moments())], (PLUIE, eclat(1.2)))
 
 
 def etoiles():  # carillon qui grimpe, puis l'accord
@@ -114,8 +106,7 @@ SONS = {
     "UiEquip": dict(f=equipe, dit="Équiper : clic-clac"),
     "UiBuy": dict(f=achat, dit="Acheter : tiroir-caisse"),
     "UiReward": dict(f=surgit, dit="La récompense surgit : coup rond et étincelles"),
-    "UiCoins1": dict(f=pluie1, dit="Pièces au compteur : arcade, de plus en plus haut"),
-    "UiCoins2": dict(f=pluie2, dit="Pièces au compteur : du métal qui tinte"),
+    "UiCoins": dict(f=pluie, dit="Pièces au compteur : arcade, de plus en plus haut"),  # choisi le 29/12/2026, contre du métal qui tinte
     "UiStars": dict(f=etoiles, dit="Étoiles du Pass : carillon qui grimpe"),
 }
 

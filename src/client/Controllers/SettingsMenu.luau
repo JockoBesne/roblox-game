@@ -222,12 +222,14 @@ function SettingsMenu.start()
 	Cartoon.paint(header, yellow)
 	Cartoon.corner(header, UDim.new(0, 20)) -- même rayon que la fenêtre
 	local square = Instance.new("Frame") -- moitié basse sans coins arrondis
+	square.Name = "Square"
 	square.BorderSizePixel = 0
 	square.Position = UDim2.fromScale(0, 0.5)
 	square.Size = UDim2.fromScale(1, 0.5)
 	square.Parent = header
 	Cartoon.paint(square, { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
 	local headerLine = Instance.new("Frame")
+	headerLine.Name = "Line"
 	headerLine.BorderSizePixel = 0
 	headerLine.BackgroundColor3 = Cartoon.INK
 	headerLine.AnchorPoint = Vector2.new(0, 1)
@@ -235,6 +237,7 @@ function SettingsMenu.start()
 	headerLine.Size = UDim2.new(1, 0, 0, 3)
 	headerLine.Parent = header
 	local title = label(T.Title .. Texts.TitleMark, 32, nil, 3)
+	title.Rotation = -2 -- comme Cartoon.title
 	title.Position = UDim2.fromOffset(20, 12)
 	title.Size = UDim2.new(1, -90, 1, -24)
 	title.TextXAlignment = Enum.TextXAlignment.Left

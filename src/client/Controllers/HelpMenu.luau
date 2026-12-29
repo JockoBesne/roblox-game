@@ -107,8 +107,8 @@ function HelpMenu.start()
 	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	local headerH = if compact then 0.15 else 0.13
-	local title = Cartoon.label(Cartoon.header(window, headerH, radius), "Title", T.Title, 44, nil, 3)
-	place(title, 0.1, 0.16, 0.8, 0.66)
+	Cartoon.title(Cartoon.header(window, headerH, radius), T.Title, 0.1, 0.8).TextXAlignment =
+		Enum.TextXAlignment.Center
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
 	close.SizeConstraint = Enum.SizeConstraint.RelativeYY

@@ -964,11 +964,13 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			worn = Equipped.decode(player:GetAttribute("Equipped"))[keyShown()]
 			grid.CanvasPosition = Vector2.zero
 			refresh()
+			Juice.cells(grid)
 		end)
 		buttons[id] = b
 	end
 	worn = Equipped.decode(player:GetAttribute("Equipped"))[category]
 	refresh()
+	Juice.cells(grid)
 	return refresh, character.stop
 end
 
@@ -1041,9 +1043,7 @@ function Profile.start()
 	pageHolder.Size = UDim2.fromScale(1, 1)
 	pageHolder.ZIndex = 0
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", "", 44, nil, 3)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	place(title, 0.03, 0.16, if compact then 0.3 else 0.36, 0.66)
+	local title = Cartoon.title(header, "", 0.03, if compact then 0.3 else 0.36)
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
 	close.SizeConstraint = Enum.SizeConstraint.RelativeYY

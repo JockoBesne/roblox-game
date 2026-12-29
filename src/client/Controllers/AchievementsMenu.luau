@@ -116,9 +116,7 @@ function AchievementsMenu.start()
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title .. Texts.TitleMark, 44, nil, 3)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	place(title, 0.03, 0.16, if compact then 0.28 else 0.35, 0.66)
+	local title = Cartoon.title(header, T.Title .. Texts.TitleMark, 0.03, if compact then 0.28 else 0.35)
 	local tabs: { [string]: TextButton } = {}
 	for i, tab in { { id = "Badges", text = T.Open }, { id = "Arenas", text = Texts.Arenas.Tab } } do
 		local b = Cartoon.button(header, tab.id, tab.text, Cartoon.ROW, 24)
@@ -433,6 +431,7 @@ function AchievementsMenu.start()
 		end
 		clearBadges()
 		redraw()
+		Juice.cells(grid)
 	end
 	for id, b in tabs do
 		b.Activated:Connect(function()

@@ -16,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Daily = require(ReplicatedStorage.Shared.Daily)
 local DailyTab = require(script.Parent.DailyTab)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
@@ -40,6 +41,7 @@ local FREE_Y, FREE_H = 0.03, 0.48
 local LINE_Y = 0.595
 local GOLD_Y, GOLD_H = 0.68, 0.29
 local COLUMN, COLUMN_BIG = 0.4, 0.5 -- largeur d'un palier
+local NEAR = 4 -- paliers visibles de chaque côté de celui atteint
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRMER ? attend le 2e appui
 
 type Card = {
@@ -257,9 +259,7 @@ function PassMenu.start()
 	local headerH = if compact then 0.15 else 0.13
 	local yellow = Cartoon.YELLOW
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title .. Texts.TitleMark, 44, nil, 3)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	place(title, 0.03, 0.16, 0.36, 0.66)
+	local title = Cartoon.title(header, T.Title .. Texts.TitleMark, 0.03, 0.36)
 	local tabs: { [string]: TextButton } = {}
 	local tabBadges: { [string]: (number) -> () } = {}
 	for i, tab in { { id = "Track", text = T.Tabs.Track }, { id = "Daily", text = T.Tabs.Daily } } do
@@ -678,6 +678,20 @@ function PassMenu.start()
 			label.TextColor3 = if on then WHITE else Cartoon.MUTED
 			Cartoon.paint(b, if on then Cartoon.VIOLET else Cartoon.ROW, true)
 		end
+		local cells: { GuiObject } = {} -- cases autour du palier atteint, ou défis
+		if trackPage.Visible then
+			local tier = Pass.tierOf(state.Stars)
+			for _, card in cards do
+				if math.abs(card.tier - tier) <= NEAR then
+					table.insert(cells, card.button)
+				end
+			end
+		else
+			for _, difficulty in Daily.difficulties do
+				table.insert(cells, dailyPage:FindFirstChild(difficulty) :: GuiObject)
+			end
+		end
+		Juice.cascade(cells)
 	end
 	for id, b in tabs do
 		b.Activated:Connect(function()

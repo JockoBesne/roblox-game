@@ -10,7 +10,8 @@
 -- Onglet CHESTS (#172) : les coffres (Catalog.chests). Un coffre choisi : son affiche et ses chances (Util/ChestOdds) à la place
 -- du sosie. OpenChest demande l'achat ; le serveur tire et lance l'ouverture (Controllers/ChestOpening). Coffre en Robux :
 -- comme une offre. Onglet caché là où le hasard payant est interdit (attribut ChestsAllowed).
--- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
+-- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un dessin (DRAWINGS) sur des rayons de la
+-- couleur de sa rareté.
 -- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
 -- rejoue l'objet choisi en boucle.
 
@@ -61,6 +62,25 @@ local TAB: { [string]: Cartoon.Pair } = {
 	Emotes = Cartoon.RED,
 	Chests = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
 	Offers = Cartoon.YELLOW,
+}
+-- Dessin d'un objet sans photo, selon sa catégorie ; les lots ont une couronne.
+local DRAWINGS: { [string]: { number } } = {
+	Trails = XPBar.COMET,
+	Auras = XPBar.EMBER,
+	Figures = XPBar.SWIRL,
+	Counters = XPBar.BOLT,
+	Emotes = XPBar.NOTE,
+}
+-- Tas de pièces des plus grosses offres (x, y, taille), de l'arrière à l'avant ; les autres : une pièce.
+local PILES: { [string]: { { number } } } = {
+	Coins5000 = { { 0.3, 0.6, 0.56 }, { 0.7, 0.6, 0.56 }, { 0.5, 0.48, 0.74 } },
+	Coins15000 = {
+		{ 0.33, 0.32, 0.5 },
+		{ 0.67, 0.32, 0.5 },
+		{ 0.2, 0.66, 0.54 },
+		{ 0.8, 0.66, 0.54 },
+		{ 0.5, 0.54, 0.8 },
+	},
 }
 local OFFERS = "Offers" -- onglet des offres en Robux
 local CHESTS = "Chests" -- onglet des coffres
@@ -298,9 +318,7 @@ function Shop.start()
 	local star = Cartoon.label(icon, "Star", "★", 30, Cartoon.YELLOW[1])
 	place(star, 0.15, 0.1, 0.7, 0.7)
 
-	local brand = Cartoon.label(header, "Title", Texts.ShopTitle .. Texts.TitleMark, 44, nil, 3)
-	brand.TextXAlignment = Enum.TextXAlignment.Left
-	place(brand, if compact then 0.1 else 0.085, 0.16, 0.4, 0.66)
+	Cartoon.title(header, Texts.ShopTitle .. Texts.TitleMark, if compact then 0.1 else 0.085, 0.4)
 
 	local purse = box(header, "Coins", Color3.new(1, 1, 1), 0)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
@@ -429,7 +447,7 @@ function Shop.start()
 	local description = Cartoon.label(preview, "Description", "", 16, Cartoon.MUTED, 0)
 	description.TextWrapped = true
 	place(description, 0.06, infoY + (if compact then 0.19 else 0.16), 0.88, if compact then 0.09 else 0.08)
-	local action = Cartoon.button(preview, "Action", "", Cartoon.GREEN, 28)
+	local action = Cartoon.button(preview, "Action", "", Cartoon.GREEN, 38)
 	place(action, 0.08, if compact then 0.85 else 0.86, 0.84, if compact then 0.12 else 0.1)
 	local actionCoin = Shop.coin(action)
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
@@ -594,6 +612,7 @@ function Shop.start()
 		confirmUntil = 0
 		grid.CanvasPosition = Vector2.zero -- chaque onglet s'ouvre en haut de sa liste
 		redraw()
+		Juice.cells(grid)
 	end
 
 	local function showPreview()
@@ -611,7 +630,7 @@ function Shop.start()
 			local actionLabel = action:FindFirstChild("Label") :: TextLabel?
 			if actionLabel then -- décalé à droite quand la pièce est là
 				actionLabel.Position = UDim2.fromScale(if withCoin then 0.56 else 0.5, 0.44)
-				actionLabel.Size = UDim2.fromScale(if withCoin then 0.72 else 0.86, 0.56)
+				actionLabel.Size = UDim2.fromScale(if withCoin then 0.72 else 0.86, 0.66)
 			end
 			Juice.enable(action, fill ~= Cartoon.GREY)
 			Juice.shine(action, fill == Cartoon.GREEN and withCoin) -- il a assez de pièces
@@ -773,19 +792,27 @@ function Shop.start()
 		outline(selected == item)
 		outlines[item.id] = outline
 
-		-- Cadre de la photo ; sans photo, un anneau de la couleur de la rareté.
+		-- Cadre de la photo ; sans photo, le dessin de sa catégorie sur des rayons de la couleur de la rareté.
 		local art = box(c, "Art", Color3.new(1, 1, 1), 0)
 		place(art, 0.06, 0.05, 0.88, 0.54)
 		Cartoon.paint(art, Cartoon.WINDOW)
 		Cartoon.corner(art, UDim.new(0, if compact then 6 else 12))
 		Cartoon.outline(art, 2.5)
-		local ring = box(art, "Ring", Color3.new(), 1)
-		ring.AnchorPoint = Vector2.new(0.5, 0.5)
-		ring.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		place(ring, 0.5, 0.5, 0.5, 0.5)
-		Cartoon.corner(ring, UDim.new(0.5, 0))
-		Cartoon.outline(ring, if compact then 2 else 3, pair[1])
-		-- Photo créée après l'anneau, donc par-dessus : l'anneau ne se voit que si elle ne se charge pas.
+		art.ClipsDescendants = true
+		local function drawing(sprite: { number }, size: number, faded: number, colors: Cartoon.Pair)
+			local image = XPBar.picture(art, sprite, Vector2.zero, 0, art.ZIndex, colors)
+			image.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			image.ImageTransparency = faded
+			place(image, 0.5, 0.5, size, size)
+		end
+		drawing(XPBar.RAYS, 2, 0.35, pair)
+		drawing(XPBar.GLOW, 1.5, 0.35, pair)
+		local coins = item.id == COIN_PASS or string.find(item.id, "^Coins") ~= nil -- offres de pièces
+		if not coins then
+			local light = pair[1]:Lerp(Color3.new(1, 1, 1), 0.6) -- plus clair que les rayons, sinon il s'y perd
+			drawing(DRAWINGS[item.category] or XPBar.CROWN, 0.78, 0, { light, pair[1] })
+		end
+		-- Photo créée après le dessin, donc par-dessus : il ne se voit que si elle ne se charge pas.
 		local photo = IMAGES[item.id]
 		if photo then
 			local image = Instance.new("ImageLabel")
@@ -797,11 +824,13 @@ function Shop.start()
 			image.Parent = art
 			Cartoon.corner(image, UDim.new(0, if compact then 6 else 12))
 		end
-		if item.id == COIN_PASS or string.find(item.id, "^Coins") then -- offres de pièces : une grosse pièce
-			ring:Destroy()
-			local big = Shop.coin(art)
-			big.AnchorPoint = Vector2.new(0.5, 0.5)
-			place(big, 0.5, 0.5, 0.8, 0.8)
+		if coins then
+			local pile: { { number } } = PILES[item.id] or { { 0.5, 0.5, 0.8 } }
+			for _, at in pile do
+				local coin = Shop.coin(art)
+				coin.AnchorPoint = Vector2.new(0.5, 0.5)
+				place(coin, at[1], at[2], at[3], at[3])
+			end
 		end
 		-- Étiquette de rareté penchée qui dépasse du coin (pas sur les offres).
 		local tag = Shop.rarityTag(c, item.rarity)
@@ -819,16 +848,16 @@ function Shop.start()
 		end
 
 		local name = Cartoon.label(c, "Name", Cartoon.upper(item.name), 20, nil, 2)
-		place(name, 0.05, 0.62, 0.9, 0.13)
+		place(name, 0.05, 0.615, 0.9, 0.125)
 
 		-- État : équipé (blanc), possédé (bouton bleu EQUIP) ou prix (vert, avec une pièce).
 		local state = box(c, "State", Color3.new(1, 1, 1), 0)
 		state.AnchorPoint = Vector2.new(0.5, 0.5)
-		place(state, 0.5, 0.86, 0.74, 0.15)
+		place(state, 0.5, 0.86, 0.86, 0.2)
 		Cartoon.corner(state, UDim.new(0.3, 0))
 		Cartoon.outline(state, 2.5)
-		local stateText = Cartoon.label(state, "Text", "", 18, nil, 2)
-		place(stateText, 0.06, 0.12, 0.88, 0.66)
+		local stateText = Cartoon.label(state, "Text", "", 30, nil, 2.5)
+		place(stateText, 0.06, 0.07, 0.88, 0.72)
 		if Equipped.keyOf(equipped, item.id) then
 			Cartoon.paint(state, Cartoon.WHITE, true)
 			stateText.Text = "✓ " .. Cartoon.upper(Texts.ShopStateEquipped)
@@ -852,7 +881,7 @@ function Shop.start()
 		else
 			Cartoon.paint(state, Cartoon.GREEN, true)
 			stateText.Text = tostring(item.price)
-			place(stateText, 0.3, 0.12, 0.64, 0.66)
+			place(stateText, 0.3, 0.05, 0.64, 0.78)
 			local priceCoin = Shop.coin(state)
 			priceCoin.AnchorPoint = Vector2.new(0, 0.5)
 			place(priceCoin, 0.03, 0.44, 1.05, 1.05)
@@ -956,6 +985,7 @@ function Shop.start()
 				currentRarity = entry.rarity
 				grid.CanvasPosition = Vector2.zero
 				redraw()
+				Juice.cells(grid)
 			end)
 		end
 	end

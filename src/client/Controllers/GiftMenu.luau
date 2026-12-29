@@ -91,9 +91,7 @@ function GiftMenu.start()
 
 	local headerH = 0.15
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title, 44, nil, 3)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	place(title, 0.04, 0.16, 0.6, 0.66)
+	Cartoon.title(header, T.Title, 0.04, 0.6)
 	local purse = box(header, "Coins", Cartoon.ROW, true)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
 	place(purse, 0.92, 0.5, 0.23, 0.6)
@@ -196,6 +194,11 @@ function GiftMenu.start()
 				setOpen(false)
 			end)
 			redraw()
+			local cells: { GuiObject } = {}
+			for i, day in days do
+				cells[i] = day.frame
+			end
+			Juice.cascade(cells)
 			animate(true)
 		else
 			local chosen = GuiService.SelectedObject
