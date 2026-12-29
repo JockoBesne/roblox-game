@@ -16,7 +16,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local Replay = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
-local HOUSE = "" -- art/menu-hub/maison.png
+local HOUSE = "rbxassetid://78146955240667" -- art/menu-hub/maison.png
 
 local sent = false
 local refresh: () -> () = function() end -- remplie par start()
