@@ -376,8 +376,117 @@ def eclipse():
     }
 
 
+# --- Great Wave : deux crêtes d'estampe s'ouvrent de chaque côté du trajet, le milieu reste vide ; nappe d'eau au sol.
+def vague():
+    ECUME, CIEL = "faf0d8", "86bed6"
+    crete = dict(grille=4, rot=(-5, 5), z=-0.3, transp=((0, 0), (1, 0)))
+    embrun = eclaboussures(c=ECUME, c2=CIEL, br=1.4, le=0.2, acc=-26, vie=(0.3, 0.5), taille=((0, 0.2, 0.08), (1, 0.06)))
+    ronds = dict(img="OndeChoc1", grille=4, plat=True, rot=(-180, 180))
+    nappe = dict(img="NappeEau1", grille=1, plat=True, rot=(-180, 180), rs=(-25, 25), transp=((0, 0.05), (0.7, 0.15), (1, 1)))
+    cote = lambda x, y, loin, img, rate, t: ((x, y, loin), [emetteur("Crete", img, rate=rate, vie=(0.36, 0.44), taille=((0, t, 0.15), (1, t, 0.15)), **dict(crete, z=RECUL - 0.3))])  # posées au sol, sur les côtés : sans recul
+    return {
+        "Start": [
+            ((0, -1.15, 0), [emetteur("Gerbe", "GerbeEau1", n=1, vie=(0.42, 0.42), taille=((0, 2.1), (1, 2.1)), transp=((0, 0), (1, 0)), grille=4, z=-0.8)]),
+            ((0, SOL, 0), [
+                emetteur("Nappe", n=1, vie=(0.45, 0.45), taille=((0, 0.8), (0.3, 2.4), (1, 2.8)), z=0.4, **nappe),
+                emetteur("Rond", n=1, vie=(0.4, 0.4), taille=((0, 0.6), (1, 3.4)), z=0.5, c=ECUME, br=1.4, **ronds),
+            ]),
+            ((0, -1.8, 0), [emetteur("Embruns", n=8, **embrun)]),
+        ],
+        "Along": [
+            cote(1.75, SOL + 1.2, 1, "VagueDroite1", 19, 1.5), cote(-1.75, SOL + 1.2, 1.3, "VagueGauche1", 18, 1.5),
+            ((0, SOL, 0.5), [
+                emetteur("Nappe", rate=20, vie=(0.4, 0.5), taille=((0, 0.9), (0.3, 1.7, 0.2), (1, 2, 0.2)), z=0.4, **nappe),
+            ]),
+            ((1.2, -2.1, 0.8), [emetteur("Embruns", rate=18, **embrun)]), ((-1.2, -2.1, 0.8), [emetteur("Embruns", rate=18, **embrun)]),
+        ],
+        "Arrival": [
+            ((0, -0.65, 0), [emetteur("Gerbe", "GerbeEau1", n=1, vie=(0.52, 0.52), taille=((0, 2.8), (1, 2.8)), transp=((0, 0), (1, 0)), grille=4, z=-0.9)]),
+            ((2.5, SOL + 1.8, 0.2), [emetteur("Crete", "VagueDroite1", n=1, vie=(0.55, 0.55), taille=((0, 2.25), (1, 2.25)), **crete)]),
+            ((-2.5, SOL + 1.8, 0.2), [emetteur("Crete", "VagueGauche1", n=1, vie=(0.55, 0.55), taille=((0, 2.25), (1, 2.25)), **crete)]),
+            ((0, SOL, 0), [
+                emetteur("Nappe", n=1, vie=(0.6, 0.6), taille=((0, 0.8), (0.3, 3.6), (1, 4.2)), z=0.4, **nappe),
+                emetteur("Rond", n=1, vie=(0.45, 0.45), taille=((0, 0.6), (0.4, 3.4), (1, 4.6)), z=0.6, c=ECUME, br=1.5, **ronds),
+            ]),
+            ((0, -1.8, 0), [emetteur("Embruns", n=14, **dict(embrun, vit=(9, 17)))]),
+        ],
+    }
+
+
+# --- Thorns : des ronces s'arquent de chaque côté du trajet, leurs roses s'ouvrent puis fanent ; lianes au sol, pétales rouge sang.
+def ronces():
+    SANG, VIF = "b00e22", "e21e32"
+    tige = dict(grille=4, rot=(-6, 6), transp=((0, 0), (1, 0)))
+    petale = dict(img="PetaleRare1", grille=4, ips=24, c=VIF, c2=SANG, br=1.2, rot=(-180, 180), rs=(-220, 220), taille=((0, 0.24, 0.06), (0.7, 0.26, 0.06), (1, 0.08)), transp=((0, 0), (0.8, 0), (1, 1)), drag=3, acc=-6)
+    sol = dict(img="RonceSol1", grille=1, plat=True, rot=(-180, 180), transp=((0, 0), (0.7, 0.05), (1, 1)))
+    epines = dict(img="EpinesSol1", grille=4, rot=(-3, 3), transp=((0, 0), (1, 0)), z=-0.8)
+    # posées au sol, sur les côtés : sans recul
+    cote = lambda x, loin, img, rate, t: ((x, SOL + 0.82 * t, loin), [emetteur("Ronce", img, rate=rate, vie=(0.4, 0.48), taille=((0, t, 0.2), (1, t, 0.2)), **dict(tige, z=RECUL - 0.3))])
+    grande = lambda x, img: ((x, SOL + 1.84, 0.2), [emetteur("Ronce", img, n=1, vie=(0.65, 0.65), taille=((0, 2.25), (1, 2.25)), **dict(tige, z=-0.3))])
+    return {
+        "Start": [
+            ((0, SOL + 1.7, 0), [emetteur("Epines", n=1, vie=(0.42, 0.42), taille=((0, 2.05), (1, 2.05)), **epines)]),
+            ((0, SOL, 0), [emetteur("Lianes", n=1, vie=(0.5, 0.5), taille=((0, 0.6), (0.25, 2.4), (1, 2.5)), z=0.4, **sol)]),
+            ((0, -1.6, 0), [emetteur("Petales", n=7, vie=(0.4, 0.7), vit=(5, 10), etal=180, **petale)]),
+        ],
+        "Along": [
+            cote(1.7, 1, "RonceDroite1", 18, 1.55), cote(-1.7, 1.3, "RonceGauche1", 17, 1.55),
+            ((0, SOL, 0.5), [emetteur("Lianes", rate=17, vie=(0.42, 0.52), taille=((0, 0.4), (0.25, 1.45, 0.15), (1, 1.55, 0.15)), z=0.4, **sol)]),
+            ((1.6, -1.2, 0.8), [emetteur("Petales", rate=14, vie=(0.35, 0.6), vit=(1, 4), etal=180, **petale)]),
+            ((-1.6, -1.2, 0.8), [emetteur("Petales", rate=14, vie=(0.35, 0.6), vit=(1, 4), etal=180, **petale)]),
+        ],
+        "Arrival": [
+            ((0, SOL + 2.3, 0), [emetteur("Epines", n=1, vie=(0.6, 0.6), taille=((0, 2.75), (1, 2.75)), **epines)]),
+            grande(2.5, "RonceDroite1"), grande(-2.5, "RonceGauche1"),
+            ((0, SOL, 0), [
+                emetteur("Lianes", n=1, vie=(0.7, 0.7), taille=((0, 0.8), (0.2, 3.4), (1, 3.6)), z=0.4, **sol),
+                emetteur("Onde", "OndeChoc1", n=1, vie=(0.4, 0.4), taille=((0, 0.6), (0.4, 3.6), (1, 4.8)), plat=True, grille=4, z=0.6, c=VIF, br=2, le=0.3, rot=(-180, 180)),
+            ]),
+            ((0, -1.4, 0), [emetteur("Petales", n=14, vie=(0.5, 0.85), vit=(8, 15), etal=180, **petale)]),
+        ],
+    }
+
+
+# --- Rift : un coup de griffe fend l'espace, deux rangées de fentes étoilées s'ouvrent puis se referment comme une fermeture éclair.
+def dechirure():
+    MAGENTA, CLAIR = "ff26aa", "ffd8f2"
+    bord = dict(grille=4, br=1.3, transp=((0, 0), (1, 0)))
+    eclat = dict(img="EclatEspace1", grille=2, fixe=True, br=1.3, rot=(-180, 180), rs=(-260, 260), taille=((0, 0.34, 0.14), (0.7, 0.3, 0.12), (1, 0)), drag=3)
+    etinc = eclaboussures(c=CLAIR, c2=MAGENTA, br=3, le=0.8, vie=(0.25, 0.45), taille=((0, 0.16, 0.06), (1, 0.03)))
+    sol = dict(img="CassureSol1", grille=1, plat=True, rot=(-180, 180), br=1.4, transp=((0, 0), (0.5, 0.1), (1, 1)))
+    # posées au sol, sur les côtés : sans recul
+    cote = lambda x, loin, img, rate, t: ((x, SOL + 0.86 * t, loin), [emetteur("Faille", img, rate=rate, vie=(0.38, 0.46), taille=((0, t, 0.25), (1, t, 0.25)), rot=(-9, 9), z=RECUL - 0.3, **bord)])
+    grande = lambda x, img: ((x, SOL + 2.1, 0.2), [emetteur("Faille", img, n=1, vie=(0.6, 0.6), taille=((0, 2.45), (1, 2.45)), z=-0.3, **bord)])
+    return {
+        "Start": [
+            ((0, -1, 0), [  # vu de dos, elle passe devant la caméra : petite et brève
+                emetteur("Griffe", "GriffeEspace1", n=1, vie=(0.26, 0.26), taille=((0, 1.8), (1, 1.8)), z=-0.8, **bord),
+                emetteur("Eclats", n=5, vie=(0.3, 0.5), vit=(6, 11), etal=180, **eclat),
+            ]),
+            ((0, SOL, 0), [emetteur("Cassure", n=1, vie=(0.45, 0.45), taille=((0, 0.6), (0.15, 2.4), (1, 2.6)), z=0.4, **sol)]),
+        ],
+        "Along": [
+            cote(1.55, 1, "FailleDroite1", 18, 1.6), cote(-1.55, 1.3, "FailleGauche1", 17, 1.6),
+            ((0, SOL, 0.5), [emetteur("Cassure", rate=14, vie=(0.36, 0.44), taille=((0, 0.4), (0.2, 1.4, 0.2), (1, 1.6, 0.2)), z=0.4, **sol)]),
+            ((1.4, -1, 0.8), [emetteur("Eclats", rate=12, vie=(0.3, 0.45), vit=(1, 4), etal=180, **eclat), emetteur("Etincelles", rate=14, **etinc)]),
+            ((-1.4, -1, 0.8), [emetteur("Eclats", rate=12, vie=(0.3, 0.45), vit=(1, 4), etal=180, **eclat), emetteur("Etincelles", rate=14, **etinc)]),
+        ],
+        "Arrival": [
+            grande(2.3, "FailleDroite1"), grande(-2.3, "FailleGauche1"),
+            ((0, SOL, 0), [
+                emetteur("Cassure", n=1, vie=(0.6, 0.6), taille=((0, 0.8), (0.15, 3.6), (1, 3.9)), z=0.4, **sol),
+                emetteur("Onde", "OndeChoc1", n=1, vie=(0.36, 0.36), taille=((0, 0.6), (0.4, 3.8), (1, 5)), plat=True, grille=4, z=0.6, c=MAGENTA, br=3, le=0.5, rot=(-180, 180)),
+            ]),
+            ((0, -0.6, 0), [
+                emetteur("Eclats", n=8, vie=(0.4, 0.65), vit=(9, 16), etal=180, **eclat),
+                emetteur("Etincelles", n=10, **dict(etinc, vit=(9, 17))),
+            ]),
+        ],
+    }
+
+
 TRAINEES = {"InkStroke": encre, "Static": static, "PetalStorm": petales, "FlameStreak": flammes, "WindRush": vent, "PhantomStep": fantome,
-            "HeroLanding": heros, "IceBreaker": glace, "ThunderGod": foudre, "Eclipse": eclipse}
+            "HeroLanding": heros, "IceBreaker": glace, "ThunderGod": foudre, "Eclipse": eclipse, "GreatWave": vague, "Thorns": ronces, "Rift": dechirure}
 ATTRIBUTS = {"PhantomStep": {"Ghosts": 3, "GhostColor": {"Color3": [0.36, 1, 0.69]}}}  # lus par Controllers/Cosmetics
 
 if __name__ == "__main__":
