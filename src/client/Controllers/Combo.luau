@@ -577,13 +577,21 @@ local function roll(view: View, old: string)
 end
 
 -- Mon palier, calé sur son jingle : des petits coups, le compteur se fige tout blanc, puis éclate (`burst`) dans sa couleur.
-local function milestoneKick(view: View, rank: number, burst: () -> ())
+local function milestoneKick(view: View, combo: number, rank: number, burst: () -> ())
 	local small, slam = ComboSteps.slamAt(rank)
-	local function alive(): boolean
+	local function shown(): boolean
 		return views[Players.LocalPlayer] == view and view.gui.Enabled
 	end
+	-- Touché juste après le palier (filet de sécurité) : plus rien à fêter.
+	local function alive(): boolean
+		return shown() and number(Players.LocalPlayer, "Combo") >= combo
+	end
 	for beat = 1, small do
-		task.delay((beat - 1) * ComboSteps.BEAT, kick, view, 1.2 + 0.08 * beat, 4, 0.2)
+		task.delay((beat - 1) * ComboSteps.BEAT, function()
+			if alive() then
+				kick(view, 1.2 + 0.08 * beat, 4, 0.2)
+			end
+		end)
 	end
 	task.delay(slam - FREEZE, function()
 		if not alive() then
@@ -598,10 +606,13 @@ local function milestoneKick(view: View, rank: number, burst: () -> ())
 		TweenService:Create(view.pop, TweenInfo.new(0.03), { Size = UDim2.fromScale(1.35, 1.35), Rotation = 0 }):Play()
 	end)
 	task.delay(slam, function()
+		if not shown() then
+			return
+		end
+		dress(Players.LocalPlayer, view, number(Players.LocalPlayer, "Combo")) -- toujours : sinon il resterait blanc
 		if not alive() then
 			return
 		end
-		dress(Players.LocalPlayer, view, number(Players.LocalPlayer, "Combo"))
 		burst()
 		local flash = Instance.new("ImageLabel") -- la lumière s'ouvre derrière le chiffre
 		flash.Name = "Shock"
@@ -758,7 +769,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		local rank = ComboSteps.rank(combo)
 		local grand = (climbed and tier.entrance or reached > LAST) and view.gui.Enabled
 		if grand and mine then
-			milestoneKick(view, rank, function()
+			milestoneKick(view, combo, rank, function()
 				entrance(player, view, tier)
 			end)
 		elseif grand then
@@ -766,7 +777,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		else
 			local milestone = reached > 0
 			if milestone and mine then
-				milestoneKick(view, rank, function()
+				milestoneKick(view, combo, rank, function()
 					kick(view, 1.9, 14, 0.6)
 				end)
 			elseif milestone then
@@ -1086,7 +1097,7 @@ local function finish(combo: number, broken: boolean)
 		ComboEnd.play(head, combo, view.gui.Size, view.gui.StudsOffset, broken, total, paint, function()
 			show(Players.LocalPlayer, 0, 0) -- le compteur du combo suivant, s'il a déjà commencé
 		end)
-		view.gui.Enabled = false
+		view.gui.Enabled, view.flames.Enabled, view.sparks.Enabled = false, false, false
 	end
 end
 
@@ -1164,6 +1175,9 @@ function Combo.start()
 		watch(player)
 	end
 	Settings.changed.connect(function()
+		if not Settings.shown("Combo") then
+			ComboEnd.stop()
+		end
 		for player in views do
 			show(player, 0, 0) -- masquer ou remettre les compteurs tout de suite
 		end

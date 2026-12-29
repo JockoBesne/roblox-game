@@ -88,7 +88,7 @@ local function shatter(gui: BillboardGui, combo: number, paint: Paint)
 			Position = UDim2.fromScale(0.5 + side * 0.4, 1.15),
 		}):Play()
 		local fade = TweenInfo.new(BREAK, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-		TweenService:Create(text, fade, { TextTransparency = 1, Rotation = side * 25 }):Play()
+		TweenService:Create(text, fade, { TextTransparency = 1 }):Play() -- pas de rotation : ClipsDescendants ne couperait plus le chiffre
 		local outline = text:FindFirstChildOfClass("UIStroke")
 		if outline then
 			TweenService:Create(outline, fade, { Transparency = 1 }):Play()

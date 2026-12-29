@@ -519,7 +519,7 @@ local function glitch(frame: Frame, box: Frame, text: TextLabel): Animate
 	local lastBeat, nextBurst, burstUntil = -1, 0, 0
 	return function(clock, fade)
 		for _, copy in copies do
-			copy.label.TextTransparency = math.max(fade, 0.1)
+			copy.label.TextTransparency = math.max(fade, copy.from.TextTransparency, 0.1) -- l'ancien nombre qui roule s'efface aussi
 		end
 		for _, bar in bars do
 			bar.BackgroundTransparency = math.max(fade, 0.15)
