@@ -25,8 +25,6 @@ return {
 	["Training.Limit"] = "Limite de XP do dia atingido: volte amanhã ou jogue pelo recorde",
 	["Training.Weights.3"] = "%s MI T",
 	["Training.Weights.4"] = "%s BI T",
-	["Training.Start"] = "TREINAR",
-	["Training.Stop"] = "PARAR",
 	["Training.NewGear"] = "DESBLOQUEADO!",
 	["Training.Gear.Sport.1"] = "MADEIRA",
 	["Training.Gear.Sport.2"] = "PEDRA",

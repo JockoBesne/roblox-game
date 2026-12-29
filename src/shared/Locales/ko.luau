@@ -25,8 +25,6 @@ return {
 	["Training.Weights.3"] = "%sM톤",
 	["Training.Weights.4"] = "%sB톤",
 	["Training.AdBonus"] = "+%d%%",
-	["Training.Start"] = "훈련하기",
-	["Training.Stop"] = "멈추기",
 	["Training.Hub"] = "허브",
 	["Training.NewGear"] = "잠금 해제!",
 	["Training.Gear.Sport.1"] = "나무",

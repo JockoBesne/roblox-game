@@ -3,8 +3,9 @@
 -- (Controllers/ExerciseView). Le serveur mesure le temps : chaque répétition va tout de suite dans la sauvegarde (la barre
 -- aussi, donc : son palier vient des répétitions), et l'XP AFK est versée toutes les Config.Training.StepSeconds
 -- secondes (TrainingRules.earn), jusqu'à la limite du jour. Les répétitions, elles, comptent sans limite.
--- - StartExercise : pose le personnage au centre et le fige (attribut ExerciseSince). StopExercise, mort ou
---   réapparition : il est libéré. Le temps pas encore payé est gardé pour l'exercice suivant sur ce serveur.
+-- - L'exercice commence tout seul dès l'arrivée (décision de Paul, 29/12/2026 : se promener dans l'arène vide ne sert à
+--   rien) : personnage posé au centre et figé (attribut ExerciseSince). Mort : il reprend à la réapparition, et le temps
+--   pas encore payé est gardé. Pour sortir : bouton HUB (Controllers/Replay).
 -- - ExerciseSince : début de la répétition en cours (Util/Reps.live).
 -- - ExerciseHit : un orbe cliqué (Controllers/ExerciseGame) = des répétitions en plus, jamais d'XP. Le serveur ne voit
 --   pas les orbes : il limite seulement leur fréquence ; tricher ne ferait gagner que du décor.
@@ -23,11 +24,13 @@ local Round = require(script.Parent.Round)
 local TrainingRules = require(script.Parent.Training.TrainingRules)
 
 local TICK = 0.25 -- secondes
+local APPEARANCE = 5 -- s d'attente au plus de l'avatar : posé avant, il aurait les pieds dans le sol ou en l'air
 
 local Exercise = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local busy: { [Player]: Model } = {} -- joueurs à l'exercice, et leur personnage figé
 local unpaid: { [Player]: number } = {} -- secondes d'exercice pas encore payées
+local seen: { [Player]: { character: Model, at: number } } = {} -- personnage pas encore à l'exercice, et depuis quand
 local moving: { [Player]: number } = {} -- secondes depuis la dernière répétition comptée
 local games: { [Player]: Reps.Game } = {} -- jauge de furie
 
@@ -106,6 +109,15 @@ local function start(player: Player)
 	if player:GetAttribute("XP") == nil or not Config.Training.Free.Arenas[theme()] then
 		return -- sauvegarde pas encore chargée, ou exercice pas prêt
 	end
+	local waiting = seen[player]
+	if not waiting or waiting.character ~= character then
+		seen[player] = { character = character, at = os.clock() }
+		return -- au tour suivant : Systems/Round vient de poser le personnage à son point de départ
+	end
+	if not player:HasAppearanceLoaded() and os.clock() - waiting.at < APPEARANCE then
+		return
+	end
+	seen[player] = nil
 	busy[player] = character
 	games[player] = { energy = 0, furyUntil = 0, streak = 0 }
 	pose(character, humanoid, root)
@@ -147,11 +159,10 @@ local function hit(player: Player, perfect: boolean)
 end
 
 function Exercise.init()
-	Net.on("StartExercise", Check.none, start, { rate = 2, burst = 4 })
-	Net.on("StopExercise", Check.none, stop, { rate = 2, burst = 4 })
 	Net.on("ExerciseHit", Check.boolean, hit, { rate = 1 / Config.Training.Free.HitEvery[1], burst = 2 })
 	Players.PlayerRemoving:Connect(function(player)
 		busy[player] = nil
+		seen[player] = nil
 		games[player] = nil
 		unpaid[player] = nil
 		moving[player] = nil
@@ -166,6 +177,7 @@ function Exercise.start()
 				if player:GetAttribute("ExerciseReps") == nil then
 					publish(player) -- dès que la sauvegarde est chargée : l'écran montre le total et le matériel
 				end
+				start(player) -- sans effet s'il y est déjà
 			end
 			for player, character in table.clone(busy) do
 				if player.Character ~= character or not alive(character) then
