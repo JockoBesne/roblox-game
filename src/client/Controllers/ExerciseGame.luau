@@ -408,6 +408,11 @@ function ExerciseGame.setTier(tier: number)
 	gearTier = tier
 end
 
+-- Annonces descendues sous la bulle du tuto (Controllers/AfkCoach) tant qu'elle est là.
+local function lowered(): number
+	return if Players.LocalPlayer.PlayerGui:FindFirstChild("AfkCoach") then 85 else 0
+end
+
 -- Un palier franchi : le nouvel haltère (son nom : `name`) sort de la lumière.
 function ExerciseGame.reveal(tier: number, name: string)
 	gearTier = tier
@@ -420,8 +425,9 @@ function ExerciseGame.reveal(tier: number, name: string)
 	burst(parent, ExerciseGear.GLOW, BAR, WHITE, 1700, 0.6, 36)
 	burst(parent, ExerciseGear.BURST, BAR, Cartoon.YELLOW[1], 900 * power, 0.9, 37)
 	stars(parent, Vector2.new(0, 60), 26, 1050)
-	word(parent, T.NewGear, Vector2.new(0, -270), 46, Cartoon.YELLOW[1], 1.9)
-	word(parent, name, Vector2.new(0, -215), 66, pair[1], 1.9)
+	local low = lowered()
+	word(parent, T.NewGear, Vector2.new(0, low - 270), 46, Cartoon.YELLOW[1], 1.9)
+	word(parent, name, Vector2.new(0, low - 215), 66, pair[1], 1.9)
 	shake(14 * power)
 	Sounds.tuned("Level", 1, true)
 end
@@ -460,7 +466,7 @@ function ExerciseGame.setFury(on: boolean)
 	burst(parent, ExerciseGear.GLOW, BAR, Cartoon.YELLOW[1], 1600, 0.7, 36)
 	burst(parent, ExerciseGear.BURST, BAR, WHITE, 1000, 0.6, 37)
 	stars(parent, BAR, 24, 1000)
-	word(parent, T.Fury, Vector2.new(0, -230), 78, Cartoon.YELLOW[1], 1.2)
+	word(parent, T.Fury, Vector2.new(0, lowered() - 230), 78, Cartoon.YELLOW[1], 1.2)
 	shake(20)
 	Sounds.exercise("Fury", gearTier)
 end
