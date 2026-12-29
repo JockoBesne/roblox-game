@@ -264,6 +264,27 @@ return function(t)
 		expect.equal(RoundRules.step(empty, 42, counts(0, 0)), empty)
 	end)
 
+	t.test(
+		"à terre (seconde chance) : le temps s'arrête si plus personne ne joue, et ni arène suivante ni fin sans lui",
+		function()
+			local wave = { phase = "Wave", wave = 3, endsAt = 50, won = false, arena = 1 }
+			local solo = { players = 1, loaded = 1, alive = 1, down = 1 }
+			local duo = { players = 2, loaded = 2, alive = 2, down = 1 }
+			expect.equal(RoundRules.hold(wave, 2, solo).endsAt, 52)
+			expect.equal(RoundRules.hold(wave, 2, duo), wave) -- l'autre joue encore : la vague avance
+			expect.equal(RoundRules.hold(wave, 2, counts(1, 1)), wave)
+			expect.equal(RoundRules.hold(wave, 2, counts(1, 0)), wave)
+			expect.equal(RoundRules.step(wave, 40, solo), wave) -- à terre n'est pas éliminé
+			expect.equal(RoundRules.step(wave, 50, duo).phase, "Pause")
+			local pause = { phase = "Pause", wave = c.WavesPerArena, endsAt = 50, won = false, arena = 1 }
+			expect.equal(RoundRules.step(pause, 60, duo), pause)
+			expect.equal(RoundRules.step(pause, 60, counts(2, 2)).phase, "Transition")
+			local final = { phase = "Wave", wave = c.FinalWave, endsAt = 50, won = false, arena = 5 }
+			expect.equal(RoundRules.step(final, 60, duo), final)
+			expect.equal(RoundRules.step(final, 60, counts(2, 1)).won, true)
+		end
+	)
+
 	t.test("arène libre : une seule étape, sans fin", function()
 		local free = RoundRules.initial(1, true)
 		expect.equal(free.phase, "Free")

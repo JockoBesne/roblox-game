@@ -360,6 +360,14 @@ local function watch(target: Player): { RBXScriptConnection }
 				onPhoenix(target) -- Phénix consommé en pleine manche : il vient de renaître
 			end
 		end),
+		target:GetAttributeChangedSignal("ReviveUntil"):Connect(function()
+			if target:GetAttribute("ReviveUntil") ~= 0 then
+				PhoenixFx.prepare()
+			elseif target:GetAttribute("Lives") == 1 and target:GetAttribute("Alive") == true then
+				rebornAt[target] = os.clock()
+				onPhoenix(target) -- seconde chance payée (Systems/Revive)
+			end
+		end),
 		target:GetAttributeChangedSignal("ArenaKing"):Connect(function()
 			ArenaKingFx.update(target, false)
 		end),

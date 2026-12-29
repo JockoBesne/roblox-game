@@ -23,6 +23,16 @@ return {
 	Eliminated = "Eliminated!",
 	Spectating = "You're watching from the stands",
 
+	-- Seconde chance au dernier cœur perdu (Controllers/ReviveOffer). Body attend le numéro de la vague.
+	Revive = {
+		Title = "SECOND CHANCE",
+		Body = "Get back up with 1 heart in wave %d",
+		Buy = "REVIVE",
+		Waiting = "One moment…",
+		Refuse = "No thanks",
+		Once = "Once per Cup",
+	},
+
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
 		Sport = "The Stadium",
@@ -609,6 +619,19 @@ return {
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+
+	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
+	InfoPanel = {
+		Out = "AURA DODGE IS OUT!",
+		OutLine = "5 arenas. 25 waves. 1 crown.",
+		New = "NEW STUFF EVERY 3-4 WEEKS",
+		NewLine = "Join our group so you don't miss it!",
+		Next = "NEXT EVENT",
+		InDays = "Starts in %dd %dh",
+		InHours = "Starts in %dh %02dm",
+		InMinutes = "Starts in %dm",
+		Live = "LIVE NOW!",
+	},
 
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {
