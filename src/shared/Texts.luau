@@ -644,8 +644,8 @@ return {
 		Unknown = "???", -- arène jamais atteinte
 		Where = "WAVE %d IN A CUP", -- arène fermée, dans le menu
 		Reach = "Reach wave %d in a Cup", -- arène fermée, devant son portail
-		Rate = "+%d XP/min",
-		RateUnknown = "+00 XP/min", -- tant que Config.Training vaut 0
+		Rate = "+%d XP/min", -- AFK FARM
+		WaveRate = "+%d XP/wave", -- vagues infinies, sans compter les figures
 		Play = "ACTIVE",
 		Afk = "AFK",
 		Rule = "The further the arena, the bigger the reward!",
@@ -655,8 +655,8 @@ return {
 		Train = "Train and earn XP", -- arène ouverte, devant son portail
 		Closed = "LOCKED",
 		Endless = "ENDLESS WAVES",
-		Free = "OPEN GYM",
-		FreeSoon = "OPEN GYM\nCOMING SOON",
+		Free = "AFK FARM",
+		FreeSoon = "AFK FARM\nCOMING SOON",
 		Leaving = "STARTING…",
 		Failed = "Couldn't start, try again",
 		Top = "TOP WAVES", -- classement des vagues infinies (Controllers/WaveBoard)
