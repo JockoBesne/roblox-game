@@ -1,5 +1,5 @@
 --!strict
--- Carte du joueur (onglet CARTE de Controllers/Profile), comme une carte à collectionner : cadre aux couleurs du rang
+-- Carte du joueur (onglet CARTE de Controllers/Profile), comme une carte à collectionner : cadre orné (Controllers/CardFrame) du rang
 -- de son niveau ou de celui qu'il a choisi (Controllers/XPBar, attribut CardBorder), portrait, titre porté, 3 succès en vitrine et ses 3 meilleurs chiffres.
 -- Les cartes du top 3 de la semaine sont aussi en géant sur le podium du hub (Controllers/Podium).
 -- - new(parent, player) : remplit `parent` (proportions gardées) ; ses animations s'arrêtent quand il est détruit.
@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
 local Badge = require(script.Parent.Badge)
+local CardFrame = require(script.Parent.CardFrame)
 local Cartoon = require(script.Parent.Cartoon)
 local Juice = require(script.Parent.Juice)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
@@ -133,21 +134,33 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 
 	local frame = box(parent, "Card")
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	place(frame, 0.5, 0.5, 1, 1)
+	frame.BackgroundTransparency = 1
+	if podiumRim then
+		place(frame, 0.5, 0.5, 1, 1)
+	else
+		place(frame, 0.5, 0.535, 0.87, 0.87) -- autour : la place des ornements du cadre
+	end
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio = ProfileCard.RATIO
 	ratio.Parent = frame
-	local rimPaint = Cartoon.paint(frame, podiumRim or rim, false)
-	rimPaint.Rotation = 60
-	if rainbow and not podiumRim then
-		rimPaint.Color = Badge.RAINBOW
-		loop(rimPaint, 4, { Rotation = 420 })
+	local body: Frame
+	if podiumRim then
+		body = box(frame, "Body")
+		body.Size = UDim2.fromScale(1, 1)
+		Cartoon.paint(body, podiumRim, false).Rotation = 60
+		Cartoon.corner(body, UDim.new(0.07, 0))
+		Cartoon.outline(body, 4)
+	else
+		local small = workspace.CurrentCamera.ViewportSize.Y < 500
+		body = CardFrame.build(frame, Level.border(first.border, first.level), if small then "Lite" else "Full")
 	end
-	Cartoon.corner(frame, UDim.new(0.07, 0))
-	Cartoon.outline(frame, 4)
 
-	local inner = box(frame, "Inner")
-	place(inner, 0.035, 0.0245, 0.93, 0.951)
+	local inner = box(body, "Inner")
+	if podiumRim then
+		place(inner, 0.035, 0.0245, 0.93, 0.951)
+	else
+		place(inner, 0.05, 0.035, 0.9, 0.93)
+	end
 	Cartoon.paint(inner, { accent[2]:Lerp(Cartoon.WINDOW[1], 0.35), Cartoon.WINDOW[2] })
 	Cartoon.corner(inner, UDim.new(0.055, 0))
 	Cartoon.outline(inner, 2.5)
@@ -158,7 +171,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 	place(name, 0.05, 0.022, 0.62, 0.075)
 	local levelTag = box(inner, "Level")
 	place(levelTag, 0.7, 0.025, 0.25, 0.07)
-	local levelPaint = Cartoon.paint(levelTag, rim, true)
+	local levelPaint = Cartoon.paint(levelTag, if rainbow then accent else rim, true) -- dernier rang : bord blanc, texte illisible
 	if rainbow and podiumRim then -- le pourtour est pris par la place : l'arc-en-ciel passe sur le niveau
 		levelPaint.Color = Badge.RAINBOW
 		levelPaint.Rotation = 0
@@ -256,7 +269,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 	end
 
 	-- Reflet qui traverse toute la carte, comme une carte brillante.
-	local shine = box(frame, "Shine")
+	local shine = box(body, "Shine")
 	shine.Size = UDim2.fromScale(1, 1)
 	shine.ZIndex = 3
 	Cartoon.corner(shine, UDim.new(0.07, 0))

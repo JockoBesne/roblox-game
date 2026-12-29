@@ -22,6 +22,7 @@ local Achievements = require(script.Parent.Achievements)
 local AchievementsMenu = require(script.Parent.AchievementsMenu)
 local AvatarFrame = require(script.Parent.AvatarFrame)
 local Badge = require(script.Parent.Badge)
+local CardFrame = require(script.Parent.CardFrame)
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
@@ -191,27 +192,20 @@ end
 -- Case du cadre de la carte : la carte du joueur en petit dans ce cadre, et le niveau qui le débloque.
 local function cardSample(cell: TextButton, view: View, level: number, text: string, owned: boolean)
 	local rim, accent, rainbow = XPBar.colors(level)
-	local paint = Cartoon.paint(cell, rim, false)
-	paint.Rotation = 60
-	if rainbow then
-		paint.Color = Badge.RAINBOW
-	end
-	if owned and not GuiService.ReducedMotionEnabled then -- la lumière fait le tour du cadre
-		local info = TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1)
-		local turn = TweenService:Create(paint, info, { Rotation = 420 })
-		turn:Play()
-		cell.Destroying:Once(function()
-			turn:Cancel()
-		end)
-	end
+	Cartoon.paint(cell, Cartoon.WINDOW)
+	local stage = box(cell, "Stage")
+	stage.AnchorPoint = Vector2.new(0.5, 0.5)
+	stage.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	place(stage, 0.5, 0.51, 0.62 * ProfileCard.RATIO, 0.62)
+	local body = CardFrame.build(stage, level, if owned then "Lite" else "Still", true)
 	local function part(parent: Instance, name: string, pair: Cartoon.Pair, round: number): Frame
 		local f = PassArt.box(parent, name, pair)
 		Cartoon.corner(f, UDim.new(round, 0))
-		Cartoon.outline(f, 2)
+		Cartoon.outline(f, 1.5)
 		return f
 	end
-	local inner = part(cell, "Inner", { accent[2]:Lerp(Cartoon.WINDOW[1], 0.35), Cartoon.WINDOW[2] }, 0.08)
-	place(inner, 0.09, 0.07, 0.82, 0.86)
+	local inner = part(body, "Inner", { accent[2]:Lerp(Cartoon.WINDOW[1], 0.35), Cartoon.WINDOW[2] }, 0.08)
+	place(inner, 0.07, 0.05, 0.86, 0.9)
 	local art = part(inner, "Art", accent, 0.1)
 	place(art, 0.08, 0.06, 0.84, 0.5)
 	local rays = PassArt.sprite(art, "Rays", { Color3.new(1, 1, 1), accent[1] }, 0.5, 0.5, 1)
@@ -226,14 +220,17 @@ local function cardSample(cell: TextButton, view: View, level: number, text: str
 	portrait.Parent = art
 	place(part(inner, "Ribbon", Cartoon.YELLOW, 0.35), 0.17, 0.5, 0.66, 0.11)
 	for i = 1, 3 do -- la vitrine : trois petites médailles
-		local dot = part(inner, "Medal", { rim[1], rim[2] }, 0.5)
+		local dot = part(inner, "Medal", if rainbow then accent else rim, 0.5)
 		dot.AnchorPoint = Vector2.new(0.5, 0.5)
 		dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
 		place(dot, 0.2 + (i - 1) * 0.3, 0.72, 0.13, 0.13)
 	end
-	local plate = part(cell, "Level", rim, 0.4)
-	place(plate, 0.13, 0.8, 0.74, 0.17)
-	place(Cartoon.label(plate, "Text", text, 18), 0.06, 0.12, 0.88, 0.74)
+	local plate = part(cell, "Level", accent, 0.4)
+	plate.ZIndex = FRONT
+	place(plate, 0.2, 0.845, 0.6, 0.12)
+	local label = Cartoon.label(plate, "Text", text, 18)
+	label.ZIndex = FRONT
+	place(label, 0.06, 0.12, 0.88, 0.74)
 	if view.compact then
 		rays:Destroy() -- téléphone : cases trop petites pour le voir
 	end
@@ -407,7 +404,7 @@ local function cardPage(page: Frame, view: View, openTrophies: () -> ()): () -> 
 	local grids: { [Picker]: ScrollingFrame } = {
 		Badges = badges,
 		Titles = titles,
-		CardBorder = gridOf(right, view, if view.compact then 4 else 5, 1.25),
+		CardBorder = gridOf(right, view, if view.compact then 3 else 4, 1.12),
 		BarBorder = gridOf(right, view, 2, 0.4),
 		AvatarBorder = gridOf(right, view, if view.compact then 3 else 4, 1),
 	}
@@ -575,10 +572,12 @@ local function cardPage(page: Frame, view: View, openTrophies: () -> ()): () -> 
 			paintTab(tabs[id], id == showing)
 		end
 		noBadges.Visible, see.Visible = false, false
-		if showing ~= "AvatarBorder" and borderMarks.AvatarBorder then
-			clearButtons(grids.AvatarBorder) -- portraits animés : ils ne tournent pas derrière un autre onglet
-			local cells: { [string]: any } = borderMarks :: any
-			cells.AvatarBorder = nil
+		for _, id in { "AvatarBorder", "CardBorder" } do
+			if showing ~= id and borderMarks[id] then
+				clearButtons(grids[id]) -- cadres animés : ils ne tournent pas derrière un autre onglet
+				local cells: { [string]: any } = borderMarks :: any
+				cells[id] = nil
+			end
 		end
 		if showing == "Titles" then
 			drawTitles()
