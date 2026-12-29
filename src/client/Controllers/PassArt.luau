@@ -62,26 +62,11 @@ function PassArt.sprite(
 	return image
 end
 
--- Pièce d'or : tranche, cœur gravé d'une étoile, reflet.
-function PassArt.coin(parent: Instance, x: number, y: number, size: number): Frame
-	local rim = PassArt.box(parent, "Coin", Cartoon.YELLOW, true)
-	rim.AnchorPoint = Vector2.new(0.5, 0.5)
-	rim.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	PassArt.place(rim, x, y, size, size)
-	Cartoon.corner(rim, UDim.new(0.5, 0))
-	Cartoon.outline(rim, 2.5)
-	local core = PassArt.box(rim, "Core", { Color3.fromHex("ffb52b"), Color3.fromHex("ef8310") })
-	core.AnchorPoint = Vector2.new(0.5, 0.5)
-	PassArt.place(core, 0.5, 0.47, 0.7, 0.7)
-	Cartoon.corner(core, UDim.new(0.5, 0))
-	PassArt.sprite(core, "Star", { Color3.fromHex("fffbd6"), Color3.fromHex("ffe14d") }, 0.5, 0.5, 0.92)
-	local glint = PassArt.box(rim, "Glint")
-	glint.BackgroundColor3 = Color3.new(1, 1, 1)
-	glint.BackgroundTransparency = 0.25
-	glint.Rotation = -40
-	PassArt.place(glint, 0.1, 0.17, 0.26, 0.11)
-	Cartoon.corner(glint, UDim.new(0.5, 0))
-	return rim
+function PassArt.coin(parent: Instance, x: number, y: number, size: number): ImageLabel
+	local coin = Cartoon.coin(parent)
+	local side = size * 1.18 -- l'image compte le contour, `size` non
+	PassArt.place(coin, x, y, side, side)
+	return coin
 end
 
 -- Dessin d'une récompense en pièces : une pièce, ou une pile de trois pour les grands paliers.

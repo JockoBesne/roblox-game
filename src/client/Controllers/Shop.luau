@@ -63,7 +63,7 @@ local TAB: { [string]: Cartoon.Pair } = {
 	Chests = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
 	Offers = Cartoon.YELLOW,
 }
--- Dessin d'un objet sans photo, selon sa catégorie ; les lots ont une couronne.
+-- Dessin d'un objet sans photo, selon sa catégorie (lots et pièces : PACKS, plus bas).
 local DRAWINGS: { [string]: { number } } = {
 	Trails = XPBar.COMET,
 	Auras = XPBar.EMBER,
@@ -71,16 +71,15 @@ local DRAWINGS: { [string]: { number } } = {
 	Counters = XPBar.BOLT,
 	Emotes = XPBar.NOTE,
 }
--- Tas de pièces des plus grosses offres (x, y, taille), de l'arrière à l'avant ; les autres : une pièce.
-local PILES: { [string]: { { number } } } = {
-	Coins5000 = { { 0.3, 0.6, 0.56 }, { 0.7, 0.6, 0.56 }, { 0.5, 0.48, 0.74 } },
-	Coins15000 = {
-		{ 0.33, 0.32, 0.5 },
-		{ 0.67, 0.32, 0.5 },
-		{ 0.2, 0.66, 0.54 },
-		{ 0.8, 0.66, 0.54 },
-		{ 0.5, 0.54, 0.8 },
-	},
+-- Lots et pièces : leur case dans la planche (art/monnaie/paquets.png, 3 x 2) et leur couleur, plus riche à chaque palier.
+local PACKS_SHEET, PACKS_CELL = "", 320 -- px
+local PACKS: { [string]: { cell: Vector2, rarity: Catalog.Rarity } } = {
+	Coins1000 = { cell = Vector2.new(0, 0), rarity = "Common" },
+	Coins5000 = { cell = Vector2.new(1, 0), rarity = "Rare" },
+	Coins15000 = { cell = Vector2.new(2, 0), rarity = "Epic" },
+	CoinPass = { cell = Vector2.new(0, 1), rarity = "Legendary" },
+	Welcome = { cell = Vector2.new(1, 1), rarity = "Rare" },
+	EpicPack = { cell = Vector2.new(2, 1), rarity = "Epic" },
 }
 local OFFERS = "Offers" -- onglet des offres en Robux
 local CHESTS = "Chests" -- onglet des coffres
@@ -111,9 +110,8 @@ local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
 local BUYING_WAIT = 60 -- secondes : au plus, entre un paiement en Robux et l'arrivée de l'objet
-local COIN_GOLD: Cartoon.Pair = { Color3.fromHex("fff3a0"), Color3.fromHex("ffa51f") }
 
--- IMAGES, RARITY, rarityTag, wallet, coin et open servent aussi au vestiaire (Controllers/Profile).
+-- IMAGES, RARITY, rarityTag, wallet et open servent aussi au vestiaire (Controllers/Profile).
 local Shop = { Place = "Hub", IMAGES = IMAGES, RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
 
 -- Ouvre la boutique. Remplie par start().
@@ -240,14 +238,6 @@ function Shop.wallet(player: Player): number
 	return if typeof(value) == "number" and value == value then value else 0
 end
 
--- Pièce d'or en relief, la même que le compteur de pièces (planche de Controllers/XPBar) ; taille en part de la hauteur.
-function Shop.coin(parent: GuiObject): ImageLabel
-	local image = XPBar.picture(parent, XPBar.COIN, Vector2.zero, 0, parent.ZIndex + 1, COIN_GOLD)
-	image.Name = "Coin"
-	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	return image
-end
-
 function Shop.start()
 	local player = Players.LocalPlayer
 	while workspace.CurrentCamera.ViewportSize.Y <= 1 do -- les premières images, la taille vaut 1 × 1
@@ -330,7 +320,7 @@ function Shop.start()
 	Cartoon.paint(purse, Cartoon.ROW, true)
 	Cartoon.corner(purse, UDim.new(0.3, 0))
 	Cartoon.outline(purse, 3)
-	local purseCoin = Shop.coin(purse)
+	local purseCoin = Cartoon.coin(purse, purse.ZIndex + 1)
 	purseCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(purseCoin, 0.05, 0.45, 0.95, 0.95)
 	local purseText = Cartoon.label(purse, "Amount", "0", 26, Cartoon.YELLOW[1])
@@ -453,7 +443,7 @@ function Shop.start()
 	place(description, 0.06, infoY + (if compact then 0.19 else 0.16), 0.88, if compact then 0.09 else 0.08)
 	local action = Cartoon.button(preview, "Action", "", Cartoon.GREEN, 38)
 	place(action, 0.08, if compact then 0.85 else 0.86, 0.84, if compact then 0.12 else 0.1)
-	local actionCoin = Shop.coin(action)
+	local actionCoin = Cartoon.coin(action, action.ZIndex + 1)
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(actionCoin, 0.05, 0.43, 0.8, 0.8)
 
@@ -551,14 +541,11 @@ function Shop.start()
 	local prices: { [string]: number } = {}
 	for _, offer in Robux.offers do
 		if offer.product ~= 0 and not offer.chest and not Catalog.byId[offer.id] then
-			table.insert(
-				offers,
-				offerItem(offer.id, if offer.coins == 0 then "Epic" elseif offer.days then "Rare" else "Common")
-			)
+			table.insert(offers, offerItem(offer.id, if PACKS[offer.id] then PACKS[offer.id].rarity else "Epic"))
 		end
 	end
 	if Robux.coinPass ~= 0 then
-		table.insert(offers, offerItem(COIN_PASS, "Legendary"))
+		table.insert(offers, offerItem(COIN_PASS, PACKS[COIN_PASS].rarity))
 	end
 
 	local onSale = table.clone(Catalog.items) -- objets montrés : en pièces, puis ceux vendus seuls en Robux
@@ -811,8 +798,20 @@ function Shop.start()
 		end
 		drawing(XPBar.RAYS, 2, 0.35, pair)
 		drawing(XPBar.GLOW, 1.5, 0.35, pair)
-		local coins = item.id == COIN_PASS or string.find(item.id, "^Coins") ~= nil -- offres de pièces
-		if not coins then
+		local pack = PACKS[item.id]
+		if pack then
+			local image = Instance.new("ImageLabel")
+			image.Name = "Pack"
+			image.AnchorPoint = Vector2.new(0.5, 0.5)
+			image.BackgroundTransparency = 1
+			image.Image = PACKS_SHEET
+			image.ImageRectOffset = pack.cell * PACKS_CELL
+			image.ImageRectSize = Vector2.one * PACKS_CELL
+			image.SizeConstraint = Enum.SizeConstraint.RelativeYY
+			image.ZIndex = art.ZIndex + 1
+			image.Parent = art
+			place(image, 0.5, 0.5, 0.98, 0.98)
+		else
 			local light = pair[1]:Lerp(Color3.new(1, 1, 1), 0.6) -- plus clair que les rayons, sinon il s'y perd
 			drawing(DRAWINGS[item.category] or XPBar.CROWN, 0.78, 0, { light, pair[1] })
 		end
@@ -827,14 +826,6 @@ function Shop.start()
 			image.Size = UDim2.fromScale(1, 1)
 			image.Parent = art
 			Cartoon.corner(image, UDim.new(0, if compact then 6 else 12))
-		end
-		if coins then
-			local pile: { { number } } = PILES[item.id] or { { 0.5, 0.5, 0.8 } }
-			for _, at in pile do
-				local coin = Shop.coin(art)
-				coin.AnchorPoint = Vector2.new(0.5, 0.5)
-				place(coin, at[1], at[2], at[3], at[3])
-			end
 		end
 		-- Étiquette de rareté penchée qui dépasse du coin (pas sur les offres).
 		local tag = Shop.rarityTag(c, item.rarity)
@@ -887,7 +878,7 @@ function Shop.start()
 			Cartoon.paint(state, Cartoon.GREEN, true)
 			stateText.Text = tostring(item.price)
 			place(stateText, 0.3, 0.05, 0.64, 0.78)
-			local priceCoin = Shop.coin(state)
+			local priceCoin = Cartoon.coin(state, state.ZIndex + 1)
 			priceCoin.AnchorPoint = Vector2.new(0, 0.5)
 			place(priceCoin, 0.03, 0.44, 1.05, 1.05)
 		end

@@ -48,7 +48,7 @@ type Part = {
 	glow: ImageLabel,
 	label: TextLabel,
 	place: Vector2,
-	sprite: { number },
+	sprite: { number }?, -- nil : la pièce
 	colors: Cartoon.Pair,
 	amount: number,
 	count: number,
@@ -109,6 +109,22 @@ function Reward.purse(panel: GuiObject, label: TextLabel, read: () -> number?): 
 	}
 end
 
+local function drawing(
+	parent: Instance,
+	sprite: { number }?,
+	at: Vector2,
+	size: number,
+	zindex: number,
+	colors: Cartoon.Pair
+)
+	if sprite then
+		return (XPBar.picture(parent, sprite, at, size, zindex, colors))
+	end
+	local coin = Cartoon.coin(parent, zindex)
+	coin.Position, coin.Size = UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(size, size)
+	return coin
+end
+
 local finishLast: (() -> ())? = nil -- une seule à la fois : la suivante termine celle d'avant
 
 function Reward.show(layer: GuiObject, from: GuiObject, purse: Purse, gain: Gain)
@@ -136,7 +152,7 @@ function Reward.show(layer: GuiObject, from: GuiObject, purse: Purse, gain: Gain
 
 	local parts: { Part } = {}
 	local function add(
-		sprite: { number },
+		sprite: { number }?,
 		colors: Cartoon.Pair,
 		amount: number,
 		count: number,
@@ -146,7 +162,7 @@ function Reward.show(layer: GuiObject, from: GuiObject, purse: Purse, gain: Gain
 		local holder = PassArt.box(root, "Part")
 		local glow = XPBar.picture(holder, XPBar.GLOW, Vector2.zero, big * 2.1, 1, colors)
 		local rays = XPBar.picture(holder, XPBar.RAYS, Vector2.zero, big * 2.5, 2, colors)
-		local icon = XPBar.picture(holder, sprite, Vector2.zero, big, 3, colors)
+		local icon = drawing(holder, sprite, Vector2.zero, big, 3, colors)
 		local label = Cartoon.label(holder, "Amount", "", 72, if goal then Cartoon.YELLOW[1] else WHITE, 4)
 		label.AnchorPoint = Vector2.new(0.5, 0.5)
 		label.Position = UDim2.fromOffset(0, big * 0.62)
@@ -176,7 +192,7 @@ function Reward.show(layer: GuiObject, from: GuiObject, purse: Purse, gain: Gain
 		add(XPBar.STAR, Cartoon.YELLOW, stars, STARS, gain.starGoal, BURST)
 	end
 	if coins > 0 then
-		add(XPBar.COIN, Cartoon.YELLOW, coins, COINS, purse.panel, if stars > 0 then BURST + LATER else BURST)
+		add(nil, Cartoon.YELLOW, coins, COINS, purse.panel, if stars > 0 then BURST + LATER else BURST)
 		purse.hold(coins)
 	end
 	local last = 0
@@ -206,7 +222,7 @@ function Reward.show(layer: GuiObject, from: GuiObject, purse: Purse, gain: Gain
 
 	local function split(p: Part)
 		for i = 1, p.count do
-			local image = XPBar.picture(root, p.sprite, p.place, big * 0.3, 5, p.colors)
+			local image = drawing(root, p.sprite, p.place, big * 0.3, 5, p.colors)
 			local angle = i * 2.4 -- angle d'or : réparties sans se coller
 			table.insert(p.pieces, {
 				image = image,

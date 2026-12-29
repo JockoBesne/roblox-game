@@ -844,8 +844,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			end
 			if locked and not asking then -- la pièce au-dessus du prix
 				label.Position, label.Size = UDim2.fromScale(0.5, 0.63), UDim2.fromScale(0.86, 0.32)
-				local coin = Shop.coin(cell)
-				coin.AnchorPoint = Vector2.new(0.5, 0.5)
+				local coin = Cartoon.coin(cell, cell.ZIndex + 1)
 				place(coin, 0.5, 0.29, 0.42, 0.42)
 			end
 			cell.Activated:Connect(function()

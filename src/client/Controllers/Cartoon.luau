@@ -141,6 +141,20 @@ function Cartoon.label(
 	return l
 end
 
+-- La pièce du jeu, la même partout : carrée, centrée sur sa position, taille en part de la hauteur du parent.
+local COIN = "" -- art/monnaie/piece.png
+function Cartoon.coin(parent: Instance, zindex: number?): ImageLabel
+	local coin = Instance.new("ImageLabel")
+	coin.Name = "Coin"
+	coin.AnchorPoint = Vector2.new(0.5, 0.5)
+	coin.BackgroundTransparency = 1
+	coin.Image = COIN
+	coin.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	coin.ZIndex = zindex or 1
+	coin.Parent = parent
+	return coin
+end
+
 -- Vitre posée sur un bouton ou une pastille de prix : liseré clair, reflets en diagonale qui glissent de temps en temps
 -- (Juice.glass), couleurs plus vives. À appeler après Cartoon.corner, avant Cartoon.paint et les textes.
 function Cartoon.glass(gui: GuiObject)

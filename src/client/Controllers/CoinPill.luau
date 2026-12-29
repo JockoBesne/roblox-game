@@ -4,7 +4,6 @@
 -- Pas de init/start : une boîte à outils.
 
 local Cartoon = require(script.Parent.Cartoon)
-local XPBar = require(script.Parent.XPBar)
 
 local CoinPill = {}
 
@@ -26,11 +25,9 @@ function CoinPill.build(parent: Instance): Pill
 	Cartoon.corner(panel, UDim.new(0.45, 0))
 	Cartoon.outline(panel, 3)
 
-	local coin = XPBar.picture(panel, XPBar.COIN, Vector2.new(20, CoinPill.HEIGHT / 2 - 1), COIN, 3, {
-		Color3.fromHex("fff3a0"),
-		Color3.fromHex("ffa51f"),
-	})
-	coin.Name = "Coin"
+	local coin = Cartoon.coin(panel, 3)
+	coin.Position = UDim2.fromOffset(20, CoinPill.HEIGHT / 2 - 1)
+	coin.Size = UDim2.fromOffset(COIN, COIN)
 
 	local amount = Cartoon.label(panel, "Amount", "0", 24, Color3.fromHex("fff6cf"), 2.5)
 	amount.TextScaled = false
