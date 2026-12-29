@@ -377,6 +377,7 @@ return {
 		PiggyBank = 0.2, -- par carte Tirelire
 		ArenaKing = 1, -- Roi de l'arène
 		Pass = 1, -- game pass « Pièces x2 » (Shared/Robux)
+		Group = 0.1, -- membre du groupe Roblox du jeu
 		MaxMultiplier = 2.5,
 	},
 
