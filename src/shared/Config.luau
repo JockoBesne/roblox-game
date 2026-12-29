@@ -573,14 +573,16 @@ return {
 		BodyRadius = 1,
 		BodyBelow = 3, -- des pieds…
 		BodyAbove = 2, -- …jusqu'à la tête
-		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,8 compté) : décalage réseau, et un jeu
-		-- d'esquive plutôt indulgent pour de jeunes joueurs (décision de Paul). À ne pas pousser plus : ça se verrait.
-		HitTolerance = 0.7,
-		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
+		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,6 compté) : décalage réseau, et un jeu
+		-- d'esquive indulgent pour de jeunes joueurs (décision de Paul, 29/12/2026 : 0,7 → 0,9). Toujours moins que le
+		-- plus petit Radius de Kinds (1), sinon la rapide ne touche plus.
+		HitTolerance = 0.9,
+		-- Balles qui diffèrent de la normale : Radius = rayon compté (et celui du modèle), Speed = multiple de la vitesse
+		-- de la vague, ViewScale = agrandissement à l'écran seulement (la zone de touche ne change pas).
 		Kinds = {
-			Fast = { Radius = 1, Speed = 1.3 },
+			Fast = { Radius = 1, Speed = 1.3, ViewScale = 1.25 }, -- 2,5 studs à l'écran : à 2, on la voyait mal
 			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
-		} :: { [string]: { Radius: number, Speed: number } },
+		} :: { [string]: { Radius: number, Speed: number, ViewScale: number? } },
 		SalvoAngle = 15, -- degrés entre deux balles d'une salve
 		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
 		Colors = {
