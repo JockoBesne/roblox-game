@@ -343,7 +343,8 @@ local function step()
 	local now = workspace:GetServerTimeNow()
 	local players, roots, frames = {}, {}, {}
 	-- Hors vague (balles du menu admin) : ni touche, ni esquive comptée.
-	for _, player in if inWave() then playingPlayers() else {} do
+	local playing: { Player } = if inWave() then playingPlayers() else {}
+	for _, player in playing do
 		local root = rootOf(player)
 		if root then
 			table.insert(players, player)
