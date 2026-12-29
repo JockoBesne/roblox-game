@@ -1,3 +1,4 @@
+-- ANCIEN César, remplacé le 28/12/2026 par blender/cesar_scuba.luau : le code ne le fait plus danser.
 -- César fait dans Blender (blender/cesar.py), qui danse le « scuba » dans la loge de l'empereur de l'arène Gladiateur,
 -- devant son trône, face à l'arène. À coller dans la barre de commande de Studio (View › Command Bar), dans la copie
 -- de l'arène, après File › Import 3D de blender/cesar.fbx sans rien changer aux options. Relançable. S'il manque une

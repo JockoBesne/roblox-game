@@ -4,6 +4,7 @@
 -- Par UserId, donné par Roblox : un joueur ne peut pas se faire passer pour un autre. Côté serveur, invisible des joueurs.
 local Testers: { [number]: true } = {
 	[10707637734] = true, -- Paul (JockoBesne)
+	[10707676904] = true, -- Gwendal (gwendalheliez-tech)
 }
 
 return Testers

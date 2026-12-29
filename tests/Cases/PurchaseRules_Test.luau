@@ -16,32 +16,43 @@ return function(t)
 
 	t.test("pack de pièces : un reçu paie une fois, un autre reçu paie encore", function()
 		local data = PlayerDataRules.template()
-		local ok, coins = PurchaseRules.grant(data, PACK, "a")
-		expect.truthy(ok)
-		expect.equal(coins, 1000)
-		ok, coins = PurchaseRules.grant(data, PACK, "a")
-		expect.truthy(ok) -- Roblox le renvoie : déjà honoré, il faut le valider
-		expect.equal(coins, 0)
-		PurchaseRules.grant(data, PACK, "b")
+		expect.equal((PurchaseRules.grant(data, PACK, "a", 49)), 1000)
+		expect.equal((PurchaseRules.grant(data, PACK, "a", 49)), 0) -- Roblox le renvoie : déjà honoré
+		PurchaseRules.grant(data, PACK, "b", 49)
 		expect.equal(data.Coins, 2000)
 	end)
 
-	t.test("objets : donnés ensemble ; tous déjà possédés, le reçu n'est pas validé", function()
+	t.test("objets : donnés ensemble ; tous déjà possédés, leur valeur en pièces, une fois", function()
 		local data = PlayerDataRules.template()
 		data.Owned.NineTails = true
-		expect.truthy((PurchaseRules.grant(data, TRIO, "a")))
+		expect.equal((PurchaseRules.grant(data, TRIO, "a", 699)), 0)
 		expect.truthy(data.Owned.RavenMoon and data.Owned.Timekeeper)
-		expect.falsy((PurchaseRules.grant(data, TRIO, "b")))
-		expect.falsy(table.find(data.Receipts, "b"))
-		expect.truthy((PurchaseRules.grant(data, TRIO, "a")))
+		expect.equal((PurchaseRules.grant(data, TRIO, "b", 699)), 699 * Robux.coinsPerRobux)
+		expect.equal((PurchaseRules.grant(data, TRIO, "b", 699)), 0)
+		expect.equal(data.Coins, 699 * Robux.coinsPerRobux)
 	end)
 
-	t.test("offre de bienvenue : objet et pièces, une seule fois", function()
+	t.test("offre de bienvenue : objet et pièces ; payée deux fois, la valeur en pièces", function()
 		local data = PlayerDataRules.template()
-		expect.truthy((PurchaseRules.grant(data, WELCOME, "a")))
-		expect.falsy((PurchaseRules.grant(data, WELCOME, "b")))
+		PurchaseRules.grant(data, WELCOME, "a", 149)
 		expect.equal(data.Coins, 5000)
+		PurchaseRules.grant(data, WELCOME, "b", 149)
+		expect.equal(data.Coins, 5000 + 149 * Robux.coinsPerRobux)
 		expect.truthy(data.Owned.FrostAura)
+	end)
+
+	t.test("coffre légendaire : un objet par reçu, sans doublon ; valeur en pièces quand il a les trois", function()
+		local data = PlayerDataRules.template()
+		local chest = { id = "LegendaryChest", product = 9, items = {}, coins = 0, chest = "LegendaryChest" }
+		for n = 1, 3 do
+			local _, drawn = PurchaseRules.grant(data, chest, `r{n}`, 499, Random.new(n))
+			expect.truthy(drawn and drawn.item)
+			local _, second = PurchaseRules.grant(data, chest, `r{n}`, 499, Random.new(n)) -- le même reçu
+			expect.equal(second, nil)
+		end
+		expect.truthy(data.Owned.JadeDragon and data.Owned.Puppeteer and data.Owned.CleanCut)
+		expect.equal((PurchaseRules.grant(data, chest, "r4", 499)), 499 * Robux.coinsPerRobux)
+		expect.equal(data.Coins, 499 * Robux.coinsPerRobux)
 	end)
 
 	t.test("offres proposées : créées sur Roblox, 7 jours, aucun objet déjà possédé", function()
@@ -64,7 +75,7 @@ return function(t)
 					expect.equal(Catalog.byId[id].price, math.huge)
 				end
 			end
-			expect.truthy(Catalog.byId[offer.id] or (Texts.ShopOffers :: any)[offer.id])
+			expect.truthy(Catalog.byId[offer.id] or Catalog.chestById[offer.id] or (Texts.ShopOffers :: any)[offer.id])
 			expect.falsy(offer.product ~= 0 and products[offer.product])
 			products[offer.product] = true
 		end

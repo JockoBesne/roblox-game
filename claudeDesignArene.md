@@ -73,7 +73,7 @@ repère du type (forme, traînée ou son) restent communs.
   de travail par arène, sinon elles divergent).
 - Fait depuis le 9 décembre : canons Blender, un style par arène (#102) ; objets de décor des 5 arènes (#104) ;
   rebord arrondi du muret et bandes de tonte au stade (#145) ; César qui danse le « scuba » dans la loge du
-  Gladiateur (#101) ; cartes bonus dessinées (#53, #105).
+  Gladiateur (#101 ; grand César et loge agrandie : `blender/cesar_scuba.luau`) ; cartes bonus dessinées (#53, #105).
 
 ## 6. L'interface (style « retransmission sportive », commun aux 5 arènes)
 - Maquette Figma (lien ci-dessus) : composants Tableau de vague (Normal/Urgent), Cœur (Plein/Vide), Compteur de

@@ -8,6 +8,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
+local ChestRules = require(script.Parent.Parent.Chests.ChestRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
@@ -75,7 +76,9 @@ export type Data = {
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
 	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
+	Chests: ChestRules.State, -- coffres : garantie du violet, limite du jour (Systems/Chests)
 	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
+	Tutorial: number, -- tuto (Shared/Tutorial) : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée
 }
 
 local function emptyRun(): Run
@@ -122,7 +125,9 @@ function PlayerDataRules.template(): Data
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
 		Receipts = {},
+		Chests = ChestRules.empty(),
 		FirstSeen = 0,
+		Tutorial = 0,
 	}
 end
 
@@ -161,12 +166,17 @@ function PlayerDataRules.sanitize(data: Data)
 			raw[field] = 0
 		end
 	end
+	-- Tuto ajouté le 28/12/2026 : ceux qui ont déjà joué ne le voient pas.
+	if raw.Tutorial == 0 and (raw.RoundsPlayed > 0 or raw.XP > 0) then
+		raw.Tutorial = 2
+	end
 	raw.Settings = Settings.clean(raw.Settings)
 	raw.Totals = RunStatsRules.clean(raw.Totals)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
 	PassRules.sanitize(raw)
 	TrainingRules.sanitize(raw)
+	ChestRules.sanitize(raw)
 	local receipts = {}
 	for _, id in raw.Receipts do
 		if typeof(id) == "string" then
@@ -211,7 +221,9 @@ end
 -- victoires, records et répétitions de l'arène libre restent ceux du joueur.
 function PlayerDataRules.unlockAll(data: Data)
 	for _, item in Catalog.all do
-		data.Owned[item.id] = true
+		if item.id ~= Catalog.gift then
+			data.Owned[item.id] = true
+		end
 	end
 	data.EmoteSlots = #Config.EmoteSlots.Prices
 	data.Coins = math.max(data.Coins, 1000000)
@@ -220,6 +232,13 @@ function PlayerDataRules.unlockAll(data: Data)
 	PassRules.refresh(data)
 	data.Pass.Gold = true
 	data.Pass.Stars = Pass.tiers * Pass.starsPerTier
+end
+
+-- Aura cadeau (Catalog.gift) : seulement au compte `owner` (nil ou autre chose qu'un numéro de compte : personne).
+function PlayerDataRules.giveGift(data: Data, userId: number, owner: string?)
+	if owner == tostring(userId) then
+		data.Owned[Catalog.gift] = true
+	end
 end
 
 -- Carte publique du joueur (podium du hub), d'après une sauvegarde déjà nettoyée.
