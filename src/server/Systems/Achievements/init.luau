@@ -174,7 +174,7 @@ end
 local function waveSurvived(state: RoundRules.State)
 	local alive = 0
 	for player in cups do
-		alive += if Round.isPlaying(player) and not AdminState.used[player] then 1 else 0
+		alive += if Round.isAlive(player) and not AdminState.used[player] then 1 else 0
 	end
 	for _, player in Players:GetPlayers() do
 		local cup = cupOf(player)
@@ -245,7 +245,7 @@ local function checkLastGladiator()
 	end
 	local survivor: Player? = nil
 	for player in cups do
-		if Round.isPlaying(player) and not AdminState.used[player] then
+		if Round.isAlive(player) and not AdminState.used[player] then
 			if survivor then
 				return -- encore au moins deux
 			end

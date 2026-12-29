@@ -40,7 +40,13 @@ Robux.offers = {
 	{ id = "LegendaryChest", product = 3754648512, items = {}, coins = 0, chest = "LegendaryChest" }, -- 499
 } :: { Offer }
 
+-- Seconde chance, au dernier cœur perdu (Systems/Revive). Hors de la liste : jamais montrée dans la boutique.
+Robux.revive = { id = "Revive", product = 3755420229, items = {}, coins = 0 } :: Offer -- 19
+
 function Robux.byProduct(product: number): Offer?
+	if product ~= 0 and product == Robux.revive.product then
+		return Robux.revive
+	end
 	for _, offer in Robux.offers do
 		if product ~= 0 and offer.product == product then
 			return offer

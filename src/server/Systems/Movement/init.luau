@@ -170,7 +170,7 @@ function Movement.start()
 					check(player, t, center, radius, map)
 				else
 					states[player] = nil
-					if map and RoundRules.isRunning(phase) then
+					if map and RoundRules.isRunning(phase) and not Round.isAlive(player) then
 						keepOffField(player, center, radius)
 					end
 				end

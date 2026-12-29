@@ -23,6 +23,16 @@ return {
 	Eliminated = "Eliminated!",
 	Spectating = "You're watching from the stands",
 
+	-- Seconde chance au dernier cœur perdu (Controllers/ReviveOffer). Body attend le numéro de la vague.
+	Revive = {
+		Title = "SECOND CHANCE",
+		Body = "Get back up with 1 heart in wave %d",
+		Buy = "REVIVE",
+		Waiting = "One moment…",
+		Refuse = "No thanks",
+		Once = "Once per Cup",
+	},
+
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
 		Sport = "The Stadium",

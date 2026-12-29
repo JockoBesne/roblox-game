@@ -360,9 +360,9 @@ end
 function PlayerData.init()
 	Leaderboards.setCardReader(publicCard)
 	Players.PlayerRemoving:Connect(function(player)
-		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
+		-- Éliminé (ou à terre, Systems/Revive) puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
 		local wave = waveReached[player]
-		if wave and player:GetAttribute("Alive") == false then
+		if wave and (player:GetAttribute("Alive") == false or player:GetAttribute("Lives") == 0) then
 			finishCup(player, wave, false)
 		end
 		waveReached[player] = nil

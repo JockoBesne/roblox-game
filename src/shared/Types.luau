@@ -21,6 +21,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    manche en cours sans être éliminé ; écrit par Round seul, les vies appellent
 --                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
+--                                    ReviveUntil (number, temps serveur : à terre, seconde chance proposée
+--                                    jusque-là ; 0 = non),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
 --                                    GroupMember (boolean : dans le groupe Roblox du jeu, +10 % de pièces),
 --                                    DashCooldown, DashStored, DashSince, DashingUntil (voir Systems/Dash),
