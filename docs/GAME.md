@@ -1030,7 +1030,8 @@ qu'il compte :
   cacher les balles.
 
 **Emotes** (7 objets). Utilisables partout : hub, tribune, podium, et pendant le jeu dans l'arène
-(décision de Paul, 29/12/2026). En manche, seul le geste se voit : les effets cacheraient les balles.
+(décision de Paul, 29/12/2026). En manche, effets et sons compris : c'est un risque
+assumé, le joueur immobile se met en danger et ses effets gênent aussi les autres.
 Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
 
 | Rareté | Ce que l'emote apporte |
