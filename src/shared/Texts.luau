@@ -609,6 +609,19 @@ return {
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
 
+	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
+	InfoPanel = {
+		Out = "AURA DODGE IS OUT!",
+		OutLine = "5 arenas. 25 waves. 1 crown.",
+		New = "NEW STUFF EVERY 3-4 WEEKS",
+		NewLine = "Join our group so you don't miss it!",
+		Next = "NEXT EVENT",
+		InDays = "Starts in %dd %dh",
+		InHours = "Starts in %dh %02dm",
+		InMinutes = "Starts in %dm",
+		Live = "LIVE NOW!",
+	},
+
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {
 		Tab = "ARENAS",

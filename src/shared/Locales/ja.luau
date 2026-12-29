@@ -676,6 +676,17 @@ return {
 
 	["Group.Join"] = "グループに参加",
 	["Group.Bonus"] = "コイン +%d%%",
+
+	["InfoPanel.Out"] = "AURA DODGE 公開中！",
+	["InfoPanel.OutLine"] = "5つのアリーナ、25ウェーブ、王冠は1つ。",
+	["InfoPanel.New"] = "3～4週間ごとに新要素！",
+	["InfoPanel.NewLine"] = "グループに参加して最新情報をチェック！",
+	["InfoPanel.Next"] = "次のイベント",
+	["InfoPanel.InDays"] = "開始まで%d日%d時間",
+	["InfoPanel.InHours"] = "開始まで%d時間%02d分",
+	["InfoPanel.InMinutes"] = "開始まで%d分",
+	["InfoPanel.Live"] = "開催中！",
+
 	["Gift.Title"] = "デイリーギフト",
 	["Gift.Day"] = "%d日目",
 	["Gift.Claim"] = "受け取る",

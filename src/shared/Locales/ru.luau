@@ -678,6 +678,17 @@ return {
 
 	["Group.Join"] = "ВСТУПИ В ГРУППУ",
 	["Group.Bonus"] = "+%d%% МОНЕТ",
+
+	["InfoPanel.Out"] = "AURA DODGE УЖЕ ВЫШЛА!",
+	["InfoPanel.OutLine"] = "5 арен. 25 волн. 1 корона.",
+	["InfoPanel.New"] = "НОВИНКИ КАЖДЫЕ 3-4 НЕДЕЛИ",
+	["InfoPanel.NewLine"] = "Вступи в нашу группу, чтобы ничего не пропустить!",
+	["InfoPanel.Next"] = "СЛЕДУЮЩЕЕ СОБЫТИЕ",
+	["InfoPanel.InDays"] = "Начало через %d д %d ч",
+	["InfoPanel.InHours"] = "Начало через %d ч %02d мин",
+	["InfoPanel.InMinutes"] = "Начало через %d мин",
+	["InfoPanel.Live"] = "УЖЕ ИДЁТ!",
+
 	["Gift.Title"] = "ПОДАРОК ДНЯ",
 	["Gift.Day"] = "ДЕНЬ %d",
 	["Gift.Claim"] = "ЗАБРАТЬ",

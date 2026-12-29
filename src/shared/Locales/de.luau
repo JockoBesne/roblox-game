@@ -668,6 +668,17 @@ return {
 
 	["Group.Join"] = "GRUPPE BEITRETEN",
 	["Group.Bonus"] = "+%d %% MÜNZEN",
+
+	["InfoPanel.Out"] = "AURA DODGE IST DA!",
+	["InfoPanel.OutLine"] = "5 Arenen. 25 Wellen. 1 Krone.",
+	["InfoPanel.New"] = "ALLE 3-4 WOCHEN NEUES",
+	["InfoPanel.NewLine"] = "Tritt unserer Gruppe bei und verpass nichts!",
+	["InfoPanel.Next"] = "NÄCHSTES EVENT",
+	["InfoPanel.InDays"] = "Start in %d T. %d Std.",
+	["InfoPanel.InHours"] = "Start in %d Std. %02d Min.",
+	["InfoPanel.InMinutes"] = "Start in %d Min.",
+	["InfoPanel.Live"] = "JETZT LIVE!",
+
 	["Gift.Title"] = "TAGESGESCHENK",
 	["Gift.Day"] = "TAG %d",
 	["Gift.Claim"] = "ABHOLEN",
