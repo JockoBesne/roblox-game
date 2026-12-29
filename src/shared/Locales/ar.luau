@@ -347,6 +347,7 @@ return {
 	["TribuneEffects.Fire"] = "حريق يسلب حياة واحدة",
 	["TribuneThrow"] = "ارمِ",
 	["TribuneHelp"] = "اضغط مطولًا، صوّب، أفلت",
+	["TribuneHint"] = "ارمِ الكرات من المدرجات!",
 	["TribuneWait"] = "انتظر…",
 	["TribuneEmpty"] = "انتهت الرميات: المزيد في الساحة التالية",
 	["TribunePredict"] = "من سيفوز؟",

@@ -338,6 +338,7 @@ return {
 	["TribuneEffects.Fire"] = "Un rogo che toglie una vita",
 	["TribuneThrow"] = "Lancia",
 	["TribuneHelp"] = "Tieni premuto, mira, rilascia",
+	["TribuneHint"] = "Lancia palle dagli spalti!",
 	["TribuneWait"] = "Aspetta…",
 	["TribuneEmpty"] = "Niente più lanci: ne avrai altri nella prossima arena",
 	["TribunePredict"] = "Chi vincerà?",

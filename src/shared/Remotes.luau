@@ -15,7 +15,7 @@ export type Name =
 	| "LeaveQueue"
 	| "Replay"
 	| "EnterTraining"
-	| "LeaveTraining"
+	| "LeaveMatch"
 	| "StartExercise"
 	| "StopExercise"
 	| "ExerciseHit"
@@ -60,7 +60,7 @@ local directions: { [Name]: Direction } = {
 	TribuneThrown = "ToClient", -- une balle de tribune part, à tous
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
 	EnterTraining = "ToServer", -- hub : partir s'entraîner dans une arène débloquée, vagues infinies ou arène libre (carte du portail)
-	LeaveTraining = "ToServer", -- partie : quitter l'entraînement (bouton HUB)
+	LeaveMatch = "ToServer", -- partie : repartir au hub sans la file : entraînement, éliminé ou spectateur (bouton HUB)
 	StartExercise = "ToServer", -- arène libre : commencer l'exercice, au centre de l'arène
 	StopExercise = "ToServer", -- arène libre : l'arrêter (bouton, ou le joueur bouge)
 	ExerciseHit = "ToServer", -- arène libre : un orbe cliqué (parfait ou non)

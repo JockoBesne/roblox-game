@@ -70,7 +70,7 @@ local function build(run: any): ScreenGui
 	bottom.Size = UDim2.fromScale(0.94, 0.2)
 	bottom.Parent = content
 	local again = Cartoon.button(bottom, "Replay", Cartoon.upper(Texts.Replay), Cartoon.GREEN, 34)
-	local hub = Cartoon.button(bottom, "Hub", T.Hub, Cartoon.BLUE, 34)
+	local hub = Replay.hubButton(bottom, 34)
 	for button, x in { [again] = 0.3, [hub] = 0.7 } do
 		button.AnchorPoint = Vector2.new(0.5, 0.5)
 		button.Position = UDim2.fromScale(x, 0.5)
@@ -84,7 +84,7 @@ local function build(run: any): ScreenGui
 		end
 		Net.fireServer("Replay")
 	end)
-	hub.Activated:Connect(Replay.go)
+	hub.Activated:Connect(Replay.hub)
 
 	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
 	return gui

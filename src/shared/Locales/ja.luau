@@ -347,6 +347,7 @@ return {
 	["TribuneEffects.Fire"] = "ライフを1つ奪う炎",
 	["TribuneThrow"] = "投げる",
 	["TribuneHelp"] = "長押しで狙って離す",
+	["TribuneHint"] = "観客席からボールを投げよう！",
 	["TribuneWait"] = "待ってね…",
 	["TribuneEmpty"] = "もう投げられない：次のアリーナで補充",
 	["TribunePredict"] = "勝つのは誰？",
