@@ -229,6 +229,10 @@ function GiftMenu.start()
 		local free = 0
 		while free < 2 do
 			task.wait(ARRIVAL_DELAY)
+			if player:GetAttribute("Tutorial") == 0 or player:GetAttribute("InTutorial") then
+				free = 0
+				continue -- nouveau joueur : après le tuto (Controllers/Tutorial)
+			end
 			if not redraw() or player:GetAttribute("InQueue") == true then
 				return -- déjà pris, ou le joueur part en partie : la pastille suffit
 			end

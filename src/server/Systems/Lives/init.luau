@@ -22,6 +22,8 @@ local Round = require(script.Parent.Round)
 local LivesRules = require(script.LivesRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
+local GROUP_TRIES = 4 -- appels à Roblox avant d'abandonner (réseau)
+
 export type HitOutcome = "Shield" | "Life" | "Phoenix"
 
 local Lives = {
@@ -35,9 +37,30 @@ local function number(player: Player, name: string): number
 	return if typeof(value) == "number" then value else 0
 end
 
--- Multiplicateur de pièces au moment de payer : cartes de la manche et game pass (Systems/Purchases).
+-- Multiplicateur de pièces au moment de payer : cartes de la manche, game pass (Systems/Purchases) et groupe.
 local function multiplier(player: Player): number
-	return LivesRules.withPass(number(player, "CoinMultiplier"), player:GetAttribute("CoinPass") == true)
+	local pass, group = player:GetAttribute("CoinPass") == true, player:GetAttribute("GroupMember") == true
+	return LivesRules.withPerks(number(player, "CoinMultiplier"), pass, group)
+end
+
+-- Demande à Roblox si le joueur est dans le groupe propriétaire du jeu, à chaque arrivée en partie : qui rejoint le
+-- groupe a le bonus dès sa Coupe suivante. Place locale (sans groupe) : pas de bonus.
+local function checkGroup(player: Player)
+	if game.CreatorType ~= Enum.CreatorType.Group then
+		return
+	end
+	for try = 1, GROUP_TRIES do
+		local ok, member = pcall(player.IsInGroupAsync, player, game.CreatorId)
+		if ok then
+			player:SetAttribute("GroupMember", member)
+			return
+		end
+		warn(`[Lives] groupe de {player.UserId} : {member}`)
+		task.wait(5 * try)
+		if player.Parent ~= Players then
+			return
+		end
+	end
 end
 
 local function resetForRound(player: Player)
@@ -173,6 +196,7 @@ function Lives.init()
 	local function onPlayerAdded(player: Player)
 		resetForRound(player)
 		player:SetAttribute("Lives", 0) -- pas encore dans une manche
+		task.spawn(checkGroup, player)
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do

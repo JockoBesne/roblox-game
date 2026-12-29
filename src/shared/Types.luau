@@ -22,6 +22,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    Round.eliminate), InvincibleUntil (number, temps serveur : fin de
 --                                    l'invincibilité après une touche ; le client fait clignoter le personnage),
 --                                    Shield (boolean : Bouclier bulle prêt), CoinMultiplier (number : Tirelire),
+--                                    GroupMember (boolean : dans le groupe Roblox du jeu, +10 % de pièces),
 --                                    DashCooldown, DashStored, DashSince, DashingUntil (voir Systems/Dash),
 --                                    FigureUntil (number, temps serveur : fin de la figure ; voir Systems/Figures),
 --                                    LastTrickAt (number, temps serveur : dernière esquive en figure, Systems/Combo),
@@ -53,6 +54,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
 --                                    FirstSeen (number : première visite, os.time),
+--                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée),
 --                                    Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
@@ -85,6 +87,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
 --                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
 --                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
+--   Hub, sur chaque Player :         Chests (string : JSON, ChestRules.State), ChestsAllowed (boolean : hasard payant permis
+--                                    dans son pays). Voir Systems/Chests.
 --   Hub, sur chaque Player :         Pass (string : JSON, Shared/Pass.State ; passe de saison). Voir Systems/Pass.
 
 -- Événements ponctuels, serveur → clients (voir Remotes.luau)
@@ -110,6 +114,8 @@ export type TribuneThrown = {
 	landsAt: number, -- temps serveur
 }
 export type BonusOffer = { ids: { string }, endsAt: number }
+-- ChestOpened(chest: string, rarity: string, item: string, coins: number) : coffre (Catalog.chests), rareté tirée, objet gagné
+-- ("" = il avait tout de cette rareté : `coins` pièces rendues). MythicFound(name: string, item: string).
 -- CannonWarning(muzzle: Vector3, color: Color3) : un canon va tirer sur toi (bonus Œil de lynx), avant les autres.
 
 -- Clients → serveur : arguments simples, jamais de table (plus facile à valider).
@@ -141,6 +147,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
 -- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
 -- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub
+-- OpenChest(id: string)     -- Check.string ; coffre en pièces, joueur autorisé (ChestsAllowed), limite du jour ; hub
 -- ClaimPass(tier: number, gold: boolean) -- entier de 1 à Pass.tiers et booléen ; case prête ; hub
 
 return {}

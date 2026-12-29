@@ -22,9 +22,15 @@ return function(t)
 		expect.equal(LivesRules.coinMultiplier(0, true), 2)
 		expect.truthy(math.abs(LivesRules.coinMultiplier(2, true) - 2.4) < 1e-9) -- multipliés, ils donneraient 2,8
 		expect.equal(LivesRules.coinMultiplier(5, true), 2.5)
-		expect.equal(LivesRules.withPass(1, false), 1)
-		expect.equal(LivesRules.withPass(1, true), 2)
-		expect.equal(LivesRules.withPass(2, true), 2.5)
+		expect.equal(LivesRules.withPerks(1, false, false), 1)
+		expect.equal(LivesRules.withPerks(1, true, false), 2)
+		expect.equal(LivesRules.withPerks(2, true, false), 2.5)
+	end)
+
+	t.test("groupe Roblox : +10 %, additionné au reste, ×2,5 au plus", function()
+		expect.equal(LivesRules.coinsForWave(1, LivesRules.withPerks(1, false, true)), 11)
+		expect.equal(LivesRules.coinsForWave(1, LivesRules.withPerks(1, true, true)), 21) -- pas 22 (multipliés)
+		expect.equal(LivesRules.withPerks(2, true, true), 2.5)
 	end)
 
 	t.test("une touche retire une vie et rend invincible", function()

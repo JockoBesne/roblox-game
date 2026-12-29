@@ -20,6 +20,7 @@ return {
 		EndDuration = 8, -- récap de fin de manche
 		VictoryEndDuration = 11, -- vague 25 survécue : la scène contre le vampire, puis le temps de lire le récap
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord l'élimination
+		RecapGuard = 0.8, -- « Rejouer » du récap ignore les appuis juste après son apparition (doigts encore sur l'écran)
 		VictoryRecapDelay = 5.2, -- vague 25 survécue : la scène contre le vampire d'abord (Controllers/Mogged)
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
@@ -251,6 +252,15 @@ return {
 			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
 			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Cartes bonus légendaires (Sounds.moment) : sons maison, sources art/sons/legendaires.py. Entendus par tout le
+		-- serveur, moins fort chez les autres joueurs (Others : leur part du volume). Publiés au nom du groupe.
+		Legendary = {
+			Phoenix = { Id = "rbxassetid://111295515520937", Volume = 0.8, Speed = 1, Others = 0.45 }, -- renaissance
+			EternalShield = { Id = "rbxassetid://134256608181560", Volume = 0.5, Speed = 1, Others = 0.2 }, -- la bulle arrive ou revient
+			EternalBreak = { Id = "rbxassetid://121815825576133", Volume = 0.45, Speed = 1, Others = 0.2 }, -- elle bloque une balle
+			ArenaKing = { Id = "rbxassetid://116866726327708", Volume = 0.6, Speed = 1, Others = 0.3 }, -- carte prise : la couronne descend
+			AuraStorm = { Id = "rbxassetid://120345356466647", Volume = 0.65, Speed = 1, Others = 0.35 }, -- toutes les balles éclatent
+		} :: { [string]: { Id: string, Volume: number, Speed: number, Others: number } },
 		-- Ouverture d'un coffre (#172, Controllers/ChestOpening) : sons maison, sources art/sons/coffres.py.
 		-- Sons d'art/sons/coffres, publiés au nom du groupe.
 		Chest = {
@@ -298,6 +308,9 @@ return {
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 	},
+	-- Danse de César dans sa loge (Controllers/ScubaDance), publiée au nom du groupe. Vide : il reste debout.
+	CesarAnimation = "rbxassetid://106035137075540",
+
 	-- Roue d'emotes : Free emplacements offerts, puis un prix en pièces par emplacement en plus (5 en tout au plus,
 	-- Util/Equipped.EMOTE_SLOTS). Prix provisoires, à fixer avec Gwendal.
 	EmoteSlots = { Free = 3, Prices = { 2000, 6000 } },
@@ -326,6 +339,7 @@ return {
 		JadeDragon = { Loop = "rbxassetid://73832662233198" },
 		Puppeteer = { Loop = "rbxassetid://117830516978804" },
 		EclipseAura = { Loop = "rbxassetid://133634668256053" },
+		Unbreakable = { Loop = "rbxassetid://121163792704031" },
 	} :: { [string]: { Intro: string?, Loop: string } },
 
 	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).
@@ -394,6 +408,7 @@ return {
 		PiggyBank = 0.2, -- par carte Tirelire
 		ArenaKing = 1, -- Roi de l'arène
 		Pass = 1, -- game pass « Pièces x2 » (Shared/Robux)
+		Group = 0.1, -- membre du groupe Roblox du jeu
 		MaxMultiplier = 2.5,
 	},
 
@@ -489,15 +504,26 @@ return {
 			-- arène, les autres sont calculés entre les deux (Util/Reps.weight). Un objet change de rang : revoir ses repères.
 			Weights = {
 				Sport = { { 1, 40 }, { 42, 1200 }, { 60, 5000 } }, -- des haltères, du bois à l'aura suprême
-				Forest = { { 1, 50 }, { 40, 5000 }, { 50, 50000 }, { 60, 1e11 } }, -- rochers, puis montagnes dès le 51
-				-- barre, juke-box, voiture, zeppelin, maison, gratte-ciel, planète
+				-- gland géant, rocher, dolmen, cercle de pierres, grande cascade, montagne, la forêt entière
+				Forest = {
+					{ 1, 40 },
+					{ 22, 6000 },
+					{ 25, 40000 },
+					{ 43, 1e6 },
+					{ 49, 5e7 },
+					{ 52, 5e9 },
+					{ 60, 1e11 },
+				},
+				-- kettlebell, moteur, piano, food truck, métro, grande roue, gratte-ciel, pyramide, planète
 				Neon = {
-					{ 1, 20 },
-					{ 25, 150 },
-					{ 37, 1500 },
-					{ 44, 60000 },
-					{ 45, 100000 },
-					{ 58, 1e9 },
+					{ 1, 24 },
+					{ 10, 200 },
+					{ 30, 500 },
+					{ 32, 3500 },
+					{ 37, 40000 },
+					{ 46, 2.1e6 },
+					{ 53, 3.7e8 },
+					{ 56, 6e9 },
 					{ 60, 1e11 },
 				},
 				-- amphore pleine, éléphant, colonne Trajane, Colisée, Rome
@@ -533,13 +559,15 @@ return {
 				31200, 33500, 35900, 38400, 41000, 43700, 46500, 49400, 52400, 55500, 58700,
 			},
 			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
-			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
+			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse,
+			-- chaque levée comptant FuryGain fois. L'XP ne change pas.
 			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
 			HitReps = 3,
 			StreakMax = 5, -- « Parfait » d'affilée : une répétition de plus à chaque fois, jusqu'à 5 de plus
 			FuryHits = 5,
 			FurySeconds = 10,
 			FurySpeed = 2,
+			FuryGain = 2,
 			-- Pub facultative contre une part (Share) de l'haltère en cours (Systems/ExerciseAd). Product : id du produit
 			-- à créer sur le Creator Hub ; 0 = pas de pub. Secondes : avant la 1re proposition, entre deux, à l'écran.
 			Ad = { Product = 0, Share = 0.15, First = 180, Every = 420, Stay = 30 },
@@ -577,14 +605,16 @@ return {
 		BodyRadius = 1,
 		BodyBelow = 3, -- des pieds…
 		BodyAbove = 2, -- …jusqu'à la tête
-		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,8 compté) : décalage réseau, et un jeu
-		-- d'esquive plutôt indulgent pour de jeunes joueurs (décision de Paul). À ne pas pousser plus : ça se verrait.
-		HitTolerance = 0.7,
-		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
+		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,6 compté) : décalage réseau, et un jeu
+		-- d'esquive indulgent pour de jeunes joueurs (décision de Paul, 29/12/2026 : 0,7 → 0,9). Toujours moins que le
+		-- plus petit Radius de Kinds (1), sinon la rapide ne touche plus.
+		HitTolerance = 0.9,
+		-- Balles qui diffèrent de la normale : Radius = rayon compté (et celui du modèle), Speed = multiple de la vitesse
+		-- de la vague, ViewScale = agrandissement à l'écran seulement (la zone de touche ne change pas).
 		Kinds = {
-			Fast = { Radius = 1, Speed = 1.3 },
+			Fast = { Radius = 1, Speed = 1.3, ViewScale = 1.25 }, -- 2,5 studs à l'écran : à 2, on la voyait mal
 			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
-		} :: { [string]: { Radius: number, Speed: number } },
+		} :: { [string]: { Radius: number, Speed: number, ViewScale: number? } },
 		SalvoAngle = 15, -- degrés entre deux balles d'une salve
 		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
 		Colors = {

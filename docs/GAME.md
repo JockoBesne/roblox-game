@@ -40,7 +40,7 @@ vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les 
 - Toutes les ~3 vagues, un **événement de sol** change la partie : lave qui clignote avant d'apparaître, sol en
   glace, arène qui rétrécit.
 - But : être le dernier survivant, ou tenir jusqu'à la vague 25 pour vaincre l'arène.
-- Quand il ne reste qu'un joueur, il gagne la Coupe et continue en **mort subite** pour aller le plus loin possible.
+- Quand il ne reste qu'un joueur, il gagne la Coupe et continue pour aller le plus loin possible.
 - De 2 à 12 joueurs, chacun pour soi. Jouable aussi en solo.
 
 ### La boucle de jeu
@@ -89,20 +89,20 @@ Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur
 **Description** (en anglais ; les 2 premières lignes sont les seules visibles sur mobile sans « voir plus ») :
 
 ```
-🔥 Dodge the cannons. Build your aura. Be the last one standing!
+🔥 Dodge every ball. Build your aura. Be the last one standing!
 
-8 cannons. 25 waves. 3 lives. How long can you survive?
+Up to 8 cannons. 25 waves. 3 lives. How long can you survive?
 
-⚡ DASH through cannonballs and pull off flips for huge combos
+⚡ DASH past cannonballs and pull off flips for huge combos
 🃏 PICK 1 of 3 power-ups between waves: every round is different
-🏟️ VOTE for your arena: Sport, Forest, Neon, Gladiator or Inferno
+🏟️ SURVIVE 5 arenas: Sport, Forest, Neon, Gladiator and Inferno
 👑 Be the LAST SURVIVOR and win the crown
 🎨 Unlock dash trails, auras and emotes to show off your style
 
 📱 Mobile, PC and console. Solo or up to 12 players!
 
 👍 Like and ⭐ favorite: new content every 3-4 weeks!
-🔔 Join our group for +10% coins!
+🔔 Join our group for news and updates!
 ```
 
 ### Ambiance et style visuel
@@ -116,8 +116,10 @@ Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur
 | Gladiateur | The Colosseum | Arène antique |
 | Inferno | Inferno | Lave, flammes, roche sombre |
 
-**Tout le jeu est en anglais** : noms des arènes, interface, annonces (comme la page du jeu, les titres et la
-boutique). Une traduction française pourra venir plus tard.
+**Le jeu est écrit en anglais, puis traduit** (#320) : il suit la langue du joueur, qui peut la changer dans les réglages.
+11 langues au 28/12/2026 : anglais, français, espagnol, portugais du Brésil, allemand, italien, russe, chinois simplifié,
+coréen, japonais et arabe. Restent en anglais partout : les cris de combo, les noms des arènes et ceux des objets de la
+boutique.
 
 Les 5 arènes ont la même forme et les mêmes règles, seul le décor et le nombre de canons changent (détail en
 section 2). Les arènes s'enchaînent dans un ordre fixe, 5 vagues chacune, avec un trou noir pour passer de l'une à
@@ -197,7 +199,9 @@ Vitesse de course : 20.
 - Étincelles quand on est touché, explosion à l'élimination, animation de victoire.
 
 ### Ce qu'on a volontairement retiré
-- Pas de poussée entre joueurs : ils se traversent.
+- Pas de collision entre joueurs (Paul, #318) : ils se traversent, en partie comme au hub. En partie, un joueur tout près
+  de moi devient translucide, et ses effets (aura, traînée, bulle) s'effacent un peu plus tôt : je vois toujours les
+  balles. De loin, rien ne change.
 - Pas d'armes, pas de renvoi de balle (le mode balle aux prisonniers viendra en MAJ 5).
 - Pas d'équipes : chacun pour soi.
 - Course sur les murs façon parkour : plus tard, en MAJ 4.
@@ -211,7 +215,7 @@ Vitesse de course : 20.
 
   | Arène | Sport | Forêt | Néon | Gladiateur | Inferno |
   |---|---|---|---|---|---|
-  | Canons | 4 | 6 | 7 | 8 | 10 |
+  | Canons | 4 | 6 | 7 | 8 | 8 |
 - À chaque tir, un canon au hasard vise un joueur vivant au hasard, à l'endroit où il se trouve au moment du tir
   (pas de visée qui anticipe).
 - Avertissement 0,5 s avant le tir : le canon s'allume (de la couleur du type de balle), pivote vers sa cible et
@@ -232,8 +236,9 @@ Vitesse de course : 20.
   triche). Le serveur calcule la trajectoire de chaque balle et vérifie à chaque image la distance entre chaque
   balle et chaque joueur. L'écran du joueur reçoit seulement « balle tirée d'ici, dans cette direction, à cette
   vitesse » et l'affiche : peu de réseau, pas de triche possible.
-- La zone de touche est un peu plus petite que la balle affichée, pour compenser le petit retard du réseau et
-  rester indulgent avec les jeunes joueurs (#133).
+- La zone de touche est nettement plus petite que la balle affichée, pour compenser le petit retard du réseau et
+  rester indulgent avec les jeunes joueurs (#133). Une balle normale de 3 studs ne touche que sur 1,2 stud, contre 1,6
+  avant (décision de Paul, 29/12/2026) : elle peut sembler frôler le joueur sans le toucher, jamais l'inverse.
 - Maximum ~20 balles en l'air en même temps, pour que le jeu reste fluide sur mobile.
 - **Ombre au sol sous chaque balle** *(Prototype, issue #146)* : un disque sombre et flou, de la taille de la
   balle, qui la suit au sol. Sur téléphone, Roblox coupe souvent les vraies ombres : sans elle, on juge mal où
@@ -250,7 +255,7 @@ précède son arrivée.
 |---|---|---|---|
 | Normale | 1 | Tout droit, vise le joueur (au sol ou en l'air) | Prototype |
 | Roulante | 3 | Roule au sol, se passe en sautant | Prototype |
-| Rapide | 6 | Plus petite (2 studs), 30 % plus rapide | Sortie |
+| Rapide | 6 | Plus petite (2,5 studs à l'écran), 30 % plus rapide | Sortie |
 | Grosse | 11 | Lente, 4 studs, se saute | Sortie |
 | Rebond | 16 | Rebondit une fois sur le muret | Sortie |
 
@@ -302,22 +307,23 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
 - **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
   portail éteint, aperçu flouté et « ? » (celui de l'Inferno est enchaîné). Arène atteinte (sauvegardé) : le portail
-  s'allume aux couleurs de l'arène, avec son nom. On ne choisit pas l'arène de départ d'une Coupe : elle se joue
-  toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
+  s'allume aux couleurs de l'arène, avec son nom ; celui de l'Inferno descend de sa colonne jusqu'au sol. On ne
+  choisit pas l'arène de départ d'une Coupe : elle se joue toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
   (issue #224) :
   - **Vagues infinies**, seul : les balles de l'arène dès la vague 1, de plus en plus dur sans fin après la vague 25.
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
     Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport ; les quatre
-    autres arènes arrivent). XP versée toutes les 30 s, de 50 par minute en Sport à 450 en Inferno, 60 min payées par jour.
+  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport, pompes en
+    Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, de 50 par
+    minute en Sport à 450 en Inferno, 60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
       avec le premier, 1 s avec le dernier ; l'écran les montre en **kilos soulevés** (le poids de l'objet, en tonnes pour les plus gros), avec des squats calés sur la musique, et le personnage grandit jusqu'à +30 %. Tout débloquer demande,
       sans cliquer, **4 h au Stade, 6 h en Forest, 8 h en Neon, 10 h en Gladiator et 12 h en Inferno** (Gwendal,
       27/12/2026), environ moitié moins en touchant tous les disques. Les répétitions comptent sans limite par jour : seule l'XP s'arrête
       à 60 min.
     - **Disques dorés** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
-      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse. Ils ne donnent ni XP ni pièces.
+      « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse, chaque levée compte double. Ils ne donnent ni XP ni pièces.
     - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
   - **Classement des vagues par arène** : à côté de la carte du portail, le top 100 des records de vagues infinies de cette
     arène (tous les temps), avec la place et le record du joueur.
@@ -327,14 +333,23 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   gauche, « Victoires » à droite. Chacun alterne entre semaine et tous les temps toutes les quelques secondes. Il
   montre le **top 10 en gros** et, en bas, **le rang du joueur qui regarde** (« You: #57 »), ou « Not in top 100
   yet » au-delà du 100e. Pas de défilement. *À confirmer par Paul* : le rang exact entre 11 et 100.
-- **Statues des champions** *(Sortie, issue #146)* : devant le panneau « Victoires », deux statues dorées faites
-  à partir de l'avatar des joueurs, avec une plaque à leur pseudo :
-  - **« All-time champion »** : le n°1 des victoires de tous les temps. La plus grande, au centre, sur un socle
-    plus haut : la place de prestige.
-  - **« Champion of the week »** : le n°1 des victoires de la semaine, un peu plus petite, à côté. Elle change
-    chaque semaine : c'est celle qu'un nouveau joueur peut viser.
-  - Si le même joueur est n°1 des deux classements, il garde la grande statue et la petite revient au **n°2 de
-    la semaine**.
+- **Podium du top 3 de la semaine** *(Sortie, #261 ; remplace les deux statues de #146)* : trois îles volantes à gauche
+  des classements, avec le titre **« TOP 3 THIS WEEK »** au-dessus. Il montre les meilleurs scores de la semaine et
+  repart à zéro chaque lundi.
+  - Sur chaque île : la statue de l'avatar du joueur (or, argent ou bronze) et sa carte, telle qu'il l'a personnalisée.
+  - **Place libre** : carte « ??? » avec « This could be you! », et un socle vide, sans statue.
+- **Panneau d'infos** *(Sortie, #175)* : un seul écran près de l'arrivée, avec deux pages qui alternent.
+  - **Les nouvelles**. À la sortie : « AURA DODGE IS OUT! 5 arenas. 25 waves. 1 crown. », puis « NEW STUFF EVERY 3-4
+    WEEKS. Join our group so you don't miss it! ». Textes changés à chaque mise à jour.
+  - **Le prochain évènement**, avec un compte à rebours (« Starts in 2h 15m »), puis « LIVE NOW! ». Sans évènement
+    prévu, la page ne s'affiche pas.
+- **Tuto des nouveaux joueurs** *(Sortie, #352)* : on apprend en faisant, presque sans texte.
+  1. **Première arrivée** : des flèches au sol mènent au portail PLAY NOW (« START HERE! »). Les boutons du hub sont
+     cachés, sauf les réglages, et le cadeau du jour ne s'ouvre pas encore. Le joueur part seul, sans attendre la file.
+  2. **Quatre gestes, 30 s au plus**, dans l'arène Sport : esquiver, sauter, dasher, faire une figure. La touche demandée
+     est mise en avant avec une petite flèche. On ne peut pas perdre, et un bouton « Skip » est toujours visible.
+  3. **Retour au hub** : le cadeau du jour s'ouvre, les boutons apparaissent, et les flèches ramènent au portail pour une
+     première partie avec les autres.
 
 ### Le changement d'arène *(Prototype)*
 Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre en section 2), en **gardant ses
@@ -439,10 +454,9 @@ Pour que les éliminés ne s'ennuient pas et restent jusqu'à la fin de la Coupe
 
 ### Le dernier survivant *(multijoueur)*
 - Quand il ne reste qu'1 joueur vivant : annonce « Dernier survivant ! », il **gagne** la Coupe (couronne).
-- Il continue en **mort subite** : vitesse et cadence remontent sans plafond, il tombe en général en 2 ou 3 vagues.
-  *(Sortie)*
+- Il finit la Coupe à la **difficulté normale**. Pas de mort subite (retirée par Paul, 20/12/2026).
 - **Projecteur** *(Sortie, issue #146)* : à ce moment, la lumière de l'arène baisse un peu et un projecteur suit
-  le survivant. Un peu seulement : en mort subite les balles accélèrent, elles doivent rester bien visibles.
+  le survivant. Un peu seulement : les balles doivent rester bien visibles.
 - La Coupe ne se **termine** que quand il perd sa dernière vie (ou survit à la vague 25). Le ralenti et
   « [Pseudo] gagne ! » arrivent à ce moment-là.
 
@@ -503,7 +517,7 @@ En solo : pas de « gagne », juste le récap et le record perso.
 - Les annonces de série d'un joueur sont entendues par **tout le serveur**.
 - Pas plus d'une annonce toutes les ~2 s, sinon c'est la cacophonie à 12 joueurs.
 - *MAJ* : voix d'annonceur alternatives vendues en boutique.
-- Langue : **anglais**, comme tout le jeu. Les autres phrases du tableau seront traduites avec les textes du jeu.
+- Langue : la voix est en **anglais**. Les annonces écrites sont traduites avec les textes du jeu, sauf les cris de combo.
 - Voix : **à choisir avec Paul** (section 11).
 
 ---
@@ -568,6 +582,17 @@ joker, on choisit laquelle remplacer, ou on **jette** la nouvelle (on ne prend a
 
 **Exceptions voulues** : Récupération est la seule exception à « pas de régénération », Fantôme la seule exception à
 « pas d'invincibilité pendant le dash ». C'est ce qui les rend épiques.
+
+### Les effets et les sons des cartes *(#92)*
+Presque toutes les cartes ont un effet simple, mais une seule a son propre son (Ressort). On les rend plus belles, un lot
+après l'autre, sans retarder la sortie :
+1. **Légendaires** : un grand moment vu par tout le serveur, avec son propre son. À la renaissance, un phénix de flammes
+   jaillit vers le ciel ; Bouclier éternel a sa bulle dorée avec des runes.
+2. **Épiques** : un effet bien visible et un son.
+3. **Rares et communes** : un petit son et une retouche, là où ça manque.
+
+Plus la carte est rare, plus l'effet est fort. Il ne cache jamais les balles, ne bloque jamais le personnage et ne copie
+pas un objet de la boutique.
 
 ### Les combos de style
 **Déjà en jeu** *(Prototype)* :
@@ -663,12 +688,6 @@ pour une Coupe complète (#136). À discuter après le Team Test (#51).
 - Recalculé à chaque élimination : moins il reste de joueurs, moins il y a de tirs.
 - La vitesse des balles, elle, ne change pas avec le nombre de joueurs.
 - Plafond : **~20 balles en l'air** en même temps (fluidité sur mobile).
-
-### La mort subite *(Sortie)*
-Quand il ne reste qu'un joueur en multijoueur : cadence et vitesse repartent à la hausse **sans plafond**, pour qu'il
-tombe en 2 ou 3 vagues. Pas de mort subite en solo.
-- À chaque vague : **−0,05 s** entre deux tirs et **+4 studs/s** de vitesse.
-- Pas de plafond, mais jamais moins de 0,2 s entre deux tirs (limite technique).
 
 ---
 
@@ -873,7 +892,7 @@ réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le j
 - **Jamais vendus** (ni en pièces ni en Robux) : titres, cosmétiques de niveau, badges.
 - Deux types d'achats Robux : **game passes** (achetés une fois, gardés pour toujours) et **produits de
   développeur** (rachetables, comme les packs de pièces).
-- **Pas de hasard payant au lancement** : les coffres arrivent à la première mise à jour, avec leurs protections.
+- **Hasard payant encadré** : les coffres arrivent dès la sortie (Gwendal, 28/12/2026), avec toutes leurs protections.
 - **Une seule monnaie**, les pièces : elles se gagnent en jouant et s'achètent aussi en Robux.
 - **Repère prix** : 1 Robux coûte ~1 à 1,25 centime au joueur ; on touche ~0,24 centime net par Robux dépensé
   (70 % × taux DevEx).
@@ -1112,10 +1131,9 @@ Des objets déjà créés, qu'on ne peut pas acheter en pièces. Achat direct : 
 | Eclipse (aura + emote) | Mythique | 1 699 R | Coffre violet, par chance |
 
 - Le lot des trois épiques n'est plus proposé à un joueur qui en possède déjà une.
-- Dès la sortie, on annonce que certaines légendaires arriveront aussi dans les coffres.
 - Essai au miroir avant achat (avec un dash d'essai pour les traînées). Différents, jamais meilleurs.
 
-### Les coffres *(première mise à jour, #172)*
+### Les coffres *(Sortie, #172)*
 Un objet au hasard. Le joueur tape 5 fois sur le coffre, qui se transforme en route si l'objet est rare : en or pour
 une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le premier appui.
 
@@ -1167,9 +1185,8 @@ une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le p
 | Panneaux de pub dans le hub | MAJ, discrets |
 
 ### Plus tard (détail en section 10)
-Coffres (première mise à jour), VIP, gros packs de pièces, boutique du jour, passe de saison payant à partir de la
-saison 2 (~399 R, voie gratuite + voie payante, rien à acheter palier par palier), objets de saison, voix d'annonceur
-alternatives.
+VIP, gros packs de pièces, boutique du jour, passe de saison payant à partir de la saison 2 (~399 R, voie gratuite + voie
+payante, rien à acheter palier par palier), objets de saison, voix d'annonceur alternatives.
 
 - **Variantes de couleurs** d'auras déjà possédées, 5 000 à 10 000 pièces : un but pour ceux qui ont tout, sans créer
   de nouvel effet.
@@ -1211,15 +1228,15 @@ mini-jeux de tribune sont prévus en MAJ ; le test dira s'il faut les avancer.
 
 ### Étape 2 : la version de sortie
 Tout le reste du document : figures et combos, 17 bonus avec raretés et icônes, autres balles et salves, événements
-de sol, mort subite, tribune complète, hub complet, voix d'annonceur, sauvegarde, niveau, records et
-classements, succès et titres, raisons de revenir, boutique et monétisation.
+de sol, tribune complète, hub complet, voix d'annonceur, sauvegarde, niveau, records et
+classements, succès et titres, raisons de revenir, boutique, coffres et monétisation.
 
 ### Étape 3 : les mises à jour (toutes les 3-4 semaines)
 Chaque mise à jour = **1 nouveauté de jeu + 1 nouveauté boutique**.
 
 | MAJ | Nouveauté de jeu | Nouveauté boutique |
 |---|---|---|
-| MAJ 1 (~1 mois) | Nouvelle balle + nouvel événement de sol | Les coffres (section 9) |
+| MAJ 1 (~1 mois) | Nouvelle balle + nouvel événement de sol | Les skins de projectiles (section 9, #100) |
 | MAJ 2 | Obstacles (piliers qui sortent du sol) | Variantes de couleurs d'auras + boutique du jour (4 objets qui tournent) |
 | MAJ 3 | PNJ rouleau (en ligne droite) + nouvelle figure | Objets Robux |
 | MAJ 4 | Course sur les murs | Nouvelle saison du passe (~6 semaines) |
@@ -1229,6 +1246,8 @@ Chaque mise à jour = **1 nouveauté de jeu + 1 nouveauté boutique**.
 - Selon les besoins : mini-jeux en tribune (si l'attente est trop longue), défis de la semaine, voix d'annonceur
   alternatives, panneaux de pub.
 - Fêtes : arène décorée + objets de saison limités.
+- **Admin abuse** (idée de Gwendal, à confirmer par Paul, #175) : à une heure annoncée sur le panneau du hub, l'équipe se
+  connecte et déclenche des effets fous pour tout le monde (pluie de balles, pièces x2, gravité réduite…).
 - **L'ordre est ajustable** selon les chiffres après la sortie.
 
 ---
@@ -1245,7 +1264,6 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Courbe de difficulté | −0,1 s entre deux tirs et +2 studs/s par vague, plafond à la vague 10 (0,6 s / 58 studs/s) | 6 |
 | Adaptation au nombre de joueurs | +25 % de tirs par joueur vivant en plus, plafond de 20 balles | 6 |
 | Après la vague 10 | Roulantes 30 % des tirs dès la v3 ; tirs doubles 20 % dès la v5, puis +2 points par vague après la v10, max 50 % | 6 |
-| Mort subite | −0,05 s entre deux tirs et +4 studs/s par vague, sans plafond (jamais moins de 0,2 s entre deux tirs) | 4, 6 |
 | Bonus Récupération | 20 s sans être touché pour récupérer un cœur | 5 |
 
 ### Choix techniques ✅ tranchés par Paul
@@ -1270,12 +1288,16 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
 | Canons, saut et balles en l'air | 4 à 8 canons selon l'arène (4, 6, 7, 8, 8 ; Inferno passé de 10 à 8, #127), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 14 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
-| Langue du jeu | Tout en anglais : arènes, interface, annonces ; traduction française plus tard | 1, 4 |
+| Langue du jeu | Écrit en anglais, puis traduit (11 langues, #320) ; cris de combo, arènes et objets de la boutique restent en anglais | 1, 4 |
 | Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |
 | Son du trou noir | Grondement, whoosh, boom, puis « Welcome to… [arène] ! », pas de musique de transition | 4 |
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
 | Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
+| Fin de la mort subite | Le dernier survivant finit la Coupe à la difficulté normale (Paul, 20/12/2026) | 4 |
+| Collisions entre joueurs | Aucune : ils se traversent, et deviennent translucides tout près de nous (Paul, #318) | 2 |
+| Podium du hub | Top 3 des scores de la semaine, à la place des deux statues dorées (#261) | 4 |
+| Coffres | Dès la sortie, plus à la première mise à jour (Gwendal, 28/12/2026, #172) | 9 |
 | Screamer du vampire (issue #73) | Version douce à l'arrivée dans l'Inferno (découverte, une fois par Coupe, Prototype) + grand final « le joueur mog le vampire » à la victoire de la vague 25 de l'Inferno (Prototype, #253) ; jamais pendant les tirs | 4 |
 
 ### Encore à choisir

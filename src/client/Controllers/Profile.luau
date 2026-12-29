@@ -5,6 +5,8 @@
 -- - STATS : l'hexagone (Controllers/Hexagon), la barre de niveau et tous les chiffres de sa carrière.
 -- - VESTIAIRE : les cosmétiques possédés ; toucher équipe ou retire, vu tout de suite sur le vrai personnage. Emotes :
 --   les emplacements de la roue (Controllers/EmoteWheel) sont au-dessus de la grille.
+-- Profile.visit(joueur) : la même fenêtre sur la carte d'un autre joueur du hub et tous ses succès, sans rien pouvoir
+-- changer (Controllers/PlayerCards l'ouvre).
 -- Données : attributs du joueur (Types.luau). Le client demande (SetShowcase, SetBorder, EquipTitle, Equip…), le serveur
 -- décide : l'écran ne change que quand les attributs changent.
 -- Une page est construite quand on l'ouvre et détruite quand on la quitte : fermée, la fenêtre ne coûte rien.
@@ -37,7 +39,10 @@ local XPBar = require(script.Parent.XPBar)
 
 local T = Texts.Profile
 
-local Profile = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
+local Profile = {
+	Place = "Hub", -- hub seulement (Shared/Bootstrap)
+	visit = function(_target: Player) end, -- remplacée par start(), une fois la fenêtre construite
+}
 
 type TabId = string -- "Card", "Stats" ou "Wardrobe"
 type View = {
@@ -459,6 +464,41 @@ local function cardPage(page: Frame, view: View): () -> ()
 	end
 	refresh()
 	return refresh
+end
+
+-- Carte d'un autre joueur : la sienne à gauche, tous ses succès à droite. Une photo de l'instant : rien à redessiner.
+local function visitPage(page: Frame, view: View, target: Player)
+	local holder = box(page, "CardHolder")
+	place(holder, 0.02, view.bodyY, 0.36, view.bodyH)
+	ProfileCard.new(holder, target)
+
+	local right = panel(page, "Trophies", view)
+	place(right, 0.4, view.bodyY, 0.58, view.bodyH)
+	local grid = gridOf(right, view, if view.compact then 4 else 5, 1.25)
+	place(grid, 0.015, 0.14, 0.97, 0.84)
+
+	local theirs = Achievements.unlockedBy(target)
+	local count = 0
+	for i, entry in Achievements.entries() do
+		local achievement = entry.achievement
+		if not theirs[achievement.id] then
+			continue
+		end
+		count += 1
+		local cell = box(grid, achievement.id)
+		cell.LayoutOrder = TIER_ORDER[achievement.tier] * 1000 + i
+		-- Trophée caché que je n'ai pas : il reste un secret ici, sauf si le joueur l'affiche lui-même sur sa carte.
+		local medal = Badge.new(cell, achievement, not entry.secret, entry.secret, true)
+		medal.AnchorPoint = Vector2.new(0.5, 0)
+		place(medal, 0.5, 0.02, 0.8, 0.72)
+		local text = if entry.secret then Texts.Achievements.Secret else Cartoon.upper(achievement.name)
+		place(Cartoon.label(cell, "Name", text, 15, nil, 1.5), 0, 0.82, 1, 0.17)
+	end
+	local heading = Cartoon.label(right, "Heading", `{T.Badges}  {count} / {#AchievementList.list}`, 26)
+	place(heading, 0.03, 0.03, 0.94, 0.09)
+	if count == 0 then
+		place(Cartoon.label(right, "Empty", T.NoTrophies, 24, Cartoon.MUTED, 0), 0.1, 0.45, 0.8, 0.1)
+	end
 end
 
 -- STATS ------------------------------------------------------------------------------------------------------------
@@ -1002,7 +1042,7 @@ function Profile.start()
 	local refresh: () -> () = function() end
 	local leave: (() -> ())? = nil -- rend la caméra en quittant le vestiaire
 	local tabs: { [TabId]: TextButton } = {}
-	local setOpen: (boolean) -> ()
+	local setOpen: (boolean, Player?) -> ()
 
 	local function closePage()
 		if leave then
@@ -1016,12 +1056,13 @@ function Profile.start()
 		refresh = function() end
 	end
 
-	local function showTab(id: TabId)
+	local function showTab(id: TabId, visited: Player?)
 		closePage()
 		for tab, b in tabs do
+			b.Visible = visited == nil
 			paintTab(b, tab == id)
 		end
-		title.Text = T.Titles[id] .. Texts.TitleMark
+		title.Text = (if visited then T.PlayerCard else T.Titles[id]) .. Texts.TitleMark
 		-- Au vestiaire, la fenêtre est trouée : son fond et le voile sont faits par CharacterStage.
 		local hole = id == "Wardrobe"
 		window.BackgroundTransparency = if hole then 1 else 0
@@ -1030,7 +1071,9 @@ function Profile.start()
 		new.Size = UDim2.fromScale(1, 1)
 		new.ZIndex = 0
 		page = new
-		if id == "Card" then
+		if visited then
+			visitPage(new, view, visited)
+		elseif id == "Card" then
 			refresh = cardPage(new, view)
 		elseif id == "Stats" then
 			refresh = statsPage(new, view)
@@ -1055,7 +1098,7 @@ function Profile.start()
 	local release: (() -> ())? = nil
 	local removing: RBXScriptConnection? = nil
 	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
-	function setOpen(visible: boolean)
+	function setOpen(visible: boolean, visited: Player?)
 		if window.Visible == visible then
 			return
 		end
@@ -1070,7 +1113,7 @@ function Profile.start()
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra du vestiaire resterait sur l'ancien personnage
 			end)
-			showTab("Card")
+			showTab("Card", visited)
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
@@ -1092,6 +1135,11 @@ function Profile.start()
 	openButton.Activated:Connect(function()
 		setOpen(true)
 	end)
+	Profile.visit = function(target: Player)
+		if player:GetAttribute("XP") ~= nil then -- sinon, refermer montrerait MA CARTE avant la fin du chargement
+			setOpen(true, target)
+		end
+	end
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)

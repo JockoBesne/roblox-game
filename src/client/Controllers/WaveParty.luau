@@ -68,6 +68,8 @@ local function play()
 	end
 end
 
+WaveParty.play = play -- aussi à la fin du tuto (Controllers/Tutorial)
+
 function WaveParty.start()
 	-- Images chargées d'avance : la première fête ne dure que 2 à 3 s.
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
