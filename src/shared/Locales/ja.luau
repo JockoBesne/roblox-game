@@ -26,8 +26,6 @@ return {
 	["Training.Weights.3"] = "%sMトン",
 	["Training.Weights.4"] = "%sBトン",
 	["Training.AdBonus"] = "+%d%%",
-	["Training.Start"] = "トレーニング",
-	["Training.Stop"] = "やめる",
 	["Training.Hub"] = "ハブ",
 	["Training.NewGear"] = "解放！",
 	["Training.Gear.Sport.1"] = "木",

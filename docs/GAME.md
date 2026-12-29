@@ -314,7 +314,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
     Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport, pompes en
+  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
     Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, de 50 par
     minute en Sport à 450 en Inferno, 60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s

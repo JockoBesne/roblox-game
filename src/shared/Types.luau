@@ -134,8 +134,6 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- EnterTraining(arena: number, free: boolean) -- Check.integer, 1 à 5 ; arène débloquée (et exercice prêt en libre),
 --                             joueur ni en file ni déjà en partance ; hub
 -- LeaveTraining()           -- sans argument (Check.none) ; seulement en entraînement
--- StartExercise()           -- sans argument (Check.none) ; phase Free, vivant, sauvegarde chargée
--- StopExercise()            -- sans argument (Check.none)
 -- ExerciseHit(perfect: boolean) -- pendant l'exercice, un toutes les 10 s au plus
 -- WatchAd()                 -- sans argument (Check.none) ; arène libre, pas à la limite du jour, haltère à remplir
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
