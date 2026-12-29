@@ -64,8 +64,9 @@ vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les 
   jeu (balle aux prisonniers).
 
 ### Le modèle économique
-100 % cosmétique : rien ne s'achète pour gagner. Revenus prévus : packs de pièces, game passes (Pièces x2, VIP,
-emotes), cosmétiques en Robux, revenu d'engagement Roblox, pubs récompensées. Détails en section 9.
+Presque tout est cosmétique : rien ne s'achète pour gagner, sauf la seconde chance à 19 R, une fois par Coupe.
+Revenus prévus : packs de pièces, seconde chance, game passes (Pièces x2, VIP, emotes), cosmétiques en Robux,
+revenu d'engagement Roblox, pubs récompensées. Détails en section 9.
 
 ### Public visé
 Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur PC.
@@ -415,8 +416,9 @@ Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le
 - Arène qui rétrécit.
 
 ### Les éliminés
-À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune (pas de retour
-en jeu). Il garde les pièces déjà gagnées. Trois choix (#130, #142, #387) :
+À 0 vie, le joueur peut acheter une seconde chance pour se relever tout de suite, une fois par Coupe (section 9).
+Sinon, il reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune, sans retour en jeu.
+Il garde les pièces déjà gagnées. Trois choix (#130, #142, #387) :
 - **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut). Le récap le dit : « Throw balls
   from the stands! », avec les 4 balles.
 - **Bouton « Rejouer »**, dans le récap et en haut à droite : retour au hub, directement dans la file d'attente.
@@ -1100,8 +1102,9 @@ l'écran de l'acheteur, **toutes** les balles prennent son skin, pas seulement c
 - Téléphone : jusqu'à 20 tirs en l'air, peu de particules, chaque skin vérifié à l'analyse de scène (graphiste).
 
 ### Les packs de pièces *(produits de développeur)*
-Même monnaie que les pièces gagnées. Onglet « Pièces » de la boutique + suggestion quand il manque des pièces pour un
-achat, mais jamais juste après l'ouverture d'un coffre.
+Même monnaie que les pièces gagnées. Onglet « Pièces » de la boutique. Quand il manque des pièces pour un objet,
+le Passe Or ou une case d'emote, une petite fenêtre propose les trois packs (à faire, #399). Jamais depuis les coffres,
+ni juste après leur ouverture.
 
 | Prix | Pièces | De quoi s'offrir | Quand |
 |---|---|---|---|
@@ -1181,12 +1184,13 @@ une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le p
   rebours qui clignote.
 - Montrée **une seule fois** au récap de la 1re Coupe, ensuite seulement une icône en boutique.
 
-### La seconde chance *(idée de Gwendal, prix à valider)*
+### La seconde chance *(idée de Gwendal, validée le 29/12/2026, #397)*
 - Au dernier cœur perdu, une fenêtre propose de se relever sur place avec **1 cœur**, pour **19 R** (repère : DOORS,
   30 à 40 R, une fois par partie). 3 s d'invincibilité, envol du phénix.
 - **Une fois par Coupe**, en Coupe seulement. 8 s pour se décider ; bouton « Non merci » toujours visible.
 - Relevé pendant la pause : il choisit ses cartes, mais la vague manquée n'est pas payée.
 - La carte Phénix passe d'abord. Payé trop tard pour se relever : 570 pièces à la place.
+- La Coupe compte dans les classements, comme les autres.
 
 ### Les revenus sans achat
 | Source | Fonctionnement |
