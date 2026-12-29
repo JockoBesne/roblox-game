@@ -1,7 +1,9 @@
 --!strict
 -- Interface vivante : boutons qui s'enfoncent, rebondissent et brillent, fenêtres qui s'ouvrent et se ferment en douceur.
 --   Juice.button(b) : clic, survol (souris) ou choix à la manette, et son. Déjà fait par Cartoon.button.
---   Juice.enable(b, on) : bouton indisponible, il ne réagit plus.
+--   Juice.enable(b, on) : bouton indisponible ; il ne fait plus que dire non.
+--   Juice.sound(b, nom) : son du clic, si ce n'est pas celui de base (onglet, équiper).
+--   Juice.say(nom) : son de ce qui vient de se passer ; il remplace celui du clic.
 --   Juice.shine(b, on) : un reflet le traverse de temps en temps. Seulement les boutons importants.
 --   local animate = Juice.window(window, backdrop) ; animate(visible) à chaque ouverture et fermeture.
 --   Juice.close(gui, done) : même fermeture, pour une fenêtre détruite ensuite.
@@ -33,6 +35,7 @@ local OPEN = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out
 local CLOSE = TweenInfo.new(0.1, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local SMALL, LEAVING = 0.82, 0.85 -- tailles de la fenêtre au début de l'ouverture et à la fin de la fermeture
 
+local spoke = 0 -- dernier son lancé par Juice.say (os.clock)
 local shiny: { [GuiButton]: boolean } = {}
 local sweeping = false -- boucle du reflet lancée
 -- Dernier bouton cliqué : certains menus reconstruisent leurs boutons au clic, le remplaçant finit alors le rebond.
@@ -92,6 +95,47 @@ local function layer(b: GuiButton, name: string): Frame
 	end
 	frame.Parent = b
 	return frame
+end
+
+function Juice.say(name: Sounds.Name, speed: number?)
+	if wave() then
+		return
+	end
+	spoke = os.clock()
+	Sounds.stop("UiPress")
+	Sounds.play(name, speed)
+end
+
+function Juice.sound(b: GuiButton, name: Sounds.Name)
+	b:SetAttribute("Sound", name)
+end
+
+-- Le clic attend la fin de l'image : une fenêtre ouverte ou un achat dit déjà ce qui se passe, il se tait.
+local function click(b: GuiButton)
+	local own: any = b:GetAttribute("Sound")
+	local name: Sounds.Name = own or if b.Name == "Close" then "UiClose" else "UiPress"
+	local before = spoke
+	task.defer(function()
+		if spoke == before then
+			Sounds.play(name, 0.97 + math.random() * 0.06)
+		end
+	end)
+end
+
+-- Non : le bouton secoue la tête.
+local function refuse(b: GuiButton)
+	Juice.say("UiNope")
+	if b:GetAttribute("Shaking") then
+		return
+	end
+	b:SetAttribute("Shaking", true)
+	local straight = b.Rotation
+	task.spawn(function()
+		for _, turn in { -2.5, 2.5, -1.5, 0 } do
+			play(b, DOWN, { Rotation = straight + turn }).Completed:Wait()
+		end
+		b:SetAttribute("Shaking", nil)
+	end)
 end
 
 function Juice.enable(b: GuiButton, on: boolean)
@@ -198,11 +242,14 @@ function Juice.button(b: GuiButton)
 	b.SelectionGained:Connect(update)
 	b.SelectionLost:Connect(update)
 	b.Activated:Connect(function()
-		if b:GetAttribute("Off") or wave() then
+		if wave() then
+			return
+		elseif b:GetAttribute("Off") then
+			refuse(b)
 			return
 		end
 		last = { parent = b.Parent, name = b.Name, at = os.clock() }
-		Sounds.play("Click", (if b.Name == "Close" then 0.8 else 1) * (0.97 + math.random() * 0.06))
+		click(b)
 		pop()
 	end)
 	if b.Parent and b.Parent == last.parent and b.Name == last.name and os.clock() - last.at < 0.3 then
@@ -287,6 +334,7 @@ function Juice.shine(b: GuiButton, on: boolean)
 end
 
 function Juice.close(gui: GuiObject, done: () -> ())
+	Juice.say("UiClose")
 	play(scaleOf(gui), CLOSE, { Scale = LEAVING }).Completed:Once(done)
 end
 
@@ -314,10 +362,8 @@ function Juice.window(window: GuiObject, backdrop: GuiObject): (boolean) -> ()
 			backdrop.BackgroundTransparency = 1
 			play(scale, OPEN, { Scale = 1 })
 			fade = play(backdrop, EASE, { BackgroundTransparency = dim })
+			Juice.say("UiOpen")
 			return
-		end
-		if not wave() then
-			Sounds.play("Click", 0.8)
 		end
 		Juice.close(window, function()
 			if turn == mine then -- pas rouverte entre-temps

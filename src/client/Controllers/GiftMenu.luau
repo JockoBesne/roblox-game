@@ -17,6 +17,7 @@ local HubButtons = require(script.Parent.HubButtons)
 local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PassArt = require(script.Parent.PassArt)
+local Reward = require(script.Parent.Reward)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -101,6 +102,10 @@ function GiftMenu.start()
 	PassArt.coin(purse, 0.18, 0.46, 0.72)
 	local purseText = Cartoon.label(purse, "Amount", "", 26, Cartoon.YELLOW[1])
 	place(purseText, 0.34, 0.16, 0.6, 0.6)
+	local counter = Reward.purse(purse, purseText, function()
+		local coins = player:GetAttribute("Wallet")
+		return if typeof(coins) == "number" then coins else nil
+	end)
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
 	close.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -153,8 +158,7 @@ function GiftMenu.start()
 		local now = workspace:GetServerTimeNow()
 		local done, ready = Daily.giftState(gift.Streak, gift.Last, Daily.day(now))
 		setBadge(if ready then 1 else 0)
-		local coins = player:GetAttribute("Wallet")
-		purseText.Text = if typeof(coins) == "number" then XPBar.spaced(coins) else "…"
+		counter.sync(not opened)
 		for i, day in days do
 			local current = ready and i == done + 1
 			day.done.Visible = i <= done
@@ -168,7 +172,7 @@ function GiftMenu.start()
 		local minutes = math.max(math.ceil((Daily.day(now) * 86400 + 86400 - now) / 60), 0)
 		Cartoon.setText(claim, if ready then T.Claim else string.format(T.Next, minutes // 60, minutes % 60))
 		if opened and taken and done == taken + 1 and not ready then
-			PassArt.fly(fx, days[done].frame, purse, 8, 0) -- vient d'être pris
+			Reward.show(fx, days[done].frame, counter, { coins = Daily.gift[done] }) -- vient d'être pris
 		end
 		taken = done
 		return ready

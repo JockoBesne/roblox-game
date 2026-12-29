@@ -250,6 +250,7 @@ function HelpMenu.start()
 		icon.Position = UDim2.fromScale(0.17, 0.42)
 		icon.Size = UDim2.fromScale(0.72, 0.72)
 		place(b:FindFirstChild("Label") :: TextLabel, 0.63, 0.44, 0.62, 0.5)
+		Juice.sound(b, "UiTab")
 		b.Activated:Connect(function()
 			current = tab.id
 			draw()

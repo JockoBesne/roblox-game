@@ -122,6 +122,7 @@ function AchievementsMenu.start()
 	local tabs: { [string]: TextButton } = {}
 	for i, tab in { { id = "Badges", text = T.Open }, { id = "Arenas", text = Texts.Arenas.Tab } } do
 		local b = Cartoon.button(header, tab.id, tab.text, Cartoon.ROW, 24)
+		Juice.sound(b, "UiTab")
 		b.AnchorPoint = Vector2.new(0, 0.5)
 		place(b, (if compact then 0.327 else 0.398) + (i - 1) * 0.156, 0.5, 0.14, 0.56)
 		tabs[tab.id] = b
@@ -227,6 +228,7 @@ function AchievementsMenu.start()
 	local barText = Cartoon.label(bar, "Text", "", 16, nil, 1.5)
 	place(barText, 0, 0.1, 1, 0.8)
 	local action = Cartoon.button(detail, "Action", "", Cartoon.GREEN, 24)
+	Juice.sound(action, "UiEquip")
 	place(action, 0.08, 0.84, 0.84, 0.11)
 
 	local current: string = AchievementList.families[1].id
@@ -329,6 +331,7 @@ function AchievementsMenu.start()
 			count.Position = UDim2.fromScale(0.95, 0.44)
 			count.Size = UDim2.fromScale(0.26, 0.5)
 			count.TextXAlignment = Enum.TextXAlignment.Right
+			Juice.sound(b, "UiTab")
 			b.Activated:Connect(function()
 				current = family.id
 				selected = nil
@@ -390,6 +393,7 @@ function AchievementsMenu.start()
 				ring.Enabled = selected == a.id
 				ring.Parent = cell
 				Juice.button(cell)
+				Juice.sound(cell, "UiTab")
 				cell.Activated:Connect(function()
 					-- Seul le cadre change : les médaillons gardent leurs animations, la manette garde sa sélection.
 					selected = a.id

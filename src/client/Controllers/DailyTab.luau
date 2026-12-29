@@ -96,8 +96,8 @@ local function seasonOver(): boolean
 	return Daily.day(workspace:GetServerTimeNow()) >= Pass.endDay
 end
 
--- `fly(depuis, pièces, étoiles)` : gerbe de récompenses de PassMenu.
-function DailyTab.build(page: Frame, compact: boolean, fly: (GuiObject, number, number) -> ()): Tab
+-- `celebrate(depuis, pièces, étoiles)` : la récompense surgit et vole (Controllers/Reward, par PassMenu).
+function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, number, number) -> ()): Tab
 	local timer = box(page, "Timer", Cartoon.ROW, true)
 	place(timer, 0, 0, 0.36, 0.1)
 	Cartoon.corner(timer, UDim.new(0.35, 0))
@@ -207,7 +207,7 @@ function DailyTab.build(page: Frame, compact: boolean, fly: (GuiObject, number, 
 			Juice.enable(claim, done)
 			Juice.shine(claim, done)
 			if before and before.challenge == slot.challenge and slot.claimed and not before.claimed then
-				fly(claim, 5, if seasonOver() then 0 else 5)
+				celebrate(claim, reward.coins, if seasonOver() then 0 else Pass.challengeStars[difficulty])
 			end
 		end
 		cards[i] = { frame = card, update = update }

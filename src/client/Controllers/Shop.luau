@@ -27,6 +27,7 @@ local CharacterStage = require(script.Parent.CharacterStage)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Juice = require(script.Parent.Juice)
+local Reward = require(script.Parent.Reward)
 local Settings = require(script.Parent.Settings)
 local ChestOdds = require(ReplicatedStorage.Shared.Util.ChestOdds)
 local Daily = require(ReplicatedStorage.Shared.Daily)
@@ -312,6 +313,9 @@ function Shop.start()
 	place(purseCoin, 0.05, 0.45, 0.95, 0.95)
 	local purseText = Cartoon.label(purse, "Amount", "0", 26, Cartoon.YELLOW[1])
 	place(purseText, 0.36, 0.16, 0.58, 0.6)
+	local counter = Reward.purse(purse, purseText, function()
+		return Shop.wallet(player)
+	end)
 
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -683,6 +687,7 @@ function Shop.start()
 		showPreview()
 	end)
 
+	local buyingItem: string? = nil -- acheté, pas encore reçu
 	action.Activated:Connect(function()
 		local item = selected
 		if not item or player:GetAttribute("Owned") == nil then
@@ -702,8 +707,10 @@ function Shop.start()
 		local key = Equipped.keyOf(Equipped.decode(player:GetAttribute("Equipped")), item.id)
 		if key then
 			Net.fireServer("Unequip", key)
+			Juice.say("UiEquip", 0.85)
 		elseif owned(player)[item.id] then
 			Net.fireServer("Equip", item.id)
+			Juice.say("UiEquip")
 		elseif item.id == COIN_PASS then
 			if player:GetAttribute("CoinPass") ~= true then
 				MarketplaceService:PromptGamePassPurchase(player, Robux.coinPass)
@@ -719,6 +726,7 @@ function Shop.start()
 			if os.clock() < confirmUntil then
 				confirmUntil = 0
 				Net.fireServer(if chest then "OpenChest" else "Buy", item.id)
+				buyingItem = if chest then nil else item.id -- l'ouverture d'un coffre a ses propres sons
 			else
 				-- 1er appui : demande confirmation, qui retombe seule après quelques secondes.
 				confirmUntil = os.clock() + CONFIRM_TIME
@@ -851,6 +859,7 @@ function Shop.start()
 		end
 
 		Juice.button(c)
+		Juice.sound(c, "UiTab")
 		c.Activated:Connect(function()
 			local previous = selected
 			if previous ~= item then
@@ -929,6 +938,7 @@ function Shop.start()
 				if rarity then RARITY[rarity :: Catalog.Rarity] else Cartoon.WHITE,
 				19
 			)
+			Juice.sound(chip, "UiTab")
 			chip.LayoutOrder = order
 			chip.Size = UDim2.fromScale(math.min(if compact then 0.185 else 0.19, 1 / #entries - 0.012), 0.94)
 			setActive(chip, rarity == currentRarity)
@@ -951,7 +961,7 @@ function Shop.start()
 	end
 
 	function redraw()
-		purseText.Text = tostring(Shop.wallet(player))
+		counter.sync()
 		local allowed = player:GetAttribute("ChestsAllowed") == true
 		tabButtons[CHESTS].Visible = allowed
 		if currentCategory == CHESTS :: any and not allowed then
@@ -993,6 +1003,7 @@ function Shop.start()
 			TAB[category] or Cartoon.BLUE,
 			22
 		)
+		Juice.sound(tab, "UiTab")
 		tab.LayoutOrder = order
 		tab.Size = UDim2.fromScale(1, math.min(if compact then 0.15 else 0.12, 1 / #categories - 0.025))
 		tab.Activated:Connect(function()
@@ -1030,6 +1041,7 @@ function Shop.start()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
 			character.start()
+			counter.sync(true)
 			openTab(CHESTS :: any, nil) -- toujours ouverte sur les coffres ; interdits dans son pays : le premier autre onglet
 			animate(true)
 		else
@@ -1065,6 +1077,10 @@ function Shop.start()
 				redrawQueued = true
 				task.defer(function()
 					redrawQueued = false
+					if buyingItem and owned(player)[buyingItem] then -- le serveur l'a donné
+						buyingItem = nil
+						Juice.say("UiBuy")
+					end
 					if opened then
 						redraw()
 					end

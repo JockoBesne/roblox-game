@@ -23,7 +23,9 @@ local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local PassArt = require(script.Parent.PassArt)
+local Reward = require(script.Parent.Reward)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local XPBar = require(script.Parent.XPBar)
 
 local T = Texts.Pass
 local box, place = PassArt.box, PassArt.place
@@ -264,6 +266,7 @@ function PassMenu.start()
 		local b = Cartoon.button(header, tab.id, tab.text, Cartoon.ROW, 24)
 		b.AnchorPoint = Vector2.new(0, 0.5)
 		place(b, 0.42 + (i - 1) * 0.165, 0.5, 0.145, 0.56)
+		Juice.sound(b, "UiTab")
 		tabs[tab.id] = b
 		tabBadges[tab.id] = PassArt.badge(b)
 	end
@@ -290,14 +293,16 @@ function PassMenu.start()
 	place(dailyPage, 0.02, bodyY, 0.96, bodyH)
 	dailyPage.Visible = false
 
-	-- Gerbe de pièces et d'étoiles, de `from` vers le porte-monnaie (pièces) ou vers le haut (étoiles).
+	-- Récompense prise : les pièces volent vers le porte-monnaie, les étoiles vers l'onglet du passe.
 	local fx = box(window, "Fx")
 	fx.Size = UDim2.fromScale(1, 1)
 	fx.ZIndex = 20
-	local function fly(from: GuiObject, coins: number, stars: number)
-		PassArt.fly(fx, from, purse, coins, stars)
-	end
-	local daily = DailyTab.build(dailyPage, compact, fly)
+	local counter = Reward.purse(purse, purseText, function()
+		return wallet(player)
+	end)
+	local daily = DailyTab.build(dailyPage, compact, function(from, coins, stars)
+		Reward.show(fx, from, counter, { coins = coins, stars = stars, starGoal = tabs.Track })
+	end)
 
 	-- Avancée : médaillon du palier, étoiles, saison, puis les deux boutons.
 	local heroH = 0.23
@@ -528,14 +533,6 @@ function PassMenu.start()
 		end
 	end
 
-	-- Pièces affichées : elles montent jusqu'au solde au lieu de sauter.
-	local shownCoins = Instance.new("NumberValue")
-	shownCoins.Value = wallet(player)
-	shownCoins.Changed:Connect(function(value)
-		purseText.Text = tostring(math.floor(value + 0.5))
-	end)
-	purseText.Text = tostring(shownCoins.Value)
-
 	local function badges()
 		local passReady, dailyReady = ready(state), DailyTab.ready()
 		tabBadges.Track(passReady)
@@ -564,11 +561,7 @@ function PassMenu.start()
 		if #centers > 0 then
 			TweenService:Create(railFill, slow, { Size = UDim2.new(0, fillWidth(), 1, 0) }):Play()
 		end
-		TweenService
-			:Create(shownCoins, TweenInfo.new(0.7, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.3), {
-				Value = wallet(player),
-			})
-			:Play()
+		counter.sync()
 		claimAll.Visible = count > 0
 		Cartoon.setText(claimAll, string.format(T.ClaimAll, count))
 		drawBuy()
@@ -582,18 +575,25 @@ function PassMenu.start()
 
 		-- Ce qui vient de changer se fête : cases prises, puis voie Or qui s'allume de gauche à droite.
 		local bought = state.Gold and not before.Gold and before.Season == state.Season
+		if bought then
+			Juice.say("UiBuy")
+		end
 		local wave = 0
+		local coins, prize, source = 0, nil :: Card?, nil :: GuiObject? -- tout ce qui vient d'être pris, en une seule fête
 		for _, card in cards do
 			local key = Pass.key(card.tier, card.gold)
 			local taken = state.Claimed[key] and not before.Claimed[key] and before.Season == state.Season
 			card.update(state, ownedList(player))
+			if taken then
+				if card.aura then
+					prize = card
+				else
+					coins += (Pass.reward(card.tier, card.gold) :: Pass.Reward).coins
+				end
+			end
 			if onScreen(card) then
 				if taken then
-					if card.aura then
-						fly(card.button, 0, 4)
-					else
-						fly(card.button, 4, 0)
-					end
+					source = card.button
 				elseif bought and card.gold then
 					wave += 1
 					local flash = box(card.button, "Flash")
@@ -614,6 +614,19 @@ function PassMenu.start()
 				end
 			end
 		end
+		if coins > 0 or prize then
+			local item = prize and Catalog.byId[(Pass.reward(prize.tier, prize.gold) :: Pass.Reward).item or ""]
+			Reward.show(fx, source or claimAll, counter, {
+				coins = coins,
+				item = if item
+					then {
+						name = item.name,
+						sprite = if item.rarity == "Legendary" then XPBar.CROWN else XPBar.STAR,
+						colors = if (prize :: Card).gold then PassArt.GOLD else FREE_BIG,
+					}
+					else nil,
+			})
+		end
 		daily.update()
 	end
 
@@ -622,6 +635,7 @@ function PassMenu.start()
 			if card.claimable then
 				Net.fireServer("ClaimPass", card.tier, card.gold)
 			elseif card.gold and not state.Gold then
+				Juice.say("UiNope")
 				-- Case Or sans le passe Or : le bouton d'achat rebondit pour montrer où l'obtenir.
 				buyScale.Scale = 1.15
 				TweenService
@@ -631,6 +645,8 @@ function PassMenu.start()
 						{ Scale = 1 }
 					)
 					:Play()
+			else
+				Juice.say("UiNope") -- pas encore atteinte, ou déjà prise
 			end
 		end)
 	end
@@ -721,7 +737,7 @@ function PassMenu.start()
 				setOpen(false)
 			end)
 			confirmUntil = 0
-			shownCoins.Value = wallet(player)
+			counter.sync(true)
 			showTab("Track")
 			redraw()
 			tick()

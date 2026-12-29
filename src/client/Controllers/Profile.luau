@@ -252,6 +252,7 @@ local function borderCells(grid: ScrollingFrame, view: View, field: string): () 
 			Juice.button(cell)
 			cell.Activated:Connect(function()
 				Net.fireServer("SetBorder", field, choice)
+				Juice.say("UiEquip")
 			end)
 		else
 			local own = cell:FindFirstChild("Level")
@@ -297,6 +298,7 @@ local function cardPage(page: Frame, view: View): () -> ()
 	local tabs: { [Picker]: TextButton } = {}
 	for i, picker in pickers do
 		local b = Cartoon.button(right, picker.id, picker.text, Cartoon.ROW, 22)
+		Juice.sound(b, "UiTab")
 		place(b, 0.03 + (i - 1) * 0.19, 0.03, 0.175, 0.1)
 		tabs[picker.id] = b
 	end
@@ -362,6 +364,7 @@ local function cardPage(page: Frame, view: View): () -> ()
 				else
 					Net.fireServer("SetShowcase", slot, achievement.id)
 				end
+				Juice.say("UiEquip", if current then 0.85 else 1)
 			end)
 		end
 	end
@@ -400,6 +403,7 @@ local function cardPage(page: Frame, view: View): () -> ()
 					Achievements.equipTitle(
 						if player:GetAttribute("Title") == achievement.id then "" else achievement.id
 					)
+					Juice.say("UiEquip", if worn == achievement.id then 0.85 else 1)
 				end)
 			end
 		end
@@ -839,6 +843,9 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				place(coin, 0.5, 0.29, 0.42, 0.42)
 			end
 			cell.Activated:Connect(function()
+				if (locked and not nextOne) or (asking and not rich) then
+					Juice.say("UiNope")
+				end
 				if not locked then
 					slot, slotTouched = i, true
 					worn = all[key]
@@ -847,6 +854,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				elseif asking and rich then
 					confirmUntil = 0
 					Net.fireServer("BuyEmoteSlot", i)
+					Juice.say("UiBuy")
 				else
 					confirmUntil = os.clock() + 3
 					task.delay(3.05, function()
@@ -927,6 +935,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				else
 					wear(item.id, all)
 				end
+				Juice.say("UiEquip", if wornKey then 0.85 else 1)
 			end)
 		end
 		empty.Visible = count == 0
@@ -946,6 +955,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 
 	for order, id in Catalog.categories do
 		local b = Cartoon.button(tabs, id, Texts.ShopCategories[id] or id, Cartoon.ROW, 22)
+		Juice.sound(b, "UiTab")
 		b.LayoutOrder = order
 		b.Size = UDim2.fromScale(1, if compact then 0.15 else 0.12)
 		b.Activated:Connect(function()
@@ -1092,6 +1102,7 @@ function Profile.start()
 	local order = { "Card", "Stats", "Wardrobe" }
 	for i, id in order do
 		local b = Cartoon.button(header, id, T.Tabs[id], Cartoon.ROW, 24)
+		Juice.sound(b, "UiTab")
 		b.AnchorPoint = Vector2.new(0, 0.5)
 		place(b, (if compact then 0.36 else 0.42) + (i - 1) * 0.176, 0.5, 0.16, 0.56)
 		b.Activated:Connect(function()

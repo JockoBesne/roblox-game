@@ -523,6 +523,7 @@ function SettingsMenu.start()
 	local tabButtons: { [string]: TextButton } = {}
 	for i, name in { "Controls", "Display", "Sound" } do
 		local b = Cartoon.button(tabsFrame, name, (T.Tabs :: any)[name], TAB_COLORS[name], 20)
+		Juice.sound(b, "UiTab")
 		b.LayoutOrder = i
 		b.Size = UDim2.new(1 / 3, -6, 1, 0)
 		b.Activated:Connect(function()

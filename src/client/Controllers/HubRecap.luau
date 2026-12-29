@@ -102,6 +102,7 @@ local function show(run: any)
 		end
 	end)
 
+	Juice.say("UiOpen")
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
 end

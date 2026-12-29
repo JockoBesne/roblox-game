@@ -247,6 +247,9 @@ function PortalCard.start()
 	end
 	local function show(i: number?)
 		if i then
+			if not gui:FindFirstChild("Card") then
+				Juice.say("UiOpen")
+			end
 			gui:ClearAllChildren()
 			build(gui, i, hide)
 		else
