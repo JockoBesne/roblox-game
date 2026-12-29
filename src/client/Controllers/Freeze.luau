@@ -60,7 +60,10 @@ local function apply()
 end
 
 function Freeze.start()
-	local training = false
+	local training = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil -- le serveur a pu le lancer avant ce script
+	if training then
+		apply()
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal("ExerciseSince"):Connect(function()
 		local now = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil
 		if now ~= training then -- l'attribut change aussi à chaque répétition
@@ -68,11 +71,13 @@ function Freeze.start()
 			apply()
 		end
 	end)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	local function again()
 		if training then
 			apply()
 		end
-	end)
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(again)
+	Settings.changed.connect(again) -- émis aussi quand le contexte de Roblox arrive, après le début de l'exercice
 end
 
 function Freeze.held(): boolean
