@@ -449,7 +449,7 @@ return {
 	["ShopDescriptions.Auras"] = "Аура вокруг твоего персонажа, в хабе и на арене.",
 	["ShopDescriptions.Figures"] = "Новый стиль для твоих трюков.",
 	["ShopDescriptions.Counters"] = "Новый вид счётчика комбо.",
-	["ShopDescriptions.Emotes"] = "Эмоция для хаба и пауз между раундами.",
+	["ShopDescriptions.Emotes"] = "Эмоция, которой можно хвастаться где угодно, даже во время раунда.",
 	["LeaderboardTitles.BestScore"] = "Лучший счёт",
 	["LeaderboardTitles.Wins"] = "Победы",
 	["LeaderboardPeriods.Week"] = "Эта неделя",

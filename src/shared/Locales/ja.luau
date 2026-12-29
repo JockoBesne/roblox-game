@@ -447,7 +447,7 @@ return {
 	["ShopDescriptions.Auras"] = "ハブでもアリーナでもキャラを包むオーラ。",
 	["ShopDescriptions.Figures"] = "トリックの新しいスタイル。",
 	["ShopDescriptions.Counters"] = "コンボカウンターの新しい見た目。",
-	["ShopDescriptions.Emotes"] = "ハブやラウンドの合間に見せるエモート。",
+	["ShopDescriptions.Emotes"] = "ハブでもラウンド中でも、どこでも見せつけられるエモート。",
 	["LeaderboardTitles.BestScore"] = "ベストスコア",
 	["LeaderboardTitles.Wins"] = "勝利数",
 	["LeaderboardPeriods.Week"] = "今週",

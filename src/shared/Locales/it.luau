@@ -438,7 +438,7 @@ return {
 	["ShopDescriptions.Auras"] = "Un'aura che avvolge il tuo personaggio, nell'hub e nell'arena.",
 	["ShopDescriptions.Figures"] = "Un nuovo stile per le tue acrobazie.",
 	["ShopDescriptions.Counters"] = "Un nuovo look per il tuo contatore combo.",
-	["ShopDescriptions.Emotes"] = "Un'emote da sfoggiare nell'hub e tra i round.",
+	["ShopDescriptions.Emotes"] = "Un'emote da sfoggiare ovunque, anche durante il round.",
 	["LeaderboardTitles.BestScore"] = "Miglior punteggio",
 	["LeaderboardTitles.Wins"] = "Vittorie",
 	["LeaderboardPeriods.Week"] = "Questa settimana",

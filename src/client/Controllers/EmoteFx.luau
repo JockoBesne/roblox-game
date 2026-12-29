@@ -209,10 +209,10 @@ local function step(dt: number)
 			now = last -- l'entrée et la boucle se chevauchent : on ne recule jamais
 		end
 		show.last = now -- avant le reste : une scène qui plante ne relance pas les mêmes éclats à chaque image
-		-- La caméra s'approche ou s'éloigne en cours d'emote : les effets viennent et partent. Jamais pendant une manche.
-		local owner = Players:GetPlayerFromCharacter(character)
+		-- La caméra s'approche ou s'éloigne en cours d'emote : les effets viennent et partent.
+		-- Aussi en pleine manche : gêner les autres, et soi-même, fait partie du jeu (Paul, 29/12).
 		local distance = (character:GetPivot().Position - eye).Magnitude
-		local hidden = distance > MAX_DISTANCE + MARGIN or (owner ~= nil and owner:GetAttribute("Alive") == true)
+		local hidden = distance > MAX_DISTANCE + MARGIN
 		if show.props and hidden then
 			remove(show.props)
 			show.props = nil
