@@ -467,7 +467,7 @@ function Cannons.start()
 	while true do
 		local state = Round.getState()
 		local now = workspace:GetServerTimeNow()
-		if state.phase ~= "Wave" then
+		if state.phase ~= "Wave" or now >= state.endsAt then
 			nextShot = 0
 		elseif now >= nextShot then
 			local ok, result = pcall(fireOnce, state)

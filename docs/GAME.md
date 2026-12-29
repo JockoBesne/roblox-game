@@ -888,7 +888,7 @@ Toute la monétisation est prévue pour la **Sortie** : le prototype n'a ni bout
 réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le jeu plante.
 
 ### Les règles de base
-- **Rien qui aide à gagner.** Tout ce qui s'achète est cosmétique ou accélère les gains de pièces.
+- **Rien qui aide à gagner**, sauf la seconde chance ci-dessous. Tout le reste est cosmétique ou accélère les gains de pièces.
 - **Jamais vendus** (ni en pièces ni en Robux) : titres, cosmétiques de niveau, badges.
 - Deux types d'achats Robux : **game passes** (achetés une fois, gardés pour toujours) et **produits de
   développeur** (rachetables, comme les packs de pièces).
@@ -1176,6 +1176,13 @@ une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le p
 - Une fois par compte, dans les **7 jours** suivant la 1re partie. Limite affichée honnêtement, sans compte à
   rebours qui clignote.
 - Montrée **une seule fois** au récap de la 1re Coupe, ensuite seulement une icône en boutique.
+
+### La seconde chance *(idée de Gwendal, prix à valider)*
+- Au dernier cœur perdu, une fenêtre propose de se relever sur place avec **1 cœur**, pour **19 R** (repère : DOORS,
+  30 à 40 R, une fois par partie). 3 s d'invincibilité, envol du phénix.
+- **Une fois par Coupe**, en Coupe seulement. 8 s pour se décider ; bouton « Non merci » toujours visible.
+- Relevé pendant la pause : il choisit ses cartes, mais la vague manquée n'est pas payée.
+- La carte Phénix passe d'abord. Payé trop tard pour se relever : 570 pièces à la place.
 
 ### Les revenus sans achat
 | Source | Fonctionnement |

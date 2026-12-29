@@ -2,10 +2,11 @@
 -- Vies, invincibilité et pièces de la manche (GAME.md, sections 5 et 7).
 -- Attributs écrits sur chaque Player (voir Types.luau) : Lives, MaxLives, Coins, InvincibleUntil (temps serveur).
 -- - Départ de manche : 3 vies et 0 pièce pour chaque joueur de la manche.
--- - Lives.hit(player) (appelé par les canons) retire une vie, sauf pendant 1,5 s d'invincibilité ; à 0 vie,
---   Round.eliminate(player).
--- - Signal Lives.hitTaken(player, outcome) : une touche a compté, après l'élimination éventuelle. outcome : "Shield"
+-- - Lives.hit(player) (appelé par les canons) retire une vie, sauf pendant 1,5 s d'invincibilité ; à 0 vie, seconde
+--   chance proposée (Systems/Revive), sinon Round.eliminate(player).
+-- - Signal Lives.hitTaken(player, outcome) : une touche a compté, après l'élimination ou la seconde chance. outcome : "Shield"
 --   (la bulle l'a bloquée), "Life" (un cœur perdu) ou "Phoenix" (dernier cœur perdu, renaissance avec Phénix).
+-- - Signal Lives.downed(player) : à terre, seconde chance proposée ; hitTaken part quand c'est décidé.
 -- - Signal Lives.ghostPassed(player) : une balle traverse le joueur en dash avec Fantôme (à chaque contrôle tant
 --   qu'elle le traverse : plusieurs fois pour une même balle).
 -- - Fin de vague survécue : pièces versées aux joueurs encore en jeu, et ajoutées à leur sauvegarde (PlayerData).
@@ -18,6 +19,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local PlayerData = require(script.Parent.PlayerData)
+local Revive = require(script.Parent.Revive)
 local Round = require(script.Parent.Round)
 local LivesRules = require(script.LivesRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
@@ -29,6 +31,7 @@ export type HitOutcome = "Shield" | "Life" | "Phoenix"
 local Lives = {
 	Place = "Match", -- partie seulement (Shared/Bootstrap)
 	hitTaken = Signal.new() :: Signal.Signal<Player, HitOutcome>,
+	downed = Signal.new() :: Signal.Signal<Player>,
 	ghostPassed = Signal.new() :: Signal.Signal<Player>,
 }
 
@@ -104,14 +107,30 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	end
 end
 
--- Une balle touche le joueur. Renvoie ce que la touche a fait, nil si elle n'a pas compté (voir Lives.hit).
-local function hit(player: Player): HitOutcome?
+-- Dernier cœur perdu, décision prise : il s'est relevé avec 1 cœur (Revive), ou il est éliminé.
+local function settle(player: Player, revived: boolean)
+	if revived then
+		local now = workspace:GetServerTimeNow()
+		player:SetAttribute("InvincibleUntil", now + Config.Lives.PhoenixInvincibleTime)
+		startRecovery(player, now)
+		if player:GetAttribute("EternalShield") == true then
+			player:SetAttribute("ShieldAt", now + Config.Lives.EternalShieldTime) -- compte arrêté à terre (tickShield)
+		end
+	else
+		Round.eliminate(player)
+	end
+	Lives.hitTaken.fire(player, "Life")
+end
+
+-- Une balle touche le joueur. Renvoie ce que la touche a fait, nil si elle n'a pas compté (voir Lives.hit). "Down" : à
+-- terre, hitTaken part plus tard (settle).
+local function hit(player: Player): (HitOutcome | "Down")?
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return nil -- on ne perd de vie que pendant une vague
 	end
 	local now = workspace:GetServerTimeNow()
-	if now < number(player, "InvincibleUntil") then
-		return nil
+	if now < number(player, "InvincibleUntil") or now >= Round.getState().endsAt then
+		return nil -- vague finie : la dernière peut attendre un joueur à terre (Systems/Revive), les autres ont survécu
 	end
 	-- Bonus Fantôme : les balles traversent pendant le dash (seule invincibilité de dash, GAME.md section 5).
 	if player:GetAttribute("Ghost") == true and now < number(player, "DashingUntil") then
@@ -142,6 +161,14 @@ local function hit(player: Player): HitOutcome?
 	end
 	player:SetAttribute("Lives", lives)
 	if lives <= 0 then
+		local offered = Revive.offer(player, function(revived)
+			settle(player, revived)
+		end)
+		if offered then
+			player:SetAttribute("InvincibleUntil", invincibleUntil) -- les clients montrent la touche
+			Lives.downed.fire(player)
+			return "Down"
+		end
 		Round.eliminate(player)
 	else
 		player:SetAttribute("InvincibleUntil", invincibleUntil + extra)
@@ -152,9 +179,9 @@ end
 
 -- Une balle touche le joueur. Renvoie vrai si la touche a compté (pour l'éclatement, les effets…).
 function Lives.hit(player: Player): boolean
-	local outcome: HitOutcome? = hit(player)
-	if outcome then
-		Lives.hitTaken.fire(player, outcome)
+	local outcome = hit(player)
+	if outcome and outcome ~= "Down" then
+		Lives.hitTaken.fire(player, outcome :: HitOutcome)
 	end
 	return outcome ~= nil
 end

@@ -123,6 +123,10 @@ function RunStats.init()
 	end)
 	-- Prévenu après la touche : si c'était la dernière, le joueur est déjà éliminé (Round.eliminate), sa Coupe est
 	-- finie. (Un éliminé ne peut plus être touché : Lives.hit vérifie Round.isPlaying.)
+	-- À terre : récap déjà écrit, pour qui ferme le jeu pendant l'offre. Montré seulement s'il est éliminé (RoundView).
+	Lives.downed.connect(function(player)
+		publish(player, false)
+	end)
 	Lives.hitTaken.connect(function(player)
 		local mine = counts[player]
 		if mine then

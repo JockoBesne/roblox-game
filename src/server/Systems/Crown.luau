@@ -16,7 +16,7 @@ local cupSize = 0 -- joueurs au départ de la Coupe
 local function playing(): { Player }
 	local alive = {}
 	for _, player in Players:GetPlayers() do
-		if Round.isPlaying(player) then
+		if Round.isAlive(player) then
 			table.insert(alive, player)
 		end
 	end

@@ -77,6 +77,13 @@ return {
 		EternalShieldTime = 20, -- bonus Bouclier éternel : secondes avant que la bulle revienne après une balle bloquée
 	},
 
+	-- Seconde chance en Robux au dernier cœur perdu (Systems/Revive), une fois par Coupe. Secondes.
+	Revive = {
+		OfferTime = 8, -- pour se décider
+		PayTime = 30, -- fenêtre d'achat de Roblox ouverte : les autres peuvent attendre, donc pas plus
+		ReceiptTime = 15, -- achat confirmé, reçu en route
+	},
+
 	Jump = {
 		Height = 6.5, -- saut depuis le sol, en studs (Roblox : 7,2 ; avant : 5). Voir Movement.MaxHeight
 		AirJumps = 1, -- bonds en l'air pour tout le monde (double saut, #68)
