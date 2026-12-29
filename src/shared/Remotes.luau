@@ -9,6 +9,8 @@ export type Name =
 	| "BallPopped"
 	| "BonusOffer"
 	| "CannonWarning"
+	| "Admin"
+	| "AdminShow"
 	| "Dash"
 	| "Figure"
 	| "ChooseBonus"
@@ -16,8 +18,6 @@ export type Name =
 	| "Replay"
 	| "EnterTraining"
 	| "LeaveMatch"
-	| "StartExercise"
-	| "StopExercise"
 	| "ExerciseHit"
 	| "WatchAd"
 	| "DrawBall"
@@ -50,6 +50,8 @@ local directions: { [Name]: Direction } = {
 	BallPopped = "ToClient", -- une balle a touché un joueur et éclate, à tous (id, position)
 	BonusOffer = "ToClient", -- les 3 cartes proposées, au joueur concerné
 	CannonWarning = "ToClient", -- bonus Œil de lynx : un canon te vise, à toi seul (muzzle, couleur)
+	Admin = "ToServer", -- menu admin (Systems/Admin) : pouvoir et valeur, refusé à tout autre compte que Testers
+	AdminShow = "ToClient", -- effet ou message lancé par un admin, à tous (sorte, valeur)
 	Dash = "ToServer", -- le joueur dashe
 	Figure = "ToServer", -- le joueur lance une figure au sol (clic gauche ou E)
 	ChooseBonus = "ToServer", -- le joueur choisit une carte
@@ -61,8 +63,6 @@ local directions: { [Name]: Direction } = {
 	Replay = "ToServer", -- partie : un éliminé ou un spectateur repart au hub, dans la file (bouton « Rejouer »)
 	EnterTraining = "ToServer", -- hub : partir s'entraîner dans une arène débloquée, vagues infinies ou arène libre (carte du portail)
 	LeaveMatch = "ToServer", -- partie : repartir au hub sans la file : entraînement, éliminé ou spectateur (bouton HUB)
-	StartExercise = "ToServer", -- arène libre : commencer l'exercice, au centre de l'arène
-	StopExercise = "ToServer", -- arène libre : l'arrêter (bouton, ou le joueur bouge)
 	ExerciseHit = "ToServer", -- arène libre : un orbe cliqué (parfait ou non)
 	WatchAd = "ToServer", -- arène libre : voir la pub proposée (carte « +15 % »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces

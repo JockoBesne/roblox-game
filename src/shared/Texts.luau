@@ -51,8 +51,6 @@ return {
 		XP = "+%s XP",
 		Limit = "Daily XP limit reached: come back tomorrow, or play for the record",
 		-- Arène libre
-		Start = "TRAIN",
-		Stop = "STOP",
 		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
 		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
@@ -258,7 +256,7 @@ return {
 		Auras = "An aura that surrounds your character, in the hub and in the arena.",
 		Figures = "A new style for your tricks.",
 		Counters = "A new look for your combo counter.",
-		Emotes = "An emote to show off in the hub and between rounds.",
+		Emotes = "An emote to show off anywhere, even in the middle of a round.",
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
 	ChestTap = "TAP!",

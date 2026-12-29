@@ -175,6 +175,28 @@ function RoundRules.shortenPause(state: State, now: number, delay: number): Stat
 	return if state.phase == "Pause" then shortened(state, now + delay) else state
 end
 
+-- Joueurs encore en vie. Un admin qui a utilisé un pouvoir ne retient pas la Coupe des autres : elle finit avec le
+-- dernier vrai joueur. Sans autre joueur au départ, il compte comme d'habitude (il essaie le jeu seul).
+function RoundRules.aliveCount(players: { { alive: boolean, admin: boolean } }): number
+	local count, admins, others = 0, 0, false
+	for _, player in players do
+		local alive = if player.alive then 1 else 0
+		if player.admin then
+			admins += alive
+		else
+			others = true
+			count += alive
+		end
+	end
+	return if others then count else admins
+end
+
+-- Menu admin : l'étape en cours finit tout de suite (rien à passer avant le départ, après la fin ou en arène libre).
+function RoundRules.skip(state: State, now: number): State
+	local waiting = state.phase == "Lobby" or state.phase == "End" or state.phase == "Free"
+	return if waiting then state else shortened(state, now)
+end
+
 -- Vrai pendant une manche (des joueurs sont dans l'arène).
 function RoundRules.isRunning(name: Types.Phase): boolean
 	return name == "Starting" or name == "Intro" or name == "Wave" or name == "Pause"
