@@ -19,6 +19,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local BonusData = require(ReplicatedStorage.Shared.BonusData)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -82,6 +83,7 @@ function Bonuses.refresh(player: Player)
 		humanoid.WalkSpeed = StarterPlayer.CharacterWalkSpeed
 			* BonusRules.speed(mine, hearts, momentum)
 			* (1 + boost)
+			* (AdminState.speed[player] or 1)
 			* (if player:GetAttribute("Slowed") == true then Config.Tribune.SlowFactor else 1)
 	end
 end
@@ -195,6 +197,25 @@ local function reset(player: Player)
 	publish(player)
 end
 
+-- Propose ses cartes de fin de vague au joueur.
+local function offerCards(player: Player, state: RoundRules.State)
+	local lives = player:GetAttribute("Lives")
+	local ids = BonusRules.draw(
+		owned[player] or {},
+		if typeof(lives) == "number" then lives else 0,
+		CARDS,
+		rng,
+		state.wave,
+		levelBoost(player),
+		state.training
+	)
+	if #ids > 0 then
+		offers[player] = ids
+		local offer: Types.BonusOffer = { ids = ids, endsAt = state.endsAt }
+		Net.fireClient("BonusOffer", player, offer)
+	end
+end
+
 local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.State)
 	if state.phase == "Starting" then
 		for _, player in Players:GetPlayers() do
@@ -203,21 +224,7 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 	elseif state.phase == "Pause" then
 		for _, player in Players:GetPlayers() do
 			if Round.isPlaying(player) then
-				local lives = player:GetAttribute("Lives")
-				local ids = BonusRules.draw(
-					owned[player] or {},
-					if typeof(lives) == "number" then lives else 0,
-					CARDS,
-					rng,
-					state.wave,
-					levelBoost(player),
-					state.training
-				)
-				if #ids > 0 then
-					offers[player] = ids
-					local offer: Types.BonusOffer = { ids = ids, endsAt = state.endsAt }
-					Net.fireClient("BonusOffer", player, offer)
-				end
+				offerCards(player, state)
 			end
 		end
 	elseif previous.phase == "Pause" then
@@ -298,6 +305,13 @@ function Bonuses.init()
 		connections[player] = nil
 	end)
 	Round.onPhaseChanged(onPhaseChanged)
+	-- Relevé pendant la pause (seconde chance, Systems/Revive) : il a ses cartes aussi.
+	Lives.hitTaken.connect(function(player)
+		local state = Round.getState()
+		if state.phase == "Pause" and Round.isPlaying(player) then
+			offerCards(player, state)
+		end
+	end)
 	Net.on("ChooseBonus", function(id, slot)
 		return Check.string(id, 32) and (slot == 0 or slot == 1 or slot == 2)
 	end, onChoose)

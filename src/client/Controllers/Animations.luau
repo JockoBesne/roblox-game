@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Emotes = require(script.Parent.Emotes)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 
 export type Figure = "JumpOverCourt" | "RoueSautee" | "PasDAir"
@@ -122,6 +123,7 @@ end
 -- `speed` : remplace la vitesse de Config ; `from` : démarre l'animation à ce moment (secondes), par exemple juste
 -- avant le repère de saut d'une figure.
 function Animations.play(name: Name, speed: number?, from: number?)
+	Emotes.stop() -- même priorité : touché en pleine emote, les deux gestes se mélangeraient
 	if loadedFor == animator() then
 		-- Même priorité (Action) : deux gestes se mélangeraient (salto en pleine figure, touché en plein saut).
 		for other, t in tracks do

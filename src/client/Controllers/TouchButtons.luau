@@ -140,6 +140,11 @@ function layout()
 		local button = action ~= "Jump" and ContextActionService:GetButton(action)
 		local parent = button and button.Parent
 		if button and parent and parent:IsA("GuiObject") then
+			-- Le cadre des boutons bouge après le saut quand l'écran tourne : sans ça, ils restaient hors de l'écran.
+			if not parent:GetAttribute("Watched") then
+				parent:SetAttribute("Watched", true)
+				parent:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout)
+			end
 			local offset = offsets[action] or NONE
 			local corner = at + Vector2.new(spot[1] + offset[1], spot[2] + offset[2]) * j
 			if offset ~= NONE then
@@ -158,6 +163,29 @@ end
 function TouchButtons.place(action: string, dx: number, dy: number, size: number)
 	spots[action] = { dx, dy, size }
 	task.defer(layout)
+end
+
+-- Tuto : met un bouton en avant (plus gros) et assombrit les autres ; nil remet tout. Renvoie le bouton, s'il existe.
+function TouchButtons.highlight(action: string?): GuiObject?
+	local found: GuiObject? = nil
+	for name in spots do
+		local button = if name == "Jump" then jumpButton() else ContextActionService:GetButton(name) :: GuiObject?
+		local skin = button and button:FindFirstChild("Skin")
+		if button and skin and skin:IsA("Frame") then
+			local size = if name == action then 1.14 else 0.94
+			skin.Size = UDim2.fromScale(size, size)
+			local dark = action ~= nil and name ~= action
+			skin.BackgroundTransparency = if dark then 0.75 else 0.12
+			local label = skin:FindFirstChild("Label") :: TextLabel?
+			if label then
+				label.TextTransparency = if dark then 0.6 else 0
+			end
+			if name == action then
+				found = button
+			end
+		end
+	end
+	return found
 end
 
 -- Écran de déplacement : un rond par bouton, à faire glisser. `done` reçoit les nouveaux décalages.

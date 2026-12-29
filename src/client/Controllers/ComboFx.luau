@@ -1,6 +1,9 @@
 --!strict
--- Effets des grands paliers de combo (Controllers/Combo) : un geste par palier, tous les 50 à partir de x150 (x300,
--- MACHIAVELLIAN, a le sien dans Combo).
+-- Effets des paliers de combo (Controllers/Combo) : un geste par palier, tous les 50 à partir de x150 (x300,
+-- MACHIAVELLIAN, a le sien dans Combo), et quatre plus discrets avant, autour de mon compteur seulement (#362) :
+-- - Fire (x5) : langues de feu sous le chiffre, hautes sur les côtés. Frost (x20) : deux gerbes de glace, un reflet y court.
+-- - Hell (x300) : le même feu, rouge sang.
+-- - Gems (x50) : cristaux qui tournent autour, de la couleur du palier. Sun (x100) : couronne de rayons d'or.
 -- - Nova (x150, SUPERNOVA) : l'étoile explose à plat derrière le chiffre, son onde s'ouvre, des braises filent.
 -- - Infinity (x200, LIMITLESS) : ruban d'énergie torsadé en « ∞ », rose et or ; deux comètes y courent.
 -- - Storm (x250, HIGH VOLTAGE) : grands éclairs francs qui traversent le chiffre ou jaillissent de ses bords, jamais au
@@ -13,6 +16,7 @@
 -- ComboFx.set(frame, style) pose ces calques sur un cadre qui contient des TextLabel (le compteur au-dessus de la tête,
 -- le grand titre à l'écran) ; nil les retire. ComboFx.step(clock), une fois par image, les anime. Ils suivent la
 -- transparence du premier texte du cadre : ils s'effacent avec lui.
+-- ComboFx.power(frame, 0 à 1) : l'effet grandit à mesure qu'on approche du palier suivant.
 -- ComboFx.entrance(style, head) : anneaux au sol, au moment où le palier est atteint. Au ras du sol, ils ne cachent
 -- pas les balles.
 -- Une boîte à outils, comme Badge ; start() charge seulement les images. Images : planches dessinées dans art/combos, sinon taches et étoiles fournies par Roblox.
@@ -25,9 +29,22 @@ local CharacterFx = require(script.Parent.CharacterFx)
 
 local ComboFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap), comme Combo
 
-export type Style = "Nova" | "Infinity" | "Storm" | "Cosmic" | "Glitch" | "Wings" | "Void"
+export type Style =
+	"Fire"
+	| "Frost"
+	| "Gems"
+	| "Sun"
+	| "Hell"
+	| "Nova"
+	| "Infinity"
+	| "Storm"
+	| "Cosmic"
+	| "Glitch"
+	| "Wings"
+	| "Void"
 type Animate = (clock: number, fade: number) -> () -- fade : 0 = visible, 1 = effacé
-type Layers = { style: Style, box: Frame, text: TextLabel, animate: Animate, restore: () -> () }
+type Mood = { power: number, color: Color3 } -- force de l'effet (ComboFx.power) et couleur du palier
+type Layers = { style: Style, box: Frame, text: TextLabel, mood: Mood, animate: Animate, restore: () -> () }
 
 -- Réglages visuels (le graphiste peut les ajuster ici). Tailles en hauteurs du cadre.
 local STAR = "rbxasset://textures/particles/sparkles_main.dds"
@@ -40,6 +57,12 @@ local HOT = Color3.fromRGB(255, 225, 255) -- lumière juste avant d'être avalé
 -- Planches animées, faites par art/combos/paliers.py et trou_noir.py (mêmes découpages là-bas) : une case = une image.
 type Sheet = { image: string, cell: Vector2, columns: number }
 local SHEETS: { [string]: Sheet } = {
+	-- Faites par art/combos/premiers.py.
+	Fire = { image = "rbxassetid://114902335876693", cell = Vector2.new(512, 146), columns = 2 }, -- Flammes.png
+	Frost = { image = "rbxassetid://87047414417591", cell = Vector2.new(512, 146), columns = 2 }, -- Givre.png
+	Gems = { image = "rbxassetid://138043784709940", cell = Vector2.new(128, 128), columns = 4 }, -- Cristal.png
+	Sun = { image = "rbxassetid://126451174031316", cell = Vector2.new(512, 146), columns = 2 }, -- Soleil.png
+	Gauge = { image = "rbxassetid://127777189081429", cell = Vector2.new(64, 256), columns = 1 }, -- Jauge.png
 	-- Publiées dans le groupe.
 	Nova = { image = "rbxassetid://71156054185732", cell = Vector2.new(512, 146), columns = 2 },
 	Infinity = {
@@ -51,9 +74,11 @@ local SHEETS: { [string]: Sheet } = {
 	Wings = { image = "rbxassetid://115933294105842", cell = Vector2.new(256, 256), columns = 4 },
 	Void = { image = "rbxassetid://90786448047712", cell = Vector2.new(512, 146), columns = 2 },
 }
-local LOOP, FPS = 14, 14 -- images par boucle (Nova, Infinity, Void), et par seconde
+local LOOP, FPS = 14, 14 -- images par boucle (Fire, Frost, Sun, Nova, Infinity, Void), et par seconde
 local VORTEX_WIDTH = 4.8 -- largeur du trou noir et de ses bras : la boule en fait 13 %
 -- Particules d'interface, de plus en plus nombreuses (en plus des étincelles de Controllers/Combo).
+local GEMS = 8 -- cristaux en orbite au plus ; la moitié au début du palier
+local GEM_FACES = 8 -- images d'un cristal qui tourne sur lui-même
 local NOODLES = 8 -- filaments étirés par le trou noir
 local PIXELS = 12 -- pixels qui s'échappent du texte
 local ORBITING = 14 -- étoiles en orbite
@@ -73,6 +98,13 @@ local ICE = Color3.fromRGB(120, 205, 255)
 local SATURATION = 0.8 -- couleurs de l'arc-en-ciel (0 : blanc, 1 : pur)
 local GLITCH_RATE = 15 -- changements par seconde des parasites
 local GLITCH_LASTS = 0.2 -- durée d'un sursaut de parasites
+
+-- Pour laisser voir les balles, tout ce qui dépasse du texte est réduit à cette part dès que ComboFx.power est appelé
+-- (compteurs, grands titres et fin du combo) : 1 = taille du dessin d'origine.
+local NEAR = 0.55
+local NEARS: { [string]: number } = { Void = 0.72, Storm = 0.75, Cosmic = 0.8, Hell = 0.75, Fire = 0.75, Wings = 0.62 } -- plus fins : réduits autant, ils disparaîtraient derrière le chiffre
+-- Effets qui grandissent en entier avec ComboFx.power ; les autres le font eux-mêmes, ou suivent le texte de près.
+local GROWS: { [string]: boolean } = { Nova = true, Infinity = true, Storm = true, Wings = true, Void = true }
 
 local active: { [Frame]: Layers } = {}
 
@@ -101,7 +133,7 @@ end
 
 -- Demi-largeur du texte affiché, en hauteurs du cadre.
 local function reach(text: TextLabel, area: Frame): number
-	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5)
+	return math.clamp(text.TextBounds.X / 2 / math.max(area.AbsoluteSize.Y, 1), 0.6, 3.5 / NEAR)
 end
 
 -- Tache de lumière douce, étirée par sa taille.
@@ -124,6 +156,58 @@ local function show(image: ImageLabel, sheet: Sheet, index: number, mirror: bool
 	local corner = cell * Vector2.new(index % sheet.columns, index // sheet.columns)
 	image.ImageRectOffset = if mirror then corner + Vector2.new(cell.X, 0) else corner
 	image.ImageRectSize = if mirror then Vector2.new(-cell.X, cell.Y) else cell
+end
+
+-- Feu, givre et soleil : une planche en boucle derrière le texte. `out` : de combien elle dépasse de chaque côté, au début puis
+-- à la fin du palier ; `y` : hauteur de son milieu.
+local function backdrop(sheet: Sheet, out: Vector2, y: number, tint: Color3?): (Frame, TextLabel, Mood) -> Animate
+	return function(box, text, mood)
+		local area = square(box)
+		local image = picture(area, sheet)
+		image.Position = UDim2.fromScale(0.5, y)
+		image.ZIndex = -1
+		image.ImageColor3 = tint or WHITE
+		local shown = 0 -- grandit en douceur, avec un sursaut à l'arrivée
+		return function(clock, fade)
+			shown += (1 + mood.power - shown) * 0.15
+			local width = 2 * (reach(text, area) + out.X + (out.Y - out.X) * (shown - 1))
+			show(image, sheet, math.floor(clock * FPS) % LOOP)
+			image.Size = UDim2.fromScale(width, width * sheet.cell.Y / sheet.cell.X)
+			image.ImageTransparency = fade
+		end
+	end
+end
+local fire = backdrop(SHEETS.Fire, Vector2.new(0.35, 0.85), 0.62)
+local hell = backdrop(SHEETS.Fire, Vector2.new(0.65, 1.05), 0.55, Color3.fromRGB(125, 12, 50))
+local frost = backdrop(SHEETS.Frost, Vector2.new(0.65, 1.15), 0.55)
+local sun = backdrop(SHEETS.Sun, Vector2.new(0.8, 1.3), 0.55)
+
+local function gems(box: Frame, text: TextLabel, mood: Mood): Animate
+	local area = square(box)
+	local stones = {}
+	for _ = 1, GEMS do
+		table.insert(stones, picture(area, SHEETS.Gems))
+	end
+	return function(clock, fade)
+		local count = math.floor(GEMS / 2 * (1 + mood.power) + 0.5)
+		local wide = reach(text, area) + 0.35 + 0.2 * mood.power
+		local tint = mood.color:Lerp(WHITE, 0.25)
+		for i, stone in stones do
+			stone.Visible = i <= count
+			local angle = clock * (1.5 + 0.8 * mood.power) + i * 2 * math.pi / count
+			local side, depth = math.cos(angle), math.sin(angle) -- depth : 1 = devant, -1 = derrière
+			local size = 0.42 + 0.1 * depth + 0.08 * mood.power
+			stone.Position = UDim2.fromScale(0.5 + side * wide, 0.55 + 0.34 * depth)
+			stone.Size = UDim2.fromScale(size, size)
+			stone.Rotation = 22 * side
+			stone.ZIndex = if depth > 0 then 2 else -1
+			stone.ImageColor3 = tint
+			show(stone, SHEETS.Gems, math.floor(clock * 12 + i) % GEM_FACES)
+			-- Devant le chiffre, le cristal s'efface : on doit toujours pouvoir le lire.
+			local over = if depth > 0 then math.clamp(1.2 - math.abs(side) * 1.8, 0, 0.75) else 0
+			stone.ImageTransparency = math.max(fade, over)
+		end
+	end
 end
 
 local function nova(box: Frame, text: TextLabel): Animate
@@ -320,7 +404,8 @@ local function wings(box: Frame, text: TextLabel): Animate
 		end
 
 		local across = 0.75 + 0.65 * half
-		local high = -0.16 - 0.06 * across + 1.4 * float
+		local top = 0.5 - box.Position.Y.Scale / box.Size.Y.Scale -- haut du cadre : l'auréole reste au-dessus du titre
+		local high = top - 0.16 - 0.06 * across + 1.4 * float
 		ring.Position = UDim2.fromScale(0.5, high)
 		ring.Size = UDim2.fromScale(across, across)
 		ring.Rotation = 4 * math.sin(clock * 1.7)
@@ -434,7 +519,7 @@ local function glitch(frame: Frame, box: Frame, text: TextLabel): Animate
 	local lastBeat, nextBurst, burstUntil = -1, 0, 0
 	return function(clock, fade)
 		for _, copy in copies do
-			copy.label.TextTransparency = math.max(fade, 0.1)
+			copy.label.TextTransparency = math.max(fade, copy.from.TextTransparency, 0.1) -- l'ancien nombre qui roule s'efface aussi
 		end
 		for _, bar in bars do
 			bar.BackgroundTransparency = math.max(fade, 0.15)
@@ -499,6 +584,9 @@ local function cosmic(frame: Frame, box: Frame, text: TextLabel): (Animate, () -
 	local gradients: { [UIGradient]: number } = {} -- dégradés du cadre → leur angle d'avant
 	local glows: { ImageLabel } = {} -- rayons derrière le texte
 	for _, item in frame:GetDescendants() do
+		if item:FindFirstAncestor("Gauge") then
+			continue -- la jauge garde la couleur du palier suivant
+		end
 		if item:IsA("UIGradient") then
 			gradients[item] = item.Rotation
 			item.Rotation = 0
@@ -542,8 +630,11 @@ end
 ComboFx.rainbow = rainbow -- aussi pour les étincelles de Controllers/Combo
 
 -- Pose les calques d'un style sur le cadre (rien à faire s'il les a déjà), nil les retire.
-function ComboFx.set(frame: Frame, style: Style?)
+function ComboFx.set(frame: Frame, style: Style?, color: Color3?)
 	local current = active[frame]
+	if current and color then
+		current.mood.color = color
+	end
 	if (if current then current.style else nil) == style then
 		return
 	end
@@ -559,11 +650,24 @@ function ComboFx.set(frame: Frame, style: Style?)
 	local box = Instance.new("Frame")
 	box.Name = "ComboFx"
 	box.BackgroundTransparency = 1
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
 	box.Size = UDim2.fromScale(1, 1)
 	box.Parent = frame
 	local animate: Animate
 	local restore = function() end
-	if style == "Infinity" then
+	local mood: Mood = { power = 0, color = color or WHITE }
+	if style == "Fire" then
+		animate = fire(box, text, mood)
+	elseif style == "Hell" then
+		animate = hell(box, text, mood)
+	elseif style == "Frost" then
+		animate = frost(box, text, mood)
+	elseif style == "Sun" then
+		animate = sun(box, text, mood)
+	elseif style == "Gems" then
+		animate = gems(box, text, mood)
+	elseif style == "Infinity" then
 		animate = infinity(box, text)
 	elseif style == "Storm" then
 		animate = storm(box, text)
@@ -578,7 +682,77 @@ function ComboFx.set(frame: Frame, style: Style?)
 	else
 		animate, restore = cosmic(frame, box, text)
 	end
-	active[frame] = { style = style, box = box, text = text, animate = animate, restore = restore }
+	active[frame] = { style = style, box = box, text = text, mood = mood, animate = animate, restore = restore }
+end
+
+-- Force de l'effet, de 0 (palier à peine atteint) à 1 (juste avant le suivant).
+function ComboFx.power(frame: Frame, power: number)
+	local layers = active[frame]
+	if not layers then
+		return
+	end
+	layers.mood.power = power
+	if layers.style == "Glitch" then
+		return -- ses copies du texte doivent garder la taille du texte
+	end
+	local size = (NEARS[layers.style] or NEAR) * (if GROWS[layers.style] then 1 + 0.2 * power else 1)
+	layers.box.Position = UDim2.fromScale(0.5, 0.55) -- milieu du chiffre
+	layers.box.Size = UDim2.fromScale(size, size)
+end
+
+-- Jauge du palier suivant : une parenthèse de chaque côté du chiffre, qui se remplit de bas en haut.
+export type Gauge = { sides: { Frame }, fills: { ImageLabel }, gradients: { UIGradient }, shown: number }
+function ComboFx.gauge(parent: Frame): Gauge
+	local gauge: Gauge = { sides = {}, fills = {}, gradients = {}, shown = -1 }
+	for side = 1, 2 do
+		local holder = Instance.new("Frame")
+		holder.Name = "Gauge"
+		holder.BackgroundTransparency = 1
+		holder.AnchorPoint = Vector2.new(if side == 1 then 1 else 0, 0.5)
+		holder.Size = UDim2.fromScale(0.88 / 4, 0.88)
+		holder.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		holder.Parent = parent
+		for layer = 1, 2 do
+			local image = picture(holder, SHEETS.Gauge)
+			show(image, SHEETS.Gauge, 0, side == 2)
+			image.Position = UDim2.fromScale(0.5, 0.5)
+			image.Size = UDim2.fromScale(1, 1)
+			image.ZIndex = layer
+			if layer == 1 then -- le creux de la jauge
+				image.ImageColor3 = Color3.new(0, 0, 0)
+				image.ImageTransparency = 0.25
+			else
+				local gradient = Instance.new("UIGradient")
+				gradient.Rotation = 90
+				gradient.Parent = image
+				table.insert(gauge.gradients, gradient)
+				table.insert(gauge.fills, image)
+			end
+		end
+		table.insert(gauge.sides, holder)
+	end
+	return gauge
+end
+
+-- `half` : demi-largeur du chiffre en pixels ; `level` : 0 à 1.
+function ComboFx.fillGauge(gauge: Gauge, half: number, level: number, color: Color3)
+	for i, holder in gauge.sides do
+		holder.Position = UDim2.new(0.5, (if i == 1 then -1 else 1) * (half + 3), 0.55, 0)
+	end
+	for _, fill in gauge.fills do
+		fill.ImageColor3 = color
+	end
+	gauge.shown = if level < gauge.shown or gauge.shown < 0 then level else gauge.shown + (level - gauge.shown) * 0.25
+	local edge = math.clamp(1 - gauge.shown, 0.002, 0.997)
+	local cut = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(edge, 1),
+		NumberSequenceKeypoint.new(edge + 0.002, if gauge.shown > 0.004 then 0 else 1),
+		NumberSequenceKeypoint.new(1, if gauge.shown > 0.004 then 0 else 1),
+	})
+	for _, gradient in gauge.gradients do
+		gradient.Transparency = cut
+	end
 end
 
 function ComboFx.step(clock: number)
@@ -657,7 +831,9 @@ end
 function ComboFx.start()
 	local images = {}
 	for _, sheet in SHEETS do
-		table.insert(images, sheet.image)
+		if sheet.image ~= "" then
+			table.insert(images, sheet.image)
+		end
 	end
 	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images) -- prêtes dès le premier x150
 end

@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserService = game:GetService("UserService")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
@@ -105,7 +106,7 @@ end
 -- Partie, fin de Coupe d'un joueur (Systems/PlayerData), avec la sauvegarde déjà à jour (record, victoires).
 -- Au plus 4 écritures par joueur et par Coupe (budget des classements : 30 + 5 par joueur et par minute).
 function Leaderboards.submit(userId: number, score: number, won: boolean, bestScore: number, wins: number)
-	if Testers[userId] then
+	if Testers[userId] or AdminState.cupTouched then
 		return
 	end
 	local function to(board: Board, period: Period, transform: (number) -> number?)
@@ -130,7 +131,7 @@ end
 
 -- Partie, vagues infinies (Systems/Training) : record du joueur dans l'arène `theme`.
 function Leaderboards.submitWave(userId: number, theme: string, wave: number)
-	if Testers[userId] then
+	if Testers[userId] or AdminState.cupTouched then
 		return
 	end
 	send(Leaderboard.waveStore(theme), userId, atLeast(wave))

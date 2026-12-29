@@ -20,6 +20,7 @@ return {
 		EndDuration = 8, -- récap de fin de manche
 		VictoryEndDuration = 11, -- vague 25 survécue : la scène contre le vampire, puis le temps de lire le récap
 		RecapDelay = 2.5, -- le récap attend : on voit d'abord l'élimination
+		RecapGuard = 0.8, -- « Rejouer » du récap ignore les appuis juste après son apparition (doigts encore sur l'écran)
 		VictoryRecapDelay = 5.2, -- vague 25 survécue : la scène contre le vampire d'abord (Controllers/Mogged)
 		EliminationDelay = 1.8, -- secondes figé sur place (animation d'élimination) avant la tribune
 		FinalWave = 25,
@@ -74,6 +75,13 @@ return {
 		PhoenixInvincibleTime = 3, -- bonus Phénix : invincibilité à la renaissance
 		RecoveryTime = 20, -- bonus Récupération : secondes sans perdre de cœur avant qu'un cœur revienne
 		EternalShieldTime = 20, -- bonus Bouclier éternel : secondes avant que la bulle revienne après une balle bloquée
+	},
+
+	-- Seconde chance en Robux au dernier cœur perdu (Systems/Revive), une fois par Coupe. Secondes.
+	Revive = {
+		OfferTime = 8, -- pour se décider
+		PayTime = 30, -- fenêtre d'achat de Roblox ouverte : les autres peuvent attendre, donc pas plus
+		ReceiptTime = 15, -- achat confirmé, reçu en route
 	},
 
 	Jump = {
@@ -155,11 +163,41 @@ return {
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
 	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
 	Sounds = {
-		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- esquive ; plus aigu avec le combo
-		GrazeRise = 0.02, -- vitesse en plus par point de combo…
-		GrazeRiseCap = 20, -- …jusqu'à ce combo
-		Figure = { Id = "rbxassetid://9126076030", Volume = 0.8, Speed = 1 }, -- esquive en figure (×2)
-		-- Le même moment avec un style rare ou plus : son propre son (art/sons/figures.py ; vide = celui du dessus).
+		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- boules de la tribune (Controllers/TribuneDraw)
+		-- Combos (#362, Controllers/Combo et ComboEnd) : sons maison (art/sons/combos.py), famille « Rond » choisie par Gwendal.
+		-- Le numéro est le rang (ComboSteps.rank) : une ambiance par effet du compteur.
+		Combo = {
+			ComboHit1 = { Id = "rbxassetid://108579970924695", Volume = 0.45, Speed = 1 }, -- esquive, de plus en plus haut (ComboSteps.pitch)
+			ComboHit2 = { Id = "rbxassetid://80925206543486", Volume = 0.46, Speed = 1 }, -- la même, plus lourde, dès x10
+			ComboHit3 = { Id = "rbxassetid://90176452443352", Volume = 0.47, Speed = 1 }, -- dès x20 : givre
+			ComboHit4 = { Id = "rbxassetid://85546464921731", Volume = 0.48, Speed = 1 }, -- x50 : cristal
+			ComboHit5 = { Id = "rbxassetid://101149472427832", Volume = 0.49, Speed = 1 }, -- x100 : or
+			ComboHit6 = { Id = "rbxassetid://127605731333701", Volume = 0.5, Speed = 1 }, -- x150 : supernova
+			ComboHit7 = { Id = "rbxassetid://136974959058035", Volume = 0.51, Speed = 1 }, -- x200 : ruban
+			ComboHit8 = { Id = "rbxassetid://127373316901737", Volume = 0.52, Speed = 1 }, -- x250 : électricité
+			ComboHit9 = { Id = "rbxassetid://81175979101443", Volume = 0.53, Speed = 1 }, -- x300 : cloche sombre
+			ComboHit10 = { Id = "rbxassetid://131480790824405", Volume = 0.54, Speed = 1 }, -- x350 : étoiles
+			ComboHit11 = { Id = "rbxassetid://81301269214737", Volume = 0.55, Speed = 1 }, -- x400 : console qui déraille
+			ComboHit12 = { Id = "rbxassetid://87456728178894", Volume = 0.55, Speed = 1 }, -- x450 : anges
+			ComboHit13 = { Id = "rbxassetid://102944319535008", Volume = 0.55, Speed = 1 }, -- x500 : trou noir
+			ComboTrick = { Id = "rbxassetid://97956337578408", Volume = 0.55, Speed = 1 }, -- esquive en figure, avant x20
+			ComboStep1 = { Id = "rbxassetid://103698524991580", Volume = 0.6, Speed = 1 }, -- palier x5
+			ComboStep2 = { Id = "rbxassetid://98897756336525", Volume = 0.62, Speed = 1 }, -- x10
+			ComboStep3 = { Id = "rbxassetid://126255288049627", Volume = 0.64, Speed = 1 }, -- x20, x35
+			ComboStep4 = { Id = "rbxassetid://83967708493645", Volume = 0.66, Speed = 1 }, -- x50, x75
+			ComboStep5 = { Id = "rbxassetid://116132654297485", Volume = 0.68, Speed = 1 }, -- x100
+			ComboStep6 = { Id = "rbxassetid://104186298285896", Volume = 0.7, Speed = 1 }, -- x150
+			ComboStep7 = { Id = "rbxassetid://109110425164006", Volume = 0.72, Speed = 1 }, -- x200
+			ComboStep8 = { Id = "rbxassetid://80033209823663", Volume = 0.74, Speed = 1 }, -- x250
+			ComboStep9 = { Id = "rbxassetid://124967211194228", Volume = 0.76, Speed = 1 }, -- x300
+			ComboStep10 = { Id = "rbxassetid://102028652242799", Volume = 0.78, Speed = 1 }, -- x350
+			ComboStep11 = { Id = "rbxassetid://100961693575256", Volume = 0.8, Speed = 1 }, -- x400
+			ComboStep12 = { Id = "rbxassetid://90136775877468", Volume = 0.82, Speed = 1 }, -- x450
+			ComboStep13 = { Id = "rbxassetid://133643330696697", Volume = 0.84, Speed = 1 }, -- x500 et plus
+			ComboBreak = { Id = "rbxassetid://88899473434178", Volume = 0.6, Speed = 1 }, -- une balle casse le combo
+			ComboEnd = { Id = "rbxassetid://117589869963215", Volume = 0.7, Speed = 1 }, -- le total défile, puis le mot claque
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Esquive en figure avec un style rare ou plus : son propre son (art/sons/figures.py), sinon Combo.ComboTrick.
 		FigureStyles = {
 			MartialSpirit = { Id = "rbxassetid://103131201786323", Volume = 0.8, Speed = 1 },
 			PrimaDonna = { Id = "rbxassetid://76898937260596", Volume = 0.8, Speed = 1 },
@@ -169,7 +207,7 @@ return {
 			TigerInstinct = { Id = "rbxassetid://90769109958196", Volume = 0.8, Speed = 1 },
 			TotalEclipse = { Id = "rbxassetid://83582096453096", Volume = 0.8, Speed = 1 },
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
-		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- palier x5, x10, x15
+		Milestone = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1 }, -- boules de la tribune
 		Hit = { Id = "rbxassetid://9113263647", Volume = 0.7, Speed = 1 }, -- touché
 		Eliminated = { Id = "rbxassetid://9113263647", Volume = 0.9, Speed = 0.6 }, -- éliminé (même son, plus grave)
 		-- Gestes (Controllers/MoveFx, Jump et Footsteps), famille « Impact » choisie par Gwendal le 27/12 : sons maison
@@ -221,6 +259,15 @@ return {
 			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
 			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Cartes bonus légendaires (Sounds.moment) : sons maison, sources art/sons/legendaires.py. Entendus par tout le
+		-- serveur, moins fort chez les autres joueurs (Others : leur part du volume). Publiés au nom du groupe.
+		Legendary = {
+			Phoenix = { Id = "rbxassetid://111295515520937", Volume = 0.8, Speed = 1, Others = 0.45 }, -- renaissance
+			EternalShield = { Id = "rbxassetid://134256608181560", Volume = 0.5, Speed = 1, Others = 0.2 }, -- la bulle arrive ou revient
+			EternalBreak = { Id = "rbxassetid://121815825576133", Volume = 0.45, Speed = 1, Others = 0.2 }, -- elle bloque une balle
+			ArenaKing = { Id = "rbxassetid://116866726327708", Volume = 0.6, Speed = 1, Others = 0.3 }, -- carte prise : la couronne descend
+			AuraStorm = { Id = "rbxassetid://120345356466647", Volume = 0.65, Speed = 1, Others = 0.35 }, -- toutes les balles éclatent
+		} :: { [string]: { Id: string, Volume: number, Speed: number, Others: number } },
 		-- Ouverture d'un coffre (#172, Controllers/ChestOpening) : sons maison, sources art/sons/coffres.py.
 		-- Sons d'art/sons/coffres, publiés au nom du groupe.
 		Chest = {
@@ -268,6 +315,9 @@ return {
 		JumpOverCourt = { Id = "rbxassetid://134146909079840", Speed = 1 }, -- vers l'avant
 		RoueSautee = { Id = "rbxassetid://78761696027518", Speed = 1 }, -- sur le côté
 	},
+	-- Danse de César dans sa loge (Controllers/ScubaDance), publiée au nom du groupe. Vide : il reste debout.
+	CesarAnimation = "rbxassetid://106035137075540",
+
 	-- Roue d'emotes : Free emplacements offerts, puis un prix en pièces par emplacement en plus (5 en tout au plus,
 	-- Util/Equipped.EMOTE_SLOTS). Prix provisoires, à fixer avec Gwendal.
 	EmoteSlots = { Free = 3, Prices = { 2000, 6000 } },
@@ -296,6 +346,7 @@ return {
 		JadeDragon = { Loop = "rbxassetid://73832662233198" },
 		Puppeteer = { Loop = "rbxassetid://117830516978804" },
 		EclipseAura = { Loop = "rbxassetid://133634668256053" },
+		Unbreakable = { Loop = "rbxassetid://121163792704031" },
 	} :: { [string]: { Intro: string?, Loop: string } },
 
 	-- Styles de figures de la boutique (#160) : les 2 mêmes figures, avec une autre animation (art/figures).
@@ -364,6 +415,7 @@ return {
 		PiggyBank = 0.2, -- par carte Tirelire
 		ArenaKing = 1, -- Roi de l'arène
 		Pass = 1, -- game pass « Pièces x2 » (Shared/Robux)
+		Group = 0.1, -- membre du groupe Roblox du jeu
 		MaxMultiplier = 2.5,
 	},
 
@@ -514,13 +566,15 @@ return {
 				31200, 33500, 35900, 38400, 41000, 43700, 46500, 49400, 52400, 55500, 58700,
 			},
 			-- Orbes à cliquer (Controllers/ExerciseGame), rares pour rester AFK : HitReps répétitions en plus par orbe ;
-			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse. L'XP ne change pas.
+			-- tous les FuryHits, le mode furie : FurySeconds s à FurySpeed fois la vitesse,
+			-- chaque levée comptant FuryGain fois. L'XP ne change pas.
 			HitEvery = { 10, 15 }, -- secondes entre deux orbes, au hasard
 			HitReps = 3,
 			StreakMax = 5, -- « Parfait » d'affilée : une répétition de plus à chaque fois, jusqu'à 5 de plus
 			FuryHits = 5,
 			FurySeconds = 10,
 			FurySpeed = 2,
+			FuryGain = 2,
 			-- Pub facultative contre une part (Share) de l'haltère en cours (Systems/ExerciseAd). Product : id du produit
 			-- à créer sur le Creator Hub ; 0 = pas de pub. Secondes : avant la 1re proposition, entre deux, à l'écran.
 			Ad = { Product = 0, Share = 0.15, First = 180, Every = 420, Stay = 30 },
@@ -558,14 +612,16 @@ return {
 		BodyRadius = 1,
 		BodyBelow = 3, -- des pieds…
 		BodyAbove = 2, -- …jusqu'à la tête
-		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,8 compté) : décalage réseau, et un jeu
-		-- d'esquive plutôt indulgent pour de jeunes joueurs (décision de Paul). À ne pas pousser plus : ça se verrait.
-		HitTolerance = 0.7,
-		-- Balles qui diffèrent de la normale : Radius = rayon affiché et compté, Speed = multiple de la vitesse de la vague.
+		-- Zone de touche de la balle réduite d'autant (rayon 1,5 affiché, 0,6 compté) : décalage réseau, et un jeu
+		-- d'esquive indulgent pour de jeunes joueurs (décision de Paul, 29/12/2026 : 0,7 → 0,9). Toujours moins que le
+		-- plus petit Radius de Kinds (1), sinon la rapide ne touche plus.
+		HitTolerance = 0.9,
+		-- Balles qui diffèrent de la normale : Radius = rayon compté (et celui du modèle), Speed = multiple de la vitesse
+		-- de la vague, ViewScale = agrandissement à l'écran seulement (la zone de touche ne change pas).
 		Kinds = {
-			Fast = { Radius = 1, Speed = 1.3 },
+			Fast = { Radius = 1, Speed = 1.3, ViewScale = 1.25 }, -- 2,5 studs à l'écran : à 2, on la voyait mal
 			Big = { Radius = 2, Speed = 0.6 }, -- lente, se saute (plus grosse, des enfants n'y arrivent pas)
-		} :: { [string]: { Radius: number, Speed: number } },
+		} :: { [string]: { Radius: number, Speed: number, ViewScale: number? } },
 		SalvoAngle = 15, -- degrés entre deux balles d'une salve
 		-- Couleurs par défaut, tant que le modèle Assets.Ball<Type> n'existe pas.
 		Colors = {

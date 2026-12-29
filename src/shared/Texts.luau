@@ -23,6 +23,16 @@ return {
 	Eliminated = "Eliminated!",
 	Spectating = "You're watching from the stands",
 
+	-- Seconde chance au dernier cœur perdu (Controllers/ReviveOffer). Body attend le numéro de la vague.
+	Revive = {
+		Title = "SECOND CHANCE",
+		Body = "Get back up with 1 heart in wave %d",
+		Buy = "REVIVE",
+		Waiting = "One moment…",
+		Refuse = "No thanks",
+		Once = "Once per Cup",
+	},
+
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
 		Sport = "The Stadium",
@@ -42,7 +52,7 @@ return {
 	Replay = "Play again",
 	Stay = "Stay", -- récap d'un éliminé : rester en tribune
 
-	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap, et bouton HUB de Controllers/Replay)
+	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap). Hub : le bouton HUB de Controllers/Replay
 	Training = {
 		Hub = "HUB",
 		Wave = "WAVE %d",
@@ -51,8 +61,6 @@ return {
 		XP = "+%s XP",
 		Limit = "Daily XP limit reached: come back tomorrow, or play for the record",
 		-- Arène libre
-		Start = "TRAIN",
-		Stop = "STOP",
 		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
 		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
@@ -146,13 +154,13 @@ return {
 		Nice = "NICE!",
 		Streak = "PERFECT x%d!",
 		AdBonus = "+%d%%",
-		AdWatch = "Watch an ad to fill your weight",
+		AdWatch = "Watch an ad to train faster",
 		FreeLimit = "Daily XP maxed out: keep lifting!",
 		Idle = "Still there? Tap the screen to stay",
 	},
 
 	-- Tribune (issue #248)
-	TribuneDraw = "Draw my ball",
+	TribuneDraw = "Get my ball",
 	TribuneDrawTitle = "Lucky draw",
 	TribuneEffects = {
 		Slow = "A sticky puddle that slows players down",
@@ -162,6 +170,7 @@ return {
 	},
 	TribuneThrow = "Throw",
 	TribuneHelp = "Hold, aim, release",
+	TribuneHint = "Throw balls from the stands!", -- récap d'un éliminé, au-dessus de « Stay »
 	TribuneWait = "Wait…",
 	TribuneEmpty = "No throws left: more in the next arena",
 	TribunePredict = "Who will win?",
@@ -232,19 +241,37 @@ return {
 		Figures = "TRICKS",
 		Counters = "COUNTERS",
 		Emotes = "EMOTES",
+		Chests = "CHESTS", -- coffres (#172)
 		Offers = "OFFERS", -- offres en Robux, dernier onglet
 	},
-	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
+	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY", Mythic = "MYTHIC" },
+	-- Onglet des coffres (#172) et rubrique des chances, obligatoire avant tout achat au hasard (règles Roblox).
+	ShopChests = {
+		CommonChest = "Common Chest",
+		RareChest = "Rare Chest",
+		EpicChest = "Epic Chest",
+		LegendaryChest = "Legendary Chest",
+	},
+	ShopOdds = "DROP RATES",
+	ShopOddsDetails = "DETAILS", -- la chance de chaque objet
+	ShopOddsBack = "BACK",
+	ShopOddsEach = "Each item: %s%%",
+	ShopOddsRefund = "You own them all: %d coins back", -- tout possédé dans cette rareté
+	ShopOddsPity = "Chest no. %d in a row without a legendary or mythic is guaranteed:",
+	ShopOddsStreak = "Guaranteed legendary or mythic: %d/%d", -- coffres violets d'affilée sans gros lot, sur le coffre garanti
+	ShopChestLimit = "COME BACK TOMORROW", -- limite de coffres du jour atteinte
+	ShopOddsRounded = "Rates are rounded: the total may not be exactly 100%.",
 	ShopDescriptions = {
 		Trails = "A trail that follows every dash you make.",
 		Auras = "An aura that surrounds your character, in the hub and in the arena.",
 		Figures = "A new style for your tricks.",
 		Counters = "A new look for your combo counter.",
-		Emotes = "An emote to show off in the hub and between rounds.",
+		Emotes = "An emote to show off anywhere, even in the middle of a round.",
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
 	ChestTap = "TAP!",
-	ChestMythic = "MYTHIC", -- le coffre au-dessus du légendaire (nom provisoire)
+	ChestRefund = "+%d COINS", -- il avait déjà tout de cette rareté
+	ChestMythicFound = "%s found a mythic item: %s!", -- à tout le serveur (pseudo, objet)
 	ChestContinue = "TAP TO CONTINUE",
 
 	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.
@@ -280,6 +307,7 @@ return {
 	LeaderboardTitles = { BestScore = "Best score", Wins = "Wins" },
 	LeaderboardPeriods = { Week = "This week", All = "All time" },
 	LeaderboardFree = "Up for grabs!", -- ligne sans joueur
+	PodiumTitle = "Top 3 this week", -- podium du hub : titre au-dessus du n°1, affiché en majuscules
 	PodiumFree = "This could be you!", -- podium du hub : carte d'une place libre (Controllers/Podium)
 	LeaderboardYou = "You: #%d",
 	LeaderboardNotRanked = "Not in the top %d yet",
@@ -567,12 +595,30 @@ return {
 	},
 
 	-- Hub : cadeau de connexion (Controllers/GiftMenu)
+	-- Tuto des nouveaux joueurs (#352, Controllers/Tutorial)
+	Tutorial = {
+		Start = "START HERE!",
+		Together = "PLAY WITH OTHERS!",
+		Move = "MOVE!",
+		Jump = "JUMP!",
+		Dash = "DASH!",
+		Trick = "TRICK!",
+		Nice = "NICE!",
+		Again = "TRY AGAIN!",
+		Ready = "YOU'RE READY!",
+		Skip = "SKIP",
+		Replay = "REPLAY THE TUTORIAL",
+	},
+
 	Gift = {
 		Title = "DAILY GIFT",
 		Day = "DAY %d",
 		Claim = "CLAIM",
 		Next = "Next gift in %dh %02dm",
 	},
+
+	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
+	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
 
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {

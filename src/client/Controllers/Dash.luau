@@ -200,6 +200,11 @@ local function dash()
 	Net.fireServer("Dash", direction)
 end
 
+-- Vrai pendant un dash (tuto).
+function Dash.active(): boolean
+	return os.clock() - lastDashAt < Config.Dash.Duration
+end
+
 function Dash.start()
 	local bound = ""
 	-- Touche choisie dans le menu Réglages (Controllers/Settings) ; relié de nouveau quand elle change.
