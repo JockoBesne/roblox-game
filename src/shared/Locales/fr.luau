@@ -27,8 +27,6 @@ return {
 	["Training.Limit"] = "Limite d'XP du jour atteinte : reviens demain, ou joue pour le record",
 	["Training.Weights.3"] = "%s M T",
 	["Training.Weights.4"] = "%s Md T",
-	["Training.Start"] = "S'ENTRAÎNER",
-	["Training.Stop"] = "ARRÊTER",
 	["Training.NewGear"] = "DÉBLOQUÉ !",
 	["Training.Gear.Sport.1"] = "BOIS",
 	["Training.Gear.Sport.2"] = "PIERRE",
@@ -329,6 +327,7 @@ return {
 
 	["TribuneThrow"] = "Lancer",
 	["TribuneHelp"] = "Maintiens, vise, lâche",
+	["TribuneHint"] = "Lance des balles depuis la tribune !",
 	["TribuneWait"] = "Attends…",
 	["TribuneEmpty"] = "Plus de lancers : reviens à la prochaine arène",
 	["TribunePredict"] = "Qui va gagner ?",
@@ -400,7 +399,7 @@ return {
 	["ShopDescriptions.Auras"] = "Une aura qui entoure ton personnage, au hub et dans l'arène.",
 	["ShopDescriptions.Figures"] = "Un nouveau style pour tes figures.",
 	["ShopDescriptions.Counters"] = "Un nouveau look pour ton compteur de combo.",
-	["ShopDescriptions.Emotes"] = "Une emote à montrer au hub et entre les manches.",
+	["ShopDescriptions.Emotes"] = "Une emote à montrer partout, même en pleine manche.",
 
 	["ShopCategories.Offers"] = "OFFRES",
 	["ChestTap"] = "TOUCHE !",

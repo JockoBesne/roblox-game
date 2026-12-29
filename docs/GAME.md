@@ -31,7 +31,7 @@ Le jeu est né du mélange de deux idées : un jeu de sport façon balle aux pri
 vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les bonus du second.
 
 ### Le principe
-- 4 à 8 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
+- 4 à 10 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
   et avec un dash.
 - Chaque joueur a 3 vies. À 0, il passe en tribune comme spectateur.
 - Les vagues durent 30 s et deviennent de plus en plus difficiles : balles plus rapides, nouveaux types de balles,
@@ -137,10 +137,10 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Élément | Détail | Quand |
 |---|---|---|
 | Forme | Cercle plat d'environ 60 studs de diamètre | Prototype |
-| Muret | Tout autour, porte de 4 à 8 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
+| Muret | Tout autour, porte de 4 à 10 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
 | Tribune | Autour de l'arène, accueille les éliminés | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
-| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe, une arène toutes les 5 vagues : Sport (vagues 1-5) → Forêt (6-10) → Néon (11-15) → Gladiateur (16-20) → Inferno (21-25, la victoire), #136. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 8), et des pièges au sol dans Gladiateur et Inferno : chaque arène est plus dure que la précédente (issues #72, #127) | Prototype |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe, une arène toutes les 5 vagues : Sport (vagues 1-5) → Forêt (6-10) → Néon (11-15) → Gladiateur (16-20) → Inferno (21-25, la victoire), #136. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 10), et des pièges au sol dans Gladiateur et Inferno : chaque arène est plus dure que la précédente (issues #72, #127) | Prototype |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -157,7 +157,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
 | Figure | Clic gauche ou E | Bouton rond | Y |
-| Emote (hors manche, si équipée) | G | Bouton rond | Croix vers le bas |
+| Emote (si équipée, aussi en manche) | G | Bouton rond | Croix vers le bas |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -211,11 +211,11 @@ Vitesse de course : 20.
 ## 3. Canons et balles
 
 ### Les canons *(Prototype)*
-- 4 à 8 canons selon l'arène, répartis à égale distance sur le muret :
+- 4 à 10 canons selon l'arène, répartis à égale distance sur le muret :
 
   | Arène | Sport | Forêt | Néon | Gladiateur | Inferno |
   |---|---|---|---|---|---|
-  | Canons | 4 | 6 | 7 | 8 | 8 |
+  | Canons | 4 | 6 | 7 | 8 | 10 |
 - À chaque tir, un canon au hasard vise un joueur vivant au hasard, à l'endroit où il se trouve au moment du tir
   (pas de visée qui anticipe).
 - Avertissement 0,5 s avant le tir : le canon s'allume (de la couleur du type de balle), pivote vers sa cible et
@@ -314,7 +314,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
     Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport, pompes en
+  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
     Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, de 50 par
     minute en Sport à 450 en Inferno, 60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
@@ -416,11 +416,13 @@ Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le
 
 ### Les éliminés
 À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune (pas de retour
-en jeu). Il garde les pièces déjà gagnées. Deux choix (#130, #142) :
-- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut).
-- **Petit bouton « Rejouer »** en haut à droite : retour au hub, directement dans la file d'attente.
+en jeu). Il garde les pièces déjà gagnées. Trois choix (#130, #142, #387) :
+- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut). Le récap le dit : « Throw balls
+  from the stands! », avec les 4 balles.
+- **Bouton « Rejouer »**, dans le récap et en haut à droite : retour au hub, directement dans la file d'attente.
+- **Bouton « HUB »**, dans le récap : retour au hub, sans la file.
 
-Dans les deux cas, la Coupe compte dans ses statistiques.
+Dans tous les cas, la Coupe compte dans ses statistiques.
 
 ### La tribune *(Sortie)*
 - Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
@@ -664,9 +666,9 @@ les tirs multiples, qui reviennent de plus en plus souvent :
 - tirs doubles : 20 % des tirs dès la vague 5, puis +2 points par vague au-delà de la vague 10, maximum 50 %.
 
 ### D'une arène à l'autre *(Prototype)*
-En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 8 dans l'Inferno
-(section 2). L'Inferno est passé de 10 à 8 canons pour laisser de la place à ses pièges (#127) ; si elle paraît trop
-facile au test, on remonte à 9 ou 10.
+En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 10 dans l'Inferno
+(section 2). L'Inferno garde ses 10 canons (décision de Paul, 29/12/2026) ; à revoir quand ses pièges (#127) arriveront,
+si elle paraît trop dure au test.
 
 **Pièges au sol** *(issue #127, Gwendal 13/12/2026)* : en plus des canons, les deux dernières arènes ont leur
 piège, dès leur première vague. Comme toutes les zones, il prévient **1,5 s** avant de faire mal.
@@ -1029,8 +1031,10 @@ qu'il compte :
 - Le compteur reste lisible par tous : les couleurs des paliers se voient toujours, et il ne grossit pas au point de
   cacher les balles.
 
-**Emotes** (7 objets). Utilisables dans le hub, en tribune et sur le podium, jamais pendant le jeu dans
-l'arène. Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
+**Emotes** (7 objets). Utilisables partout : hub, tribune, podium, et pendant le jeu dans l'arène
+(décision de Paul, 29/12/2026). En manche, effets et sons compris : c'est un risque
+assumé, le joueur immobile se met en danger et ses effets gênent aussi les autres.
+Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
 
 | Rareté | Ce que l'emote apporte |
 |---|---|
@@ -1201,7 +1205,7 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
 - Course, saut, dash simple, et les 2 figures sur leur propre touche (ajoutées en cours de route, issue #91)
-- 4 à 8 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
+- 4 à 10 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
 - 3 vies, invincibilité 1,5 s, passage en tribune
@@ -1286,7 +1290,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Cycle des arènes | Ordre fixe, une arène toutes les 5 vagues (une Coupe = vagues 1 à 25), trou noir entre deux arènes, hub avant et après la Coupe ; remplace le vote (issues #72, #136) | 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
-| Canons, saut et balles en l'air | 4 à 8 canons selon l'arène (4, 6, 7, 8, 8 ; Inferno passé de 10 à 8, #127), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
+| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 14 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 | Langue du jeu | Écrit en anglais, puis traduit (11 langues, #320) ; cris de combo, arènes et objets de la boutique restent en anglais | 1, 4 |
 | Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |
