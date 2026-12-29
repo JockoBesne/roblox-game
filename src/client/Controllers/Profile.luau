@@ -29,6 +29,7 @@ local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Hexagon = require(script.Parent.Hexagon)
+local ItemFilms = require(script.Parent.ItemFilms)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProfileCard = require(script.Parent.ProfileCard)
@@ -891,17 +892,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			Cartoon.paint(art, Cartoon.WINDOW)
 			Cartoon.corner(art, UDim.new(0, if compact then 6 else 12))
 			Cartoon.outline(art, 2.5)
-			local photo = Shop.IMAGES[item.id]
-			if photo then
-				local image = Instance.new("ImageLabel")
-				image.Name = "Photo"
-				image.BackgroundTransparency = 1
-				image.Image = photo
-				image.ScaleType = Enum.ScaleType.Crop
-				image.Size = UDim2.fromScale(1, 1)
-				image.Parent = art
-				Cartoon.corner(image, UDim.new(0, if compact then 6 else 12))
-			else
+			if not ItemFilms.show(art, item.id, UDim.new(0, if compact then 6 else 12)) then
 				local star = XPBar.picture(art, XPBar.STAR, Vector2.zero, 0, 1, colors)
 				star.Position = UDim2.fromScale(0.5, 0.5)
 				star.SizeConstraint = Enum.SizeConstraint.RelativeYY

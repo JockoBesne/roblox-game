@@ -10,7 +10,8 @@
 -- Onglet CHESTS (#172) : les coffres (Catalog.chests). Un coffre choisi : son affiche et ses chances (Util/ChestOdds) à la place
 -- du sosie. OpenChest demande l'achat ; le serveur tire et lance l'ouverture (Controllers/ChestOpening). Coffre en Robux :
 -- comme une offre. Onglet caché là où le hasard payant est interdit (attribut ChestsAllowed).
--- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
+-- Image de la carte : mini-film de l'objet (Controllers/ItemFilms), affiche du coffre (IMAGES), sinon un anneau de la
+-- couleur de sa rareté.
 -- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
 -- rejoue l'objet choisi en boucle.
 
@@ -27,6 +28,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local ItemFilms = require(script.Parent.ItemFilms)
 local Settings = require(script.Parent.Settings)
 local ChestOdds = require(ReplicatedStorage.Shared.Util.ChestOdds)
 local Daily = require(ReplicatedStorage.Shared.Daily)
@@ -36,7 +38,7 @@ local Robux = require(ReplicatedStorage.Shared.Robux)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
--- Photos des objets (capturées dans Studio, envoyées sur Roblox) et affiches des coffres (art/coffres), par id.
+-- Affiches des coffres (art/coffres), par id.
 local IMAGES: { [string]: string } = {
 	CommonChest = "rbxassetid://112276591785459",
 	RareChest = "rbxassetid://101679545326369",
@@ -92,8 +94,8 @@ local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appu
 local BUYING_WAIT = 60 -- secondes : au plus, entre un paiement en Robux et l'arrivée de l'objet
 local COIN_GOLD: Cartoon.Pair = { Color3.fromHex("fff3a0"), Color3.fromHex("ffa51f") }
 
--- IMAGES, RARITY, rarityTag, wallet, coin et open servent aussi au vestiaire (Controllers/Profile).
-local Shop = { Place = "Hub", IMAGES = IMAGES, RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
+-- RARITY, rarityTag, wallet, coin et open servent aussi au vestiaire (Controllers/Profile).
+local Shop = { Place = "Hub", RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
 
 -- Ouvre la boutique. Remplie par start().
 function Shop.open() end
@@ -762,7 +764,7 @@ function Shop.start()
 		outline(selected == item)
 		outlines[item.id] = outline
 
-		-- Cadre de la photo ; sans photo, un anneau de la couleur de la rareté.
+		-- Cadre de l'image ; sans image, un anneau de la couleur de la rareté.
 		local art = box(c, "Art", Color3.new(1, 1, 1), 0)
 		place(art, 0.06, 0.05, 0.88, 0.54)
 		Cartoon.paint(art, Cartoon.WINDOW)
@@ -774,7 +776,13 @@ function Shop.start()
 		place(ring, 0.5, 0.5, 0.5, 0.5)
 		Cartoon.corner(ring, UDim.new(0.5, 0))
 		Cartoon.outline(ring, if compact then 2 else 3, pair[1])
-		-- Photo créée après l'anneau, donc par-dessus : l'anneau ne se voit que si elle ne se charge pas.
+		-- Images créées après l'anneau, donc par-dessus : l'anneau ne se voit que tant qu'elles ne sont pas chargées.
+		local offer = Robux.forItem(item.id) -- lot : le film de son premier objet
+		ItemFilms.show(
+			art,
+			if Catalog.byId[item.id] or not offer then item.id else offer.items[1] or item.id,
+			UDim.new(0, if compact then 6 else 12)
+		)
 		local photo = IMAGES[item.id]
 		if photo then
 			local image = Instance.new("ImageLabel")
