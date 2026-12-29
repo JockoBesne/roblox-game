@@ -682,6 +682,17 @@ return {
 
 	["Group.Join"] = "그룹 가입하기",
 	["Group.Bonus"] = "코인 +%d%%",
+
+	["InfoPanel.Out"] = "AURA DODGE 출시!",
+	["InfoPanel.OutLine"] = "아레나 5개. 웨이브 25개. 왕관은 단 1개.",
+	["InfoPanel.New"] = "3~4주마다 새로운 콘텐츠",
+	["InfoPanel.NewLine"] = "그룹에 가입하고 소식을 놓치지 마세요!",
+	["InfoPanel.Next"] = "다음 이벤트",
+	["InfoPanel.InDays"] = "%d일 %d시간 후 시작",
+	["InfoPanel.InHours"] = "%d시간 %02d분 후 시작",
+	["InfoPanel.InMinutes"] = "%d분 후 시작",
+	["InfoPanel.Live"] = "지금 진행 중!",
+
 	["Gift.Title"] = "오늘의 선물",
 	["Gift.Day"] = "%d일차",
 	["Gift.Claim"] = "받기",

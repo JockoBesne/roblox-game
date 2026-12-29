@@ -683,6 +683,17 @@ return {
 
 	["Group.Join"] = "加入群组",
 	["Group.Bonus"] = "金币 +%d%%",
+
+	["InfoPanel.Out"] = "AURA DODGE 正式上线！",
+	["InfoPanel.OutLine"] = "5座竞技场，25波，1顶王冠。",
+	["InfoPanel.New"] = "每3-4周更新内容",
+	["InfoPanel.NewLine"] = "加入我们的群组，不错过任何更新！",
+	["InfoPanel.Next"] = "下一场活动",
+	["InfoPanel.InDays"] = "%d天%d小时后开始",
+	["InfoPanel.InHours"] = "%d小时%02d分后开始",
+	["InfoPanel.InMinutes"] = "%d分钟后开始",
+	["InfoPanel.Live"] = "正在进行！",
+
 	["Gift.Title"] = "每日礼物",
 	["Gift.Day"] = "第%d天",
 	["Gift.Claim"] = "领取",

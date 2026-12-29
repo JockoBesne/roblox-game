@@ -683,6 +683,17 @@ return {
 
 	["Group.Join"] = "انضم إلى المجموعة",
 	["Group.Bonus"] = "+%d%% عملات",
+
+	["InfoPanel.Out"] = "صدرت AURA DODGE الآن!",
+	["InfoPanel.OutLine"] = "5 ساحات. 25 موجة. تاج واحد.",
+	["InfoPanel.New"] = "جديد كل 3-4 أسابيع",
+	["InfoPanel.NewLine"] = "انضم إلى مجموعتنا حتى لا يفوتك شيء!",
+	["InfoPanel.Next"] = "الحدث القادم",
+	["InfoPanel.InDays"] = "يبدأ بعد %d ي %d س",
+	["InfoPanel.InHours"] = "يبدأ بعد %d س %02d د",
+	["InfoPanel.InMinutes"] = "يبدأ بعد %d د",
+	["InfoPanel.Live"] = "مباشر الآن!",
+
 	["Gift.Title"] = "هدية اليوم",
 	["Gift.Day"] = "اليوم %d",
 	["Gift.Claim"] = "استلم",
