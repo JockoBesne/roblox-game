@@ -379,7 +379,9 @@ return function(kit: Kit)
 		if own.fly then
 			character:WaitForChild("HumanoidRootPart")
 			character:WaitForChild("Humanoid")
-			fly()
+			if own.fly then -- coupé pendant l'attente ?
+				fly()
+			end
 		end
 	end)
 	update()

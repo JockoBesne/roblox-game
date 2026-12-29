@@ -305,7 +305,8 @@ end
 -- Balle lancée par un admin (Systems/Admin), dans la limite des balles en l'air.
 function Cannons.spawn(kind: Types.BallKind, origin: Vector3, direction: Vector3, speed: number, floorY: number?)
 	if ballCount < Config.Balls.MaxInAir then
-		launch(kind, origin, direction, speed, floorY)
+		local special = Config.Balls.Kinds[kind]
+		launch(kind, origin, direction, speed * (if special then special.Speed else 1), floorY, kind == "Bounce")
 	end
 end
 
@@ -341,12 +342,16 @@ local function step()
 	end
 	local now = workspace:GetServerTimeNow()
 	local players, roots, frames = {}, {}, {}
-	for _, player in playingPlayers() do
+	-- Hors vague (balles du menu admin) : ni touche, ni esquive comptée.
+	for _, player in if inWave() then playingPlayers() else {} do
 		local root = rootOf(player)
 		if root then
 			table.insert(players, player)
-			table.insert(roots, root.Position)
-			table.insert(frames, root.CFrame)
+			-- Géant ou minuscule (menu admin) : le corps compté garde sa taille, posé au sol.
+			local scale = (player.Character :: Model):GetScale()
+			local frame = root.CFrame - Vector3.new(0, 3 * (scale - 1), 0)
+			table.insert(roots, frame.Position)
+			table.insert(frames, frame)
 		end
 	end
 	local center = Ballistics.arena()

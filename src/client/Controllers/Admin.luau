@@ -51,6 +51,9 @@ local function onShow(kind: string, value: any)
 	end
 end
 
+-- Interfaces éteintes par l'invisibilité : seules celles-là se rallument.
+local dimmed: { [Instance]: true } = setmetatable({}, { __mode = "k" }) :: any
+
 local function paint(character: Model, hidden: boolean)
 	local amount = if hidden then 1 else 0
 	for _, item in character:GetDescendants() do
@@ -63,7 +66,14 @@ local function paint(character: Model, hidden: boolean)
 		then
 			(item :: any).LocalTransparencyModifier = amount
 		elseif item:IsA("BillboardGui") or item:IsA("Highlight") then
-			(item :: any).Enabled = not hidden
+			local gui = item :: any
+			if hidden and gui.Enabled then
+				dimmed[item] = true
+				gui.Enabled = false
+			elseif not hidden and dimmed[item] then
+				dimmed[item] = nil
+				gui.Enabled = true
+			end
 		elseif item:IsA("Humanoid") then
 			item.DisplayDistanceType = if hidden
 				then Enum.HumanoidDisplayDistanceType.None

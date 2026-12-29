@@ -7,6 +7,8 @@ local AdminState = {
 	speed = {} :: { [Player]: number? }, -- multiple de la vitesse de marche (Systems/Bonuses)
 	-- A utilisé un pouvoir sur ce serveur : ni pièces, ni couronne, ni succès, ni Coupe finie, même redevenu normal.
 	used = {} :: { [Player]: true? },
+	-- Étape passée ou canons arrêtés : cette Coupe n'entre dans les classements mondiaux pour personne.
+	cupTouched = false,
 	cannonsStopped = false, -- Systems/Cannons
 }
 

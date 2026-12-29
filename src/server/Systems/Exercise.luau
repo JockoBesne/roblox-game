@@ -12,6 +12,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
@@ -113,6 +114,9 @@ local function start(player: Player)
 end
 
 local function pay(player: Player)
+	if AdminState.used[player] then
+		return
+	end
 	PlayerData.apply(player, function(data)
 		local xp = TrainingRules.earn(data, theme(), "Afk", Daily.day(os.time()))
 		local before = player:GetAttribute("ExerciseXP")
@@ -122,6 +126,9 @@ local function pay(player: Player)
 end
 
 local function addReps(player: Player, reps: number)
+	if AdminState.used[player] then
+		return
+	end
 	PlayerData.apply(player, function(data)
 		TrainingRules.addReps(data, theme(), reps)
 		return false

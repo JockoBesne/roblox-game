@@ -161,10 +161,12 @@ local handlers: { [string]: (player: Player, value: any) -> () } = {
 	end,
 	message = message,
 	skip = function()
+		AdminState.cupTouched = true
 		Round.skip()
 	end,
 	cannons = function(_, stopped)
 		AdminState.cannonsStopped = stopped
+		AdminState.cupTouched = AdminState.cupTouched or stopped
 		ReplicatedStorage:SetAttribute("AdminCannons", stopped)
 	end,
 	clear = function()
@@ -230,7 +232,24 @@ local function onPlayerAdded(player: Player)
 	end
 end
 
+-- Plus aucun admin sur le serveur : personne ne pourrait couper les effets pour tous.
+local function calmDown()
+	for _, player in Players:GetPlayers() do
+		if Testers[player.UserId] then
+			return
+		end
+	end
+	for _, name in { "gravity", "giants", "cannons" } do
+		handlers[name](nil :: any, false)
+	end
+end
+
 function Admin.init()
+	Round.onPhaseChanged(function(_, state)
+		if state.phase == "Starting" then
+			AdminState.cupTouched = AdminState.cannonsStopped
+		end
+	end)
 	Net.on("Admin", AdminRules.valid, onRequest)
 end
 
@@ -240,6 +259,9 @@ function Admin.start()
 		task.spawn(onPlayerAdded, player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
+		if Testers[player.UserId] then
+			task.defer(calmDown)
+		end
 		sizes[player] = nil
 		AdminState.god[player] = nil
 		AdminState.free[player] = nil

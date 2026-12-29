@@ -37,6 +37,16 @@ return function(t)
 		expect.equal(valid("kick", math.huge), false)
 	end)
 
+	t.test("en vie : un admin ne retient pas la Coupe des autres, mais peut jouer seul", function()
+		local function player(alive, admin)
+			return { alive = alive, admin = admin }
+		end
+		expect.equal(RoundRules.aliveCount({ player(true, false), player(true, true) }), 1)
+		expect.equal(RoundRules.aliveCount({ player(false, false), player(true, true) }), 0)
+		expect.equal(RoundRules.aliveCount({ player(true, true) }), 1)
+		expect.equal(RoundRules.aliveCount({}), 0)
+	end)
+
 	t.test("passer l'étape : finit tout de suite, sauf avant le départ et après la fin", function()
 		local function state(phase)
 			return table.freeze({ phase = phase, wave = 3, endsAt = 50, won = false, arena = 1 })
