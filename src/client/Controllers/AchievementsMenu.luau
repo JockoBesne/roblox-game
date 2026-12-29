@@ -8,7 +8,6 @@
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
@@ -18,6 +17,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local T = Texts.Achievements
@@ -110,6 +110,8 @@ function AchievementsMenu.start()
 	end
 	local windowScale = Instance.new("UIScale")
 	windowScale.Parent = window
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
@@ -267,15 +269,15 @@ function AchievementsMenu.start()
 		elseif not entry.unlocked then
 			Cartoon.paint(action, Cartoon.GREY, true)
 			Cartoon.setText(action, T.Locked)
-			action.AutoButtonColor = false
+			Juice.enable(action, false)
 		elseif worn then
 			Cartoon.paint(action, Cartoon.BLUE, true)
 			Cartoon.setText(action, T.Remove)
-			action.AutoButtonColor = true
+			Juice.enable(action, true)
 		else
 			Cartoon.paint(action, Cartoon.GREEN, true)
 			Cartoon.setText(action, T.Wear)
-			action.AutoButtonColor = true
+			Juice.enable(action, true)
 		end
 	end
 
@@ -360,7 +362,6 @@ function AchievementsMenu.start()
 				local cell = Instance.new("TextButton")
 				cell.Name = a.id
 				cell.Text = ""
-				cell.AutoButtonColor = false
 				cell.BackgroundTransparency = 1
 				cell.LayoutOrder = order
 				cell.Parent = grid
@@ -388,6 +389,7 @@ function AchievementsMenu.start()
 				ring.Thickness = 3
 				ring.Enabled = selected == a.id
 				ring.Parent = cell
+				Juice.button(cell)
 				cell.Activated:Connect(function()
 					-- Seul le cadre change : les médaillons gardent leurs animations, la manette garde sa sélection.
 					selected = a.id
@@ -445,13 +447,16 @@ function AchievementsMenu.start()
 	end)
 
 	local release: (() -> ())? = nil
-	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local function setOpen(visible: boolean)
-		if window.Visible == visible then
+		if opened == visible then
 			return
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		if visible then
+			window.Visible = true -- avant de dessiner : la taille des cases se mesure
+		else
+			animate(false)
+		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
@@ -459,8 +464,7 @@ function AchievementsMenu.start()
 				setOpen(false)
 			end)
 			showTab("Badges")
-			windowScale.Scale = 0.92
-			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
+			animate(true)
 		else
 			local chosen = GuiService.SelectedObject
 			if chosen and chosen:IsDescendantOf(window) then
@@ -485,11 +489,11 @@ function AchievementsMenu.start()
 
 	local queued = false
 	local function later()
-		if window.Visible and not queued then
+		if opened and not queued then
 			queued = true
 			task.defer(function()
 				queued = false
-				if window.Visible then
+				if opened then
 					redraw()
 				end
 			end)
@@ -499,7 +503,7 @@ function AchievementsMenu.start()
 	player:GetAttributeChangedSignal("BestArena"):Connect(later)
 	player:GetAttributeChangedSignal("XP"):Connect(later)
 	player:GetAttributeChangedSignal("Title"):Connect(function()
-		if window.Visible and badgesPage.Visible then
+		if opened and badgesPage.Visible then
 			showDetail(Achievements.entries()) -- seul le bouton du titre change
 		end
 	end)

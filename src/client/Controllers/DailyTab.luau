@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Daily = require(ReplicatedStorage.Shared.Daily)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local PassArt = require(script.Parent.PassArt)
@@ -203,7 +204,8 @@ function DailyTab.build(page: Frame, compact: boolean, fly: (GuiObject, number, 
 			local look = if done then Cartoon.GREEN elseif slot.claimed then Cartoon.ROW else Cartoon.GREY
 			Cartoon.paint(claim, look, true)
 			Cartoon.setText(claim, if done then T.Claim elseif slot.claimed then "✓ " .. T.Done else T.Running)
-			claim.AutoButtonColor = done
+			Juice.enable(claim, done)
+			Juice.shine(claim, done)
 			if before and before.challenge == slot.challenge and slot.claimed and not before.claimed then
 				fly(claim, 5, if seasonOver() then 0 else 5)
 			end

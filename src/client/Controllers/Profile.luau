@@ -29,6 +29,7 @@ local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Hexagon = require(script.Parent.Hexagon)
+local Juice = require(script.Parent.Juice)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ProfileCard = require(script.Parent.ProfileCard)
@@ -227,8 +228,8 @@ local function borderCells(grid: ScrollingFrame, view: View, field: string): () 
 		local cell = Instance.new("TextButton")
 		cell.Name = `Border{choice}`
 		cell.Text = ""
-		cell.AutoButtonColor = false
 		cell.BorderSizePixel = 0
+		cell.AutoButtonColor = false -- verrouillée : aucune réaction
 		cell.LayoutOrder = i
 		cell.Parent = grid
 		Cartoon.corner(cell, radius)
@@ -248,6 +249,7 @@ local function borderCells(grid: ScrollingFrame, view: View, field: string): () 
 		end
 		if choice <= level then
 			marks[choice] = mark(cell)
+			Juice.button(cell)
 			cell.Activated:Connect(function()
 				Net.fireServer("SetBorder", field, choice)
 			end)
@@ -351,6 +353,7 @@ local function cardPage(page: Frame, view: View): () -> ()
 			local name = Cartoon.label(cell, "Name", Cartoon.upper(achievement.name), 15, nil, 1.5)
 			place(name, 0, 0.82, 1, 0.17)
 			marks[achievement.id] = mark(cell)
+			Juice.button(cell)
 			cell.Activated:Connect(function()
 				local current = table.find(Achievements.showcase(player), achievement.id)
 				if current then
@@ -392,6 +395,7 @@ local function cardPage(page: Frame, view: View): () -> ()
 				place(mark(cell), 0.99, -0.02, 0.2, 0.5)
 			end
 			if entry.unlocked then
+				Juice.button(cell)
 				cell.Activated:Connect(function()
 					Achievements.equipTitle(
 						if player:GetAttribute("Title") == achievement.id then "" else achievement.id
@@ -821,7 +825,6 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				end
 			end
 			local cell = Cartoon.button(slotRow, key, text, colors, if item or asking then 16 else 24)
-			cell.AutoButtonColor = false
 			place(cell, (i - 1) * 0.204, 0, 0.184, 1)
 			local label = cell:FindFirstChild("Label") :: TextLabel
 			label.TextWrapped = not (asking and rich) -- « CONFIRMER ? » sur une ligne
@@ -878,7 +881,6 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			local cell = Instance.new("TextButton")
 			cell.Name = item.id
 			cell.Text = ""
-			cell.AutoButtonColor = false
 			cell.BorderSizePixel = 0
 			cell.LayoutOrder = -(table.find(Catalog.rarities, item.rarity) :: number) * 100 + i -- plus rares d'abord
 			cell.Parent = grid
@@ -918,6 +920,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				Cartoon.outline(tag, 2)
 				place(Cartoon.label(tag, "Text", T.Equipped, 16, nil, 1.5), 0.06, 0.12, 0.88, 0.7)
 			end
+			Juice.button(cell)
 			cell.Activated:Connect(function()
 				if wornKey then
 					Net.fireServer("Unequip", wornKey)
@@ -1020,6 +1023,8 @@ function Profile.start()
 	end
 	local windowScale = Instance.new("UIScale")
 	windowScale.Parent = window
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	local headerH = if compact then 0.15 else 0.13
 	local pageHolder = box(window, "Pages") -- avant le bandeau : il passe par-dessus le fond du vestiaire
@@ -1097,13 +1102,16 @@ function Profile.start()
 
 	local release: (() -> ())? = nil
 	local removing: RBXScriptConnection? = nil
-	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	function setOpen(visible: boolean, visited: Player?)
-		if window.Visible == visible then
+		if opened == visible then
 			return
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		if visible then
+			window.Visible = true -- avant de dessiner : la taille des cases se mesure
+		else
+			animate(false)
+		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
@@ -1114,8 +1122,7 @@ function Profile.start()
 				setOpen(false) -- sinon la caméra du vestiaire resterait sur l'ancien personnage
 			end)
 			showTab("Card", visited)
-			windowScale.Scale = 0.92
-			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
+			animate(true)
 		else
 			closePage() -- d'abord : quitter le plein écran du vestiaire choisit un bouton de la page
 			local chosen = GuiService.SelectedObject

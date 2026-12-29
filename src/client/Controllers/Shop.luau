@@ -19,13 +19,13 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
 local Settings = require(script.Parent.Settings)
 local ChestOdds = require(ReplicatedStorage.Shared.Util.ChestOdds)
 local Daily = require(ReplicatedStorage.Shared.Daily)
@@ -267,8 +267,10 @@ function Shop.start()
 		limit.MaxSize = Vector2.new(1300, 716)
 		limit.Parent = window
 	end
-	local windowScale = Instance.new("UIScale")
+	local windowScale = Instance.new("UIScale") -- animé par Juice ; sizeCells en a besoin
 	windowScale.Parent = window
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	-- Bandeau jaune : titre, pièces ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
@@ -357,7 +359,8 @@ function Shop.start()
 	gridLayout.Parent = grid
 	-- Cartes aux proportions de la maquette (190 × 220), calculées en pixels sur la largeur de la grille.
 	local function sizeCells()
-		local width = grid.AbsoluteSize.X - 26 -- marges et barre de défilement, avec du jeu
+		-- Marges et barre de défilement, avec du jeu. Mesuré en taille normale : pendant l'ouverture, la fenêtre est réduite.
+		local width = grid.AbsoluteSize.X / windowScale.Scale - 26
 		local cell = math.floor((width - 14 * (columns - 1)) / columns)
 		gridLayout.CellPadding = UDim2.fromOffset(14, 16)
 		gridLayout.CellSize = UDim2.fromOffset(cell, math.floor(cell * (if compact then 1.1 else 220 / 190)))
@@ -596,7 +599,8 @@ function Shop.start()
 				actionLabel.Position = UDim2.fromScale(if withCoin then 0.56 else 0.5, 0.44)
 				actionLabel.Size = UDim2.fromScale(if withCoin then 0.72 else 0.86, 0.56)
 			end
-			action.AutoButtonColor = fill ~= Cartoon.GREY
+			Juice.enable(action, fill ~= Cartoon.GREY)
+			Juice.shine(action, fill == Cartoon.GREEN and withCoin) -- il a assez de pièces
 		end
 		if not item then -- onglet vide : plus rien à l'essai
 			character.show(nil, nil)
@@ -628,7 +632,7 @@ function Shop.start()
 		local coins = Shop.wallet(player)
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
-		if window.Visible then
+		if opened then
 			-- Lot : on montre son premier objet ; pièces et game pass : le personnage seul.
 			local offer = Robux.forItem(item.id)
 			local shown = Catalog.byId[item.id] or (offer and Catalog.byId[offer.items[1]])
@@ -709,7 +713,7 @@ function Shop.start()
 				-- 1er appui : demande confirmation, qui retombe seule après quelques secondes.
 				confirmUntil = os.clock() + CONFIRM_TIME
 				task.delay(CONFIRM_TIME + 0.05, function()
-					if window.Visible then
+					if opened then
 						showPreview()
 					end
 				end)
@@ -738,7 +742,6 @@ function Shop.start()
 		local c = Instance.new("TextButton")
 		c.Name = item.id
 		c.Text = ""
-		c.AutoButtonColor = false
 		c.LayoutOrder = order
 		c.BorderSizePixel = 0
 		c.Parent = grid
@@ -837,6 +840,7 @@ function Shop.start()
 			place(priceCoin, 0.03, 0.44, 1.05, 1.05)
 		end
 
+		Juice.button(c)
 		c.Activated:Connect(function()
 			local previous = selected
 			if previous ~= item then
@@ -991,14 +995,17 @@ function Shop.start()
 	local release: (() -> ())? = nil
 	local prompt: ProximityPrompt? = nil
 	local removing: RBXScriptConnection? = nil
-	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 	local function setOpen(visible: boolean)
-		if window.Visible == visible then
+		if opened == visible then
 			return
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		if visible then
+			window.Visible = true -- avant de dessiner : la taille des cases se mesure
+		else
+			animate(false)
+		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if prompt then
@@ -1014,8 +1021,7 @@ function Shop.start()
 			end)
 			character.start()
 			openTab(CHESTS :: any, nil) -- toujours ouverte sur les coffres ; interdits dans son pays : le premier autre onglet
-			windowScale.Scale = 0.92
-			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
+			animate(true)
 		else
 			character.stop()
 			local chosen = GuiService.SelectedObject -- manette : ne pas rester sur un bouton invisible
@@ -1045,11 +1051,11 @@ function Shop.start()
 	for _, name in { "Wallet", "Owned", "Equipped", "CoinPass", "Chests", "ChestsAllowed" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			-- Un achat change Wallet puis Owned : un seul redessin pour les deux.
-			if window.Visible and not redrawQueued then
+			if opened and not redrawQueued then
 				redrawQueued = true
 				task.defer(function()
 					redrawQueued = false
-					if window.Visible then
+					if opened then
 						redraw()
 					end
 				end)
@@ -1067,7 +1073,7 @@ function Shop.start()
 				if ok then
 					if typeof(info.PriceInRobux) == "number" then
 						prices[id] = info.PriceInRobux
-						if window.Visible then
+						if opened then
 							redraw()
 						end
 					end

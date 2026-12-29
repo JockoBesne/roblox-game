@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Juice = require(script.Parent.Juice)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local Cartoon = {}
@@ -114,7 +115,6 @@ function Cartoon.button(parent: Instance, name: string, value: string, pair: Pai
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.Text = ""
-	b.AutoButtonColor = true
 	b.BorderSizePixel = 0
 	b.Parent = parent
 	Cartoon.paint(b, pair, true)
@@ -124,6 +124,7 @@ function Cartoon.button(parent: Instance, name: string, value: string, pair: Pai
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Position = UDim2.fromScale(0.5, 0.44) -- un peu haut : la bande du relief est en bas
 	l.Size = UDim2.fromScale(0.86, 0.56)
+	Juice.button(b) -- s'enfonce, rebondit, s'éclaire
 	return b
 end
 

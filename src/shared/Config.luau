@@ -156,6 +156,7 @@ return {
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
 	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
 	Sounds = {
+		Click = { Id = "", Volume = 0.35, Speed = 1 }, -- boutons (Controllers/Juice) ; plus grave pour fermer
 		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- boules de la tribune (Controllers/TribuneDraw)
 		-- Combos (#362, Controllers/Combo et ComboEnd) : sons maison (art/sons/combos.py), famille « Rond » choisie par Gwendal.
 		-- Le numéro est le rang (ComboSteps.rank) : une ambiance par effet du compteur.

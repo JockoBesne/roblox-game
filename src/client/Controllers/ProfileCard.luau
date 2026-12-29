@@ -18,6 +18,7 @@ local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
 local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Sparkles = require(script.Parent.Sparkles)
@@ -196,7 +197,6 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		local button = Instance.new("TextButton")
 		button.Name = `Slot{i}`
 		button.Text = ""
-		button.AutoButtonColor = false
 		button.Interactable = not locked
 		button.BorderSizePixel = 0
 		place(button, 0.05 + (i - 1) * 0.31, 0.635, 0.28, 0.2)
@@ -204,6 +204,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		Cartoon.paint(button, Cartoon.ROW)
 		Cartoon.corner(button, UDim.new(0.16, 0))
 		local ring = Cartoon.outline(button, 3)
+		Juice.button(button)
 		button.Activated:Connect(function()
 			pressed.fire(i)
 		end)

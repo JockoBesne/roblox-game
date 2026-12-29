@@ -9,12 +9,12 @@ local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PassArt = require(script.Parent.PassArt)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -85,8 +85,8 @@ function GiftMenu.start()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(900, 600)
 	limit.Parent = window
-	local windowScale = Instance.new("UIScale")
-	windowScale.Parent = window
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	local headerH = 0.15
 	local header = Cartoon.header(window, headerH, radius)
@@ -163,10 +163,11 @@ function GiftMenu.start()
 			day.frame.ZIndex = if current then 2 else 1
 		end
 		Cartoon.paint(claim, if ready then Cartoon.GREEN else Cartoon.GREY, true)
-		claim.AutoButtonColor = ready
+		Juice.enable(claim, ready)
+		Juice.shine(claim, ready)
 		local minutes = math.max(math.ceil((Daily.day(now) * 86400 + 86400 - now) / 60), 0)
 		Cartoon.setText(claim, if ready then T.Claim else string.format(T.Next, minutes // 60, minutes % 60))
-		if window.Visible and taken and done == taken + 1 and not ready then
+		if opened and taken and done == taken + 1 and not ready then
 			PassArt.fly(fx, days[done].frame, purse, 8, 0) -- vient d'être pris
 		end
 		taken = done
@@ -174,13 +175,16 @@ function GiftMenu.start()
 	end
 
 	local release: (() -> ())? = nil
-	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local function setOpen(visible: boolean)
-		if window.Visible == visible then
+		if opened == visible then
 			return
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		if visible then
+			window.Visible = true -- avant de dessiner : la taille des cases se mesure
+		else
+			animate(false)
+		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
@@ -188,8 +192,7 @@ function GiftMenu.start()
 				setOpen(false)
 			end)
 			redraw()
-			windowScale.Scale = 0.92
-			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
+			animate(true)
 		else
 			local chosen = GuiService.SelectedObject
 			if chosen and chosen:IsDescendantOf(window) then

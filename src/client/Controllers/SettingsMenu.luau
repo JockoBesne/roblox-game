@@ -20,6 +20,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Freeze = require(script.Parent.Freeze)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
@@ -34,7 +35,7 @@ local SettingsMenu = {}
 local function stickToCoins(open: GuiObject, gui: ScreenGui, screen: ScreenGui, coins: GuiObject)
 	local function place()
 		local right = if screen.Enabled then coins.AbsolutePosition.X - gui.AbsolutePosition.X else gui.AbsoluteSize.X
-		open.Position = UDim2.fromOffset(right - 5, -GuiService.TopbarInset.Height / 2)
+		open.Position = UDim2.fromOffset(right - 24, -GuiService.TopbarInset.Height / 2)
 	end
 	place()
 	coins:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
@@ -163,8 +164,8 @@ function SettingsMenu.start()
 	local open = Instance.new("TextButton")
 	open.Name = "Open"
 	open.Text = ""
-	open.AnchorPoint = Vector2.new(1, 0.5)
-	open.Position = UDim2.new(1, -5, 0, -29) -- en attendant les pièces (stickToCoins)
+	open.AnchorPoint = Vector2.new(0.5, 0.5)
+	open.Position = UDim2.new(1, -24, 0, -29) -- en attendant les pièces (stickToCoins)
 	open.Size = UDim2.fromOffset(38, 38) -- 44 avec le contour, comme les pièces
 	open.BorderSizePixel = 0
 	open.Parent = gui
@@ -202,6 +203,8 @@ function SettingsMenu.start()
 	window.BorderSizePixel = 0
 	window.Visible = false
 	window.Parent = gui
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 	Cartoon.paint(window, Cartoon.WINDOW)
 	Cartoon.corner(window, UDim.new(0, 20))
 	Cartoon.outline(window, 4)
@@ -594,14 +597,14 @@ function SettingsMenu.start()
 	local release: (() -> ())? = nil
 	local editing = false -- boutons en cours de déplacement : la touche Réglages ne fait rien
 	local function setOpen(visible: boolean, save: boolean?)
-		if editing or window.Visible == visible then
+		if editing or opened == visible then
 			return
 		end
 		if visible and player:GetAttribute("Settings") == nil then
 			return -- sauvegarde pas encore chargée : fermer le menu l'écraserait avec les réglages par défaut
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		animate(visible)
 		open.Visible = not visible
 		gui.DisplayOrder = if visible then 14 else 11 -- ouverte, elle couvre les boutons des autres menus
 		capture = nil
@@ -635,11 +638,15 @@ function SettingsMenu.start()
 	saveLanguage = function() -- envoyée même inchangée : c'est aussi le nouvel essai d'un redémarrage raté
 		setOpen(false, true)
 	end
+	Juice.button(open)
 	open.Activated:Connect(function()
 		setOpen(true)
 	end)
 	-- Téléphone : la fenêtre s'efface le temps de placer les boutons, puis le menu se ferme et sauvegarde.
 	editButtons = function()
+		if not opened then
+			return -- fenêtre en train de se fermer
+		end
 		editing = true
 		window.Visible = false
 		backdrop.Visible = false
@@ -663,11 +670,11 @@ function SettingsMenu.start()
 			if capture then
 				return Enum.ContextActionResult.Pass -- la touche est peut-être celle qu'on choisit
 			end
-			if window.Visible and input.KeyCode.Name:sub(1, 4) == "DPad" then
+			if opened and input.KeyCode.Name:sub(1, 4) == "DPad" then
 				return Enum.ContextActionResult.Pass -- menu ouvert : la croix navigue, B ferme
 			end
 			if state == Enum.UserInputState.Begin then
-				setOpen(not window.Visible)
+				setOpen(not opened)
 			end
 			return Enum.ContextActionResult.Sink
 		end, false, Enum.ContextActionPriority.High.Value + 2, table.unpack(Settings.inputs("Menu")))
@@ -713,12 +720,12 @@ function SettingsMenu.start()
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		capture = nil
-		if window.Visible then
+		if opened then
 			refresh()
 		end
 	end)
 	Settings.changed.connect(function()
-		if window.Visible then
+		if opened then
 			refresh() -- les touches du déplacement apparaissent quand les scripts de Roblox sont prêts
 		end
 	end)

@@ -19,6 +19,7 @@ local Settings = require(script.Parent.Settings)
 
 export type Name =
 	"Graze"
+	| "Click"
 	| "Milestone"
 	| "ComboTrick"
 	| "ComboBreak"
@@ -262,6 +263,7 @@ function Sounds.init()
 	output.Name = "JeuSons"
 	output.Parent = SoundService
 	make(output, "Graze", Config.Sounds.Graze)
+	make(output, "Click", Config.Sounds.Click)
 	make(output, "Milestone", Config.Sounds.Milestone)
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)

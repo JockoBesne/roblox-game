@@ -40,6 +40,7 @@ function GroupButton.start()
 
 	local button = HubButtons.new(gui, "Group", T.Join, Cartoon.BLUE, workspace.CurrentCamera.ViewportSize.Y < 500)
 	button.SizeConstraint = Enum.SizeConstraint.RelativeXY
+	button.AnchorPoint, button.Position = Vector2.new(0, 0.5), UDim2.fromScale(1.08, 0.5)
 	button.Size = UDim2.fromScale(1.1, 1)
 	local join = button:FindFirstChild("Label") :: TextLabel
 	join.Position, join.Size = UDim2.fromScale(0.5, 0.27), UDim2.fromScale(0.92, 0.38)

@@ -81,7 +81,8 @@ function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoo
 
 	if at.beside then
 		b.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		b.Position = UDim2.fromScale(1.08, 0)
+		b.AnchorPoint = Vector2.new(0.5, 0.5) -- grossit autour de son milieu
+		b.Position = UDim2.fromScale(1.08 + PILL / WIDTH / 2, 0.5)
 		local emoji = b:FindFirstChild("Label") :: TextLabel
 		emoji.Size = UDim2.fromScale(0.9, 0.72)
 		return b

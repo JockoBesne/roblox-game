@@ -19,6 +19,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local DailyTab = require(script.Parent.DailyTab)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local PassArt = require(script.Parent.PassArt)
@@ -89,7 +90,6 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 	local button = Instance.new("TextButton")
 	button.Name = if gold then "Gold" else "Free"
 	button.Text = ""
-	button.AutoButtonColor = false
 	button.BorderSizePixel = 0
 	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	local height = if gold then GOLD_H else FREE_H
@@ -97,8 +97,6 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 	button.Parent = column
 	Cartoon.corner(button, UDim.new(0, if compact then 9 else 16))
 	local border = Cartoon.outline(button, if compact then 2 else 3)
-	local scale = Instance.new("UIScale")
-	scale.Parent = button
 
 	-- Récompense devant une lueur (rayons pour les grands paliers et ce qui est à prendre).
 	local art = box(button, "Art")
@@ -162,12 +160,7 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 	check.ZIndex = 4
 	place(check, 0.5, if gold then 0.5 else 0.36, if gold then 0.62 else 0.36, if gold then 0.62 else 0.36)
 
-	button.MouseEnter:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1.04 }):Play()
-	end)
-	button.MouseLeave:Connect(function()
-		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1 }):Play()
-	end)
+	Juice.button(button)
 
 	local card: Card
 	card = {
@@ -255,6 +248,8 @@ function PassMenu.start()
 	end
 	local windowScale = Instance.new("UIScale")
 	windowScale.Parent = window
+	local animateWindow = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	-- Bandeau : titre, onglets, pièces, fermer.
 	local headerH = if compact then 0.15 else 0.13
@@ -348,6 +343,7 @@ function PassMenu.start()
 
 	local claimAll = Cartoon.button(hero, "ClaimAll", "", Cartoon.GREEN, 24)
 	place(claimAll, 0.575, 0.2, 0.19, 0.6)
+	Juice.shine(claimAll, true) -- visible seulement s'il y a quelque chose à prendre
 	local buy = Cartoon.button(hero, "Buy", "", PassArt.GOLD, 24)
 	place(buy, 0.78, 0.12, 0.205, 0.76)
 	local buyScale = Instance.new("UIScale")
@@ -516,7 +512,7 @@ function PassMenu.start()
 		buyLabel.Text = text
 		buyLabel.TextWrapped = true
 		place(buyLabel, 0.62, if price.Visible then 0.28 else 0.44, 0.66, if price.Visible then 0.38 else 0.6)
-		buy.AutoButtonColor = not owned and coins >= Pass.price
+		Juice.enable(buy, not owned and coins >= Pass.price)
 	end
 
 	local function tick()
@@ -552,7 +548,7 @@ function PassMenu.start()
 		local before = state
 		state = read(player)
 		local count = badges()
-		if not window.Visible then
+		if not opened then
 			return
 		end
 		local tier = Pass.tierOf(state.Stars)
@@ -697,14 +693,28 @@ function PassMenu.start()
 		end)
 	end
 
+	-- La piste suit l'agrandissement de la fenêtre : calée une seule fois, elle serait coupée à la taille du début.
+	local aim: number? = nil
+	windowScale:GetPropertyChangedSignal("Scale"):Connect(function()
+		if aim then
+			scroller.CanvasPosition = Vector2.new(aim * windowScale.Scale, 0)
+			if windowScale.Scale == 1 then
+				aim = nil
+			end
+		end
+	end)
+
 	local release: (() -> ())? = nil
-	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local function setOpen(visible: boolean)
-		if window.Visible == visible then
+		if opened == visible then
 			return
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		if visible then
+			window.Visible = true -- avant de dessiner : la taille des cases se mesure
+		else
+			animateWindow(false)
+		end
 		openButton.Visible = not visible
 		if visible then
 			release = Freeze.hold("PassOpen", function()
@@ -718,9 +728,8 @@ function PassMenu.start()
 			animate()
 			-- Le palier atteint au milieu de la piste.
 			local x = (centers[math.max(Pass.tierOf(state.Stars), 1)] or 0) - scroller.AbsoluteSize.X / 2
-			scroller.CanvasPosition = Vector2.new(math.max(x, 0), 0)
-			windowScale.Scale = 0.92
-			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
+			aim = math.max(x, 0)
+			animateWindow(true)
 		else
 			local chosen = GuiService.SelectedObject
 			if chosen and chosen:IsDescendantOf(window) then
