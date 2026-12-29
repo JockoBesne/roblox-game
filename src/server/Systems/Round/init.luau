@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
 local TrainingTicket = require(script.Parent.Parent.TrainingTicket)
@@ -167,14 +168,20 @@ local function placeFor(player: Player): BasePart?
 	return Round.tribuneSpawn()
 end
 
+-- Un admin qui a utilisé un pouvoir ne retient pas la Coupe des autres : elle finit avec le dernier vrai joueur. Sans
+-- autre joueur au départ, il compte comme d'habitude (il essaie le jeu seul).
 local function aliveCount(): number
-	local count = 0
+	local count, admins, others = 0, 0, false
 	for player in spawnIndex do
-		if player:GetAttribute("Alive") == true then
-			count += 1
+		local alive = if player:GetAttribute("Alive") == true then 1 else 0
+		if AdminState.used[player] then
+			admins += alive
+		else
+			others = true
+			count += alive
 		end
 	end
-	return count
+	return if others then count else admins
 end
 
 -- Joueurs dont l'appareil a fini de charger : PlayerAdded arrive bien avant, écran de chargement encore affiché.
@@ -413,6 +420,11 @@ end
 -- Tous les joueurs ont choisi leur carte bonus (Systems/Bonuses) : la vague suivante arrive vite.
 function Round.endPauseSoon()
 	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
+end
+
+-- Menu admin : fin immédiate de l'étape en cours.
+function Round.skip()
+	apply(RoundRules.skip(state, workspace:GetServerTimeNow()))
 end
 
 -- Point d'apparition de la tribune de l'arène en cours (nil sans carte).

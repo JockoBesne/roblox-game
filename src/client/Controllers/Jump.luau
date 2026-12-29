@@ -136,6 +136,10 @@ local function onCharacter(character: Model)
 		return
 	end
 	setJumpHeight(humanoid)
+	-- taille changée par le menu admin (ScaleTo) : le saut garde sa hauteur
+	humanoid:GetPropertyChangedSignal("JumpHeight"):Connect(function()
+		setJumpHeight(humanoid)
+	end)
 	airJumpsUsed = 0
 	airborne, fall = false, 0
 	humanoid.StateChanged:Connect(function(_, new)

@@ -22,6 +22,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local BallAssets = require(ReplicatedStorage.Shared.Util.BallAssets)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -301,6 +302,13 @@ local function removeBall(id: number)
 	end
 end
 
+-- Balle lancée par un admin (Systems/Admin), dans la limite des balles en l'air.
+function Cannons.spawn(kind: Types.BallKind, origin: Vector3, direction: Vector3, speed: number, floorY: number?)
+	if ballCount < Config.Balls.MaxInAir then
+		launch(kind, origin, direction, speed, floorY)
+	end
+end
+
 -- Balle à fragmentation de la tribune : `count` balles partent de `at` dans toutes les directions.
 function Cannons.scatter(at: Vector3, count: number, speed: number, thrower: Player)
 	local center = Ballistics.arena()
@@ -467,7 +475,7 @@ function Cannons.start()
 	while true do
 		local state = Round.getState()
 		local now = workspace:GetServerTimeNow()
-		if state.phase ~= "Wave" then
+		if state.phase ~= "Wave" or AdminState.cannonsStopped then
 			nextShot = 0
 		elseif now >= nextShot then
 			local ok, result = pcall(fireOnce, state)

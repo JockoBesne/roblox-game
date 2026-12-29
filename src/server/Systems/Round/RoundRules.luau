@@ -175,6 +175,12 @@ function RoundRules.shortenPause(state: State, now: number, delay: number): Stat
 	return if state.phase == "Pause" then shortened(state, now + delay) else state
 end
 
+-- Menu admin : l'étape en cours finit tout de suite (rien à passer avant le départ, après la fin ou en arène libre).
+function RoundRules.skip(state: State, now: number): State
+	local waiting = state.phase == "Lobby" or state.phase == "End" or state.phase == "Free"
+	return if waiting then state else shortened(state, now)
+end
+
 -- Vrai pendant une manche (des joueurs sont dans l'arène).
 function RoundRules.isRunning(name: Types.Phase): boolean
 	return name == "Starting" or name == "Intro" or name == "Wave" or name == "Pause"
