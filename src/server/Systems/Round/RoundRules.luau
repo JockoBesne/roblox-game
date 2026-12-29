@@ -33,7 +33,8 @@ export type State = {
 }
 -- loaded : joueurs dont l'appareil a fini de charger le jeu (Player.Presence), parmi `players`.
 -- expected : taille du groupe parti ensemble du hub (données de téléportation), nil si inconnue.
-export type Counts = { players: number, loaded: number, alive: number, expected: number? }
+-- down : parmi `alive`, ceux à terre qui décident d'une seconde chance (Systems/Revive).
+export type Counts = { players: number, loaded: number, alive: number, down: number?, expected: number? }
 
 local WAITING = math.huge -- endsAt d'une salle d'attente sans joueur : pas de compte à rebours
 
@@ -153,6 +154,11 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 	if now < state.endsAt then
 		return state
 	end
+	-- Un joueur à terre n'est jamais emmené dans l'arène suivante ni en fin de Coupe : on attend sa décision.
+	local last = state.phase == "Wave" and state.wave >= c.FinalWave and not state.training
+	if (counts.down or 0) > 0 and (state.phase == "Pause" or last) then
+		return state
+	end
 	if state.phase == "Starting" then
 		return phase(state, "Intro", 1, now + c.IntroDuration)
 	elseif state.phase == "Intro" then
@@ -170,9 +176,42 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 	return phase(state, "Intro", state.wave + 1, now + c.IntroDuration)
 end
 
+-- Le temps s'arrête quand tous les joueurs en vie sont à terre : personne ne survit à une vague en réfléchissant.
+function RoundRules.hold(state: State, elapsed: number, counts: Counts): State
+	local down = counts.down or 0
+	if down == 0 or down < counts.alive or elapsed <= 0 then
+		return state
+	end
+	local copy = table.clone(state)
+	copy.endsAt += elapsed
+	return table.freeze(copy)
+end
+
 -- Tout le monde a choisi sa carte : la pause finit dans `delay` secondes (jamais plus tard que prévu).
 function RoundRules.shortenPause(state: State, now: number, delay: number): State
 	return if state.phase == "Pause" then shortened(state, now + delay) else state
+end
+
+-- Joueurs encore en vie. Un admin qui a utilisé un pouvoir ne retient pas la Coupe des autres : elle finit avec le
+-- dernier vrai joueur. Sans autre joueur au départ, il compte comme d'habitude (il essaie le jeu seul).
+function RoundRules.aliveCount(players: { { alive: boolean, admin: boolean } }): number
+	local count, admins, others = 0, 0, false
+	for _, player in players do
+		local alive = if player.alive then 1 else 0
+		if player.admin then
+			admins += alive
+		else
+			others = true
+			count += alive
+		end
+	end
+	return if others then count else admins
+end
+
+-- Menu admin : l'étape en cours finit tout de suite (rien à passer avant le départ, après la fin ou en arène libre).
+function RoundRules.skip(state: State, now: number): State
+	local waiting = state.phase == "Lobby" or state.phase == "End" or state.phase == "Free"
+	return if waiting then state else shortened(state, now)
 end
 
 -- Vrai pendant une manche (des joueurs sont dans l'arène).

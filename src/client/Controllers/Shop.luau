@@ -7,10 +7,14 @@
 -- les attributs Wallet, Owned et Equipped du joueur changent, jamais en supposant que la demande a marché.
 -- Vente en Robux (Shared/Robux) : onglet des offres (lots, pièces, game pass), et objets vendus seuls dans leur catégorie. Le
 -- bouton ouvre la fenêtre d'achat de Roblox ; le serveur donne l'achat (Systems/Purchases). Prix lus sur Roblox.
+-- Onglet CHESTS (#172) : les coffres (Catalog.chests). Un coffre choisi : son affiche et ses chances (Util/ChestOdds) à la place
+-- du sosie. OpenChest demande l'achat ; le serveur tire et lance l'ouverture (Controllers/ChestOpening). Coffre en Robux :
+-- comme une offre. Onglet caché là où le hasard payant est interdit (attribut ChestsAllowed).
 -- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un anneau de la couleur de sa rareté.
 -- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
 -- rejoue l'objet choisi en boucle.
 
+local ContentProvider = game:GetService("ContentProvider")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
@@ -24,20 +28,28 @@ local CharacterStage = require(script.Parent.CharacterStage)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
 local Settings = require(script.Parent.Settings)
+local ChestOdds = require(ReplicatedStorage.Shared.Util.ChestOdds)
+local Daily = require(ReplicatedStorage.Shared.Daily)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Robux = require(ReplicatedStorage.Shared.Robux)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
--- Photos des objets (capturées dans Studio, envoyées sur Roblox), par id d'objet.
-local IMAGES: { [string]: string } = {}
+-- Photos des objets (capturées dans Studio, envoyées sur Roblox) et affiches des coffres (art/coffres), par id.
+local IMAGES: { [string]: string } = {
+	CommonChest = "rbxassetid://112276591785459",
+	RareChest = "rbxassetid://101679545326369",
+	EpicChest = "rbxassetid://93468397337904",
+	LegendaryChest = "rbxassetid://116719638976373",
+}
 -- Couleur de chaque rareté (cartes, filtres, étiquettes) : dégradé clair → foncé.
 local RARITY: { [Catalog.Rarity]: Cartoon.Pair } = {
 	Common = Cartoon.GREEN,
 	Rare = Cartoon.BLUE,
 	Epic = Cartoon.VIOLET,
 	Legendary = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
+	Mythic = { Color3.fromHex("ff4a45"), Color3.fromHex("7d0a1c") }, -- comme le coffre mythique (ChestOpening)
 }
 -- Couleur de l'onglet de chaque catégorie (maquette Figma).
 local TAB: { [string]: Cartoon.Pair } = {
@@ -46,9 +58,11 @@ local TAB: { [string]: Cartoon.Pair } = {
 	Figures = Cartoon.GREEN,
 	Counters = Cartoon.YELLOW,
 	Emotes = Cartoon.RED,
+	Chests = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
 	Offers = Cartoon.YELLOW,
 }
 local OFFERS = "Offers" -- onglet des offres en Robux
+local CHESTS = "Chests" -- onglet des coffres
 local COIN_PASS = "CoinPass"
 local ROBUX = utf8.char(0xE002) -- symbole Robux des polices de Roblox
 
@@ -62,9 +76,20 @@ local function offerItem(id: string, rarity: Catalog.Rarity): Catalog.Item
 		price = math.huge,
 	}
 end
+-- Carte d'un coffre : même forme qu'un objet.
+local function chestItem(chest: Catalog.Chest): Catalog.Item
+	return {
+		id = chest.id,
+		name = (Texts.ShopChests :: any)[chest.id],
+		category = CHESTS :: any,
+		rarity = chest.rarity,
+		price = chest.price or math.huge,
+	}
+end
 local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
+local BUYING_WAIT = 60 -- secondes : au plus, entre un paiement en Robux et l'arrivée de l'objet
 local COIN_GOLD: Cartoon.Pair = { Color3.fromHex("fff3a0"), Color3.fromHex("ffa51f") }
 
 -- IMAGES, RARITY, rarityTag, wallet, coin et open servent aussi au vestiaire (Controllers/Profile).
@@ -129,6 +154,56 @@ local function owned(player: Player): { [string]: boolean }
 	return result
 end
 
+-- 13.9, ou 13,9 selon la langue.
+local function decimal(value: number): string
+	return (string.format("%.4g", value):gsub("%.", Texts.DecimalSeparator))
+end
+
+-- Chance de chaque objet d'un coffre, à lire avant l'achat (règles Roblox). Dans une rareté, tous ont la même chance.
+local function oddsDetails(chest: Catalog.Chest, rows: { ChestOdds.Row }, pityRows: { ChestOdds.Row }?): string
+	local lines = {}
+	for _, row in rows do
+		local names = {}
+		for _, item in row.items do
+			table.insert(names, item.name)
+		end
+		local color = RARITY[row.rarity][1]:ToHex()
+		table.insert(lines, `<font color="#{color}">{Texts.ShopRarities[row.rarity]}  {decimal(row.chance)}%</font>`)
+		if #names > 0 then
+			table.insert(lines, Texts.ShopOddsEach:format(decimal(row.chance / #names)))
+			table.insert(lines, table.concat(names, ", "))
+		else
+			table.insert(lines, Texts.ShopOddsRefund:format(chest.refund))
+		end
+		table.insert(lines, "")
+	end
+	if chest.pity and pityRows then
+		table.insert(lines, Texts.ShopOddsPity:format(chest.pity.after))
+		for _, row in pityRows do
+			local color = RARITY[row.rarity][1]:ToHex()
+			table.insert(
+				lines,
+				`<font color="#{color}">{Texts.ShopRarities[row.rarity]}  {decimal(row.chance)}%</font>  {Texts.ShopOddsEach:format(
+					decimal(row.chance / #row.items)
+				)}`
+			)
+		end
+		table.insert(lines, "")
+	end
+	table.insert(lines, Texts.ShopOddsRounded)
+	return table.concat(lines, "\n")
+end
+
+-- Coffres du joueur (attribut Chests) : violets d'affilée sans gros lot, coffres en pièces ouverts aujourd'hui.
+local function chestState(player: Player): (number, number)
+	local raw = player:GetAttribute("Chests")
+	local ok, state = pcall(HttpService.JSONDecode, HttpService, if typeof(raw) == "string" then raw else "")
+	if not ok or typeof(state) ~= "table" then
+		return 0, 0
+	end
+	return state.Streak, if state.Day == Daily.day(workspace:GetServerTimeNow()) then state.Count else 0
+end
+
 -- Première visite (attribut FirstSeen) : durée de l'offre de bienvenue.
 local function firstSeen(player: Player): number
 	local value = player:GetAttribute("FirstSeen")
@@ -163,6 +238,15 @@ function Shop.start()
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Global -- le voile (-1) et le fond (0) passent sous tout le reste
 	gui.DisplayOrder = 12 -- au-dessus du porte-monnaie et du HUD du hub, sous les récaps
 	gui.Parent = player:WaitForChild("PlayerGui")
+
+	-- Affiches des coffres téléchargées d'avance : la boutique s'ouvre dessus, même avec une connexion lente.
+	local photos: { Instance } = {}
+	for _, id in IMAGES do
+		local photo = Instance.new("ImageLabel")
+		photo.Image = id
+		table.insert(photos, photo)
+	end
+	task.spawn(ContentProvider.PreloadAsync, ContentProvider, photos)
 
 	local openButton = HubButtons.new(gui, "Shop", Texts.ShopTitle, Cartoon.YELLOW, compact)
 
@@ -344,6 +428,92 @@ function Shop.start()
 	actionCoin.AnchorPoint = Vector2.new(0, 0.5)
 	place(actionCoin, 0.05, 0.43, 0.8, 0.8)
 
+	-- Coffre choisi : posé sur le trou du personnage et ses textes, au-dessus du bouton.
+	local chestPanel = box(preview, "Chest", Cartoon.WINDOW[1]:Lerp(Cartoon.WINDOW[2], 0.5), 0)
+	chestPanel.Position = UDim2.new(0.04, -2, stageY, -2)
+	chestPanel.Size = UDim2.new(0.92, 4, 0.81, 4)
+	local photoH, oddsH = if compact then 0.2 else 0.36, if compact then 0.13 else 0.09
+	local chestPhoto = Instance.new("ImageLabel")
+	chestPhoto.Name = "Photo"
+	chestPhoto.BackgroundTransparency = 1
+	chestPhoto.ScaleType = Enum.ScaleType.Crop
+	chestPhoto.Parent = chestPanel
+	place(chestPhoto, 0.01, 0.01, 0.98, photoH)
+	Cartoon.corner(chestPhoto, UDim.new(0, if compact then 8 else 14))
+	Cartoon.outline(chestPhoto, 3)
+	local chestStreak = Cartoon.label(chestPanel, "Streak", "", 18, Cartoon.YELLOW[1], 3) -- garantie du violet, sur la photo
+	place(chestStreak, 0.04, photoH - 0.07, 0.92, 0.07)
+	local chestName = Cartoon.label(chestPanel, "Name", "", 32, nil, 3)
+	place(chestName, 0.03, photoH + 0.025, 0.94, 0.09)
+	local oddsY = photoH + 0.13
+	local oddsTitle = Cartoon.label(chestPanel, "OddsTitle", Texts.ShopOdds, 20, Cartoon.YELLOW[1])
+	oddsTitle.TextXAlignment = Enum.TextXAlignment.Left
+	place(oddsTitle, 0.03, oddsY + 0.01, 0.54, oddsH - 0.02)
+	local oddsButton = Cartoon.button(chestPanel, "Details", "", Cartoon.BLUE, 16)
+	place(oddsButton, 0.62, oddsY, 0.36, oddsH)
+	local oddsRows = box(chestPanel, "Rows", Color3.new(), 1)
+	place(oddsRows, 0.02, oddsY + oddsH + 0.02, 0.96, 0.97 - oddsY - oddsH)
+	local oddsList = Instance.new("ScrollingFrame")
+	oddsList.Name = "List"
+	oddsList.BackgroundTransparency = 1
+	oddsList.BorderSizePixel = 0
+	oddsList.Position, oddsList.Size = oddsRows.Position, oddsRows.Size
+	oddsList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	oddsList.CanvasSize = UDim2.new()
+	oddsList.ScrollBarThickness = 6
+	oddsList.ScrollBarImageColor3 = Cartoon.YELLOW[1]
+	oddsList.ScrollingDirection = Enum.ScrollingDirection.Y
+	oddsList.Parent = chestPanel
+	local oddsText = Instance.new("TextLabel")
+	oddsText.Name = "Text"
+	oddsText.BackgroundTransparency = 1
+	oddsText.AutomaticSize = Enum.AutomaticSize.Y
+	oddsText.Size = UDim2.new(1, -10, 0, 0) -- place de la barre de défilement
+	oddsText.FontFace = Cartoon.FONT
+	oddsText.TextSize = if compact then 12 else 15
+	oddsText.TextColor3 = Cartoon.MUTED
+	oddsText.TextWrapped = true
+	oddsText.TextXAlignment = Enum.TextXAlignment.Left
+	oddsText.RichText = true
+	oddsText.Parent = oddsList
+	local details = false -- la chance de chaque objet, à la place des raretés
+
+	local function drawChest(chest: Catalog.Chest)
+		local mine = owned(player)
+		local streak = chestState(player)
+		local rows = ChestOdds.rows(chest, mine, ChestOdds.guaranteed(chest, streak)) -- celles du prochain coffre
+		local pityRows = if chest.pity then ChestOdds.rows(chest, mine, true) else nil
+		if pityRows and pityRows[1] and pityRows[1].rarity == "Epic" then
+			pityRows = nil -- il a déjà tout ce que la garantie donne
+		end
+		chestStreak.Visible = pityRows ~= nil and #rows > 0
+		if chest.pity then
+			chestStreak.Text = Texts.ShopOddsStreak:format(math.min(streak, chest.pity.after - 1), chest.pity.after)
+		end
+		chestPhoto.Image = IMAGES[chest.id] or ""
+		chestName.Text = Cartoon.upper((Texts.ShopChests :: any)[chest.id])
+		Cartoon.setText(oddsButton, if details then Texts.ShopOddsBack else Texts.ShopOddsDetails)
+		oddsRows.Visible, oddsList.Visible = not details, details
+		oddsText.Text = oddsDetails(chest, rows, pityRows)
+		oddsRows:ClearAllChildren()
+		oddsButton.Visible = #rows > 0
+		if #rows == 0 then -- il a tout ce que le coffre contient
+			oddsRows.Visible, oddsList.Visible = true, false
+			place(Cartoon.label(oddsRows, "AllOwned", Texts.ShopStateOwned, 24), 0, 0.3, 1, 0.3)
+		end
+		local count = math.max(#rows, 3) -- une ligne seule garde une hauteur normale
+		for n, entry in rows do
+			local row = box(oddsRows, entry.rarity, Color3.new(1, 1, 1), 0)
+			place(row, 0, (n - 1) / count, 1, 0.88 / count)
+			Cartoon.paint(row, Cartoon.ROW)
+			Cartoon.corner(row, UDim.new(0.3, 0))
+			place(Shop.rarityTag(row, entry.rarity), 0.03, 0.08, 0.5, 0.84)
+			local value = Cartoon.label(row, "Chance", `{decimal(entry.chance)}%`, 22)
+			value.TextXAlignment = Enum.TextXAlignment.Right
+			place(value, 0.54, 0.1, 0.42, 0.8)
+		end
+	end
+
 	local soon = Cartoon.label(catalog, "Soon", Texts.ShopEmpty, 34, Cartoon.MUTED, 0)
 	place(soon, 0.1, 0.4, 0.8, 0.15)
 
@@ -351,7 +521,7 @@ function Shop.start()
 	local offers: { Catalog.Item } = {}
 	local prices: { [string]: number } = {}
 	for _, offer in Robux.offers do
-		if offer.product ~= 0 and not Catalog.byId[offer.id] then
+		if offer.product ~= 0 and not offer.chest and not Catalog.byId[offer.id] then
 			table.insert(
 				offers,
 				offerItem(offer.id, if offer.coins == 0 then "Epic" elseif offer.days then "Rare" else "Common")
@@ -369,6 +539,13 @@ function Shop.start()
 		end
 	end
 
+	local chests: { Catalog.Item } = {}
+	local chestById: { [string]: Catalog.Chest } = {}
+	for _, chest in Catalog.chests do
+		table.insert(chests, chestItem(chest))
+		chestById[chest.id] = chest
+	end
+
 	-- L'objet se vend en Robux (offre du serveur, ou game pass).
 	local function inRobux(item: Catalog.Item): boolean
 		return item.id == COIN_PASS or Robux.forItem(item.id) ~= nil
@@ -383,6 +560,7 @@ function Shop.start()
 	local currentRarity: Catalog.Rarity? = nil -- nil : toutes
 	local selected: Catalog.Item? = nil
 	local confirmUntil = 0
+	local buying: { [number]: number } = {} -- produit payé dont l'objet n'est pas arrivé → heure où on n'attend plus
 	local tabButtons: { [string]: TextButton } = {}
 	local outlines: { [string]: (boolean) -> () } = {} -- contour de chaque carte affichée, par id
 	local redrawQueued = false
@@ -405,6 +583,7 @@ function Shop.start()
 		currentCategory = category
 		currentRarity = nil
 		selected = item
+		details = false
 		confirmUntil = 0
 		grid.CanvasPosition = Vector2.zero -- chaque onglet s'ouvre en haut de sa liste
 		redraw()
@@ -412,11 +591,48 @@ function Shop.start()
 
 	local function showPreview()
 		local item = selected
-		for _, part in { itemName, tagHolder, description, action } :: { GuiObject } do
-			part.Visible = item ~= nil -- le personnage reste : son cadre bouche le trou de la fenêtre
+		local chest = item and chestById[item.id]
+		for _, part in { itemName, tagHolder, description } :: { GuiObject } do
+			part.Visible = item ~= nil and not chest -- le personnage reste : son cadre bouche le trou de la fenêtre
+		end
+		action.Visible = item ~= nil
+		stage.Visible, chestPanel.Visible = not chest, chest ~= nil
+		local function setAction(fill: Cartoon.Pair, label: string, withCoin: boolean)
+			Cartoon.paint(action, fill, true)
+			Cartoon.setText(action, label)
+			actionCoin.Visible = withCoin
+			local actionLabel = action:FindFirstChild("Label") :: TextLabel?
+			if actionLabel then -- décalé à droite quand la pièce est là
+				actionLabel.Position = UDim2.fromScale(if withCoin then 0.56 else 0.5, 0.44)
+				actionLabel.Size = UDim2.fromScale(if withCoin then 0.72 else 0.86, 0.56)
+			end
+			action.AutoButtonColor = fill ~= Cartoon.GREY
 		end
 		if not item then -- onglet vide : plus rien à l'essai
 			character.show(nil, nil)
+			return
+		end
+		if chest then
+			character.show(nil, nil)
+			drawChest(chest)
+			local missing = item.price - Shop.wallet(player)
+			local _, today = chestState(player)
+			if #ChestOdds.rows(chest, owned(player)) == 0 then
+				setAction(Cartoon.GREY, Cartoon.upper(Texts.ShopStateOwned), false)
+			elseif inRobux(item) then
+				setAction(Cartoon.GREEN, robuxLabel(item), false)
+			elseif not chest.price then
+				setAction(Cartoon.GREY, Texts.ShopEmpty, false)
+			elseif today >= Catalog.chestsPerDay then
+				setAction(Cartoon.GREY, Texts.ShopChestLimit, false)
+			elseif missing > 0 then
+				-- Jamais de pièces en Robux proposées ici : ce serait juste après l'ouverture d'un coffre (GAME.md).
+				setAction(Cartoon.GREY, Texts.ShopNotEnough, false)
+			elseif os.clock() < confirmUntil then
+				setAction(Cartoon.YELLOW, `{Texts.ShopConfirm}  {item.price}`, true)
+			else
+				setAction(Cartoon.GREEN, `{Texts.ShopBuy}  {item.price}`, true)
+			end
 			return
 		end
 		local coins = Shop.wallet(player)
@@ -454,21 +670,30 @@ function Shop.start()
 		elseif os.clock() < confirmUntil then
 			fill, label = Cartoon.YELLOW, `{Texts.ShopConfirm}  {item.price}`
 		end
-		Cartoon.paint(action, fill, true)
-		Cartoon.setText(action, label)
-		actionCoin.Visible = withCoin
-		local actionLabel = action:FindFirstChild("Label") :: TextLabel?
-		if actionLabel then -- décalé à droite quand la pièce est là
-			actionLabel.Position = UDim2.fromScale(if withCoin then 0.56 else 0.5, 0.44)
-			actionLabel.Size = UDim2.fromScale(if withCoin then 0.72 else 0.86, 0.56)
-		end
-		action.AutoButtonColor = fill ~= Cartoon.GREY
+		setAction(fill, label, withCoin)
 	end
+
+	oddsButton.Activated:Connect(function()
+		details = not details
+		oddsList.CanvasPosition = Vector2.zero
+		showPreview()
+	end)
 
 	action.Activated:Connect(function()
 		local item = selected
 		if not item or player:GetAttribute("Owned") == nil then
 			return -- sauvegarde pas encore chargée : il paierait peut-être un objet qu'il a déjà
+		end
+		local chest = chestById[item.id]
+		if chest then
+			local _, today = chestState(player)
+			if
+				#ChestOdds.rows(chest, owned(player)) == 0
+				or (not chest.price and not inRobux(item))
+				or (chest.price and today >= Catalog.chestsPerDay)
+			then
+				return
+			end
 		end
 		local key = Equipped.keyOf(Equipped.decode(player:GetAttribute("Equipped")), item.id)
 		if key then
@@ -480,11 +705,16 @@ function Shop.start()
 				MarketplaceService:PromptGamePassPurchase(player, Robux.coinPass)
 			end
 		elseif inRobux(item) then
-			MarketplaceService:PromptProductPurchase(player, (Robux.forItem(item.id) :: Robux.Offer).product)
+			local offer = Robux.forItem(item.id) :: Robux.Offer
+			-- Payé, mais pas encore reçu : ne pas le laisser payer deux fois (les pièces, elles, se rachètent).
+			local once = offer.chest ~= nil or #offer.items > 0
+			if not (once and os.clock() < (buying[offer.product] or 0)) then
+				MarketplaceService:PromptProductPurchase(player, offer.product)
+			end
 		elseif Shop.wallet(player) >= item.price then
 			if os.clock() < confirmUntil then
 				confirmUntil = 0
-				Net.fireServer("Buy", item.id)
+				Net.fireServer(if chest then "OpenChest" else "Buy", item.id)
 			else
 				-- 1er appui : demande confirmation, qui retombe seule après quelques secondes.
 				confirmUntil = os.clock() + CONFIRM_TIME
@@ -494,7 +724,7 @@ function Shop.start()
 					end
 				end)
 			end
-		else
+		elseif not chest then
 			local pack = coinPack(item.price - Shop.wallet(player))
 			if pack then
 				openTab(OFFERS :: any, pack)
@@ -502,6 +732,15 @@ function Shop.start()
 			end
 		end
 		showPreview()
+	end)
+
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, product, bought)
+		if userId == player.UserId and bought then
+			buying[product] = os.clock() + BUYING_WAIT
+		end
+	end)
+	player:GetAttributeChangedSignal("Owned"):Connect(function()
+		table.clear(buying) -- reçu
 	end)
 
 	local function card(item: Catalog.Item, order: number, mine: { [string]: boolean }, equipped: { [string]: string })
@@ -596,6 +835,9 @@ function Shop.start()
 		elseif inRobux(item) then
 			Cartoon.paint(state, Cartoon.GREEN, true)
 			stateText.Text = robuxLabel(item)
+		elseif item.price == math.huge then -- coffre en Robux, pas encore en vente
+			Cartoon.paint(state, Cartoon.ROW, true)
+			stateText.Text = Texts.ShopEmpty
 		else
 			Cartoon.paint(state, Cartoon.GREEN, true)
 			stateText.Text = tostring(item.price)
@@ -614,6 +856,7 @@ function Shop.start()
 				end
 				outline(true)
 				selected = item
+				details = false
 				confirmUntil = 0
 				showPreview()
 			end
@@ -622,6 +865,9 @@ function Shop.start()
 
 	local function visibleItems(): { Catalog.Item }
 		local list = {}
+		if currentCategory == CHESTS :: any then
+			return chests
+		end
 		if currentCategory == OFFERS :: any then
 			local mine, now = owned(player), workspace:GetServerTimeNow()
 			for _, item in offers do
@@ -680,7 +926,7 @@ function Shop.start()
 				19
 			)
 			chip.LayoutOrder = order
-			chip.Size = UDim2.fromScale(if compact then 0.185 else 0.19, 0.94)
+			chip.Size = UDim2.fromScale(math.min(if compact then 0.185 else 0.19, 1 / #entries - 0.012), 0.94)
 			setActive(chip, rarity == currentRarity)
 			if not rarity then -- ALL : texte foncé sur blanc
 				local word = chip:FindFirstChild("Label") :: TextLabel?
@@ -702,6 +948,11 @@ function Shop.start()
 
 	function redraw()
 		purseText.Text = tostring(Shop.wallet(player))
+		local allowed = player:GetAttribute("ChestsAllowed") == true
+		tabButtons[CHESTS].Visible = allowed
+		if currentCategory == CHESTS :: any and not allowed then
+			currentCategory = Catalog.categories[1]
+		end
 		for name, tab in tabButtons do
 			setActive(tab, name == currentCategory)
 		end
@@ -726,6 +977,7 @@ function Shop.start()
 	end
 
 	local categories: { Catalog.Category } = table.clone(Catalog.categories)
+	table.insert(categories, 1, CHESTS :: any) -- en premier : c'est ce qu'on veut montrer (Paul, 28/12)
 	if #offers > 0 then
 		table.insert(categories, OFFERS :: any)
 	end
@@ -738,7 +990,7 @@ function Shop.start()
 			22
 		)
 		tab.LayoutOrder = order
-		tab.Size = UDim2.fromScale(1, if compact then (if #categories > 5 then 0.14 else 0.15) else 0.12)
+		tab.Size = UDim2.fromScale(1, math.min(if compact then 0.15 else 0.12, 1 / #categories - 0.025))
 		tab.Activated:Connect(function()
 			openTab(category :: Catalog.Category, nil)
 		end)
@@ -767,12 +1019,11 @@ function Shop.start()
 			release = Freeze.hold("ShopOpen", function()
 				setOpen(false)
 			end)
-			confirmUntil = 0
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)
 			character.start()
-			redraw()
+			openTab(CHESTS :: any, nil) -- toujours ouverte sur les coffres ; interdits dans son pays : le premier autre onglet
 			windowScale.Scale = 0.92
 			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
 		else
@@ -801,7 +1052,7 @@ function Shop.start()
 	backdrop.Activated:Connect(function()
 		setOpen(false)
 	end)
-	for _, name in { "Wallet", "Owned", "Equipped", "CoinPass" } do
+	for _, name in { "Wallet", "Owned", "Equipped", "CoinPass", "Chests", "ChestsAllowed" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			-- Un achat change Wallet puis Owned : un seul redessin pour les deux.
 			if window.Visible and not redrawQueued then
@@ -816,17 +1067,23 @@ function Shop.start()
 		end)
 	end
 
-	-- Prix en Robux : demandés une fois à Roblox, qui les adapte à chaque joueur. Raté : le bouton dit seulement BUY.
+	-- Prix en Robux : demandés à Roblox (3 essais), qui les adapte à chaque joueur. Raté : le bouton dit seulement BUY.
 	local function price(id: string, number: number, kind: Enum.InfoType)
 		task.spawn(function()
-			local ok, info = pcall(function()
-				return MarketplaceService:GetProductInfoAsync(number, kind)
-			end)
-			if ok and typeof(info.PriceInRobux) == "number" then
-				prices[id] = info.PriceInRobux
-				if window.Visible then
-					redraw()
+			for try = 1, 3 do
+				local ok, info = pcall(function()
+					return MarketplaceService:GetProductInfoAsync(number, kind)
+				end)
+				if ok then
+					if typeof(info.PriceInRobux) == "number" then
+						prices[id] = info.PriceInRobux
+						if window.Visible then
+							redraw()
+						end
+					end
+					return
 				end
+				task.wait(3 * try)
 			end
 		end)
 	end

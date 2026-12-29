@@ -24,6 +24,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Ticket = require(script.Ticket)
 local Analytics = require(script.Parent.Parent.Analytics)
 local Travel = require(script.Parent.Parent.Travel)
+local PlayerData = require(script.Parent.PlayerData)
 
 type Ticket = Ticket.Ticket
 
@@ -114,6 +115,9 @@ end
 local function join(player: Player)
 	if departing[player] or tickets[player] or joining[player] then
 		return
+	end
+	if player:GetAttribute("Tutorial") == 0 then
+		return -- nouveau joueur : le portail lance d'abord le tuto (Controllers/Tutorial)
 	end
 	joining[player] = true
 	local newId = HttpService:GenerateGUID(false) -- un id neuf = un serveur de partie neuf, s'il faut un ticket neuf
@@ -234,14 +238,21 @@ function Queue.init()
 			return
 		end
 		if data.queue == true then
-			join(player)
+			-- Une fois le hub affiché : PlayerAdded arrive bien avant sur téléphone, le compte à rebours défilait pendant
+			-- le chargement et le joueur repartait sans avoir vu le hub (ni pu quitter la file).
+			while player.Parent == Players and player.Presence ~= Enum.PlayerPresence.Connected do
+				task.wait(TICK)
+			end
+			if player.Parent == Players then
+				join(player)
+			end
 		elseif data.failed == true then -- renvoyé par une partie (Systems/HubReturn)
 			warnFailed(player)
 		end
 	end
 	Players.PlayerAdded:Connect(onJoined)
 	for _, player in Players:GetPlayers() do
-		onJoined(player)
+		task.spawn(onJoined, player) -- peut attendre la fin du chargement
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		leave(player)
@@ -284,6 +295,11 @@ function Queue.start()
 				player:SetAttribute("InQueue", false)
 				departing[player] = true
 				queued[player] = true
+				PlayerData.apply(player, function(data) -- première partie : plus de flèches au hub
+					local first = data.Tutorial < 2
+					data.Tutorial = 2
+					return first
+				end)
 			end
 			publish()
 			local options = Instance.new("TeleportOptions")

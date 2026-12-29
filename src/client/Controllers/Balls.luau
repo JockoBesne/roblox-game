@@ -1,7 +1,7 @@
 --!strict
 -- Affiche les balles envoyées par le serveur (BallFired) : même trajectoire que le serveur (Shared.Util.Ballistics),
 -- à partir de l'heure de tir. Affichage seulement : c'est le serveur qui décide des touches.
--- - BallPopped : la balle a touché un joueur, elle éclate.
+-- - BallPopped : la balle a touché un joueur, elle éclate. Tempête d'aura : elle attend d'abord son éclair (AuraStormFx).
 -- - Bord de l'arène (expiresAt, calculé par le serveur) : la balle disparaît.
 -- - Fin de vague : toutes les balles éclatent.
 -- Modèles : ceux de l'arène en cours (Shared.Util.BallAssets, contrat de #26), sinon sphères colorées.
@@ -13,20 +13,33 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BallAssets = require(ReplicatedStorage.Shared.Util.BallAssets)
+local AuraStormFx = require(script.Parent.AuraStormFx)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-type Shown = { part: BasePart, data: Types.BallFired, spin: CFrame?, shadow: BasePart?, floorY: number }
+type Shown = {
+	part: BasePart,
+	data: Types.BallFired,
+	spin: CFrame?,
+	shadow: BasePart?,
+	floorY: number,
+	still: boolean?, -- Tempête d'aura : figée, elle attend son éclair
+}
 
-local Balls = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
+local Balls = {} -- partie, et hub pour le tuto (Controllers/Tutorial)
 
 local TRAIL_TIME = 1 -- secondes laissées aux particules et traînées pour finir après la balle
 local SHADOW_HEIGHT = 0.1 -- au-dessus du sol et de ses taches de décor
 
 local shown: { [number]: Shown } = {}
 local folder: Folder? = nil
+
+local function viewScale(kind: Types.BallKind): number
+	local special = Config.Balls.Kinds[kind]
+	return special and special.ViewScale or 1
+end
 
 local function makePart(kind: Types.BallKind): BasePart
 	local template = BallAssets.find("Ball" .. kind)
@@ -54,6 +67,16 @@ local function makePart(kind: Types.BallKind): BasePart
 			trail.Parent = sphere
 		end
 		part = sphere
+	end
+	local scale = viewScale(kind)
+	if scale ~= 1 then
+		-- Seul Model sait agrandir d'un coup la pièce, ses soudures, ses attaches et ses particules.
+		local model = Instance.new("Model")
+		part.Parent = model
+		model.PrimaryPart = part
+		model:ScaleTo(scale)
+		part.Parent = nil
+		model:Destroy()
 	end
 	part.Anchored = true
 	part.CanCollide = false
@@ -133,7 +156,7 @@ local function onFired(data: Types.BallFired)
 	local template = BallAssets.find("BallShadow")
 	local shadow = if template and template:IsA("BasePart") then template:Clone() else nil
 	if shadow then
-		local scale = Ballistics.radius(data.kind) / Config.Balls.Radius
+		local scale = Ballistics.radius(data.kind) * viewScale(data.kind) / Config.Balls.Radius
 		shadow.Size = Vector3.new(shadow.Size.X * scale, shadow.Size.Y, shadow.Size.Z * scale)
 		shadow.Position = Vector3.new(data.origin.X, floorY, data.origin.Z)
 		shadow.Parent = folder
@@ -152,6 +175,9 @@ local function update()
 	local now = workspace:GetServerTimeNow()
 	for id, ball in shown do
 		local d = ball.data
+		if ball.still then
+			continue
+		end
 		if now >= d.expiresAt then
 			remove(id, nil)
 		else
@@ -174,6 +200,11 @@ local function update()
 	end
 end
 
+-- Tuto : une balle qui n'existe que chez ce joueur (id négatif). `data` reste lu à chaque image : la changer guide la
+-- balle.
+Balls.show = onFired
+Balls.remove = remove
+
 function Balls.start()
 	local newFolder = Instance.new("Folder")
 	newFolder.Name = "Balls"
@@ -182,7 +213,15 @@ function Balls.start()
 
 	Net.onClient("BallFired", onFired)
 	Net.onClient("BallPopped", function(id: number, position: Vector3)
-		remove(id, position)
+		local ball = shown[id]
+		local at = if ball then ball.part.Position else position -- là où on la voit : avec du ping, elle est plus loin
+		local wait = if ball then AuraStormFx.catch(ball.part, at) else nil
+		if ball and wait then
+			ball.still = true
+			task.delay(wait, remove, id, at)
+		else
+			remove(id, position)
+		end
 	end)
 	-- Bonus Œil de lynx : un canon me vise, avant que tout le monde le voie s'allumer. Lueur sur sa bouche jusqu'au tir.
 	Net.onClient("CannonWarning", function(muzzle: Vector3, color: Color3)

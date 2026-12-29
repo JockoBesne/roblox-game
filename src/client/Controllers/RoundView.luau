@@ -59,8 +59,8 @@ end
 -- Récap de sa Coupe (Systems/RunStats) : à l'élimination, ou à la fin pour ceux encore en jeu.
 local function onRunStats()
 	local raw = player:GetAttribute("RunStats")
-	if typeof(raw) ~= "string" then
-		return
+	if typeof(raw) ~= "string" or number(player, "ReviveUntil") > 0 then
+		return -- à terre, seconde chance en cours (Systems/Revive) : sa Coupe n'est pas finie
 	end
 	local ok, run = pcall(HttpService.JSONDecode, HttpService, raw)
 	if ok and typeof(run) == "table" then

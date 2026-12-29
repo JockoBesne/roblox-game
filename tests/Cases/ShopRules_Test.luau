@@ -4,6 +4,7 @@ return function(t)
 	local ShopRules = require(ServerScriptService.Server.Systems.Shop.ShopRules)
 	local PlayerDataRules = require(ServerScriptService.Server.Systems.PlayerData.PlayerDataRules)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
+	local ChestOdds = require(game:GetService("ReplicatedStorage").Shared.Util.ChestOdds)
 	local expect = t.expect
 
 	t.test("catalogue : ids uniques, prix de leur rareté, catégories connues", function()
@@ -111,7 +112,7 @@ return function(t)
 		expect.equal(data.Coins, 5000000)
 		expect.equal(data.Wins, 3)
 		for _, item in Catalog.all do
-			expect.truthy(ShopRules.equip(data, item.id))
+			expect.equal(ShopRules.equip(data, item.id), item.id ~= Catalog.gift)
 		end
 		expect.truthy(ShopRules.setEmote(data, 5, "Clap"))
 		expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 500))
@@ -119,6 +120,24 @@ return function(t)
 		expect.equal(data.Equipped.Auras, "EclipseAura")
 		expect.equal(data.CardBorder, 500)
 		expect.truthy(data.Pass.Gold)
+	end)
+
+	t.test("aura cadeau : à son seul compte, dans aucun coffre", function()
+		local data = PlayerDataRules.template()
+		PlayerDataRules.giveGift(data, 123, nil)
+		PlayerDataRules.giveGift(data, 123, "")
+		PlayerDataRules.giveGift(data, 123, "1234")
+		expect.falsy(data.Owned[Catalog.gift])
+		PlayerDataRules.giveGift(data, 123, "123")
+		PlayerDataRules.sanitize(data)
+		expect.truthy(ShopRules.equip(data, Catalog.gift))
+		for _, chest in Catalog.chests do
+			for rarity in chest.odds do
+				for _, item in ChestOdds.pool(chest, rarity) do
+					expect.truthy(item.id ~= Catalog.gift)
+				end
+			end
+		end
 	end)
 
 	t.test("emotes : équiper remplit les emplacements ouverts, puis remplace le premier", function()

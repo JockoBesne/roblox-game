@@ -173,8 +173,9 @@ Deux endroits, selon que le code s'en sert ou non :
 Contrats entre le code et les visuels :
 - Le code retrouve les objets **par leur nom** : un nom donné dans une issue ne change pas sans l'accord du chef
   technique (question en commentaire de l'issue).
-- **Taille visible = taille utilisée par le code** : une balle de 3 studs touche à 3 studs. Plus grosse à l'écran
-  que pour le serveur, elle donnerait des touches injustes.
+- **Taille visible = taille utilisée par le code**, sauf pour les balles : elles peuvent paraître plus grosses que leur
+  zone de touche, jamais l'inverse (décision de Paul, 29/12/2026 : jeu plus facile, balles bien visibles). Réglages :
+  `HitTolerance` et `ViewScale` dans `Config.Balls`. Les modèles gardent leur taille (3 studs pour la balle normale).
 - Effets et décor : `CanCollide`, `CanTouch` et `CanQuery` désactivés sauf si l'issue dit le contraire ; décor ancré
   (`Anchored`).
 - Mobile d'abord : peu de pièces et de particules, textures légères ; vérifier la fluidité en simulateur de téléphone.

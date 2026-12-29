@@ -205,3 +205,40 @@ def person(bm, m, right, left, knee: float = 0.1, stride: float = 0.16):
         limb(bm, at(*arm[0]), at(*arm[1]), r0=0.07, r1=0.05, segs=8)
         ball(bm, at(*arm[1]), 0.07, segs=8, rings=6)
     ball(bm, at(0, -0.02, 1.68), (0.105, 0.12, 0.135))
+
+
+# --- Ajouts pour Forest et Néon (#310) -----------------------------------------------------------------------------------
+def fin(bm, spine, half, side, thick: float, m=I):
+    """Feuille, plume, nageoire ou aile : suit spine, demi-largeur half[i] dans la direction side, bombée de thick au milieu."""
+    pts, side, rings = [V(q) for q in spine], V(side).normalized(), []
+    for i, (q, w) in enumerate(zip(pts, half)):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        s = (side - d * side.dot(d)).normalized()
+        n, w = d.cross(s), max(w, 0.004)
+        k = thick * min(1, w / max(half) * 1.6)
+        rings.append([q - s * w, q + n * k, q + s * w, q - n * k])
+    loft(bm, rings, m)
+
+
+def hull(bm, outline, y0: float, y1: float, c: float = 0.04, k: float = 0.92, m=I):
+    """Plaque épaisse aux bords cassés (carrosserie, blindage) : contour (x, z), de y0 à y1, biseau de profondeur c."""
+    cx, cz = (sum(q[i] for q in outline) / len(outline) for i in (0, 1))
+    small = [(cx + (x - cx) * k, cz + (z - cz) * k) for x, z in outline]
+    loft(bm, [[(x, y, z) for x, z in pts] for y, pts in ((y0, small), (y0 + c, outline), (y1 - c, outline), (y1, small))], m)
+
+
+def bloc(bm, c, size, ch: float, m=I):
+    """Boîte aux huit arêtes de façade cassées (armure, enceinte)."""
+    x, z = size[0] / 2, size[2] / 2
+    hull(bm, [(-x + ch, -z), (x - ch, -z), (x, -z + ch), (x, z - ch), (x - ch, z), (-x + ch, z), (-x, z - ch), (-x, -z + ch)],
+         -size[1] / 2, size[1] / 2, min(ch, size[1] * 0.3), 1 - ch / max(x, z) * 0.8, m @ T(c))
+
+
+def path(bm, pts, r: float, segs: int = 4):
+    """Tube de lumière ou tige d'épaisseur égale, sans boule aux coudes."""
+    tube(bm, pts, r, r, segs)
+
+
+def ovals(spec, segs: int = 14, axis: str = "X"):
+    """Anneaux pour loft le long de X : [(x, y, z, demi-largeur y, demi-hauteur z)]."""
+    return [[(x, y + ry * math.cos(a), z + rz * math.sin(a)) for a in (2 * math.pi * k / segs for k in range(segs))] for x, y, z, ry, rz in spec]

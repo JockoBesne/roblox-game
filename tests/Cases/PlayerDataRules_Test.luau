@@ -53,6 +53,7 @@ return function(t)
 		local data = PlayerDataRules.template()
 		data.XPVersion = 1
 		data.XP = 5e6
+		data.Tutorial = 2 -- a déjà joué
 		data.Coins = 12345
 		data.Achievements = { NPC = now - 86400, LockedIn = now, Wave5 = now }
 		data.Progress = { Wave = 12, Grazes = 340, Streak = 2 }
