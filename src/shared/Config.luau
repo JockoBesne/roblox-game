@@ -237,7 +237,7 @@ return {
 			AmbianceStade = { Id = "", Volume = 0.09, Speed = 1 },
 			AmbianceForet = { Id = "", Volume = 0.03, Speed = 1 },
 			AmbianceNeon = { Id = "", Volume = 0.08, Speed = 1 },
-			AmbianceColisee = { Id = "", Volume = 0.1, Speed = 1 },
+			AmbianceColisee = { Id = "", Volume = 0.092, Speed = 1 },
 			AmbianceInferno = { Id = "", Volume = 0.1, Speed = 1 },
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		Themes = { Sport = "Stade", Forest = "Foret", Neon = "Neon", Gladiator = "Colisee", Inferno = "Inferno" } :: { [string]: string },
