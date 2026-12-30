@@ -5,6 +5,7 @@
 -- - STATS : l'hexagone (Controllers/Hexagon), la barre de niveau et les chiffres de sa carrière, en quatre familles.
 -- - VESTIAIRE : les cosmétiques possédés ; toucher équipe ou retire, vu tout de suite sur le vrai personnage. Emotes :
 --   les emplacements de la roue (Controllers/EmoteWheel) sont au-dessus de la grille.
+-- Pastille rouge sur MA CARTE, VESTIAIRE et la catégorie : objets pas encore regardés (Controllers/NewItems).
 -- Profile.visit(joueur) : la même fenêtre sur la carte d'un autre joueur du hub et tous ses succès, sans rien pouvoir
 -- changer (Controllers/PlayerCards l'ouvre).
 -- Données : attributs du joueur (Types.luau). Le client demande (SetShowcase, SetBorder, EquipTitle, Equip…), le serveur
@@ -35,6 +36,7 @@ local ItemFilms = require(script.Parent.ItemFilms)
 local Juice = require(script.Parent.Juice)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
+local NewItems = require(script.Parent.NewItems)
 local PassArt = require(script.Parent.PassArt)
 local ProfileCard = require(script.Parent.ProfileCard)
 local Shop = require(script.Parent.Shop)
@@ -916,7 +918,12 @@ end
 
 -- VESTIAIRE --------------------------------------------------------------------------------------------------------
 
-local function wardrobePage(page: Frame, view: View, radius: number, openShop: () -> ()): (() -> (), () -> ())
+local function wardrobePage(
+	page: Frame,
+	view: View,
+	radius: number,
+	openShop: (Catalog.Category) -> ()
+): (() -> (), () -> ())
 	local compact = view.compact
 	local tabs = box(page, "Categories")
 	place(tabs, 0.02, view.bodyY, if compact then 0.17 else 0.15, view.bodyH)
@@ -938,7 +945,6 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 	toShop.AnchorPoint = Vector2.new(0.5, 0)
 	place(toShop, 0.5, 0.76, 0.76, 0.2)
 	Cartoon.withIcon(toShop, HubButtons.icon(toShop, "Shop"), 1.2)
-	toShop.Activated:Connect(openShop)
 
 	-- Aperçu : trou de la fenêtre où l'on voit le vrai personnage.
 	local x, w = 0.67, 0.31
@@ -967,6 +973,8 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 	local category: Catalog.Category = Catalog.categories[1]
 	local worn: string? = nil -- équipé affiché dans cette catégorie, pour fêter un changement
 	local buttons: { [string]: TextButton } = {}
+	local setNew: { [string]: (number) -> () } = {} -- pastille de chaque catégorie
+	local recent: { [string]: boolean } = {} -- étiquette « NOUVEAU » : reste jusqu'à ce qu'on change de catégorie
 	local slot = 1 -- emplacement d'emote montré
 	local slotTouched = false -- choisi par le joueur : la prochaine emote va là ; sinon, au premier emplacement libre
 	local confirmUntil = 0 -- 2e appui attendu pour acheter l'emplacement suivant (os.clock)
@@ -1071,16 +1079,18 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 		local all = Equipped.decode(player:GetAttribute("Equipped"))
 		local equipped = all[keyShown()]
 		drawSlots(all)
-		for id, b in buttons do
-			paintTab(b, id == category)
-		end
 		Juice.clear(grid)
 		local count = 0
+		local seen = {}
 		for i, item in Catalog.all do
 			if item.category ~= category or not table.find(ownedIds, item.id) then
 				continue
 			end
 			count += 1
+			if NewItems.isNew(item.id) then
+				recent[item.id] = true
+				table.insert(seen, item.id)
+			end
 			local wornKey = Equipped.keyOf(all, item.id)
 			local on = wornKey ~= nil
 			local colors = Shop.RARITY[item.rarity]
@@ -1089,6 +1099,9 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			cell.Text = ""
 			cell.BorderSizePixel = 0
 			cell.LayoutOrder = -(table.find(Catalog.rarities, item.rarity) :: number) * 100 + i -- plus rares d'abord
+			if recent[item.id] then
+				cell.LayoutOrder -= 1000 -- les nouveaux avant tout le reste
+			end
 			cell.Parent = grid
 			Cartoon.paint(cell, colors, true)
 			Cartoon.corner(cell, UDim.new(0, if compact then 10 else 16))
@@ -1116,6 +1129,15 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 				Cartoon.outline(tag, 2)
 				place(Cartoon.label(tag, "Text", T.Equipped, 16, nil, 1.5), 0.06, 0.12, 0.88, 0.7)
 			end
+			if recent[item.id] then
+				local tag = box(cell, "New")
+				tag.BackgroundTransparency = 0
+				place(tag, 0.02, 0.02, 0.5, 0.15)
+				Cartoon.paint(tag, Cartoon.RED, true)
+				Cartoon.corner(tag, UDim.new(0.3, 0))
+				Cartoon.outline(tag, 2)
+				place(Cartoon.label(tag, "Text", Texts.Achievements.New, 16, nil, 1.5), 0.06, 0.12, 0.88, 0.7)
+			end
 			Juice.button(cell)
 			cell.Activated:Connect(function()
 				if wornKey then
@@ -1127,6 +1149,13 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			end)
 		end
 		empty.Visible = count == 0
+		if #seen > 0 then
+			NewItems.see(seen)
+		end
+		for id, b in buttons do
+			paintTab(b, id == category)
+			setNew[id](NewItems.count(id :: Catalog.Category))
+		end
 
 		local item = if equipped then Catalog.byId[equipped] else nil
 		plateName.Text = if item then Cartoon.upper(item.name) else T.Nothing
@@ -1149,6 +1178,7 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 		b.Size = UDim2.fromScale(1, if compact then 0.15 else 0.12)
 		b.Activated:Connect(function()
 			category = id :: Catalog.Category
+			table.clear(recent)
 			slot, slotTouched, confirmUntil = 1, false, 0
 			worn = Equipped.decode(player:GetAttribute("Equipped"))[keyShown()]
 			grid.CanvasPosition = Vector2.zero
@@ -1156,7 +1186,11 @@ local function wardrobePage(page: Frame, view: View, radius: number, openShop: (
 			Juice.cells(grid)
 		end)
 		buttons[id] = b
+		setNew[id] = PassArt.badge(b)
 	end
+	toShop.Activated:Connect(function()
+		openShop(category) -- la boutique s'ouvre sur la catégorie vide
+	end)
 	worn = Equipped.decode(player:GetAttribute("Equipped"))[category]
 	refresh()
 	Juice.cells(grid)
@@ -1285,9 +1319,9 @@ function Profile.start()
 		elseif id == "Stats" then
 			refresh = statsPage(new, view)
 		else
-			refresh, leave = wardrobePage(new, view, radius, function()
+			refresh, leave = wardrobePage(new, view, radius, function(category)
 				setOpen(false)
-				Shop.open()
+				Shop.open(category)
 			end)
 		end
 	end
@@ -1308,6 +1342,15 @@ function Profile.start()
 		end)
 		tabs[id] = b
 	end
+
+	local setOpenNew, setTabNew = PassArt.badge(openButton), PassArt.badge(tabs.Wardrobe)
+	local function countNew()
+		local count = NewItems.count()
+		setOpenNew(count)
+		setTabNew(count)
+	end
+	NewItems.changed.connect(countNew)
+	countNew()
 
 	local release: (() -> ())? = nil
 	local removing: RBXScriptConnection? = nil

@@ -5,7 +5,6 @@
 --   pas (la rotation donnait le tournis dans l'aperçu, #206) ;
 -- - Trails : la traînée TRAIL, dash aller-retour le long de l'estrade, allumée pendant le dash (sans ses éclats
 --   Start et Arrival).
--- Counters reste immobile : son contrat d'effets n'existe pas encore (#160).
 -- Téléphone : rien n'est créé ni calculé tant que le joueur est à plus de NEAR studs.
 
 local Players = game:GetService("Players")
