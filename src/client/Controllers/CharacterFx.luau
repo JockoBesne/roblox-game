@@ -330,11 +330,14 @@ local function onEliminated(target: Player)
 end
 
 -- Phénix : un grand oiseau de feu s'envole du joueur (Controllers/PhoenixFx), et tout le serveur l'entend.
-local function onPhoenix(target: Player)
+-- `silent` : la seconde chance a déjà son propre son chez celui qui se relève (Controllers/ReviveOffer).
+local function onPhoenix(target: Player, silent: boolean?)
 	local character = target.Character
 	if character then
 		PhoenixFx.play(character, workspace:GetServerTimeNow() + Config.Lives.PhoenixInvincibleTime)
-		Sounds.moment("Phoenix", target == player)
+		if not silent then
+			Sounds.moment("Phoenix", target == player)
+		end
 	end
 end
 
@@ -358,6 +361,15 @@ local function watch(target: Player): { RBXScriptConnection }
 			then
 				rebornAt[target] = os.clock()
 				onPhoenix(target) -- Phénix consommé en pleine manche : il vient de renaître
+			end
+		end),
+		target:GetAttributeChangedSignal("ReviveUntil"):Connect(function()
+			if target:GetAttribute("ReviveUntil") ~= 0 then
+				PhoenixFx.prepare()
+			elseif target:GetAttribute("Lives") == 1 and target:GetAttribute("Alive") == true then
+				rebornAt[target] = os.clock()
+				-- seconde chance payée (Systems/Revive)
+				onPhoenix(target, target == player and Config.Sounds.Round.ReviveYes.Id ~= "")
 			end
 		end),
 		target:GetAttributeChangedSignal("ArenaKing"):Connect(function()

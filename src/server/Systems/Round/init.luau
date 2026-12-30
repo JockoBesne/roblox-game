@@ -26,6 +26,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(script.RoundRules)
 local TrainingTicket = require(script.Parent.Parent.TrainingTicket)
@@ -37,6 +38,7 @@ local Round = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local state: RoundRules.State = RoundRules.initial()
 local spawnIndex: { [Player]: number } = {} -- joueurs de la manche en cours → leur point de départ
+local downed: { [Player]: true } = {} -- à terre : dernier cœur perdu, seconde chance proposée (Systems/Revive)
 
 -- Part trouvée par un chemin de noms depuis Workspace, ou nil si la carte ne l'a pas (encore).
 local function findPart(...: string): BasePart?
@@ -168,11 +170,17 @@ local function placeFor(player: Player): BasePart?
 end
 
 local function aliveCount(): number
-	local count = 0
+	local list = {}
 	for player in spawnIndex do
-		if player:GetAttribute("Alive") == true then
-			count += 1
-		end
+		table.insert(list, { alive = player:GetAttribute("Alive") == true, admin = AdminState.used[player] == true })
+	end
+	return RoundRules.aliveCount(list)
+end
+
+local function downCount(): number
+	local count = 0
+	for _ in downed do
+		count += 1
 	end
 	return count
 end
@@ -188,12 +196,16 @@ local function loadedCount(): number
 	return count
 end
 
--- Le dernier en vie est parti pendant le trou noir : pas d'arène suivante (Reveal) pour relâcher les spectateurs.
-local function dropToTribune()
+local function cancelPulls()
 	for _, pull in pulls do
 		pull:Cancel()
 	end
 	table.clear(pulls)
+end
+
+-- Le dernier en vie est parti pendant le trou noir : pas d'arène suivante (Reveal) pour relâcher les spectateurs.
+local function dropToTribune()
+	cancelPulls()
 	for _, player in Players:GetPlayers() do
 		moveTo(player, Round.tribuneSpawn())
 		local root = rootOf(player)
@@ -206,6 +218,7 @@ end
 local function onPhaseChanged(previous: RoundRules.State)
 	if state.phase == "Starting" then
 		spawnIndex = {}
+		table.clear(downed)
 		for index, player in Players:GetPlayers() do
 			spawnIndex[player] = index
 			player:SetAttribute("Alive", true)
@@ -214,6 +227,7 @@ local function onPhaseChanged(previous: RoundRules.State)
 	elseif state.phase == "Transition" then
 		suckUp() -- les joueurs en vie gardent leur place (pas de tirs : hors vague)
 	elseif state.phase == "Reveal" then
+		cancelPulls() -- trou noir écourté par le menu admin : la montée ne reprend pas les joueurs
 		showArena(Config.Arena.Order[state.arena])
 		for _, player in Players:GetPlayers() do
 			-- Posé encore figé, relâché un peu plus tard : le sol de la nouvelle arène a le temps d'arriver chez
@@ -297,6 +311,7 @@ end
 
 local function onPlayerRemoving(player: Player)
 	spawnIndex[player] = nil
+	downed[player] = nil
 	local list = connections[player]
 	if list then
 		for _, connection in list do
@@ -358,7 +373,11 @@ function Round.start()
 		end
 	end
 	publish()
+	local lastTick = workspace:GetServerTimeNow()
 	while true do
+		local now = workspace:GetServerTimeNow()
+		local elapsed = now - lastTick
+		lastTick = now
 		if cancelled and #Players:GetPlayers() > 1 then
 			cancelled = false
 		end
@@ -372,9 +391,10 @@ function Round.start()
 				players = #Players:GetPlayers(),
 				loaded = loadedCount(),
 				alive = aliveCount(),
+				down = downCount(),
 				expected = if expected > 0 then expected else nil,
 			}
-			apply(RoundRules.step(state, workspace:GetServerTimeNow(), counts))
+			apply(RoundRules.step(RoundRules.hold(state, elapsed, counts), now, counts))
 		end)
 		if not ok then
 			warn(`[Round] {err}`)
@@ -415,21 +435,61 @@ function Round.endPauseSoon()
 	apply(RoundRules.shortenPause(state, workspace:GetServerTimeNow(), Config.Round.PauseAfterChoice))
 end
 
+-- Menu admin : fin immédiate de l'étape en cours.
+function Round.skip()
+	apply(RoundRules.skip(state, workspace:GetServerTimeNow()))
+end
+
+-- Menu admin : aller à une vague. Pas pendant qu'un joueur à terre décide (il n'est jamais emmené dans une autre arène).
+function Round.jump(wave: number)
+	if downCount() == 0 then
+		apply(RoundRules.jump(state, workspace:GetServerTimeNow(), wave))
+	end
+end
+
 -- Point d'apparition de la tribune de l'arène en cours (nil sans carte).
 function Round.tribuneSpawn(): BasePart?
 	return findPart("Arena", "Tribune", "TribuneSpawn")
 end
 
 function Round.isPlaying(player: Player): boolean
+	return Round.isAlive(player) and downed[player] == nil
+end
+
+-- Pas éliminé : comme isPlaying, mais vrai aussi pour un joueur à terre.
+function Round.isAlive(player: Player): boolean
 	return spawnIndex[player] ~= nil and player:GetAttribute("Alive") == true
+end
+
+-- Met à terre un joueur qui vient de perdre son dernier cœur : figé, hors jeu, mais pas encore éliminé. Faux si impossible.
+-- Suite obligatoire : Round.standUp ou Round.eliminate (la manche l'attend).
+function Round.knockDown(player: Player): boolean
+	if state.phase ~= "Wave" or not Round.isPlaying(player) then
+		return false
+	end
+	downed[player] = true
+	local root = rootOf(player)
+	if root then
+		root.Anchored = true
+	end
+	return true
+end
+
+function Round.standUp(player: Player)
+	downed[player] = nil
+	local root = rootOf(player)
+	if root then
+		root.Anchored = false
+	end
 end
 
 -- Élimine un joueur (appelé par le système des vies à 0 vie) : il passe en tribune.
 -- Seul Round écrit l'attribut Alive.
 function Round.eliminate(player: Player)
-	if not Round.isPlaying(player) or not RoundRules.isRunning(state.phase) then
+	if not Round.isAlive(player) or not RoundRules.isRunning(state.phase) then
 		return
 	end
+	downed[player] = nil
 	player:SetAttribute("Alive", false)
 	-- Le joueur reste figé sur place le temps de l'animation et de l'effet d'élimination (vus par tous),
 	-- puis part en tribune. Pendant ce délai il ne joue déjà plus : Alive est faux.

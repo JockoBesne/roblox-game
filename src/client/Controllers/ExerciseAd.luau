@@ -17,7 +17,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local AD = Config.Training.Free.Ad
 local T = Texts.Training
-local HIDDEN, SHOWN = UDim2.new(0, -340, 0.4, 0), UDim2.new(0, 20, 0.4, 0)
+local HIDDEN, SHOWN = UDim2.new(0, -215, 0.4, 0), UDim2.new(0, 145, 0.4, 0) -- milieu de la carte
 local SLIDE = TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
 local ExerciseAd = {}
@@ -48,7 +48,7 @@ end
 -- La carte, dans l'écran de l'exercice, hors du bord tant qu'il n'y a rien à proposer.
 function ExerciseAd.build(gui: ScreenGui)
 	local button = Cartoon.button(gui, "Ad", "", Cartoon.VIOLET)
-	button.AnchorPoint = Vector2.new(0, 0.5)
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
 	button.Position = HIDDEN
 	button.Size = UDim2.fromOffset(250, 104)
 	local percent = Cartoon.label(button, "Bonus", string.format(T.AdBonus, AD.Share * 100), 40, Cartoon.YELLOW[1], 3)

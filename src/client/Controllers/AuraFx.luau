@@ -1,6 +1,6 @@
 --!strict
 -- Objets animés des grandes auras (#160) : la cape et la couronne du roi, le dragon, les mains du marionnettiste, les ailes
--- d'Éclipse. Ce que des particules accrochées au corps (Controllers/Cosmetics) ne savent pas faire. Affichage seulement.
+-- d'Éclipse, le gardien d'Unbreakable. Ce que des particules accrochées au corps (Controllers/Cosmetics) ne savent pas faire. Affichage seulement.
 -- Un module par aura dans le dossier Auras, au nom de l'aura : `wear` l'anime sur le joueur, `emote` joue son emote
 -- (Controllers/EmoteScenes). Les objets sont dans le modèle rangé avec l'aura : ReplicatedStorage.Assets.Cosmetics.Auras.<Id>.
 --   AuraFx.wear(personnage, id, points) : lance l'animation ; rend de quoi la retirer.
@@ -21,6 +21,7 @@ local AuraFx = {
 		JadeDragon = require(script.Parent.Auras.JadeDragon),
 		Puppeteer = require(script.Parent.Auras.Puppeteer),
 		EclipseAura = require(script.Parent.Auras.EclipseAura),
+		Unbreakable = require(script.Parent.Auras.Unbreakable),
 	} :: { [string]: Kit.Aura },
 	worns = {} :: { [Model]: Kit.Worn }, -- personnage → son aura (les emotes s'en servent)
 }

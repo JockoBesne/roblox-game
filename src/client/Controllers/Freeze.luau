@@ -3,14 +3,15 @@
 -- (contexte de Roblox coupé avec l'Input Action System, sinon PlayerModule), et les touches du dash et des figures
 -- sont avalées (priorité au-dessus de Controllers/Dash).
 -- Les boutons tactiles (saut, dash, figure) sont cachés : sinon on les voit dans le trou de la boutique et du vestiaire.
--- Cachés aussi pendant l'exercice de l'arène libre (attribut ExerciseSince) : le personnage est figé. Au doigt, le
--- déplacement est alors coupé (un geste pour tourner la caméra arrêterait l'exercice) : il reste le bouton ARRÊTER. Au
--- clavier et à la manette, bouger l'arrête toujours (Controllers/ExerciseView).
+-- Pareil pendant l'exercice de l'arène libre (attribut ExerciseSince) : le personnage est figé.
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   Freeze.held() : un menu est ouvert.
+--   Freeze.freeStick(gui) : à la fermeture d'un écran, rend le stick de la manette au personnage.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
 local ContextActionService = game:GetService("ContextActionService")
+local GamepadService = game:GetService("GamepadService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
@@ -57,12 +58,15 @@ end
 local function apply()
 	local free = holds == 0
 	local training = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil
-	move(free and not (training and UserInputService.PreferredInput == Enum.PreferredInput.Touch))
+	move(free and not training)
 	touchButtons(free and not training)
 end
 
 function Freeze.start()
-	local training = false
+	local training = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil -- le serveur a pu le lancer avant ce script
+	if training then
+		apply()
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal("ExerciseSince"):Connect(function()
 		local now = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil
 		if now ~= training then -- l'attribut change aussi à chaque répétition
@@ -70,15 +74,34 @@ function Freeze.start()
 			apply()
 		end
 	end)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	local function again()
 		if training then
 			apply()
 		end
-	end)
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(again)
+	Settings.changed.connect(again) -- émis aussi quand le contexte de Roblox arrive, après le début de l'exercice
 end
 
 function Freeze.held(): boolean
 	return holds > 0
+end
+
+-- Curseur de la manette (R3) : ouvert, il garde le stick. Laissé si un menu est ouvert ou pendant l'exercice.
+local function closeCursor()
+	if holds == 0 and Players.LocalPlayer:GetAttribute("ExerciseSince") == nil then
+		GamepadService:DisableGamepadCursor()
+	end
+end
+
+-- À appeler avant de désactiver ou de détruire les boutons de `gui` : si l'un d'eux est sélectionné, Roblox sélectionne
+-- sinon le bouton voisin, et le stick navigue dans l'écran au lieu de faire courir.
+function Freeze.freeStick(gui: Instance)
+	local selected = GuiService.SelectedObject
+	if selected and selected:IsDescendantOf(gui) then
+		GuiService.SelectedObject = nil
+	end
+	closeCursor()
 end
 
 function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
@@ -113,6 +136,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		apply()
 		if holds == 0 then
 			ProximityPromptService.Enabled = true
+			closeCursor()
 		end
 	end
 end

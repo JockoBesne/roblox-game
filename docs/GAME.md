@@ -31,7 +31,7 @@ Le jeu est né du mélange de deux idées : un jeu de sport façon balle aux pri
 vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les bonus du second.
 
 ### Le principe
-- 4 à 8 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
+- 4 à 10 canons (selon l'arène) sur le muret tirent des balles sur les joueurs. On esquive en courant, en sautant
   et avec un dash.
 - Chaque joueur a 3 vies. À 0, il passe en tribune comme spectateur.
 - Les vagues durent 30 s et deviennent de plus en plus difficiles : balles plus rapides, nouveaux types de balles,
@@ -64,8 +64,9 @@ vagues (Paul). On a gardé l'arène et les balles du premier, les vagues et les 
   jeu (balle aux prisonniers).
 
 ### Le modèle économique
-100 % cosmétique : rien ne s'achète pour gagner. Revenus prévus : packs de pièces, game passes (Pièces x2, VIP,
-emotes), cosmétiques en Robux, revenu d'engagement Roblox, pubs récompensées. Détails en section 9.
+Presque tout est cosmétique : rien ne s'achète pour gagner, sauf la seconde chance à 19 R, une fois par Coupe.
+Revenus prévus : packs de pièces, seconde chance, game passes (Pièces x2, VIP, emotes), cosmétiques en Robux,
+revenu d'engagement Roblox, pubs récompensées. Détails en section 9.
 
 ### Public visé
 Joueurs Roblox qui aiment les parties courtes et nerveuses, sur mobile comme sur PC.
@@ -137,10 +138,10 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Élément | Détail | Quand |
 |---|---|---|
 | Forme | Cercle plat d'environ 60 studs de diamètre | Prototype |
-| Muret | Tout autour, porte de 4 à 8 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
+| Muret | Tout autour, porte de 4 à 10 canons selon l'arène, fait disparaître les balles. On passe à travers les canons (impossible de grimper dessus) | Prototype |
 | Tribune | Autour de l'arène, accueille les éliminés | Prototype (simple), Sortie (emotes, votes, pronostics) |
 | Décor | Arène vide au prototype, décor complet ensuite | Sortie |
-| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe, une arène toutes les 5 vagues : Sport (vagues 1-5) → Forêt (6-10) → Néon (11-15) → Gladiateur (16-20) → Inferno (21-25, la victoire), #136. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 8), et des pièges au sol dans Gladiateur et Inferno : chaque arène est plus dure que la précédente (issues #72, #127) | Prototype |
+| Ambiances | 5 arènes (Sport, Forêt, Néon, Gladiateur, Inferno) : ordre fixe, une arène toutes les 5 vagues : Sport (vagues 1-5) → Forêt (6-10) → Néon (11-15) → Gladiateur (16-20) → Inferno (21-25, la victoire), #136. Même forme et même taille, mais de plus en plus de canons (4, 6, 7, 8, 10), et des pièges au sol dans Gladiateur et Inferno : chaque arène est plus dure que la précédente (issues #72, #127) | Prototype |
 | Obstacles (piliers qui sortent du sol) | Pour varier les esquives | MAJ 2 |
 
 ### Caméra *(Prototype)*
@@ -157,7 +158,7 @@ Déjà retenu : le principe des annonces de série de League of Legends, avec no
 | Saut | Espace | Bouton saut | A |
 | Dash | Shift | Gros bouton rond | B |
 | Figure | Clic gauche ou E | Bouton rond | Y |
-| Emote (hors manche, si équipée) | G | Bouton rond | Croix vers le bas |
+| Emote (si équipée, aussi en manche) | G | Bouton rond | Croix vers le bas |
 
 Le verrouillage de caméra de Roblox (Shift lock) est **désactivé** : Shift sert uniquement au dash.
 
@@ -211,11 +212,11 @@ Vitesse de course : 20.
 ## 3. Canons et balles
 
 ### Les canons *(Prototype)*
-- 4 à 8 canons selon l'arène, répartis à égale distance sur le muret :
+- 4 à 10 canons selon l'arène, répartis à égale distance sur le muret :
 
   | Arène | Sport | Forêt | Néon | Gladiateur | Inferno |
   |---|---|---|---|---|---|
-  | Canons | 4 | 6 | 7 | 8 | 8 |
+  | Canons | 4 | 6 | 7 | 8 | 10 |
 - À chaque tir, un canon au hasard vise un joueur vivant au hasard, à l'endroit où il se trouve au moment du tir
   (pas de visée qui anticipe).
 - Avertissement 0,5 s avant le tir : le canon s'allume (de la couleur du type de balle), pivote vers sa cible et
@@ -302,7 +303,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   - Les mannequins sont des **personnages animés** : l'aura tourne en permanence, l'emote et la figure se jouent en
     boucle, la traînée se montre par un dash aller-retour sur une petite estrade. Téléphone : ils ne s'animent que
     quand un joueur est proche.
-  - **L'interface** : un onglet par type (traînées, auras, figures, compteurs, emotes), et dans chaque onglet les
+  - **L'interface** : un onglet par type (traînées, auras, figures, emotes), et dans chaque onglet les
     objets rangés du commun au légendaire.
   - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
 - **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
@@ -311,12 +312,14 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   choisit pas l'arène de départ d'une Coupe : elle se joue toujours en entier. Entrer dans un portail allumé ouvre une carte qui mène à **l'entraînement dans cette arène**
   (issue #224) :
   - **Vagues infinies**, seul : les balles de l'arène dès la vague 1, de plus en plus dur sans fin après la vague 25.
-    XP versée toutes les 30 s : 200 par minute en Sport, 600 en Forest, 1 000 en Neon, 1 400 en Gladiator, 1 800 en
-    Inferno, 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
+    XP **comme en Coupe** : score × arène (×1 en Sport … ×5 en Inferno), versée à chaque vague survécue, soit 1 000 par
+    vague en Sport et 5 000 en Inferno, plus les figures. Après la vague 25, le multiplicateur gagne +1 (×6 en Inferno).
+    Rien si on tombe dès la vague 1. 60 min payées par jour. Rien d'autre : ni pièces, ni score, ni succès, ni défis, ni arène débloquée. Seule
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
-  - **Arène libre**, seul, sans vagues ni balles : le personnage fait son exercice tout seul (squats en Sport, pompes en
-    Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, de 50 par
-    minute en Sport à 450 en Inferno, 60 min payées par jour.
+  - **Arène libre** (bouton « AFK FARM »), seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
+    Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, par
+    minute : 1 000 en Sport, 2 000 en Forest, 3 000 en Neon, 4 000 en Gladiator, 5 000 en Inferno (Paul, 30/12/2026),
+    60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
       avec le premier, 1 s avec le dernier ; l'écran les montre en **kilos soulevés** (le poids de l'objet, en tonnes pour les plus gros), avec des squats calés sur la musique, et le personnage grandit jusqu'à +30 %. Tout débloquer demande,
       sans cliquer, **4 h au Stade, 6 h en Forest, 8 h en Neon, 10 h en Gladiator et 12 h en Inferno** (Gwendal,
@@ -324,6 +327,8 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
       à 60 min.
     - **Disques dorés** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
       « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse, chaque levée compte double. Ils ne donnent ni XP ni pièces.
+    - **Le show** (Paul, 30/12/2026) : tous les 10 « Parfait » d'affilée, l'arène s'éteint et les mascottes surgissent sous les projecteurs.
+      Une à 10, cinq à 50, une géante à 100 ; confettis dès 30, fontaines d'étincelles dès 60. Affichage seulement, aucun gain en plus.
     - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
   - **Classement des vagues par arène** : à côté de la carte du portail, le top 100 des records de vagues infinies de cette
     arène (tous les temps), avec la place et le record du joueur.
@@ -350,6 +355,11 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
      est mise en avant avec une petite flèche. On ne peut pas perdre, et un bouton « Skip » est toujours visible.
   3. **Retour au hub** : le cadeau du jour s'ouvre, les boutons apparaissent, et les flèches ramènent au portail pour une
      première partie avec les autres.
+  4. **Après cette première partie** : la caméra s'élève au-dessus des portails, puis descend vers celui du Stade. Deux
+     cartes expliquent **Vagues infinies** et **AFK FARM** (gagner de l'XP même sans jouer). Des flèches mènent au
+     portail et montrent le bouton AFK FARM. « Skip » reste visible, et le cadeau du jour passe après.
+  5. **Premier passage à l'AFK FARM** : une bulle explique en faisant. Le personnage s'entraîne seul, on tape le disque
+     doré, les premiers XP tombent, puis elle montre le bouton HUB. Les vagues infinies sont expliquées, pas jouées.
 
 ### Le changement d'arène *(Prototype)*
 Après la pause des vagues 5, 10, 15 et 20, on passe à l'arène suivante (ordre en section 2), en **gardant ses
@@ -415,12 +425,15 @@ Toutes les ~3 vagues, annoncés pendant la pause. Les spectateurs votent pour le
 - Arène qui rétrécit.
 
 ### Les éliminés
-À 0 vie, le joueur reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune (pas de retour
-en jeu). Il garde les pièces déjà gagnées. Deux choix (#130, #142) :
-- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut).
-- **Petit bouton « Rejouer »** en haut à droite : retour au hub, directement dans la file d'attente.
+À 0 vie, le joueur peut acheter une seconde chance pour se relever tout de suite, une fois par Coupe (section 9).
+Sinon, il reste figé 1,8 s dans l'arène (animation d'élimination), puis passe en tribune, sans retour en jeu.
+Il garde les pièces déjà gagnées. Trois choix (#130, #142, #387) :
+- **Rester en tribune** jusqu'à la fin de la Coupe (sans rien faire, c'est le choix par défaut). Le récap le dit : « Throw balls
+  from the stands! », avec les 4 balles.
+- **Bouton « Rejouer »**, dans le récap et en haut à droite : retour au hub, directement dans la file d'attente.
+- **Bouton « HUB »**, dans le récap : retour au hub, sans la file.
 
-Dans les deux cas, la Coupe compte dans ses statistiques.
+Dans tous les cas, la Coupe compte dans ses statistiques.
 
 ### La tribune *(Sortie)*
 - Emotes et réactions visibles depuis l'arène (gratuites + packs payants).
@@ -631,7 +644,7 @@ pas un objet de la boutique.
 **Dans les deux cas** :
 - Détection côté serveur, avec le même calcul que pour les touches : le serveur sait quand le joueur dashe et à
   quelle distance passe chaque balle, c'est lui qui valide la figure.
-- Animations des figures et style du compteur = cosmétiques vendables (section 9).
+- Animations des figures = cosmétiques vendables (section 9).
 - Autres figures : en mise à jour (MAJ 3).
 
 ---
@@ -664,9 +677,9 @@ les tirs multiples, qui reviennent de plus en plus souvent :
 - tirs doubles : 20 % des tirs dès la vague 5, puis +2 points par vague au-delà de la vague 10, maximum 50 %.
 
 ### D'une arène à l'autre *(Prototype)*
-En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 8 dans l'Inferno
-(section 2). L'Inferno est passé de 10 à 8 canons pour laisser de la place à ses pièges (#127) ; si elle paraît trop
-facile au test, on remonte à 9 ou 10.
+En plus des vagues, la difficulté monte avec l'arène : 4 canons dans Sport, puis 6, 7, 8 et 10 dans l'Inferno
+(section 2). L'Inferno garde ses 10 canons (décision de Paul, 29/12/2026) ; à revoir quand ses pièges (#127) arriveront,
+si elle paraît trop dure au test.
 
 **Pièges au sol** *(issue #127, Gwendal 13/12/2026)* : en plus des canons, les deux dernières arènes ont leur
 piège, dès leur première vague. Comme toutes les zones, il prévient **1,5 s** avant de faire mal.
@@ -861,7 +874,7 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
 |---|---|
 | Pièces | Versées à chaque vague survécue |
 | Niveau et XP | |
-| Cosmétiques | Ceux possédés + ceux équipés, par catégorie (traînée, figures, compteur de combo, aura, emotes, voix d'annonceur plus tard) |
+| Cosmétiques | Ceux possédés + ceux équipés, par catégorie (traînée, figures, aura, emotes, voix d'annonceur plus tard) |
 | Titre porté | Un seul |
 | Succès obtenus | On garde la liste dans la sauvegarde (les titres en dépendent), et le badge Roblox est attribué en plus |
 | Records perso | Meilleur score, plus gros combo, victoires, Coupes jouées |
@@ -888,7 +901,7 @@ Toute la monétisation est prévue pour la **Sortie** : le prototype n'a ni bout
 réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le jeu plante.
 
 ### Les règles de base
-- **Rien qui aide à gagner.** Tout ce qui s'achète est cosmétique ou accélère les gains de pièces.
+- **Rien qui aide à gagner**, sauf la seconde chance ci-dessous. Tout le reste est cosmétique ou accélère les gains de pièces.
 - **Jamais vendus** (ni en pièces ni en Robux) : titres, cosmétiques de niveau, badges.
 - Deux types d'achats Robux : **game passes** (achetés une fois, gardés pour toujours) et **produits de
   développeur** (rachetables, comme les packs de pièces).
@@ -898,8 +911,11 @@ réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le j
   (70 % × taux DevEx).
 
 ### La boutique en pièces
-Catégories : traînées de dash (vedette), styles de figures, auras, emotes (+ skins de projectiles à la MAJ 1). Les
-compteurs de combo ne sont plus en vente (#306).
+Catégories : traînées de dash (vedette), styles de figures, auras, emotes (+ skins de projectiles à la MAJ 1). Il n'y
+aura pas de cosmétique « compteur de combo » (décision de Paul, 30/12/2026).
+
+**Objet tout juste reçu** (boutique, coffre, pass, Robux) : une pastille rouge guide le joueur de MA CARTE au VESTIAIRE,
+puis à la bonne catégorie, où l'objet est en premier avec l'étiquette « NOUVEAU ! ». La pastille part quand il l'a vu.
 
 | Rareté | Prix | Joueur moyen, 1 h de jeu par jour | Très bon joueur, 1 h par jour |
 |---|---|---|---|
@@ -1010,27 +1026,10 @@ section 2) :
   demi-seconde, surtout audibles près du joueur, et toujours moins forts que le son des balles.
 - Travail à prévoir : 8 animations (2 figures × 4 styles).
 
-**Compteurs de combo** (3 objets, retirés de la vente : #306). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
-qu'il compte :
-
-| Rareté | Ce que le style apporte |
-|---|---|
-| Commun | Une nouvelle apparence |
-| Rare | + une animation à chaque palier |
-| Épique | + un son et des effets qui grandissent avec le combo |
-| Légendaire | + un moment visible par toute l'arène |
-
-| Nom | Rareté | Prix | Le visuel |
-|---|---|---|---|
-| Manga Panel | Commun | 500 | Le compteur dans une petite case de manga noir et blanc, chiffres tracés au pinceau, couleur du palier en contour de la case |
-| Neon Sign | Rare | 2 000 | Le compteur en tubes néon qui grésillent. À chaque palier, il clignote et change de couleur comme une enseigne qui s'allume |
-| Hype Meter | Épique | 6 000 | Lettres métalliques de jeu de combat, entourées de flammes qui grandissent avec le combo. À chaque palier, le chiffre explose et se reforme avec un son d'impact. À x20, « COMBO » devient « AURA » |
-
-- Le compteur reste lisible par tous : les couleurs des paliers se voient toujours, et il ne grossit pas au point de
-  cacher les balles.
-
-**Emotes** (7 objets). Utilisables dans le hub, en tribune et sur le podium, jamais pendant le jeu dans
-l'arène. Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
+**Emotes** (7 objets). Utilisables partout : hub, tribune, podium, et pendant le jeu dans l'arène
+(décision de Paul, 29/12/2026). En manche, effets et sons compris : c'est un risque
+assumé, le joueur immobile se met en danger et ses effets gênent aussi les autres.
+Les éliminés en tribune deviennent des supporters (point « l'éliminé s'ennuie-t-il », section 4).
 
 | Rareté | Ce que l'emote apporte |
 |---|---|
@@ -1054,7 +1053,6 @@ Chaque catégorie aura sa légendaire, mais sorties une par une : chaque mise à
 
 | Quand | Objet | Catégorie | Rareté | Le visuel |
 |---|---|---|---|---|
-| MAJ 1 | Main Event | Compteur | Légendaire | Style écran de match télévisé (comme l'interface « retransmission sportive »). Clameur de foule de plus en plus forte à chaque palier. À x20 : « AURA x20 » en lettres géantes dans le ciel, feu d'artifice et foule en délire, 2 s, visible par tout le serveur. Les lettres restent haut et transparentes, sans cacher balles ni canons |
 | Déjà fait | Clean Cut | Emote | Légendaire | Range lentement un sabre invisible dans son fourreau ; au « clic », une entaille lumineuse s'ouvre dans l'air derrière lui et éclate en pluie de pétales |
 | Déjà fait | Tiger Instinct | Figures | Légendaire | |
 | Plus tard | Spirit Dragon | Traînée | Épique | Un dragon d'énergie bleu-vert jaillit au départ, suit le trajet et s'enroule autour du joueur à l'arrivée (lourd : à optimiser pour mobile) |
@@ -1096,8 +1094,9 @@ l'écran de l'acheteur, **toutes** les balles prennent son skin, pas seulement c
 - Téléphone : jusqu'à 20 tirs en l'air, peu de particules, chaque skin vérifié à l'analyse de scène (graphiste).
 
 ### Les packs de pièces *(produits de développeur)*
-Même monnaie que les pièces gagnées. Onglet « Pièces » de la boutique + suggestion quand il manque des pièces pour un
-achat, mais jamais juste après l'ouverture d'un coffre.
+Même monnaie que les pièces gagnées. Onglet « Pièces » de la boutique. Quand il manque des pièces pour un objet,
+le Passe Or ou une case d'emote, une petite fenêtre propose les trois packs (à faire, #399). Jamais depuis les coffres,
+ni juste après leur ouverture.
 
 | Prix | Pièces | De quoi s'offrir | Quand |
 |---|---|---|---|
@@ -1177,6 +1176,14 @@ une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le p
   rebours qui clignote.
 - Montrée **une seule fois** au récap de la 1re Coupe, ensuite seulement une icône en boutique.
 
+### La seconde chance *(idée de Gwendal, validée le 29/12/2026, #397)*
+- Au dernier cœur perdu, une fenêtre propose de se relever sur place avec **1 cœur**, pour **19 R** (repère : DOORS,
+  30 à 40 R, une fois par partie). 3 s d'invincibilité, envol du phénix.
+- **Une fois par Coupe**, en Coupe seulement. 8 s pour se décider ; bouton « Non merci » toujours visible.
+- Relevé pendant la pause : il choisit ses cartes, mais la vague manquée n'est pas payée.
+- La carte Phénix passe d'abord. Payé trop tard pour se relever : 570 pièces à la place.
+- La Coupe compte dans les classements, comme les autres.
+
 ### Les revenus sans achat
 | Source | Fonctionnement |
 |---|---|
@@ -1201,7 +1208,7 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
 
 - Arène vide (cercle, muret, tribune simple), caméra réglée, vue à la 1re personne bloquée
 - Course, saut, dash simple, et les 2 figures sur leur propre touche (ajoutées en cours de route, issue #91)
-- 4 à 8 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
+- 4 à 10 canons selon l'arène avec avertissement 0,5 s, courbe de difficulté complète, adaptation au nombre de
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
 - 3 vies, invincibilité 1,5 s, passage en tribune
@@ -1286,7 +1293,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Cycle des arènes | Ordre fixe, une arène toutes les 5 vagues (une Coupe = vagues 1 à 25), trou noir entre deux arènes, hub avant et après la Coupe ; remplace le vote (issues #72, #136) | 2, 4 |
 | Balles par arène | Modèles rangés par ambiance, taille fixe de 3 studs, type reconnaissable sans la couleur (contrat de Paul dans #26) | 3 |
 | Nom du jeu | « Aura Dodge » (remplace le nom de travail « Dodge Arena »), arène Enfer renommée Inferno | 1 |
-| Canons, saut et balles en l'air | 4 à 8 canons selon l'arène (4, 6, 7, 8, 8 ; Inferno passé de 10 à 8, #127), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
+| Canons, saut et balles en l'air | 4 à 10 canons selon l'arène (4, 6, 7, 8, 10), saut de 6,5 (issue #91), vitesse 20, 30 % de balles en l'air à 7,5 studs (issue #57) | 2, 3 |
 | Titres des joueurs | 14 titres en anglais, de « NPC » à « Infinite Aura » (liste complète en section 7) | 7 |
 | Langue du jeu | Écrit en anglais, puis traduit (11 langues, #320) ; cris de combo, arènes et objets de la boutique restent en anglais | 1, 4 |
 | Noms des arènes | The Stadium, Enchanted Forest, Neon City, The Colosseum, Inferno | 1 |

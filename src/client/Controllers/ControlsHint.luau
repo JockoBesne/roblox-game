@@ -110,12 +110,19 @@ function ControlsHint.start()
 		local input = UserInputService.PreferredInput
 		local new = build(input == Enum.PreferredInput.Gamepad)
 		gui = new
-		new.Enabled = input ~= Enum.PreferredInput.Touch and Settings.shown("Controls")
+		-- Arène libre : le personnage est figé, ces touches n'y servent pas ; à la manette, il reste le curseur (R3).
+		local useful = input == Enum.PreferredInput.Gamepad or ReplicatedStorage:GetAttribute("Phase") ~= "Free"
+		new.Enabled = input ~= Enum.PreferredInput.Touch and useful and Settings.shown("Controls")
 		new.Parent = playerGui
 	end
 	rebuild()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(rebuild)
 	Settings.changed.connect(rebuild)
+	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
+		if ReplicatedStorage:GetAttribute("Phase") == "Free" then
+			rebuild()
+		end
+	end)
 	Players.LocalPlayer:GetAttributeChangedSignal("Equipped"):Connect(rebuild)
 
 	-- Manette : clic du stick droit = curseur virtuel de Roblox (stick pour viser, A pour cliquer), et retour.

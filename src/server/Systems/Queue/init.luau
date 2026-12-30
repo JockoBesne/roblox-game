@@ -297,7 +297,7 @@ function Queue.start()
 				queued[player] = true
 				PlayerData.apply(player, function(data) -- première partie : plus de flèches au hub
 					local first = data.Tutorial < 2
-					data.Tutorial = 2
+					data.Tutorial = math.max(data.Tutorial, 2)
 					return first
 				end)
 			end

@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Sounds = require(script.Parent.Sounds)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -72,7 +73,7 @@ XPBar.STAR, XPBar.RAYS, XPBar.GLOW, XPBar.CROWN = STAR, RAYS, GLOW, CROWN
 XPBar.LEAF, XPBar.BOLT, XPBar.EMBER, XPBar.DIAMOND = LEAF, BOLT, EMBER, DIAMOND
 XPBar.LAUREL, XPBar.CRYSTAL, XPBar.SWIRL, XPBar.FEATHERS = LAUREL, CRYSTAL, SWIRL, FEATHERS
 XPBar.BUBBLE, XPBar.GEM, XPBar.FEATHER, XPBar.COIN = BUBBLE, GEM, FEATHER, COIN
-XPBar.HEART = HEART
+XPBar.HEART, XPBar.COMET, XPBar.NOTE = HEART, COMET, NOTE
 local ROOT = Vector2.new(0.1, 0.72)
 local FALLING = { [SNOW] = true, [LEAF] = true, [HEART] = true, [FEATHER] = true } -- les autres particules montent
 
@@ -736,6 +737,7 @@ function XPBar.gain(box: Frame, before: number, after: number, wait: number, zoo
 	tween.Completed:Connect(function(state)
 		if state == Enum.PlaybackState.Completed and box.Parent and Level.of(after) > Level.of(before) then
 			burst(bar, borderOf(Level.of(after)))
+			Sounds.play("LevelUp")
 		end
 	end)
 	box.Destroying:Connect(function()
@@ -800,6 +802,7 @@ function XPBar.start()
 			bar, shown, worn = built, level, border
 			if climbed then
 				XPBar.celebrate()
+				Sounds.play("LevelUp") -- pas dans celebrate : après un récap, il vient de jouer
 			end
 		end
 		TweenService:Create(

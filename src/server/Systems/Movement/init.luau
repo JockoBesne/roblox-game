@@ -15,6 +15,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MovementRules = require(script.MovementRules)
@@ -77,10 +78,12 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	local position = root.Position
 	local state = states[player]
 	local jumpBonus, boost = player:GetAttribute("JumpBonus"), player:GetAttribute("LevelBoost")
-	local extraHeight = MovementRules.extraHeight(
-		if typeof(jumpBonus) == "number" then jumpBonus else 0,
-		if typeof(boost) == "number" then boost else 0
-	)
+	-- joueurs géants du menu admin : tout grandit, sauts compris
+	local extraHeight = Config.Movement.MaxHeight * math.max(0, (player.Character :: Model):GetScale() - 1)
+		+ MovementRules.extraHeight(
+			if typeof(jumpBonus) == "number" then jumpBonus else 0,
+			if typeof(boost) == "number" then boost else 0
+		)
 	if not state then
 		-- Point de départ : doit être dans l'arène, sinon il servirait de refuge pour toute la manche.
 		if map and not MovementRules.inside(position, center, radius, extraHeight) then
@@ -125,6 +128,9 @@ local function keepOffField(player: Player, center: Vector3, radius: number)
 	end
 end
 
+-- Le serveur vient de déplacer ce joueur (menu admin) : ce n'est pas une triche.
+Movement.moved = restart
+
 function Movement.init()
 	local function onPlayerAdded(player: Player)
 		connections[player] = player.CharacterAdded:Connect(function()
@@ -161,11 +167,13 @@ function Movement.start()
 			for _, player in Players:GetPlayers() do
 				-- Pas pendant le trou noir et la découverte d'une arène : c'est le serveur qui déplace les joueurs.
 				local phase = Round.getState().phase
-				if Round.isPlaying(player) and phase ~= "Transition" and phase ~= "Reveal" then
+				if AdminState.free[player] then
+					restart(player) -- pouvoir admin : contrôlé de nouveau quand il redevient joueur normal
+				elseif Round.isPlaying(player) and phase ~= "Transition" and phase ~= "Reveal" then
 					check(player, t, center, radius, map)
 				else
 					states[player] = nil
-					if map and RoundRules.isRunning(phase) then
+					if map and RoundRules.isRunning(phase) and not Round.isAlive(player) then
 						keepOffField(player, center, radius)
 					end
 				end
