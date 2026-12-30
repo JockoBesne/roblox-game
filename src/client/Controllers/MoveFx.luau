@@ -9,7 +9,6 @@
 -- Les autres joueurs : moins de couches, pas de copies, rien au-delà de RANGE, et leurs effets s'effacent tout près de
 -- moi comme leur corps (Controllers/NearFade) : on voit toujours les balles.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -17,6 +16,7 @@ local TweenService = game:GetService("TweenService")
 
 local Animations = require(script.Parent.Animations)
 local Camera = require(script.Parent.Camera)
+local Images = require(script.Parent.Images)
 local Sounds = require(script.Parent.Sounds)
 
 -- Images dessinées par calcul (art/gestes), publiées au nom du groupe.
@@ -839,7 +839,7 @@ function MoveFx.start()
 			table.insert(images, image)
 		end
 	end
-	ContentProvider:PreloadAsync(images)
+	Images.load(images)
 end
 
 return MoveFx

@@ -21,7 +21,6 @@
 -- Textes (« TAP ! », rareté, nom de l'objet) : ils brillent et ondulent, plus fort avec la rareté (SHINES, ShinyText).
 -- Images : art/coffres (coffres.py puis images.py). Lumiere_* est blanche, teintée ici à la couleur du moment.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -33,6 +32,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local Freeze = require(script.Parent.Freeze)
+local Images = require(script.Parent.Images)
 local ItemFilms = require(script.Parent.ItemFilms)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ShinyText = require(script.Parent.ShinyText)
@@ -80,6 +80,7 @@ local LOOKS: { Look } = {
 		base = 0.8,
 	},
 }
+local LONGEST_WAIT = 10 -- s : au-delà, l'ouverture part quand même (Controllers/Images redemande ce qui manque)
 local CORONA = "rbxassetid://140319658232366" -- couronne du soleil, blanche, teintée ici
 local CELL = 512 -- quatre poses par image : fermé, entrouvert, à moitié, ouvert
 local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- tache de lumière douce
@@ -571,16 +572,33 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		ghosts[i] = ghost
 	end
 	local card, cardScale, itemName = itemCard(stage, item, Shop.RARITY[item.rarity])
-	local loaded = false -- le coffre acheté est prêt à tomber
-	task.spawn(function() -- cachés, les autres ne se chargeraient qu'au moment d'apparaître
-		ContentProvider:PreloadAsync({ skins[bought].holder })
-		loaded = true
-		local images: { Instance } = { corona, card }
-		for _, skin in skins do
-			table.insert(images, skin.holder)
+	-- Roblox ne prépare pas une image cachée. Chacune est donc aussi affichée en un point, sous le voile, pendant toute
+	-- l'ouverture : le coffre ne tombe que lorsque toutes sont prêtes (celui acheté, ceux qu'il devient, la couronne, l'objet).
+	local warm: { ImageLabel } = {}
+	local function keepReady(image: string)
+		local dot = picture(gui, "Ready", image, 0)
+		dot.AnchorPoint, dot.Size = Vector2.zero, UDim2.fromOffset(1, 1)
+		table.insert(warm, dot)
+	end
+	for _, skin in skins do
+		keepReady(skin.look.chest)
+		keepReady(skin.look.light)
+	end
+	if rank >= 4 then
+		keepReady(CORONA)
+	end
+	local poster = card:FindFirstChild("Poster", true)
+	if poster and poster:IsA("ImageLabel") and poster.Image ~= "" then
+		keepReady(poster.Image)
+	end
+	local function loaded(): boolean
+		for _, dot in warm do
+			if not dot.IsLoaded then
+				return false
+			end
 		end
-		ContentProvider:PreloadAsync(images)
-	end)
+		return true
+	end
 	local itemBand = ShinyText.gleam(itemName)
 	local titleGlow = picture(stage, "TitleGlow", GLOW, 13)
 	titleGlow.Position = title.frame.Position
@@ -886,11 +904,16 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 	end
 	local waited = 0
+	local dots = Cartoon.label(stage, "Loading", "", 60, nil, 4) -- réseau lent : on voit que ça arrive
+	dots.AnchorPoint, dots.ZIndex = Vector2.new(0.5, 0.5), 14
+	dots.Position, dots.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.3, 0.1)
 	loop = RunService.RenderStepped:Connect(function(dt)
-		if clock == 0 and not loaded and waited < 2 then -- réseau lent : le coffre ne tombe pas sans son image
+		if clock == 0 and waited < LONGEST_WAIT and not loaded() then -- le coffre ne tombe pas sans ses images
 			waited += dt
+			dots.Text = if waited > 0.4 then string.rep(".", 1 + math.floor(waited * 3) % 3) else ""
 			return
 		end
+		dots.Visible = false
 		clock += math.min(dt, 1 / 15) -- une saccade ne saute pas un moment
 		if queued > 0 and clock >= ready then
 			queued -= 1
@@ -917,6 +940,14 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 end
 
 function ChestOpening.start()
+	task.spawn(function() -- dès l'arrivée au hub : prêtes bien avant le premier achat
+		local images = { CORONA }
+		for _, look in LOOKS do
+			table.insert(images, look.chest)
+			table.insert(images, look.light)
+		end
+		Images.load(images)
+	end)
 	Net.onClient("ChestOpened", function(id: string, rarity: Catalog.Rarity, itemId: string, coins: number)
 		local chest = Catalog.chestById[id]
 		if chest then

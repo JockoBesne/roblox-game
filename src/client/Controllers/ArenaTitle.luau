@@ -10,7 +10,6 @@
 -- Tout est calculé à partir du temps, sans Tween. Ornements : une planche, art/transition/noms.py ; flammes : Flipbook.
 -- Pas de init/start : une boîte à outils, comme Controllers/BlackHole.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
@@ -19,6 +18,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Flipbook = require(script.Parent.Flipbook)
+local Images = require(script.Parent.Images)
 
 local ArenaTitle = {}
 
@@ -812,7 +812,7 @@ function ArenaTitle.preload()
 	for _, style in STYLES do
 		task.spawn(measure, style, "A")
 	end
-	ContentProvider:PreloadAsync({ SHEET })
+	Images.load({ SHEET })
 end
 
 return ArenaTitle

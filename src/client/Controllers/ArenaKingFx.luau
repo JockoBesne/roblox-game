@@ -6,13 +6,13 @@
 -- Pas de couronne qui reste sur la tête : c'est le signe du dernier survivant (Controllers/Crown) et de King's Aura.
 -- Images : art/cartes-bonus/effets/roi.py et roi_couronne.py ; l'étoile vient de bouclier.py.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
+local Images = require(script.Parent.Images)
 local Sounds = require(script.Parent.Sounds)
 
 local ArenaKingFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -379,7 +379,7 @@ function ArenaKingFx.start()
 		end
 	end
 	task.spawn(function()
-		ContentProvider:PreloadAsync(list)
+		Images.load(list)
 	end)
 end
 

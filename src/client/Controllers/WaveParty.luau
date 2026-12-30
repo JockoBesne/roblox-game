@@ -4,11 +4,11 @@
 -- Effet : ReplicatedStorage.Assets.Celebrations.<Theme> (thème de Workspace.Arena), une Attachment dont chaque
 -- ParticleEmitter est à l'arrêt et porte l'attribut EmitCount. Tout a disparu avant la vague suivante (3,2 s).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
+local Images = require(script.Parent.Images)
 
 local WaveParty = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -81,7 +81,7 @@ WaveParty.play = play -- aussi à la fin du tuto (Controllers/Tutorial)
 function WaveParty.start()
 	-- Images chargées d'avance : la première fête ne dure que 2 à 3 s.
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { assets and assets:FindFirstChild("Celebrations") })
+	task.spawn(Images.load, { assets and assets:FindFirstChild("Celebrations") })
 	local last = ReplicatedStorage:GetAttribute("Phase")
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		local phase = ReplicatedStorage:GetAttribute("Phase")

@@ -7,13 +7,14 @@
 -- Badge.new(parent, achievement, unlocked, secret, still?) : un cadre carré (taille au choix de l'appelant) ; ses
 -- animations s'arrêtent quand il est détruit ; still : aucune animation (longues listes).
 -- Badge.icon(parent, id) : le dessin seul (onglets, menus). Badge.empty(parent, id, texte) : liste vide, un dessin et une
--- phrase. Pas de init/start : une boîte à outils pour les écrans.
+-- phrase. Une boîte à outils pour les écrans ; start() ne fait que télécharger les planches.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Cartoon = require(script.Parent.Cartoon)
+local Images = require(script.Parent.Images)
 local Juice = require(script.Parent.Juice)
 local PassArt = require(script.Parent.PassArt)
 
@@ -401,6 +402,10 @@ function Badge.new(
 		end
 	end)
 	return holder
+end
+
+function Badge.start() -- planches des succès : prêtes avant d'ouvrir le profil ou d'annoncer un succès
+	Images.load({ FRAMES, DRAWINGS, HIDDEN })
 end
 
 return Badge
