@@ -8,7 +8,7 @@
 -- - Un joueur revenu d'une partie par « Rejouer » (données de téléportation { queue = true }) entre directement
 --   dans la file. Ces données viennent du client et peuvent être truquées : elles ne donnent rien de plus que
 --   d'entrer dans le portail.
--- - Attributs (voir Types.luau) : QueueCount et QueueEndsAt sur ReplicatedStorage, InQueue sur chaque Player.
+-- - Attributs (voir Types.luau) : InQueue, QueueCount et QueueEndsAt sur chaque Player.
 -- - PlayAgain (bouton du récap au retour d'une Coupe) : entre dans la file, comme le portail.
 -- - LeaveQueue (bouton « Quitter ») : sort de la file et ramène le joueur au point d'arrivée, hors du portail.
 -- Tant que la carte du hub n'a pas de portail, une zone provisoire est posée au centre (à retirer avec #129).
@@ -87,16 +87,12 @@ local function update(transform: (Ticket?) -> Ticket?): Ticket?
 	return asTicket(result)
 end
 
--- Le ticket du premier à partir parmi les joueurs de ce serveur.
+-- Chaque joueur connaît SON ticket : pendant les dernières secondes d'un groupe, le suivant se remplit déjà.
 local function publish()
-	local shown: Ticket? = nil
-	for _, ticket in tickets do
-		if not shown or ticket.endsAt < shown.endsAt then
-			shown = ticket
-		end
+	for player, ticket in tickets do
+		player:SetAttribute("QueueCount", ticket.count)
+		player:SetAttribute("QueueEndsAt", ticket.endsAt)
 	end
-	ReplicatedStorage:SetAttribute("QueueCount", if shown then shown.count else 0)
-	ReplicatedStorage:SetAttribute("QueueEndsAt", if shown then shown.endsAt else 0)
 end
 
 local function leave(player: Player)
@@ -126,12 +122,12 @@ local function join(player: Player)
 	end) or Ticket.join(nil, now(), newId) -- repli : ticket local à ce serveur
 	joining[player] = nil
 	tickets[player] = ticket
+	publish() -- avant InQueue : l'écran a déjà la bonne heure
 	player:SetAttribute("InQueue", true)
 	Analytics.onboarding(player, "FileAttente")
 	if player.Parent ~= Players or departing[player] then -- parti, ou réservé par un portail d'arène (Queue.hold)
 		leave(player)
 	end
-	publish()
 end
 
 -- Réserve le joueur pour un autre départ (Systems/TrainingGate) : il sort de la file s'il y était (son dernier choix
@@ -208,6 +204,13 @@ local function backOut(player: Player, zone: BasePart)
 	character:PivotTo(target)
 end
 
+-- Un contact avec le portail peut encore arriver juste après le déplacement : on attend avant de le libérer.
+local function releaseSoon(player: Player)
+	task.delay(1, function()
+		departing[player] = nil
+	end)
+end
+
 function Queue.init()
 	local zone = findZone()
 	zone.Touched:Connect(function(hit)
@@ -230,6 +233,8 @@ function Queue.init()
 	Net.on("LeaveQueue", Check.none, function(player)
 		if player:GetAttribute("InQueue") == true then
 			backOut(player, zone) -- d'abord : sinon le portail le réinscrit pendant que la MemoryStore répond
+			departing[player] = true
+			releaseSoon(player) -- avant leave, qui attend la MemoryStore
 			leave(player)
 		end
 	end, { rate = 1, burst = 2 })
@@ -262,14 +267,15 @@ function Queue.init()
 		queued[player] = nil
 	end)
 	Travel.onFailed(function(player)
-		departing[player] = nil
-		if queued[player] then
-			queued[player] = nil
-			backOut(player, zone) -- sinon le portail le réinscrit aussitôt et cache le message
-			warnFailed(player)
+		if not queued[player] then
+			departing[player] = nil
+			return
 		end
+		queued[player] = nil
+		backOut(player, zone) -- sinon le portail le réinscrit aussitôt et cache le message
+		warnFailed(player)
+		releaseSoon(player)
 	end)
-	publish()
 end
 
 function Queue.start()
@@ -303,7 +309,6 @@ function Queue.start()
 					return first
 				end)
 			end
-			publish()
 			local options = Instance.new("TeleportOptions")
 			options.ReservedServerId = id
 			options:SetTeleportData({ group = total }) -- la partie démarre dès que tout le groupe est là

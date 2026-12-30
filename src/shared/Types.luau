@@ -39,10 +39,10 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    (number, temps serveur : retour d'un cœur du bonus Récupération, de la bulle
 --                                    du Bouclier éternel ; 0 = rien en cours ; Systems/Lives),
 --                                    Joker et Joker2 (string : ids des épiques ou légendaires tenues, "" = case vide)
---   Hub, sur ReplicatedStorage :     QueueCount (number : joueurs dans la file), QueueEndsAt (number, temps
---                                    serveur : départ de la file ; 0 = file vide). Sur chaque Player : InQueue
---                                    (boolean), TravelFailedAt (number, temps serveur : un départ a raté). Voir Systems/Queue.
---                                    Panneau d'infos (#175), sur ReplicatedStorage : EventName (string, "" = pas d'évènement),
+--   Hub, sur chaque Player :         InQueue (boolean : dans la file), QueueCount (number : joueurs de son groupe),
+--                                    QueueEndsAt (number, temps serveur : départ de son groupe ; les deux ne valent que
+--                                    si InQueue), TravelFailedAt (number, temps serveur : un départ a raté). Voir Systems/Queue.
+--   Hub, sur ReplicatedStorage :     Panneau d'infos (#175), EventName (string, "" = pas d'évènement),
 --                                    EventStart et EventEnd (number, heure Unix en secondes, 0 = pas d'évènement ; comparer
 --                                    avec workspace:GetServerTimeNow()). Restent en place après la fin. Une date peut changer sans le
 --                                    nom : relire les trois à chaque seconde. Réglés sur le Creator Hub : Systems/LiveEvent.

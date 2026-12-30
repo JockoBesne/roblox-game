@@ -62,7 +62,7 @@ export type Look = {
 	sparks: number, -- étincelles par seconde devant l'arche
 }
 
-local PortalWindow = { SHEET = SHEET }
+local PortalWindow = { SHEET = SHEET, EDGE = EDGE, FULL = FULL, RING = RING }
 
 local function cell(parent: Instance, name: string, which: Vector2, size: number, color: Color3, z: number): ImageLabel
 	local image = Instance.new("ImageLabel")
@@ -78,6 +78,7 @@ local function cell(parent: Instance, name: string, which: Vector2, size: number
 	image.Parent = parent
 	return image
 end
+PortalWindow.cell = cell -- un dessin de la planche, pour un autre écran (Controllers/QueuePortal)
 
 local function tween(object: Instance, info: TweenInfo, goal: { [string]: any })
 	TweenService:Create(object, info, goal):Play()
@@ -422,6 +423,14 @@ function PortalWindow.open(w: Window, look: Look, animated: boolean)
 		tween(w.light, TweenInfo.new(1.4), { Brightness = 0.9 })
 		burst(w)
 	end
+end
+
+-- Quelqu'un vient d'entrer : le tourbillon s'emballe et une gerbe en sort.
+function PortalWindow.surge(w: Window)
+	w.opened = os.clock()
+	w.light.Brightness = 6
+	tween(w.light, TweenInfo.new(1.4), { Brightness = 0.9 })
+	burst(w)
 end
 
 -- À chaque image : rotation, profondeur, particules. Une fenêtre hors de vue ne coûte rien.
