@@ -1,7 +1,7 @@
 --!strict
 -- Hub : parcours du ciel (Workspace.Hub.SkyTrial, carte : blender/parcours_ciel.luau). Absent de la carte : ignoré.
--- Une chute ramène toujours sur la place : dès qu'on passe FALL studs sous son dernier appui, les objets ne portent plus
--- (chez ce joueur seulement), jusqu'à ce qu'il se pose. Tombé dans le vide ou sur un toit, il est ramené au point d'arrivée.
+-- Une chute ramène aussitôt sur la place : FALL studs sous son dernier appui sur le parcours, le saut est perdu (aucun
+-- objet n'est aussi bas sous le précédent). Tombé dans le vide depuis la place : ramené aussi, plus bas (attribut Bottom).
 -- Le coffre du sommet : Controllers/SkyChest.
 
 local Players = game:GetService("Players")
@@ -11,7 +11,6 @@ local Workspace = game:GetService("Workspace")
 local SkyTrial = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local FALL = 8 -- studs
-local ROOF = 10 -- studs : atterrir plus haut que ça après une chute du parcours, c'est être sur un toit
 local HIGH = 45 -- studs : au-dessus de la boutique et de la colonne de l'Inferno, on est forcément sur le parcours
 
 local player = Players.LocalPlayer
@@ -24,25 +23,12 @@ function SkyTrial.start()
 		return
 	end
 
-	local function toSpawn(character: Model, root: BasePart)
-		local spawn = hub:FindFirstChild("Spawn")
-		if spawn and spawn:IsA("BasePart") then
-			root.AssemblyLinearVelocity = Vector3.zero
-			character:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
-		end
-	end
-
 	local bottom = tonumber(trial:GetAttribute("Bottom")) or -100 -- plus bas : le vide
+	local objects = OverlapParams.new()
+	objects.FilterType = Enum.RaycastFilterType.Include
+	objects.FilterDescendantsInstances = { steps }
 	local support = 0 -- hauteur du dernier appui
-	local falling = false
-	local function setFalling(on: boolean)
-		falling = on
-		for _, step in steps:GetDescendants() do
-			if step:IsA("BasePart") then
-				step.CanCollide = not on
-			end
-		end
-	end
+	local climbing = false -- ce dernier appui est un objet du parcours
 
 	RunService.Heartbeat:Connect(function()
 		local character = player.Character
@@ -51,18 +37,18 @@ function SkyTrial.start()
 		if not (humanoid and root and root:IsA("BasePart")) then
 			return
 		end
+		local height = root.Position.Y
 		if humanoid.FloorMaterial ~= Enum.Material.Air then
-			if falling then
-				setFalling(false)
-				if support > HIGH and root.Position.Y > ROOF then
-					toSpawn(character, root)
-				end
+			support = height
+			local feet = root.CFrame * CFrame.new(0, -3.2, 0)
+			climbing = height > HIGH or #Workspace:GetPartBoundsInBox(feet, Vector3.new(4, 3, 4), objects) > 0
+		elseif height < bottom or (climbing and height < support - FALL) then
+			local spawn = hub:FindFirstChild("Spawn")
+			if spawn and spawn:IsA("BasePart") then
+				climbing = false
+				root.AssemblyLinearVelocity = Vector3.zero
+				character:PivotTo(spawn.CFrame + Vector3.new(0, 4, 0))
 			end
-			support = root.Position.Y
-		elseif root.Position.Y < bottom then
-			toSpawn(character, root)
-		elseif not falling and root.Position.Y < support - FALL then
-			setFalling(true)
 		end
 	end)
 end

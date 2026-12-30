@@ -2,7 +2,7 @@
 -- on passe sous l'île, on ressort derrière les portails, puis on monte vers le ciel.
 -- Un fouillis d'objets d'entraînement (ReplicatedStorage.Assets.Training) agrandis ou réduits, posés sans régularité.
 -- À coller dans la barre de commande Studio, dans une copie du hub synchronisée avec Rojo. Relançable : refait tout.
--- Contrat avec Controllers/SkyTrial : SkyTrial.Steps = les objets (ils ne portent plus un joueur qui tombe).
+-- Contrat avec Controllers/SkyTrial : SkyTrial.Steps = les objets (tomber de l’un d’eux ramène sur la place).
 -- À lancer ensuite : blender/parcours_sommet.luau (l'île du sommet et son coffre).
 -- Aucun point de sauvegarde : une chute ramène sur la place (attribut Bottom = hauteur où le vide ramène le joueur).
 -- Walls remplace Decor.Barrier (même mur invisible autour de la place) avec un seul passage, derrière le point d'arrivée :
