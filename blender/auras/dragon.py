@@ -203,7 +203,7 @@ def maillages(dossier, apercu):
     import relief
     src = open(os.path.join(os.path.dirname(ICI), "objets.py"), encoding="utf-8").read()
     o = {"__name__": "objets", "__file__": os.path.join(os.path.dirname(ICI), "objets.py")}
-    exec(compile(src[:src.rindex("\nmain()")], "objets.py", "exec"), o)
+    exec(compile(src, "objets.py", "exec"), o)
     ball, limb, rod = o["ball"], o["limb"], o["rod"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
 

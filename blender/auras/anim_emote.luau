@@ -103,6 +103,9 @@ function Emote.couronne(porteur: BasePart, hauteur: number): Model
 	return modele
 end
 
+-- Autres objets pour la même emote (version 2 : anim_couronne_roi.luau) ; sans eux, ceux d'origine.
+export type Objets = { fabriquer: (string) -> Model, sceau: string, couleurs: { string } }
+
 type Etincelles = {
 	image: string,
 	rate: number,
@@ -167,7 +170,7 @@ export type Scene = {
 }
 
 -- Prépare la scène autour d'un personnage R15 qui porte déjà l'aura.
-function Emote.monter(rig: Model): Scene
+function Emote.monter(rig: Model, objets: Objets?): Scene
 	local vieux = rig:FindFirstChild("EmoteRoi")
 	if vieux then
 		vieux:Destroy()
@@ -186,7 +189,8 @@ function Emote.monter(rig: Model): Scene
 	local humanoide = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local sousPieds = CFrame.new(0, -humanoide.HipHeight - racine.Size.Y / 2, 0)
 	sol.CFrame = racine.CFrame * sousPieds * CFrame.new(0, 0.1, 0.3)
-	local eclat, brume, rayon, sceau = IMAGES.eclat, IMAGES.brume, IMAGES.rayon, IMAGES.sceau
+	local eclat, brume, rayon, sceau =
+		IMAGES.eclat, IMAGES.brume, IMAGES.rayon, if objets then objets.sceau else IMAGES.sceau
 	local fx: { [string]: ParticleEmitter } = {}
 	-- la main de justice : éclat d'or, puis quelques scintillements
 	fx.Naissance = particules(bout, "Naissance", {
@@ -226,7 +230,7 @@ function Emote.monter(rig: Model): Scene
 		rate = 0,
 		vie = { 0.75, 0.75 },
 		taille = 1,
-		couleurs = { "ffe9a8", "ff9d1a" },
+		couleurs = if objets then objets.couleurs else { "ffe9a8", "ff9d1a" },
 		vitesse = { 0.01, 0.01 },
 		etal = 0,
 		tourne = 40,
@@ -305,7 +309,8 @@ function Emote.monter(rig: Model): Scene
 	})
 	voile.Brightness, voile.LightEmission, voile.Rotation = 1, 0.6, NumberRange.new(-180, 180)
 	fx.Voile = voile
-	local trone, justice = fabriquer("Trone"), fabriquer("Justice")
+	local faire = if objets then objets.fabriquer else fabriquer
+	local trone, justice = faire("Trone"), faire("Justice")
 	trone.Parent, justice.Parent = dossier, dossier
 	dossier.Parent = rig
 	-- animations
@@ -384,8 +389,8 @@ function Emote.image(s: Scene, e: number, horloge: number)
 end
 
 -- Joue l'emote en boucle dans la map : à relancer après chaque ouverture de Studio.
-function Emote.apercu(rig: Model): Scene
-	local s = Emote.monter(rig)
+function Emote.apercu(rig: Model, objets: Objets?): Scene
+	local s = Emote.monter(rig, objets)
 	local jeton = os.clock()
 	s.rig:SetAttribute("Boucle", jeton)
 	local e, vus = -PAUSE, {} :: { [string]: boolean }

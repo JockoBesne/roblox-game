@@ -193,8 +193,8 @@ if __name__ == "__main__":
             for n in {c["img"] for c in F["couches"] + F.get("rubans", [])}:
                 open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ici}/images/{n}.png").convert("RGBA").resize((1024, 1024), Image.LANCZOS).tobytes())
             if F.get("objets"):
-                for n, q, m in (("peau", "Peau", "RGB"), ("lueur", "Lueur", "L")):
-                    open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ici}/images/{F['objets'].capitalize()}{q}1.png").convert(m).tobytes())
+                for n, q, m in (("peau", "Couleur" if F.get("peaux") else "Peau", "RGB"), ("lueur", "Lueur", "L")):
+                    open(f"{d}/{n}.raw", "wb").write(Image.open(f"{ici}/images/{F.get('peaux', F['objets'].capitalize())}{q}1.png").convert(m).tobytes())
             cmd = [BLENDER, os.path.abspath(__file__), "--calcul", sys.argv[1], d]
             if sys.argv[3:]:
                 subprocess.run(cmd + sys.argv[3:], check=True)

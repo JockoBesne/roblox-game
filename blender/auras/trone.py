@@ -20,7 +20,7 @@ import relief  # noqa: E402
 # formes de base de blender/objets.py (ce fichier se lance tout seul : on n'en prend que les fonctions)
 _src = open(os.path.join(os.path.dirname(ICI), "objets.py"), encoding="utf-8").read()
 _o = {"__name__": "objets", "__file__": os.path.join(os.path.dirname(ICI), "objets.py")}
-exec(compile(_src[:_src.rindex("\nmain()")], "objets.py", "exec"), _o)
+exec(compile(_src, "objets.py", "exec"), _o)
 ball, box, rod, limb, disc, lathe, band, slab, loft, crystal, rot, T, V, srgb = (_o[n] for n in "ball box rod limb disc lathe band slab loft crystal rot T V srgb".split())
 
 COULEURS = {"Gold": "d8961e", "Dark": "1d0c12", "Velvet": "8c0a1c", "Ember": "ff1a2c", "Ruby": "a4061c"}
@@ -52,7 +52,11 @@ def coussin(bm, c, w, d, h, n=16, plis=4):
     loft(bm, [tour(c[2] + h * t, k) for t, k in ((0, .94), (.3, 1), (.62, .98), (.86, .9), (1, .72))])
 
 
-def trone(p):
+# dossier : x, demi-largeur, hauteur, penché, recul
+LAMES = ((0, 1.32, 7.6, 0, 0), (1.25, .74, 5.6, 7, .06), (-1.25, .74, 5.6, -7, .06), (2.0, .52, 4.0, 15, .12), (-2.0, .52, 4.0, -15, .12))
+
+
+def trone(p, lames=True):
     gold, dark, velvet, ember, ruby = p("Gold"), p("Dark"), p("Velvet"), p("Ember"), p("Ruby")
     # deux marches, soulignées d'or, un filet de braise entre elles
     socle(dark, 6.2, 5.3, -.35, 0, .36, .8)
@@ -88,7 +92,7 @@ def trone(p):
             slab(ember, [(0, -.33), (.21, 0), (0, .33), (-.21, 0)], .05, T((x + .115 * t, .2, 1.75)) @ rot("Z", 90))
     # dossier : cinq lames comme celles de la couronne, penchées en arrière
     fond = T((0, 1.1, 1.0)) @ rot("X", -5)
-    for x, large, haut, tour, y in ((0, 1.32, 7.6, 0, 0), (1.25, .74, 5.6, 7, .06), (-1.25, .74, 5.6, -7, .06), (2.0, .52, 4.0, 15, .12), (-2.0, .52, 4.0, -15, .12)):
+    for x, large, haut, tour, y in LAMES if lames else ():
         m = fond @ T((x, y, 0)) @ rot("Y", tour)
         slab(gold, lame(large, haut), .16, m)
         slab(dark, lame(large, haut * .93, k=.86), .26, m @ T((0, 0, .06)))
