@@ -1,7 +1,7 @@
 --!strict
 -- Hub : parcours du ciel (Workspace.Hub.SkyTrial, carte : blender/parcours_ciel.luau). Absent de la carte : ignoré.
--- Une chute ramène sur la place : FALL studs sous son dernier appui sur le parcours, le saut est perdu (aucun objet
--- n'est aussi bas sous le précédent) ; on le laisse tomber encore WAIT secondes, même s'il se rattrape plus bas.
+-- Une chute ramène sur la place : FALL studs sous son dernier appui sur le parcours, le joueur tombe ; il a WAIT secondes
+-- pour se rattraper (se poser sur un objet, ou remonter d'un geste), sinon il est ramené. Retombé sur un toit : ramené.
 -- Tombé dans le vide depuis la place : ramené aussi (attribut Bottom).
 -- Le coffre du sommet : Controllers/SkyChest.
 
@@ -12,7 +12,9 @@ local Workspace = game:GetService("Workspace")
 local SkyTrial = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local FALL = 8 -- studs
-local WAIT = 0.65 -- secondes : avec le début de la chute, environ une seconde en tout
+local WAIT = 1 -- seconde de vraie chute, sans se rattraper
+local SPEED = 10 -- studs par seconde : descendre moins vite (dash, saut), ce n'est pas tomber
+local ROOF = 10 -- studs : se poser plus haut que ça hors du parcours, c'est être sur un toit
 local HIGH = 45 -- studs : au-dessus de la boutique et de la colonne de l'Inferno, on est forcément sur le parcours
 
 local player = Players.LocalPlayer
@@ -31,7 +33,7 @@ function SkyTrial.start()
 	objects.FilterDescendantsInstances = { steps }
 	local support = 0 -- hauteur du dernier appui
 	local climbing = false -- ce dernier appui est un objet du parcours
-	local lostAt: number? = nil -- saut perdu : heure
+	local lostAt: number? = nil -- début de la chute
 
 	local function toSpawn(character: Model, root: BasePart)
 		local spawn = hub:FindFirstChild("Spawn")
@@ -50,16 +52,23 @@ function SkyTrial.start()
 			return
 		end
 		local height = root.Position.Y
-		if lostAt then
-			if os.clock() - lostAt > WAIT then
+		local lost = climbing and height < support - FALL
+		if humanoid.FloorMaterial ~= Enum.Material.Air then
+			local feet = root.CFrame * CFrame.new(0, -3.2, 0)
+			local onStep = #Workspace:GetPartBoundsInBox(feet, Vector3.new(4, 3, 4), objects) > 0
+			if lost and not onStep and height > ROOF then
+				toSpawn(character, root)
+				return
+			end
+			support, climbing, lostAt = height, onStep or height > HIGH, nil
+		elseif lost and root.AssemblyLinearVelocity.Y < -SPEED then
+			local since = lostAt or os.clock()
+			lostAt = since
+			if os.clock() - since > WAIT then
 				toSpawn(character, root)
 			end
-		elseif humanoid.FloorMaterial ~= Enum.Material.Air then
-			support = height
-			local feet = root.CFrame * CFrame.new(0, -3.2, 0)
-			climbing = height > HIGH or #Workspace:GetPartBoundsInBox(feet, Vector3.new(4, 3, 4), objects) > 0
-		elseif climbing and height < support - FALL then
-			lostAt = os.clock()
+		elseif lost then
+			lostAt = nil
 		elseif height < bottom then
 			toSpawn(character, root)
 		end
