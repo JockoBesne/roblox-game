@@ -4,6 +4,7 @@
 -- 2. File › Import 3D de blender/inferno.fbx (fabriqué par blender/inferno.py) puis de blender/objets_Inferno.fbx
 --    (blender/objets.py), sans rien changer aux options.
 -- 3. Coller tout le script, Entrée. Relançable : il refait Arena.Decor à chaque fois.
+-- 4. Relancer ensuite blender/inferno_volcan.luau : ce script efface Decor.Volcan et remet l'ancienne montagne.
 -- Ne touche pas aux objets du contrat (Floor, Wall, Cannons, SpawnPoints, Tribune, FieldBarrier) sauf leur couleur
 -- et leur matière, ni à la lampe des canons (colorée par le code), ni au Lobby.
 local THEME = "Inferno"
