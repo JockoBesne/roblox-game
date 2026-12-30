@@ -10,6 +10,7 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Bonuses = require(script.Parent.Bonuses)
 local Combo = require(script.Parent.Combo)
 local Dash = require(script.Parent.Dash)
@@ -47,6 +48,7 @@ local function publish(player: Player, won: boolean)
 	local state = Round.getState()
 	mine.Time = if startedAt then math.max(0, math.floor(workspace:GetServerTimeNow() - startedAt)) else 0
 	local score = number(player, "Score")
+	local admin = AdminState.used[player] == true or AdminState.jumped -- pouvoir admin utilisé : rien n'est gagné
 	-- Sauvegarde pas encore chargée (encore verrouillée par l'ancien serveur) : record et arène inconnus, pas de mention.
 	local loaded = player:GetAttribute("BestScore") ~= nil
 	player:SetAttribute(
@@ -57,9 +59,9 @@ local function publish(player: Player, won: boolean)
 			Won = won,
 			Score = score,
 			Coins = number(player, "Coins"),
-			XP = PlayerDataRules.cupXP(state.wave, won, score),
+			XP = if admin then 0 else PlayerDataRules.cupXP(state.wave, won, score),
 			XPBefore = if loaded then number(player, "XP") else nil, -- XP d'avant cette Coupe (barre du récap)
-			NewRecord = loaded and score > number(player, "BestScore"),
+			NewRecord = loaded and not admin and score > number(player, "BestScore"),
 			NewArena = loaded and PlayerData.reachedNewArena(player),
 			Stats = mine,
 		})
@@ -123,6 +125,10 @@ function RunStats.init()
 	end)
 	-- Prévenu après la touche : si c'était la dernière, le joueur est déjà éliminé (Round.eliminate), sa Coupe est
 	-- finie. (Un éliminé ne peut plus être touché : Lives.hit vérifie Round.isPlaying.)
+	-- À terre : récap déjà écrit, pour qui ferme le jeu pendant l'offre. Montré seulement s'il est éliminé (RoundView).
+	Lives.downed.connect(function(player)
+		publish(player, false)
+	end)
 	Lives.hitTaken.connect(function(player)
 		local mine = counts[player]
 		if mine then

@@ -78,7 +78,8 @@ export type Data = {
 	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
 	Chests: ChestRules.State, -- coffres : garantie du violet, limite du jour (Systems/Chests)
 	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
-	Tutorial: number, -- tuto (Shared/Tutorial) : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée
+	Tutorial: number, -- tuto (Shared/Tutorial) : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée, 3 = portails expliqués
+	AdminMode: boolean, -- en mode admin (Systems/Admin, qui ne le lit que pour les comptes de Testers)
 }
 
 local function emptyRun(): Run
@@ -128,6 +129,7 @@ function PlayerDataRules.template(): Data
 		Chests = ChestRules.empty(),
 		FirstSeen = 0,
 		Tutorial = 0,
+		AdminMode = false,
 	}
 end
 
@@ -176,6 +178,10 @@ function PlayerDataRules.sanitize(data: Data)
 	DailyRules.sanitize(raw)
 	PassRules.sanitize(raw)
 	TrainingRules.sanitize(raw)
+	-- Déjà passé par l'AFK FARM : la visite des portails (Controllers/PortalTour) n'a plus rien à lui apprendre.
+	if raw.Tutorial == 2 and next(raw.Training.Reps) then
+		raw.Tutorial = 3
+	end
 	ChestRules.sanitize(raw)
 	local receipts = {}
 	for _, id in raw.Receipts do

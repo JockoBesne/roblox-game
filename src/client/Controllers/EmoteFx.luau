@@ -5,7 +5,6 @@
 -- position de l'animation : rien ne se décale, même au ralenti ou en boucle. Une emote sans modèle n'est qu'un geste.
 -- Le contrat du modèle est en tête de art/emotes/effets.py ; les objets animés sont dans Controllers/EmoteScenes.
 
-local ContentProvider = game:GetService("ContentProvider")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local EmoteScenes = require(script.Parent.EmoteScenes)
+local Images = require(script.Parent.Images)
 
 local MAX_DISTANCE = 120 -- studs de la caméra : au-delà, le geste seul
 local MARGIN = 15 -- studs de plus avant de les retirer : pas de clignotement à la limite
@@ -101,7 +101,7 @@ local function build(character: Model, show: Show)
 	end
 	lastBuilt[character] = os.clock()
 	-- Certaines couches vivent moins d'une seconde : sans ça, elles finissent avant l'arrivée de leurs images.
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { template })
+	task.spawn(Images.load, { template })
 	local ground = -(humanoid.HipHeight + root.Size.Y / 2) - GROUND -- avatars plus grands ou plus petits
 	local folder = Instance.new("Folder")
 	folder.Name = `Emote_{template.Name}`
@@ -209,10 +209,10 @@ local function step(dt: number)
 			now = last -- l'entrée et la boucle se chevauchent : on ne recule jamais
 		end
 		show.last = now -- avant le reste : une scène qui plante ne relance pas les mêmes éclats à chaque image
-		-- La caméra s'approche ou s'éloigne en cours d'emote : les effets viennent et partent. Jamais pendant une manche.
-		local owner = Players:GetPlayerFromCharacter(character)
+		-- La caméra s'approche ou s'éloigne en cours d'emote : les effets viennent et partent.
+		-- Aussi en pleine manche : gêner les autres, et soi-même, fait partie du jeu (Paul, 29/12).
 		local distance = (character:GetPivot().Position - eye).Magnitude
-		local hidden = distance > MAX_DISTANCE + MARGIN or (owner ~= nil and owner:GetAttribute("Alive") == true)
+		local hidden = distance > MAX_DISTANCE + MARGIN
 		if show.props and hidden then
 			remove(show.props)
 			show.props = nil

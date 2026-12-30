@@ -30,4 +30,18 @@ return function(t)
 		t.expect.equal(new.Tutorial, 0)
 		t.expect.equal(old.Tutorial, 2)
 	end)
+
+	t.test("sauvegarde : un passage à l'AFK FARM finit la visite des portails", function()
+		local toured, waiting, early =
+			PlayerDataRules.template(), PlayerDataRules.template(), PlayerDataRules.template()
+		toured.Tutorial, waiting.Tutorial, early.Tutorial = 2, 2, 1
+		toured.Training.Reps = { Sport = 5 }
+		early.Training.Reps = { Sport = 5 }
+		PlayerDataRules.sanitize(toured)
+		PlayerDataRules.sanitize(waiting)
+		PlayerDataRules.sanitize(early)
+		t.expect.equal(toured.Tutorial, 3)
+		t.expect.equal(waiting.Tutorial, 2)
+		t.expect.equal(early.Tutorial, 1)
+	end)
 end

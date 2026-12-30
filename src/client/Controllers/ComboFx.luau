@@ -21,11 +21,11 @@
 -- pas les balles.
 -- Une boîte à outils, comme Badge ; start() charge seulement les images. Images : planches dessinées dans art/combos, sinon taches et étoiles fournies par Roblox.
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local CharacterFx = require(script.Parent.CharacterFx)
+local Images = require(script.Parent.Images)
 
 local ComboFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap), comme Combo
 
@@ -835,7 +835,7 @@ function ComboFx.start()
 			table.insert(images, sheet.image)
 		end
 	end
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images) -- prêtes dès le premier x150
+	task.spawn(Images.load, images) -- prêtes dès le premier x150
 end
 
 return ComboFx
