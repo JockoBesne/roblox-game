@@ -59,6 +59,9 @@ local function announce(current: string)
 		Sounds.play("WaveStart")
 	elseif current == "Pause" then
 		Sounds.play("WaveClear")
+		if playing() and number(player, "Coins") > 0 then
+			task.delay(1.5, Sounds.play, "Coins" :: Sounds.Name) -- pièces de la vague (Systems/Lives), après la fanfare
+		end
 	end -- End gagnée : « Arène vaincue ! » est dans la scène de Controllers/Mogged
 	if current == "Starting" or current == "Lobby" then
 		Recap.hide() -- nouvelle Coupe : le récap de la précédente part
@@ -89,17 +92,6 @@ local function onRoundChanged()
 end
 
 local livesShown = 0
-local coinsShown = 0
-
--- Pièces de la vague survécue : après la fanfare. En pleine vague (carte Frôleur…), pas de son.
-local function onCoinsChanged()
-	local coins = number(player, "Coins")
-	HUD.setCoins(coins)
-	if coins > coinsShown and phase() ~= "Wave" and playing() then
-		task.delay(1.5, Sounds.play, "Coins" :: Sounds.Name)
-	end
-	coinsShown = coins
-end
 
 local function onLivesChanged()
 	-- Un cœur de plus. De 0 à 1 : Phénix ou seconde chance, qui ont leur son.
@@ -161,7 +153,9 @@ function RoundView.start()
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
 	player:GetAttributeChangedSignal("Lives"):Connect(onLivesChanged)
 	player:GetAttributeChangedSignal("MaxLives"):Connect(onLivesChanged)
-	player:GetAttributeChangedSignal("Coins"):Connect(onCoinsChanged)
+	player:GetAttributeChangedSignal("Coins"):Connect(function()
+		HUD.setCoins(number(player, "Coins"))
+	end)
 	player:GetAttributeChangedSignal("Alive"):Connect(onAliveChanged)
 	player:GetAttributeChangedSignal("RunStats"):Connect(onRunStats)
 

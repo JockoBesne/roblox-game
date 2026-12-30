@@ -64,8 +64,6 @@ end
 function Music.start()
 	-- EndsAt est publié en dernier : Phase et Arena sont à jour.
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(refresh)
-	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(refresh)
-	ReplicatedStorage:GetAttributeChangedSignal("Arena"):Connect(refresh)
 	player:GetAttributeChangedSignal("ExerciseSince"):Connect(refresh)
 	refresh()
 end

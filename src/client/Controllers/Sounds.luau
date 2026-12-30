@@ -175,6 +175,11 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player:Play()
 end
 
+-- Faux tant que le son n'est pas publié (Id vide).
+function Sounds.has(name: Name): boolean
+	return if players[name] then true else false
+end
+
 function Sounds.burst(name: Name, pitch: number?)
 	local turn = (turns[name] or 0) % (VOICES[name] or 1) + 1
 	turns[name] = turn
@@ -356,6 +361,24 @@ function Sounds.exercise(name: "Orb" | "Perfect" | "Fury", tier: number, speedFa
 	Sounds.play((name .. force) :: any, speedFactor)
 end
 
+-- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
+local applied: number? = nil
+local function applyVolume()
+	local volume = Settings.get().Volume
+	if volume == applied then
+		return -- un autre réglage a changé : ne pas couper les fondus
+	end
+	applied = volume
+	for _, tween in fades do
+		tween:Cancel() -- il finirait à l'ancien volume
+	end
+	table.clear(fades)
+	for name, player in players do
+		player.Volume = settings[name :: Name].Volume * volume * (gains[name :: Name] or 1)
+	end
+	effects.Volume = volume
+end
+
 function Sounds.init()
 	local output = Instance.new("AudioDeviceOutput")
 	output.Name = "JeuSons"
@@ -391,19 +414,7 @@ function Sounds.init()
 	for style, setting in Config.Sounds.FigureStyles do
 		make(output, `Figure{style}` :: any, setting)
 	end
-end
-
--- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
-local function applyVolume()
-	local volume = Settings.get().Volume
-	for _, tween in fades do
-		tween:Cancel() -- il finirait à l'ancien volume
-	end
-	table.clear(fades)
-	for name, player in players do
-		player.Volume = settings[name :: Name].Volume * volume * (gains[name :: Name] or 1)
-	end
-	effects.Volume = volume
+	applyVolume()
 end
 
 -- Sons classiques (Sound) du jeu : dans le groupe Effets, sauf s'ils ont déjà le leur, et ceux que nos gestes remplacent.
@@ -418,7 +429,6 @@ end
 function Sounds.start()
 	effects.Parent = SoundService
 	muted.Parent = SoundService
-	applyVolume()
 	Settings.changed.connect(applyVolume)
 	for _, instance in workspace:GetDescendants() do
 		adopt(instance)
@@ -428,18 +438,24 @@ function Sounds.start()
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (même règle que Controllers/Animations).
 	-- La bulle simple arrête la balle : son propre son, à la place de celui du coup. L'éternelle a le sien (EternalBreak).
 	local bubble = me:GetAttribute("Shield") == true
-	local blockedAt = 0
+	local quietAt = 0 -- invincibilité qui n'est pas un coup
 	me:GetAttributeChangedSignal("Shield"):Connect(function()
 		local on = me:GetAttribute("Shield") == true
 		local blocked = bubble and not on and ReplicatedStorage:GetAttribute("Phase") == "Wave"
 		bubble = on
 		if blocked and me:GetAttribute("EternalShield") ~= true and players["ShieldBlock" :: Name] then
-			blockedAt = os.clock()
+			quietAt = os.clock()
 			Sounds.play("ShieldBlock")
 		end
 	end)
+	-- Relevé par la seconde chance (Systems/Revive) : ReviveUntil revient à 0 juste avant l'invincibilité.
+	me:GetAttributeChangedSignal("ReviveUntil"):Connect(function()
+		if me:GetAttribute("ReviveUntil") == 0 then
+			quietAt = os.clock()
+		end
+	end)
 	me:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
-		if os.clock() - blockedAt < 0.1 then
+		if os.clock() - quietAt < 0.1 then
 			return
 		end
 		local untilTime = me:GetAttribute("InvincibleUntil")

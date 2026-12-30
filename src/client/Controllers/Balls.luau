@@ -151,7 +151,9 @@ end
 local FIRED: { [string]: Sounds.Name } = { Fast = "CannonFast", Big = "CannonBig" }
 
 local function onFired(data: Types.BallFired)
-	Sounds.burst(FIRED[data.kind] or "CannonFire", 0.94 + math.random() * 0.12)
+	if data.id >= 0 then -- la balle du tuto a déjà son son (Controllers/Tutorial)
+		Sounds.burst(FIRED[data.kind] or "CannonFire", 0.94 + math.random() * 0.12)
+	end
 	local part = makePart(data.kind)
 	-- Rangée avant d'être placée : hors du Workspace la soudure dort et la 2e couleur resterait en arrière.
 	-- CFrame et non Position : une pièce soudée à la balle (sa 2e couleur) ne suit qu'un changement de CFrame.
