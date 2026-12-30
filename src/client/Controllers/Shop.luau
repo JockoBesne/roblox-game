@@ -264,6 +264,7 @@ function Shop.start()
 		table.insert(photos, photo)
 	end
 	task.spawn(ContentProvider.PreloadAsync, ContentProvider, photos)
+	task.spawn(ItemFilms.preload)
 
 	local openButton = HubButtons.new(gui, "Shop", Texts.ShopTitle, Cartoon.YELLOW, compact)
 
