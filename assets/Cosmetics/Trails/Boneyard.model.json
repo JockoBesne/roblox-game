@@ -344,7 +344,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://114233638728656",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
@@ -647,7 +647,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 16,
-						"Texture": "",
+						"Texture": "rbxassetid://77793013742796",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -808,7 +808,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 15,
-						"Texture": "",
+						"Texture": "rbxassetid://124628538895929",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -969,7 +969,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 13,
-						"Texture": "",
+						"Texture": "rbxassetid://132834226751923",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -1130,7 +1130,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 14,
-						"Texture": "",
+						"Texture": "rbxassetid://114233638728656",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -1427,7 +1427,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 14,
-						"Texture": "",
+						"Texture": "rbxassetid://114233638728656",
 						"Lifetime": {
 							"NumberRange": [
 								0.35,
@@ -1724,7 +1724,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://126989477664568",
 						"Lifetime": {
 							"NumberRange": [
 								0.8,
@@ -2453,7 +2453,14 @@
 					"name": "Crane",
 					"className": "Part",
 					"attributes": {
-						"Back": 2.4
+						"Back": 2.4,
+						"Offset": {
+							"Vector3": [
+								0.0067,
+								0.2564,
+								-0.5452
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -2479,8 +2486,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://108748935456045",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									1.0,
 									1.0,
@@ -2495,6 +2502,13 @@
 					"className": "Part",
 					"attributes": {
 						"Back": 2.4,
+						"Offset": {
+							"Vector3": [
+								0.0006,
+								-0.0604,
+								-0.8975
+							]
+						},
 						"Jaw": true
 					},
 					"properties": {
@@ -2521,8 +2535,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://102809134015195",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									1.0,
 									1.0,
@@ -2602,7 +2616,14 @@
 					"name": "Corps00",
 					"className": "Part",
 					"attributes": {
-						"Back": 3.667
+						"Back": 3.667,
+						"Offset": {
+							"Vector3": [
+								0.0179,
+								0.0734,
+								-0.0043
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -2628,8 +2649,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://70797269126701",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.72,
 									0.72,
@@ -2676,7 +2697,14 @@
 					"name": "Corps01",
 					"className": "Part",
 					"attributes": {
-						"Back": 4.362
+						"Back": 4.362,
+						"Offset": {
+							"Vector3": [
+								-0.0189,
+								-0.2601,
+								0.0612
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -2702,8 +2730,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://78519219939221",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.86,
 									0.86,
@@ -2750,7 +2778,14 @@
 					"name": "Corps02",
 					"className": "Part",
 					"attributes": {
-						"Back": 5.18
+						"Back": 5.18,
+						"Offset": {
+							"Vector3": [
+								-0.022,
+								-0.3024,
+								0.0712
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -2776,8 +2811,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://78519219939221",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									1.0,
 									1.0,
@@ -2791,7 +2826,14 @@
 					"name": "Nageoires",
 					"className": "Part",
 					"attributes": {
-						"Back": 5.18
+						"Back": 5.18,
+						"Offset": {
+							"Vector3": [
+								-0.0302,
+								-0.2379,
+								0.7068
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -2817,8 +2859,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://102893117192728",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.8,
 									0.8,
@@ -2865,7 +2907,14 @@
 					"name": "Corps03",
 					"className": "Part",
 					"attributes": {
-						"Back": 6.06
+						"Back": 6.06,
+						"Offset": {
+							"Vector3": [
+								-0.022,
+								-0.3024,
+								0.0712
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -2891,8 +2940,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://78519219939221",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									1.0,
 									1.0,
@@ -2939,7 +2988,14 @@
 					"name": "Corps04",
 					"className": "Part",
 					"attributes": {
-						"Back": 6.914
+						"Back": 6.914,
+						"Offset": {
+							"Vector3": [
+								-0.0207,
+								-0.2843,
+								0.0669
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -2965,8 +3021,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://78519219939221",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.94,
 									0.94,
@@ -3013,7 +3069,14 @@
 					"name": "Corps05",
 					"className": "Part",
 					"attributes": {
-						"Back": 7.697
+						"Back": 7.697,
+						"Offset": {
+							"Vector3": [
+								-0.0185,
+								-0.254,
+								0.0598
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -3039,8 +3102,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://78519219939221",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.84,
 									0.84,
@@ -3087,7 +3150,14 @@
 					"name": "Corps06",
 					"className": "Part",
 					"attributes": {
-						"Back": 8.375
+						"Back": 8.375,
+						"Offset": {
+							"Vector3": [
+								-0.0154,
+								-0.2117,
+								0.0498
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -3113,8 +3183,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://78519219939221",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.7,
 									0.7,
@@ -3161,7 +3231,14 @@
 					"name": "Corps07",
 					"className": "Part",
 					"attributes": {
-						"Back": 9.026
+						"Back": 9.026,
+						"Offset": {
+							"Vector3": [
+								0.0194,
+								0.0795,
+								-0.0047
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -3187,8 +3264,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://70797269126701",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.78,
 									0.78,
@@ -3235,7 +3312,14 @@
 					"name": "Corps08",
 					"className": "Part",
 					"attributes": {
-						"Back": 9.66
+						"Back": 9.66,
+						"Offset": {
+							"Vector3": [
+								0.0164,
+								0.0673,
+								-0.004
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -3261,8 +3345,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://70797269126701",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.66,
 									0.66,
@@ -3309,7 +3393,14 @@
 					"name": "Corps09",
 					"className": "Part",
 					"attributes": {
-						"Back": 10.188
+						"Back": 10.188,
+						"Offset": {
+							"Vector3": [
+								0.0134,
+								0.055,
+								-0.0032
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -3335,8 +3426,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://70797269126701",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.54,
 									0.54,
@@ -3383,7 +3474,14 @@
 					"name": "Corps10",
 					"className": "Part",
 					"attributes": {
-						"Back": 10.614
+						"Back": 10.614,
+						"Offset": {
+							"Vector3": [
+								0.0107,
+								0.0438,
+								-0.0026
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -3409,8 +3507,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://70797269126701",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.43,
 									0.43,
@@ -3457,7 +3555,14 @@
 					"name": "Corps11",
 					"className": "Part",
 					"attributes": {
-						"Back": 10.949
+						"Back": 10.949,
+						"Offset": {
+							"Vector3": [
+								0.0082,
+								0.0336,
+								-0.002
+							]
+						}
 					},
 					"properties": {
 						"Size": [
@@ -3483,8 +3588,8 @@
 							"className": "SpecialMesh",
 							"properties": {
 								"MeshType": "FileMesh",
-								"MeshId": "",
-								"TextureId": "",
+								"MeshId": "rbxassetid://70797269126701",
+								"TextureId": "rbxassetid://89186040040811",
 								"Scale": [
 									0.33,
 									0.33,
@@ -3802,7 +3907,7 @@
 							"properties": {
 								"Enabled": false,
 								"Rate": 0,
-								"Texture": "",
+								"Texture": "rbxassetid://114233638728656",
 								"Lifetime": {
 									"NumberRange": [
 										0.45,

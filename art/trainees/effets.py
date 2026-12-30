@@ -527,11 +527,16 @@ def leviathan():
     }
 
 
+# Roblox recentre un objet à l'import : son centre d'origine, remis par l'attribut Offset.
+CENTRES = {"LevCrane": (0.0067, 0.2564, -0.5452), "LevMachoire": (0.0006, -0.0604, -0.8975), "LevBuste": (-0.0220, -0.3024, 0.0712),
+           "LevQueue": (0.0249, 0.1019, -0.0060), "LevNageoires": (-0.0378, -0.2974, 0.8835)}
+
+
 def bond_leviathan():
     """Le squelette entier (objets de leviathan_corps.py). Back = distance derrière le bout du museau, le long du bond."""
     E, OS, SPECTRE = 1.0, [1, 1, 1], [0.12, 1, 0.45]
     piece = lambda nom, maille, back, ech, **a: {
-        "name": nom, "className": "Part", "attributes": {"Back": round(back, 3), **a},
+        "name": nom, "className": "Part", "attributes": {"Back": round(back, 3), "Offset": {"Vector3": [round(c * ech, 4) for c in CENTRES[maille]]}, **a},
         "properties": {"Size": [0.4, 0.4, 0.4], "Anchored": True, "CanCollide": False, "CanTouch": False, "CanQuery": False, "CastShadow": False, "Material": "SmoothPlastic", "Color": OS},
         "children": [{"name": "Forme", "className": "SpecialMesh", "properties": {"MeshType": "FileMesh", "MeshId": IMAGES[maille], "TextureId": IMAGES["OsRampe1"], "Scale": [round(ech, 3)] * 3}}]}
     lueur = lambda nom, back, r, place: {
