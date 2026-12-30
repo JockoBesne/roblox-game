@@ -303,7 +303,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   - Les mannequins sont des **personnages animés** : l'aura tourne en permanence, l'emote et la figure se jouent en
     boucle, la traînée se montre par un dash aller-retour sur une petite estrade. Téléphone : ils ne s'animent que
     quand un joueur est proche.
-  - **L'interface** : un onglet par type (traînées, auras, figures, compteurs, emotes), et dans chaque onglet les
+  - **L'interface** : un onglet par type (traînées, auras, figures, emotes), et dans chaque onglet les
     objets rangés du commun au légendaire.
   - Pas de skins de personnage : le joueur garde son avatar Roblox, on ne vend que des effets.
 - **Galerie des 5 arènes = 5 portails** autour du portail « PLAY NOW », un peu en retrait. Arène jamais atteinte :
@@ -644,7 +644,7 @@ pas un objet de la boutique.
 **Dans les deux cas** :
 - Détection côté serveur, avec le même calcul que pour les touches : le serveur sait quand le joueur dashe et à
   quelle distance passe chaque balle, c'est lui qui valide la figure.
-- Animations des figures et style du compteur = cosmétiques vendables (section 9).
+- Animations des figures = cosmétiques vendables (section 9).
 - Autres figures : en mise à jour (MAJ 3).
 
 ---
@@ -874,7 +874,7 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
 |---|---|
 | Pièces | Versées à chaque vague survécue |
 | Niveau et XP | |
-| Cosmétiques | Ceux possédés + ceux équipés, par catégorie (traînée, figures, compteur de combo, aura, emotes, voix d'annonceur plus tard) |
+| Cosmétiques | Ceux possédés + ceux équipés, par catégorie (traînée, figures, aura, emotes, voix d'annonceur plus tard) |
 | Titre porté | Un seul |
 | Succès obtenus | On garde la liste dans la sauvegarde (les titres en dépendent), et le badge Roblox est attribué en plus |
 | Records perso | Meilleur score, plus gros combo, victoires, Coupes jouées |
@@ -911,8 +911,11 @@ réservé à Paul. Chaque achat n'est crédité qu'une seule fois, même si le j
   (70 % × taux DevEx).
 
 ### La boutique en pièces
-Catégories : traînées de dash (vedette), styles de figures, auras, emotes (+ skins de projectiles à la MAJ 1). Les
-compteurs de combo ne sont plus en vente (#306).
+Catégories : traînées de dash (vedette), styles de figures, auras, emotes (+ skins de projectiles à la MAJ 1). Il n'y
+aura pas de cosmétique « compteur de combo » (décision de Paul, 30/12/2026).
+
+**Objet tout juste reçu** (boutique, coffre, pass, Robux) : une pastille rouge guide le joueur de MA CARTE au VESTIAIRE,
+puis à la bonne catégorie, où l'objet est en premier avec l'étiquette « NOUVEAU ! ». La pastille part quand il l'a vu.
 
 | Rareté | Prix | Joueur moyen, 1 h de jeu par jour | Très bon joueur, 1 h par jour |
 |---|---|---|---|
@@ -1023,25 +1026,6 @@ section 2) :
   demi-seconde, surtout audibles près du joueur, et toujours moins forts que le son des balles.
 - Travail à prévoir : 8 animations (2 figures × 4 styles).
 
-**Compteurs de combo** (3 objets, retirés de la vente : #306). Le style change l'apparence du « Combo xN » au-dessus de la tête, jamais ce
-qu'il compte :
-
-| Rareté | Ce que le style apporte |
-|---|---|
-| Commun | Une nouvelle apparence |
-| Rare | + une animation à chaque palier |
-| Épique | + un son et des effets qui grandissent avec le combo |
-| Légendaire | + un moment visible par toute l'arène |
-
-| Nom | Rareté | Prix | Le visuel |
-|---|---|---|---|
-| Manga Panel | Commun | 500 | Le compteur dans une petite case de manga noir et blanc, chiffres tracés au pinceau, couleur du palier en contour de la case |
-| Neon Sign | Rare | 2 000 | Le compteur en tubes néon qui grésillent. À chaque palier, il clignote et change de couleur comme une enseigne qui s'allume |
-| Hype Meter | Épique | 6 000 | Lettres métalliques de jeu de combat, entourées de flammes qui grandissent avec le combo. À chaque palier, le chiffre explose et se reforme avec un son d'impact. À x20, « COMBO » devient « AURA » |
-
-- Le compteur reste lisible par tous : les couleurs des paliers se voient toujours, et il ne grossit pas au point de
-  cacher les balles.
-
 **Emotes** (7 objets). Utilisables partout : hub, tribune, podium, et pendant le jeu dans l'arène
 (décision de Paul, 29/12/2026). En manche, effets et sons compris : c'est un risque
 assumé, le joueur immobile se met en danger et ses effets gênent aussi les autres.
@@ -1069,7 +1053,6 @@ Chaque catégorie aura sa légendaire, mais sorties une par une : chaque mise à
 
 | Quand | Objet | Catégorie | Rareté | Le visuel |
 |---|---|---|---|---|
-| MAJ 1 | Main Event | Compteur | Légendaire | Style écran de match télévisé (comme l'interface « retransmission sportive »). Clameur de foule de plus en plus forte à chaque palier. À x20 : « AURA x20 » en lettres géantes dans le ciel, feu d'artifice et foule en délire, 2 s, visible par tout le serveur. Les lettres restent haut et transparentes, sans cacher balles ni canons |
 | Déjà fait | Clean Cut | Emote | Légendaire | Range lentement un sabre invisible dans son fourreau ; au « clic », une entaille lumineuse s'ouvre dans l'air derrière lui et éclate en pluie de pétales |
 | Déjà fait | Tiger Instinct | Figures | Légendaire | |
 | Plus tard | Spirit Dragon | Traînée | Épique | Un dragon d'énergie bleu-vert jaillit au départ, suit le trajet et s'enroule autour du joueur à l'arrivée (lourd : à optimiser pour mobile) |

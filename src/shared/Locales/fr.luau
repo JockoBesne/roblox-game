@@ -395,7 +395,6 @@ return {
 
 	["ShopCategories.Trails"] = "TRAÎNÉES",
 	["ShopCategories.Figures"] = "FIGURES",
-	["ShopCategories.Counters"] = "COMPTEURS",
 
 	["ShopRarities.Common"] = "COMMUN",
 	["ShopRarities.Epic"] = "ÉPIQUE",
@@ -404,7 +403,6 @@ return {
 	["ShopDescriptions.Trails"] = "Une traînée qui suit chacun de tes dashs.",
 	["ShopDescriptions.Auras"] = "Une aura qui entoure ton personnage, au hub et dans l'arène.",
 	["ShopDescriptions.Figures"] = "Un nouveau style pour tes figures.",
-	["ShopDescriptions.Counters"] = "Un nouveau look pour ton compteur de combo.",
 	["ShopDescriptions.Emotes"] = "Une emote à montrer partout, même en pleine manche.",
 
 	["ShopCategories.Offers"] = "OFFRES",

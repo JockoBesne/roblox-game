@@ -405,7 +405,6 @@ return {
 
 	["ShopCategories.Trails"] = "ESTELAS",
 	["ShopCategories.Figures"] = "TRUCOS",
-	["ShopCategories.Counters"] = "CONTADORES",
 
 	["ShopRarities.Common"] = "COMÚN",
 	["ShopRarities.Rare"] = "RARO",
@@ -415,7 +414,6 @@ return {
 	["ShopDescriptions.Trails"] = "Una estela que sigue cada uno de tus dashes.",
 	["ShopDescriptions.Auras"] = "Un aura que rodea a tu personaje, en el hub y en la arena.",
 	["ShopDescriptions.Figures"] = "Un nuevo estilo para tus trucos.",
-	["ShopDescriptions.Counters"] = "Un nuevo look para tu contador de combo.",
 	["ShopDescriptions.Emotes"] = "Un emote para lucirte donde quieras, incluso en plena ronda.",
 
 	["ShopCategories.Offers"] = "OFERTAS",

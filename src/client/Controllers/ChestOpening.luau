@@ -14,7 +14,7 @@
 --   Or → mythique : la lune passe devant ce soleil, tout s'éteint, puis l'or explose et le coffre noir apparaît.
 --   Au cinquième appui il s'ouvre, d'autant plus fort que l'objet est rare. À partir d'épique, tout s'éteint juste avant.
 -- - CATÉGORIE : la façon dont la carte sort (EXITS). Traînée : elle file d'un bord à l'autre ; aura : elle s'élève dans
---   sa lumière ; figure : double salto ; compteur : les paliers défilent puis elle s'écrase ; emote : elle rebondit.
+--   sa lumière ; figure : double salto ; emote : elle rebondit.
 -- Ensuite un appui pose la carte, le suivant ferme. Appuyer vite marche : les appuis en avance attendent leur tour.
 -- Tout est calculé à partir du temps (draw(t)) et de l'heure des appuis, sans Tween : passer une étape = avancer l'horloge.
 -- Sons (Config.Sounds.Chest) : notés à l'avance avec leur heure (cue), joués quand l'horloge y arrive.
@@ -181,15 +181,6 @@ local EXITS: { [Catalog.Category]: Exit } = {
 			return p, 0.2 + 0.8 * u, 720 * ease(u, Enum.EasingStyle.Sine), 0
 		end,
 	},
-	Counters = { -- les paliers défilent (COMBOS), puis la carte s'écrase à sa place
-		time = 1.25,
-		path = function(u: number): (Vector2, number, number, number)
-			if u < 0.72 then
-				return HOME, 0, 0, 0
-			end
-			return HOME, 3 - 2 * ease(part(u, 0.72, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.In), -8 * (1 - u), 0
-		end,
-	},
 	Emotes = { -- trois rebonds joyeux
 		time = 1.3,
 		path = function(u: number): (Vector2, number, number, number)
@@ -203,7 +194,6 @@ local EXITS: { [Catalog.Category]: Exit } = {
 		end,
 	},
 }
-local COMBOS = { "x1", "x5", "x10", "x25", "x50" }
 
 local function box(parent: Instance, name: string, z: number): Frame
 	local f = Instance.new("Frame")
@@ -572,7 +562,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		return if changed then swap + 0.4 else 0.2
 	end
 
-	-- La carte, ses images rémanentes (traînées), les paliers (compteurs), le nom de la rareté.
+	-- La carte, ses images rémanentes (traînées), le nom de la rareté.
 	local ghosts: { Frame } = {}
 	for i = 1, if item.category == "Trails" then 6 else 0 do
 		local ghost = box(stage, "Ghost", 11 - i // 4)
@@ -591,9 +581,6 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 		ContentProvider:PreloadAsync(images)
 	end)
-	local combo = Cartoon.label(stage, "Combo", "", 200, LIGHTS[rank]:Lerp(WHITE, 0.3), 6)
-	combo.AnchorPoint, combo.Position, combo.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(HOME.X, HOME.Y), 12
-	combo.Visible = false
 	local itemBand = ShinyText.gleam(itemName)
 	local titleGlow = picture(stage, "TitleGlow", GLOW, 13)
 	titleGlow.Position = title.frame.Position
@@ -825,15 +812,6 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			ghost.Position, ghost.Rotation = UDim2.fromScale(gp.X, gp.Y), gr
 			ghost.Size = UDim2.fromScale(0.4 * gs, 0.46 * gs)
 			ghost.BackgroundTransparency = 0.35 + i * 0.09
-		end
-		if item.category == "Counters" then
-			local count = u / 0.72 * #COMBOS
-			local pop = 0.16 + 0.035 * math.floor(count) + 0.08 * (1 - ease(count % 1, Enum.EasingStyle.Quad))
-			combo.Visible = u > 0 and u < 0.78
-			local step = math.min(math.floor(count) + 1, #COMBOS)
-			combo.Text = COMBOS[step]
-			combo.TextColor3 = LIGHTS[math.min(step, rank)]:Lerp(WHITE, 0.3 + 0.5 * (1 - count % 1)) -- monte jusqu'à la rareté
-			combo.Size = UDim2.fromScale(pop * 2, pop)
 		end
 		-- Textes.
 		local px = stage.AbsoluteSize.X
