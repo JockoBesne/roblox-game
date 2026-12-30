@@ -275,44 +275,79 @@ def arene(combien, energie):  # gradins pleins : des milliers de voix d'hommes q
 
 
 @lru_cache(None)
-def hou():  # les gradins crient d'un seul coup
-    y = np.zeros((2, int(SR * 0.7)))
-    for _ in range(70):
-        ajoute(y, abs(rng.normal(0.02, 0.02)), hommes("hou")[rng.integers(40)], rng.uniform(0.4, 1), bord(0.95))
-    return np.tanh(1.5 * niveau(y))
+def guerriers():  # « HA-OU ! » : le souffle du h, la bouche qui s'ouvre puis se ferme, la gorge qui racle
+    banque = []
+    for _ in range(60):
+        d, f, k = rng.uniform(0.3, 0.46), rng.uniform(66, 118), rng.uniform(0.7, 0.84)
+        u = np.linspace(0, 1, int(SR * d))
+        x = gorge(f * (1.15 + 0.45 * np.sin(np.pi * np.clip(u * 1.6, 0, 1)) - 0.45 * u), d, ("aou", "ao", "aau")[rng.integers(3)], rng.uniform(0.5, 0.9), 0.25, k)
+        x = niveau(x) * np.exp(-1.6 * u) + 0.5 * niveau(noise(d, 500, 3200)) * np.exp(-u * d / 0.035)
+        banque.append(x)
+    return banque
 
 
-pieds = lambda: mix(0.7, c(0, tambour(46, 0.6), 1), *[c(abs(rng.normal(0, 0.018)), filtre(choc(0.2, rng.uniform(0.7, 1.2), 0.4), 900), 0.25) for _ in range(12)])  # des milliers de pieds sur la pierre
-bouffee = lambda n: lambda u: 0.45 + 0.55 * max(0, np.sin(TAU * (n * u - 0.1)))
+@lru_cache(None)
+def haou(n):  # trois rangs : devant (net), au milieu, puis l'autre côté de l'arène, plus sourd et un peu en retard
+    y, g = np.zeros((2, int(SR * 1.0))), guerriers()
+    for part, retard, flou, haut, v in ((0.2, 0.0, 0.012, 4500, 0.7), (0.4, 0.02, 0.022, 1900, 0.65), (0.4, 0.075, 0.035, 900, 0.65)):
+        rang = np.zeros_like(y)
+        for _ in range(int(n * part)):
+            ajoute(rang, 0.03 + retard + abs(rng.normal(0, flou)), g[rng.integers(60)], rng.uniform(0.5, 1), bord(0.95))
+        y += niveau(filtre(rang, haut)) * v
+    return np.tanh(1.3 * niveau(y))
 
 
-@son("Ambiances", "AmbianceColiseeA", "Colisée A, la clameur : des gradins pleins qui hurlent sans arrêt, par grandes vagues", -28, boucle=True)
-def _():
-    return arene(170, bouffee(5))
+def pas_lourds(v=1.0):  # le coup grave, le claquement des sandales sur la pierre, la poussière qui retombe
+    pierre = [c(0.012 + abs(rng.normal(0, 0.014)), choc(0.12, rng.uniform(0.6, 1.3), 0.5), 0.16) for _ in range(24)]
+    return mix(0.9, c(0, tambour(43, 0.75), 1.0), c(0, boum(0.5, 0.5), 0.35), *pierre, c(0.03, noise(0.25, 300, 1800) * np.exp(-time(0.25) / 0.06), 0.10)) * v
 
 
-@son("Ambiances", "AmbianceColiseeB", "Colisée B, l'appel au combat : la même foule, qui tape des pieds et crie « HOU ! HOU ! HOU ! » en rythme rapide", -28, boucle=True)
-def _():
+def boucliers():  # des dizaines d'armes frappées sur le bois et le bronze
+    coups = [c(abs(rng.normal(0, 0.012)), bloc(rng.uniform(330, 620)), 0.3) for _ in range(12)]
+    return mix(0.6, *coups, c(0, ring(0.5, [523, 871, 1290, 1840], [0.16, 0.12, 0.08, 0.05], [0.3, 0.25, 0.18, 0.1]), 0.25))
+
+
+def appel(boucle_):  # boucle_ : liste de (temps, quoi, force) ; la foule se tait un peu sous chaque cri, puis hurle à la fin
+    L_, creux = [], np.ones(int(SR * D))
+    for t, quoi, v in boucle_:
+        x = {"p": lambda: pas_lourds(), "b": boucliers, "H": lambda: haou(260), "h": lambda: haou(110)}[quoi]()
+        L_.append((t, x, v * (0.95 if quoi in "Hh" else 0.8 if quoi == "p" else 0.35), 0))
+        if quoi in "Hh":
+            k = np.arange(int(SR * 0.55)) + int(SR * t)
+            creux[k % len(creux)] = np.minimum(creux[k % len(creux)], 0.55 + 0.45 * np.linspace(0, 1, len(k)) ** 2)
+    def energie(u):  # calme, tendu, puis la clameur de 19,6 à 24 s, qui retombe sur le début
+        t = u * D
+        return 1.0 if t > 19.6 else 0.35 + 0.35 * (t / 19.6) ** 1.5 + 0.4 * np.exp(-t / 1.2)
+    t = time(D)
+    force = np.interp(t, (0, 1.6, 14, 19.4, 19.8, 22.5, 24), (0.8, 0.62, 0.75, 0.85, 1.35, 1.25, 0.8))
+    foule_ = arene(190, energie) * force * creux
+    joie = [(19.7 + rng.uniform(0, 3.2), hommes("cri")[rng.integers(40)], rng.uniform(0.25, 0.5), bord(0.8)) for _ in range(45)]
+    return foule_ + evenements(D, L_, 1.5, 0.22) * 1.0 + evenements(D, joie, 1.5, 0.3) * 0.5
+
+
+def rythme(serre):  # 120 à la minute, douze mesures de 2 s
     L_ = []
-    for b in range(0, 24, 4):  # 120 à la minute : boum boum HOU, boum boum HOU, HOU HOU HOU
-        L_ += [(b + x, pieds(), 0.8, 0) for x in (0, 0.25, 1, 1.25, 2, 2.25, 2.5, 2.75, 3)] + [(b + x, hou(), 1.0, 0) for x in (0.5, 1.5, 3, 3.25, 3.5)]
-    return arene(120, lambda u: 0.55 + 0.45 * ((u * 6) % 1 > 0.85)) * 0.75 + niveau(evenements(D, L_, 1.6, 0.28), 0.9)
+    for m in range(0, 8):  # boum boum HAOU !  puis les boucliers s'y mettent
+        b, fort = 2 * m, 0.75 + 0.035 * m
+        L_ += [(b, "p", fort), (b + 0.5, "p", fort), (b + 1, "p", fort * 1.1), (b + 1, "H" if m > 1 else "h", fort)]
+        if m > 3:
+            L_ += [(b + x, "b", fort) for x in (0, 0.5, 0.75, 1)] + [(b + 1.5, "h", fort * 0.8)]
+    if serre:  # HAOU ! HAOU ! HAOU ! de plus en plus vite
+        t, pas = 16.0, 0.5
+        while t < 19.2:
+            L_ += [(t, "p", 1.0), (t, "h", 0.95), (t, "b", 0.9)]
+            t, pas = t + pas, max(0.22, pas * 0.9)
+    else:  # roulement de pieds, silence, un seul cri énorme
+        L_ += [(16 + 0.25 * i, "p", 0.55 + 0.04 * i) for i in range(12)] + [(16 + x, "h", 1.0) for x in (0.5, 1.5, 2.5)]
+    return L_ + [(19.5, "p", 1.3), (19.5, "H", 1.35), (19.5, "b", 1.2)]
 
 
-@son("Ambiances", "AmbianceColiseeC", "Colisée C, le coup de grâce : pieds qui accélèrent, « HOU ! », puis la foule explose de joie", -28, boucle=True)
-def _():
-    L_ = []
-    for b in (0, 8, 16):
-        t, pas = 0.0, 0.5
-        while t < 3.4:  # les pieds accélèrent
-            L_.append((b + t, pieds(), 0.5 + 0.12 * t, 0))
-            t, pas = t + pas, max(0.13, pas * 0.86)
-        L_ += [(b + 3.5, hou(), 1.3, 0), (b + 3.5, tambour(40, 1.2), 1.0, 0)]
-        L_ += [(b + 3.6 + rng.uniform(0, 2.6), hommes("cri")[rng.integers(40)], rng.uniform(0.35, 0.7), bord(0.8)) for _ in range(30)]
-    def monte_(u):
-        x = (u * 3) % 1 * 8
-        return 0.35 + 0.1 * x if x < 3.5 else max(0.35, 1.0 - 0.14 * (x - 3.5))
-    return arene(170, monte_) + niveau(evenements(D, L_, 1.6, 0.28), 0.75)
+@son("Ambiances", "AmbianceColiseeB1", "Colisée B1, la charge : « boum boum HAOU ! », les boucliers s'y mettent, les cris accélèrent, puis toute l'arène explose", -28, boucle=True)
+def _(): return appel(rythme(True))
+
+
+@son("Ambiances", "AmbianceColiseeB2", "Colisée B2, le grand cri : même rythme, roulement de pieds, un souffle de silence, un seul « HAOU ! » énorme, puis l'explosion", -28, boucle=True)
+def _(): return appel(rythme(False))
 
 
 @son("Ambiances", "AmbianceInferno", "Les enfers : plaintes au loin, murmures, chaînes, un cœur sous la pierre", -29, boucle=True)
