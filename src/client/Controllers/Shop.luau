@@ -10,8 +10,8 @@
 -- Onglet CHESTS (#172) : les coffres (Catalog.chests). Un coffre choisi : son affiche et ses chances (Util/ChestOdds) à la place
 -- du sosie. OpenChest demande l'achat ; le serveur tire et lance l'ouverture (Controllers/ChestOpening). Coffre en Robux :
 -- comme une offre. Onglet caché là où le hasard payant est interdit (attribut ChestsAllowed).
--- Image de la carte : photo de l'effet en jeu (IMAGES) ; sans photo, un dessin (DRAWINGS) sur des rayons de la
--- couleur de sa rareté.
+-- Image de la carte : mini-film de l'objet (Controllers/ItemFilms) ou affiche du coffre (IMAGES), par-dessus un dessin
+-- (DRAWINGS) sur des rayons de la couleur de sa rareté.
 -- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
 -- rejoue l'objet choisi en boucle.
 
@@ -28,6 +28,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local ItemFilms = require(script.Parent.ItemFilms)
 local Juice = require(script.Parent.Juice)
 local Reward = require(script.Parent.Reward)
 local Settings = require(script.Parent.Settings)
@@ -39,7 +40,7 @@ local Robux = require(ReplicatedStorage.Shared.Robux)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
--- Photos des objets (capturées dans Studio, envoyées sur Roblox) et affiches des coffres (art/coffres), par id.
+-- Affiches des coffres (art/coffres), par id.
 local IMAGES: { [string]: string } = {
 	CommonChest = "rbxassetid://112276591785459",
 	RareChest = "rbxassetid://101679545326369",
@@ -112,8 +113,8 @@ local DIM = 0.4 -- transparence d'un onglet ou d'un filtre inactif
 local CONFIRM_TIME = 3 -- secondes pendant lesquelles CONFIRM? attend le 2e appui
 local BUYING_WAIT = 60 -- secondes : au plus, entre un paiement en Robux et l'arrivée de l'objet
 
--- IMAGES, RARITY, rarityTag, wallet et open servent aussi au vestiaire (Controllers/Profile).
-local Shop = { Place = "Hub", IMAGES = IMAGES, RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
+-- RARITY, rarityTag, wallet et open servent aussi au vestiaire (Controllers/Profile).
+local Shop = { Place = "Hub", RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
 
 -- Ouvre la boutique. Remplie par start().
 function Shop.open() end
@@ -809,7 +810,8 @@ function Shop.start()
 			local light = pair[1]:Lerp(Color3.new(1, 1, 1), 0.6) -- plus clair que les rayons, sinon il s'y perd
 			drawing(DRAWINGS[item.category] or XPBar.CROWN, 0.78, 0, { light, pair[1] })
 		end
-		-- Photo créée après le dessin, donc par-dessus : il ne se voit que si elle ne se charge pas.
+		-- Film (objets) et photo (coffres) créés après le dessin, donc par-dessus : il se voit le temps qu'ils se chargent.
+		ItemFilms.show(art, item.id, UDim.new(0, if compact then 6 else 12))
 		local photo = IMAGES[item.id]
 		if photo then
 			local image = Instance.new("ImageLabel")
@@ -976,6 +978,16 @@ function Shop.start()
 		end
 	end
 
+	local function clearCards()
+		Juice.clear(grid)
+		table.clear(outlines)
+	end
+	window:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.Visible then -- fin de l'animation de fermeture
+			clearCards() -- arrête et décharge leurs films
+		end
+	end)
+
 	function redraw()
 		counter.sync()
 		local allowed = player:GetAttribute("ChestsAllowed") == true
@@ -989,8 +1001,7 @@ function Shop.start()
 		local list = visibleItems()
 		soon.Visible = #list == 0
 		drawFilters()
-		Juice.clear(grid)
-		table.clear(outlines)
+		clearCards()
 		local mine = owned(player)
 		local equipped = Equipped.decode(player:GetAttribute("Equipped"))
 		if selected == nil or selected.category ~= currentCategory or not table.find(list, selected) then

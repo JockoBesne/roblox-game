@@ -33,6 +33,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local Freeze = require(script.Parent.Freeze)
+local ItemFilms = require(script.Parent.ItemFilms)
 local Net = require(ReplicatedStorage.Shared.Net)
 local ShinyText = require(script.Parent.ShinyText)
 local Shop = require(script.Parent.Shop)
@@ -259,12 +260,9 @@ local function itemCard(parent: Instance, item: Catalog.Item, pair: Cartoon.Pair
 	ring.Position, ring.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	Cartoon.corner(ring, UDim.new(0.5, 0))
 	Cartoon.outline(ring, 4, pair[1])
-	local photo = Shop.IMAGES[item.id]
-	if photo then -- par-dessus l'anneau, qui ne se voit que si elle ne se charge pas
-		local image = picture(art, "Photo", photo, 2)
-		image.ScaleType = Enum.ScaleType.Crop
-		image.Position, image.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-		Cartoon.corner(image, UDim.new(0.07, 0))
+	local film = ItemFilms.show(art, item.id, UDim.new(0.07, 0))
+	if film then -- par-dessus l'anneau, qui ne se voit que tant qu'il n'est pas chargé
+		film.ZIndex = 2
 	end
 	local name = Cartoon.label(card, "Name", Cartoon.upper(item.name), 40, nil, 3)
 	name.Position, name.Size = UDim2.fromScale(0.06, 0.74), UDim2.fromScale(0.88, 0.16)
