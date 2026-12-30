@@ -201,7 +201,7 @@ local function showReplace(
 
 	chain(buttons)
 	chainBottom(buttons, discard)
-	if UserInputService.GamepadEnabled then
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		GuiService.SelectedObject = discard -- jamais présélectionner une carte à remplacer
 	end
 end
@@ -411,7 +411,7 @@ local function open(offer: Types.BonusOffer)
 			return
 		end
 		skip.Interactable = true
-		if UserInputService.GamepadEnabled and GuiService.SelectedObject == nil then
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and GuiService.SelectedObject == nil then
 			GuiService.SelectedObject = cards[math.ceil(#cards / 2)]
 		end
 	end)
