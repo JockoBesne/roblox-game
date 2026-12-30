@@ -5,6 +5,7 @@ return {
 	["Ready"] = "Prepárate…",
 	["Go"] = "¡Ya!",
 	["Wave"] = "Oleada %d",
+	["ScoreTag"] = "PUNTOS",
 	["WaveTag"] = "OLEADA",
 	["ThousandsSeparator"] = " ",
 	["DecimalSeparator"] = ",",

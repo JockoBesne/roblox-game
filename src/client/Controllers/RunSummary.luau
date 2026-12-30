@@ -27,15 +27,15 @@ end
 
 local count = RunSummary.count
 
--- Couleurs des paliers (comme les médaillons de succès) ; le Mythique est arc-en-ciel.
-local TIER_PAIRS: { Cartoon.Pair } = {
+-- Couleurs des paliers (comme les médaillons de succès) ; le Mythique est arc-en-ciel. Aussi pour le score en direct (HUD).
+RunSummary.TIER_PAIRS = {
 	{ Color3.fromHex("f0a868"), Color3.fromHex("a8572a") },
 	{ Color3.fromHex("ffffff"), Color3.fromHex("9aa3b8") },
 	{ Color3.fromHex("fff38a"), Color3.fromHex("ffa51f") },
 	Cartoon.VIOLET,
 	Cartoon.WHITE,
-}
-local RAINBOW = ColorSequence.new({
+} :: { Cartoon.Pair }
+RunSummary.RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
 	ColorSequenceKeypoint.new(0.17, Color3.fromHex("ffa51f")),
 	ColorSequenceKeypoint.new(0.33, Color3.fromHex("ffe14d")),
@@ -239,8 +239,11 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 		row.Parent = frame
 		Cartoon.paint(row, if tier == 4 then { Color3.fromHex("5a2fa8"), Color3.fromHex("3a1d78") } else Cartoon.ROW)
 		Cartoon.corner(row, UDim.new(0.3, 0))
-		local stroke =
-			Cartoon.outline(row, (if tier > 0 then 3 else 2) * thin, if tier > 0 then TIER_PAIRS[tier][2] else nil)
+		local stroke = Cartoon.outline(
+			row,
+			(if tier > 0 then 3 else 2) * thin,
+			if tier > 0 then RunSummary.TIER_PAIRS[tier][2] else nil
+		)
 		local text = Cartoon.label(row, "Text", cell.text, 24, nil, 1.5)
 		text.TextXAlignment = Enum.TextXAlignment.Left
 		text.Position = UDim2.fromScale(0.05, 0.18)
@@ -274,17 +277,17 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 			if tier == 5 then
 				chip.BackgroundColor3 = Color3.new(1, 1, 1)
 				local rainbow = Instance.new("UIGradient")
-				rainbow.Color = RAINBOW
+				rainbow.Color = RunSummary.RAINBOW
 				rainbow.Parent = chip
 				loop(rainbow, 2.5, { Rotation = 360 })
 				local ring = Instance.new("UIGradient") -- contour arc-en-ciel qui tourne
-				ring.Color = RAINBOW
+				ring.Color = RunSummary.RAINBOW
 				ring.Parent = stroke
 				stroke.Color = Color3.new(1, 1, 1)
 				stroke.Thickness = 4 * thin
 				loop(ring, 2.5, { Rotation = 360 })
 			else
-				Cartoon.paint(chip, TIER_PAIRS[tier], true)
+				Cartoon.paint(chip, RunSummary.TIER_PAIRS[tier], true)
 				if tier <= 2 then
 					name.TextColor3 = Cartoon.WINDOW[1]
 					local s = name:FindFirstChildOfClass("UIStroke")

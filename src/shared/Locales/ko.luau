@@ -5,6 +5,7 @@ return {
 	["Ready"] = "준비…",
 	["Go"] = "시작!",
 	["Wave"] = "웨이브 %d",
+	["ScoreTag"] = "점수",
 	["WaveTag"] = "웨이브",
 	["NextRoundIn"] = "%d초 후 시작",
 	["WaitingForPlayers"] = "플레이어 대기 중",

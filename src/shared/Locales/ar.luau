@@ -5,6 +5,7 @@ return {
 	["Ready"] = "استعد…",
 	["Go"] = "انطلق!",
 	["Wave"] = "الموجة %d",
+	["ScoreTag"] = "النقاط",
 	["WaveTag"] = "موجة",
 	["NextRoundIn"] = "البداية بعد %d ث",
 	["WaitingForPlayers"] = "في انتظار اللاعبين",
