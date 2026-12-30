@@ -1,7 +1,7 @@
 --!strict
 -- Relie l'état de la manche (attributs écrits par le serveur, voir Types.luau) aux écrans : HUD, Announcer, Recap.
 -- - Phase, Wave, Won, EndsAt sur ReplicatedStorage (EndsAt écrit en dernier : l'écouter suffit) ;
--- - Lives, MaxLives, Coins, Alive, DashStored, DashSince, DashCooldown, DashCharges sur le joueur local ;
+-- - Lives, MaxLives, Coins, Score, Alive, DashStored, DashSince, DashCooldown, DashCharges sur le joueur local ;
 -- - RunStats sur le joueur local (récap de sa Coupe, écrit à son élimination ou à la fin) : Recap.
 -- Un joueur qui arrive en cours de manche lit tout une fois au démarrage, sans rejouer les annonces passées.
 
@@ -104,6 +104,7 @@ local function onLivesChanged()
 end
 
 local function onAliveChanged()
+	HUD.showScore(playing()) -- éliminé : la ligne « Spectateur » (Announcer) prend cette place
 	if not playing() and RUNNING[phase()] then
 		Announcer.show(Texts.Eliminated, nil, Cartoon.RED)
 	end
@@ -156,6 +157,9 @@ function RoundView.start()
 	player:GetAttributeChangedSignal("Coins"):Connect(function()
 		HUD.setCoins(number(player, "Coins"))
 	end)
+	player:GetAttributeChangedSignal("Score"):Connect(function()
+		HUD.setScore(number(player, "Score"))
+	end)
 	player:GetAttributeChangedSignal("Alive"):Connect(onAliveChanged)
 	player:GetAttributeChangedSignal("RunStats"):Connect(onRunStats)
 
@@ -164,6 +168,8 @@ function RoundView.start()
 	onLivesChanged()
 	onRunStats()
 	HUD.setCoins(number(player, "Coins"))
+	HUD.setScore(number(player, "Score"))
+	HUD.showScore(playing())
 	RunService.RenderStepped:Connect(onFrame)
 end
 
