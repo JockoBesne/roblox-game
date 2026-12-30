@@ -60,7 +60,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
 --                                    FirstSeen (number : première visite, os.time),
---                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée),
+--                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée,
+--                                    3 = portails expliqués),
 --                                    Wallet (number : porte-monnaie sauvegardé), BestArena (number : arènes
 --                                    atteintes, 0 à #Config.Arena.Order), Owned (string : JSON, liste des ids
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
