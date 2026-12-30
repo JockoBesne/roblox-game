@@ -1,7 +1,7 @@
 """Dessins de Thorns (traînée épique) : des ronces poussent de chaque côté du joueur, leurs roses s'ouvrent puis fanent d'un coup.
   RonceDroite1 / RonceGauche1   la tige sort, s'arque vers l'extérieur, la rose s'ouvre, tout sèche et tombe (4 x 4, une fois, en couleurs)
   EpinesSol1                    couronne d'épines qui perce le sol, basse au milieu (le joueur) (4 x 4, une fois, en couleurs)
-  RonceSol1                     lianes épineuses vues de dessus (une seule case)
+  RonceSol1                     couronne de roses tressée et fermée, vue de dessus, vide au milieu (une seule case)
 Usage : python art/trainees/ronces.py [nom ...]"""
 import math
 import random
@@ -195,17 +195,46 @@ def epines(k):
 
 
 def sol(_):
-    """lianes enroulées vues de dessus, épines dehors, une petite rose"""
+    """couronne fermée vue de dessus : deux ronces tressées, trois roses inégales, milieu vide.
+    Jamais de branches qui partent du centre en tournant : Roblox a refusé cette forme (elle peut rappeler une croix gammée)."""
     im = Image.new("RGBA", (S, S))
     d = ImageDraw.Draw(im)
-    for n in range(7):
-        g = random.Random(f"liane{n}-2")
-        a = n * D.TAU / 7 + g.uniform(-0.3, 0.3)
-        C = courbe(0.12 * math.cos(a), 0.12 * math.sin(a), a + 0.9, g.uniform(0.85, 1.0), g.uniform(2.2, 3), 0.3)
-        for i in (18, 32):
-            feuille(d, C[i][0], C[i][1], C[i][2] + g.choice((-1, 1)), 0.2, 0)
-        tige(d, C, 1, 0.045, 0, f"sol{n}", 6)
-    rose(d, 0.4, 0.3, 0.17, 1, 0, 0.6)  # une seule : le milieu du trajet reste calme
+    N, TRESSES, W = 240, 7, 0.042
+
+    def brin(sens):
+        pts = []
+        for i in range(N + 1):
+            a = i / N * D.TAU
+            r = 0.63 + 0.035 * math.sin(2 * a + 0.8) + 0.02 * math.sin(3 * a) + sens * 0.075 * math.sin(TRESSES * a)
+            pts.append((r * math.cos(a), r * math.sin(a)))
+        return pts
+
+    def trace(P, i0, i1):
+        Q = [P[i % N] for i in range(i0, i1 + 1)]
+        w = [W] * len(Q)
+        bout = 4 if i1 - i0 < N else 0  # l'encre s'arrête avant la couleur : pas de coupure visible sur la tige
+        bande(d, Q[bout:len(Q) - bout], [W + BORD] * (len(Q) - 2 * bout), ENCRE)
+        bande(d, Q, w, TIGE)
+        bande(d, [(x * (1 + 0.4 * W), y * (1 + 0.4 * W)) for x, y in Q], [W * 0.26] * len(Q), CLAIR)
+
+    A, B = brin(1), brin(-1)
+    g = random.Random("couronne")
+    for P, debut in ((A, 4), (B, 13)):  # épines droites, dehors et dedans, jamais couchées dans un même sens
+        for n, i in enumerate(range(debut, N, 17)):
+            x, y = P[i]
+            cote = 1 if n % 3 else -1
+            b = math.atan2(y, x) + (0 if cote > 0 else math.pi) + g.uniform(-0.35, 0.35)
+            l, e = W * g.uniform(3.4, 4.6), W * 1.1
+            poly(d, [(x - math.sin(b) * e, y + math.cos(b) * e), (x + math.cos(b) * l, y + math.sin(b) * l), (x + math.sin(b) * e, y - math.cos(b) * e)], VIF)
+    for a, sens, l in ((0.1, -1, 0.27), (1.5, 1, 0.28), (2.35, -1, 0.24), (3.35, -1, 0.27), (4.15, 1, 0.25), (5.35, 1, 0.24)):
+        feuille(d, 0.64 * math.cos(a), 0.64 * math.sin(a), a + sens * 0.75, l, 0)
+    trace(A, 0, N)
+    trace(B, 0, N)
+    pas = N / (2 * TRESSES)
+    for c in range(0, 2 * TRESSES, 2):  # une croisée sur deux, A repasse dessus
+        trace(A, round(c * pas - pas * 0.55) % N, round(c * pas - pas * 0.55) % N + round(pas * 1.1))
+    for a, r in ((0.55, 0.2), (1.05, 0.13), (3.75, 0.16)):  # deux ensemble, une seule en face : rien de régulier
+        rose(d, 0.63 * math.cos(a), 0.63 * math.sin(a), r, 1, 0, a)
     return im
 
 

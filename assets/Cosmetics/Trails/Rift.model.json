@@ -39,7 +39,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://126875484092579",
 						"Lifetime": {
 							"NumberRange": [
 								0.26,
@@ -166,7 +166,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://118200298739307",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -338,7 +338,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://88445835607033",
 						"Lifetime": {
 							"NumberRange": [
 								0.45,
@@ -505,7 +505,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 18,
-						"Texture": "",
+						"Texture": "rbxassetid://112803279965036",
 						"Lifetime": {
 							"NumberRange": [
 								0.38,
@@ -663,7 +663,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 17,
-						"Texture": "",
+						"Texture": "rbxassetid://92986089550154",
 						"Lifetime": {
 							"NumberRange": [
 								0.38,
@@ -821,7 +821,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 14,
-						"Texture": "",
+						"Texture": "rbxassetid://88445835607033",
 						"Lifetime": {
 							"NumberRange": [
 								0.36,
@@ -985,7 +985,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 12,
-						"Texture": "",
+						"Texture": "rbxassetid://118200298739307",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -1279,7 +1279,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 12,
-						"Texture": "",
+						"Texture": "rbxassetid://118200298739307",
 						"Lifetime": {
 							"NumberRange": [
 								0.3,
@@ -1573,7 +1573,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://112803279965036",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -1734,7 +1734,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://92986089550154",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -1895,7 +1895,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://88445835607033",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -2194,7 +2194,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://118200298739307",
 						"Lifetime": {
 							"NumberRange": [
 								0.4,
