@@ -374,7 +374,7 @@ vies, ses cartes et son combo** (#136) :
    - **Néon City (9 s)** : gros plan sur l'androïde DJ, vol au-dessus des gradins, gros plan sur sa partenaire en face ;
    - **Le Colisée (11 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, débouche sur
      le terrain et monte jusqu'à César, qui danse dans sa loge ;
-   - **L'Inferno (8,5 s)** : un zombie qui grimpe au bord des gradins, puis le vampire géant, qui fait son « 6-7 ».
+   - **L'Inferno (10,5 s)** : la caméra part du pied du volcan, en contre-plongée, frôle un crâne de démon colossal qui vomit la lave, passe entre deux griffes d'obsidienne géantes, puis découvre le vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
 Le visuel est celui de BBCypher : la caméra se place au bord de l'arène et regarde le trou, le ciel devient l'espace,
@@ -394,7 +394,7 @@ noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome t
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
-**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 8,5 s de découverte de
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 10,5 s de découverte de
 l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
 l'écran rougissent un instant. Une fois par Coupe (à l'arrivée dans l'Inferno, vague 21), jamais pendant les
 tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.

@@ -773,6 +773,43 @@ def rim_dist(a0):  # distance, depuis le centre de l'arène, jusqu'au bord du cr
     return b + math.sqrt(b * b - OFF.length_squared + RIM * RIM)
 
 
+def river_axes(deg):
+    a = math.radians(-deg)
+    return Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+
+
+def river_lat(i, d):  # écart de la coulée i à son axe, à d studs au-delà du bord
+    return 10 * (math.sin(d * 0.025 + i * 1.7) - math.sin(i * 1.7))
+
+
+GROUND = None  # hauteur du sol du volcan en (x, y), donnée par mountain()
+
+
+def veins(lava, ground):
+    """Fissures de lave qui zigzaguent sur les flancs, entre les coulées."""
+    import random
+
+    rnd = random.Random(21)
+    for deg in range(0, 360, 12):
+        if min(abs((deg - d + 180) % 360 - 180) for d in RIVERS) < 9 or rnd.random() < 0.2:
+            continue
+        a = math.radians(-deg + rnd.uniform(-3, 3))
+        r, w0, last = rim_dist(a) + rnd.uniform(16, 120), rnd.uniform(2, 4.5), None
+        n = rnd.randint(9, 17)
+        for k in range(n):
+            out, side = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0))
+            w = w0 * math.sin(math.pi * (k + 0.4) / n) + 0.3
+            now = [Vector((q.x, q.y, ground(q.x, q.y) + 1.2)) for q in (out * r - side * w, out * r + side * w)]
+            if last:
+                f = lava.faces.new([lava.verts.new(v) for v in (last[0], last[1], now[1], now[0])])
+                f.normal_update()
+                if f.normal.z < 0:
+                    f.normal_flip()
+            last = now
+            r += rnd.uniform(7, 14)
+            a += rnd.choice((-1, 1)) * rnd.uniform(3, 9) / r
+
+
 def mountain():
     """Le volcan sous l'arène. Repère : centre de l'arène, z = 0 à la surface de la lave. Le cratère (rayon ~150, décalé de OFF)
     est plein de lave : l'arène et le vampire sont dedans. Son bord est bas, pour que les gradins voient les
@@ -805,20 +842,37 @@ def mountain():
         near = min(angdist(a, n) for n in notches)
         return 0.8 + (z - 0.8) * min(1.0, near / math.radians(6))
 
-    def flank(a, t):  # t : 0 au bord, 1 au pied
-        gully = noise.noise(Vector((math.cos(a) * 9, math.sin(a) * 9, t * 2.5)))
-        return -DROP * (1 - (1 - t) ** 2) + 45 * math.sin(math.pi * t) * gully
+    def canyon(p):  # les coulées creusent leur lit : fond bas, rives relevées
+        z = 0.0
+        for i, deg in enumerate(RIVERS):
+            out, side = river_axes(deg)
+            r = p.dot(out)
+            if r > 0:
+                d = abs(p.dot(side) - river_lat(i, r - rim_dist(math.radians(-deg))))
+                z += 11 * math.exp(-(((d - 34) / 13) ** 2)) - 13 * math.exp(-((d / 20) ** 2))
+        return z
+
+    def flank(a, t, p):  # t : 0 au bord, 1 au pied ; arêtes vives qui descendent la pente, coupées de falaises
+        c, si = math.cos(a), math.sin(a)
+        ridge = 1 - 2 * abs(noise.noise(Vector((c * 7, si * 7, t * 1.6))))  # vif en haut, creux larges
+        small = 1 - 2 * abs(noise.noise(Vector((c * 19, si * 19, t * 5 + 4))))
+        cliff = noise.noise(Vector((c * 4, si * 4, 9))) * 0.05 + t
+        step = 14 * (math.floor(cliff * 9) - cliff * 9 + 0.5)  # marches de falaise
+        k = min(1.0, t / 0.06) * min(1.0, (1 - t) / 0.2)
+        return -DROP * (1 - (1 - t) ** 2) + k * (38 * (ridge - 0.45) + 15 * (small - 0.5) + step + canyon(p))
 
     rock = bmesh.new()
-    n = 96
-    rows = [[] for _ in range(18)]
+    n = 200
+    slope = [0.02, 0.045, 0.075, 0.105, 0.14, 0.175, 0.21, 0.25, 0.29, 0.33, 0.38, 0.43, 0.49, 0.55, 0.62, 0.7, 0.79, 0.89, 1.0]
+    rows = [[] for _ in range(6 + len(slope))]
     for k in range(n):
         a = 2 * math.pi * k / n
         c, si = math.cos(a), math.sin(a)
         r0, z0 = rim_r(a), lip(a)
         prof = [(r0 - 16, -12), (r0 - 6, 0.55 * z0), (r0, z0), (r0 + 12, max(0.5, 0.4 * z0))]
-        for t in (0.03, 0.07, 0.12, 0.18, 0.25, 0.33, 0.42, 0.52, 0.63, 0.75, 0.88, 1.0):
-            prof.append((r0 + 12 + t * (FOOT - r0 - 12), flank(a, t)))
+        for t in slope:
+            r = r0 + 12 + t * (FOOT - r0 - 12)
+            prof.append((r, flank(a, t, Vector((c * r, si * r, 0)) + OFF * (1 - t))))
         prof += [(900, -DROP + 4 * noise.noise(Vector((c * 5, si * 5, 1)))), (EDGE, -DROP)]
         for j, (r, z) in enumerate(prof):  # le décalage du cratère s'efface en descendant : le pied reste centré
             shift = OFF * min(1.0, max(0.0, (FOOT - r) / (FOOT - r0 - 12)))
@@ -855,7 +909,7 @@ def mountain():
         rs, r = [], start
         while r < FOOT + 60:
             rs.append(r)
-            r += 3 if abs(r - rim) < 30 else 10
+            r += 3 if abs(r - rim) < 30 else 7
         rs.append(FOOT + 60)
         edges = []
         for r in rs:
@@ -865,7 +919,11 @@ def mountain():
                 w += 3
             c = out * r + side * lat
             lift = 0.35 if r < rim - 2 else 2.5
-            edges.append([Vector((q.x, q.y, ground(q.x, q.y) + lift)) for q in (c - side * w / 2, c + side * w / 2)])
+            qs = (c - side * w / 2, c, c + side * w / 2)
+            zs = [ground(q.x, q.y) for q in qs]
+            if r > rim + 14:  # hors du cratère : posée au-dessus du point le plus haut, la roche ne la perce pas
+                zs = [max(zs)] * 3
+            edges.append([Vector((q.x, q.y, z + lift)) for q, z in zip(qs[::2], zs[::2])])
         if deg != 90:  # cascade : la lave sort de la base de l'île de l'arène (rayon 84, 5 studs au-dessus)
             c = out * 84.3 + side * 10 * (math.sin((84.3 - rim) * 0.025 + i * 1.7) - math.sin(i * 1.7))
             edges.insert(0, [Vector((q.x, q.y, 4.6)) for q in (c - side * 3, c + side * 3)])
@@ -878,6 +936,9 @@ def mountain():
         f.normal_update()
         if f.normal.z < 0:
             f.normal_flip()
+    veins(lava, ground)
+    global GROUND
+    GROUND = ground  # sert à inferno_volcan.py pour poser crâne, griffes et pics
     return [finish("Inferno_Mountain", rock, "2A2020", recenter=False),
             finish("Inferno_MountainLava", lava, "FF6A1A", recenter=False)]
 
@@ -1328,4 +1389,5 @@ def main():
         preview_mountain(sys.argv[sys.argv.index("--mountain") + 1])
 
 
-main()
+if __name__ == "__main__":
+    main()
