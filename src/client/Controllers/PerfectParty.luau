@@ -103,6 +103,7 @@ type Counter = {
 type Light = { Ambient: Color3, OutdoorAmbient: Color3, Brightness: number, EnvironmentDiffuseScale: number }
 
 local actors: { Actor } = {}
+local props: { Instance } = {} -- projecteurs, confettis et fontaines de la fête en cours
 local stepping: RBXScriptConnection? = nil
 local counter: Counter? = nil
 local spotlight: SpotLight? = nil -- celui du joueur
@@ -217,19 +218,27 @@ local CLIPS: { [string]: { name: string, id: string, loops: boolean } } = {
 	Gladiator = { name = "CesarScuba", id = Config.CesarAnimation, loops = true },
 }
 
-local function trackOf(model: Model): AnimationTrack?
-	local clip = CLIPS[model.Name]
-	local animator = clip and model:FindFirstChildWhichIsA("Animator", true)
-	if not (clip and animator) then
+local function clipOf(name: string): Animation?
+	local clip = CLIPS[name]
+	if not clip then
 		return nil
 	end
 	local animation = Instance.new("Animation")
 	animation.AnimationId = Animations.source(clip.name, clip.id)
+	return animation
+end
+
+local function trackOf(model: Model): AnimationTrack?
+	local animation = clipOf(model.Name)
+	local animator = model:FindFirstChildWhichIsA("Animator", true)
+	if not (animation and animator) then
+		return nil
+	end
 	if animation.AnimationId == "" then
 		return nil -- pas encore publiée : elle saute comme les autres
 	end
 	local track = animator:LoadAnimation(animation)
-	track.Looped = clip.loops
+	track.Looped = CLIPS[model.Name].loops
 	track.Priority = Enum.AnimationPriority.Action
 	return track
 end
@@ -245,9 +254,9 @@ local function pose(actor: Actor, now: number)
 	local swing = math.sin((Sounds.beat() or now / Config.Training.Free.Beat) * math.pi + actor.phase)
 	local track = actor.track
 	if track then
-		-- Geste joué une fois : il s'arrête sur sa dernière image, sinon elle reprendrait sa pose d'import.
-		if not track.Looped and track.Length > 0 and track.TimePosition > track.Length - 0.05 then
-			track:AdjustSpeed(0)
+		if not track.Looped then
+			-- Geste joué une fois, tenu sur sa dernière image : à la fin, la piste reprendrait la pose d'import.
+			track.TimePosition = math.clamp(age, 0, math.max(track.Length - 0.05, 0))
 		end
 	else
 		local calm = math.clamp((age - RISE) / 0.3, 0, 1)
@@ -266,6 +275,10 @@ local function clear()
 		actor.model:Destroy()
 	end
 	table.clear(actors)
+	for _, prop in props do
+		prop:Destroy()
+	end
+	table.clear(props)
 	if stepping then
 		stepping:Disconnect()
 		stepping = nil
@@ -327,7 +340,7 @@ local function enter(source: Model, at: Vector3, height: number, stay: number, c
 	local track = trackOf(model)
 	if track then
 		actor.track = track
-		track:Play(0)
+		track:Play(0, 1, if track.Looped then 1 else 0)
 	end
 	table.insert(actors, actor)
 	stepping = stepping or RunService.RenderStepped:Connect(step)
@@ -337,6 +350,7 @@ local function enter(source: Model, at: Vector3, height: number, stay: number, c
 	local far = math.min(height * 1.2, LAMP * 0.6)
 	local from = at + front * far + Vector3.new(0, math.min(height, LAMP * 0.4) + far * 0.4, 0)
 	local light = lamp(from, at + Vector3.new(0, height * 0.5, 0), 65, color:Lerp(WHITE, 0.75))
+	table.insert(props, light.Parent :: Instance)
 	tween(light, 0.2, { Brightness = 1.4 })
 	task.delay(stay - SINK, unhook, light, SINK)
 end
@@ -362,6 +376,7 @@ local function stopAfter(emitter: ParticleEmitter, holder: Instance, seconds: nu
 		emitter.Enabled = false
 	end)
 	Debris:AddItem(holder, seconds + emitter.Lifetime.Max)
+	table.insert(props, holder)
 end
 
 -- Confettis qui tombent de `at` (vers l'arrière du joueur), sur `wide` studs, aux couleurs du palier.
@@ -596,11 +611,11 @@ function PerfectParty.play(rank: number, reach: number)
 	end)
 end
 
--- Maillages chargés d'avance : la première fête ne dure que quelques secondes.
+-- Maillages et animations chargés d'avance : la première fête ne dure que quelques secondes.
 function PerfectParty.preload()
 	local folder = ReplicatedStorage:WaitForChild("Mascots", 20)
 	if folder then
-		ContentProvider:PreloadAsync({ folder })
+		ContentProvider:PreloadAsync({ folder, clipOf("Sport"), clipOf("Gladiator") } :: { any })
 	end
 end
 

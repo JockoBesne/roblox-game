@@ -51,11 +51,11 @@ local function vampire(): Model?
 end
 
 function Mascots.start()
-	while not Round.isFree() do
-		if Round.modeKnown() and not Round.isTraining() then
-			return -- Coupe : personne n'en a besoin
-		end
+	while not Round.modeKnown() do
 		task.wait(1)
+	end
+	if not Round.isFree() then
+		return -- Coupe ou vagues : personne n'en a besoin
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = "Mascots"

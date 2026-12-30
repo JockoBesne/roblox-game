@@ -451,22 +451,7 @@ function ExerciseGame.reveal(tier: number, name: string)
 	Sounds.tuned("Level", 1, true)
 end
 
-function ExerciseGame.setFury(on: boolean)
-	local gui, parent = border, root
-	if on == fury or not (gui and parent) then
-		return
-	end
-	fury = on
-	for _, edge in edges do
-		tween(edge, 0.4, { Position = edge.Position + UDim2.fromScale(0, 0.7) }, Enum.EasingStyle.Back)
-		task.delay(0.4, edge.Destroy, edge)
-	end
-	table.clear(edges)
-	nextAt = os.clock() + EVERY[1]
-	if not on then
-		return
-	end
-	removeOrb()
+local function ignite(parent: Frame, gui: ScreenGui)
 	-- Grandes flammes dans les deux coins, de part et d'autre de la barre : rouges derrière, dorées devant.
 	for i = 1, 8 do
 		local from = if i % 2 == 0 then 0 else 1 -- bord gauche ou droit
@@ -488,6 +473,37 @@ function ExerciseGame.setFury(on: boolean)
 	word(parent, T.Fury, Vector2.new(0, lowered() - 230), 78, Cartoon.YELLOW[1], 1.2)
 	shake(20)
 	Sounds.exercise("Fury", gearTier)
+end
+
+function ExerciseGame.setFury(on: boolean)
+	local gui, parent = border, root
+	if on == fury or not (gui and parent) then
+		return
+	end
+	fury = on
+	for _, edge in edges do
+		tween(edge, 0.4, { Position = edge.Position + UDim2.fromScale(0, 0.7) }, Enum.EasingStyle.Back)
+		task.delay(0.4, edge.Destroy, edge)
+	end
+	table.clear(edges)
+	nextAt = os.clock() + EVERY[1]
+	if not on then
+		return
+	end
+	removeOrb()
+	local wait = PerfectParty.left()
+	if wait > 0 then
+		task.delay(
+			wait,
+			function() -- les flammes cacheraient les mascottes : la furie compte déjà, elle se voit après
+				if root == parent and fury and #edges == 0 then
+					ignite(parent, gui)
+				end
+			end
+		)
+	else
+		ignite(parent, gui)
+	end
 end
 
 function ExerciseGame.close()
