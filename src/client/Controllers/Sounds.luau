@@ -4,6 +4,7 @@
 -- (Controllers/SpringFx), fin de l'Inferno (Controllers/Mogged), trou noir (Controllers/BlackHole), ouverture d'un
 -- coffre (Controllers/ChestOpening), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
+--   Sounds.burst(name, pitch?) : sons serrés (tirs), sans se couper. Sounds.loop(name, gain, seconds) : boucle qui monte ou s'éteint.
 -- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
 -- Roblox ajoute aux autres personnages (saut, atterrissage, course, chute) : groupe « Effets ». Sur son propre
 -- personnage, ceux-là sont muets : nos sons de gestes les remplacent.
@@ -18,8 +19,7 @@ local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Settings = require(script.Parent.Settings)
 
 export type Name =
-	"Graze"
-	| "UiPress"
+	"UiPress"
 	| "UiTab"
 	| "UiOpen"
 	| "UiClose"
@@ -38,6 +38,7 @@ export type Name =
 	| "Spring"
 	| "Growl"
 	| "AuraBoom"
+	| "MoggedTitle"
 	| "Flop"
 	| "Glug"
 	| "HoleRumble"
@@ -67,6 +68,49 @@ export type Name =
 	| "EternalBreak"
 	| "ArenaKing"
 	| "AuraStorm"
+	| "CannonFire"
+	| "CannonFast"
+	| "CannonBig"
+	| "BallBounce"
+	| "BallPop"
+	| "BallsClear"
+	| "CountTick3"
+	| "CountTick2"
+	| "CountTick1"
+	| "CountGo"
+	| "WaveStart"
+	| "WaveClear"
+	| "Coins"
+	| "HeartUp"
+	| "ShieldBlock"
+	| "CardsDeal"
+	| "CardPick"
+	| "LastOne"
+	| "Victory"
+	| "Defeat"
+	| "LevelUp"
+	| "ReviveHeart"
+	| "ReviveYes"
+	| "ArriveSport"
+	| "ArriveForest"
+	| "ArriveNeon"
+	| "ArriveGladiator"
+	| "ArriveInferno"
+	| "MatchFound"
+	| "PortalEnter"
+	| "TribuneTick"
+	| "TribuneUp1"
+	| "TribuneUp2"
+	| "TribuneUp3"
+	| "TribuneUp4"
+	| "TribuneThrowSlow"
+	| "TribuneThrowIce"
+	| "TribuneThrowFrag"
+	| "TribuneThrowFire"
+	| "ZoneSlow"
+	| "ZoneIce"
+	| "ZoneFrag"
+	| "ZoneFire"
 
 export type Move =
 	"Jump"
@@ -96,6 +140,11 @@ muted.Name = "Muet"
 muted.Volume = 0
 local REPLACED: { [string]: boolean } = { Running = true, Jumping = true, Landing = true, FreeFalling = true }
 local cuts: { [string]: Tween } = {} -- gestes en train de s'éteindre
+local fades: { [string]: Tween } = {} -- volumes en train de changer (fade)
+-- Sons qui se suivent de très près : plusieurs lecteurs à tour de rôle, pour ne pas couper le précédent.
+local VOICES: { [string]: number } = { CannonFire = 4, CannonFast = 3, CannonBig = 2, BallBounce = 3, BallPop = 2 }
+local turns: { [string]: number } = {}
+local speaker: AudioDeviceOutput
 
 local function make(output: AudioDeviceOutput, name: Name, setting: Setting, start: number?)
 	if setting.Id == "" then
@@ -124,6 +173,17 @@ function Sounds.play(name: Name, speedFactor: number?)
 	player.TimePosition = starts[name]
 	player.PlaybackSpeed = settings[name].Speed * (speedFactor or 1)
 	player:Play()
+end
+
+-- Faux tant que le son n'est pas publié (Id vide).
+function Sounds.has(name: Name): boolean
+	return if players[name] then true else false
+end
+
+function Sounds.burst(name: Name, pitch: number?)
+	local turn = (turns[name] or 0) % (VOICES[name] or 1) + 1
+	turns[name] = turn
+	Sounds.play((if turn == 1 then name else `{name}_{turn}`) :: any, pitch)
 end
 
 function Sounds.stop(name: Name)
@@ -201,7 +261,41 @@ local function fade(name: Name, gain: number, seconds: number)
 	local player = players[name]
 	if player then
 		local volume = settings[name].Volume * Settings.get().Volume * gain
-		TweenService:Create(player, TweenInfo.new(seconds), { Volume = volume }):Play()
+		local tween = TweenService:Create(player, TweenInfo.new(seconds), { Volume = volume })
+		fades[name] = tween
+		tween:Play()
+	end
+end
+
+-- Boucle qui monte à `gain` (part de son volume) en `seconds`, ou s'éteint (0). Les fonds sonores (Config.Sounds.Background,
+-- plusieurs Mo chacun) ne sont chargés que le temps de servir.
+function Sounds.loop(any: string, gain: number, seconds: number)
+	local name: Name = any :: any
+	local background = Config.Sounds.Background[any]
+	if gain > 0 and not players[name] and background then
+		make(speaker, name, background)
+	end
+	local player = players[name]
+	if not player then
+		return
+	end
+	if gain > 0 and not player.IsPlaying then
+		player.Looping = true
+		player.Volume = 0
+		Sounds.play(name)
+	end
+	fade(name, gain, seconds)
+	if gain == 0 then
+		task.delay(seconds, function()
+			if gains[name] ~= 0 or players[name] ~= player then
+				return -- relancée entre-temps
+			end
+			player:Stop()
+			if background then
+				players[name] = nil
+				player:Destroy()
+			end
+		end)
 	end
 end
 
@@ -267,25 +361,48 @@ function Sounds.exercise(name: "Orb" | "Perfect" | "Fury", tier: number, speedFa
 	Sounds.play((name .. force) :: any, speedFactor)
 end
 
+-- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
+local applied: number? = nil
+local function applyVolume()
+	local volume = Settings.get().Volume
+	if volume == applied then
+		return -- un autre réglage a changé : ne pas couper les fondus
+	end
+	applied = volume
+	for _, tween in fades do
+		tween:Cancel() -- il finirait à l'ancien volume
+	end
+	table.clear(fades)
+	for name, player in players do
+		player.Volume = settings[name :: Name].Volume * volume * (gains[name :: Name] or 1)
+	end
+	effects.Volume = volume
+end
+
 function Sounds.init()
 	local output = Instance.new("AudioDeviceOutput")
 	output.Name = "JeuSons"
 	output.Parent = SoundService
-	make(output, "Graze", Config.Sounds.Graze)
+	speaker = output
 	make(output, "Milestone", Config.Sounds.Milestone)
 	make(output, "Hit", Config.Sounds.Hit)
 	make(output, "Eliminated", Config.Sounds.Eliminated)
 	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
 	make(output, "Growl", Config.Sounds.Growl)
 	make(output, "AuraBoom", Config.Sounds.AuraBoom)
+	make(output, "MoggedTitle", Config.Sounds.MoggedTitle)
 	make(output, "Flop", Config.Sounds.Flop)
 	make(output, "Glug", Config.Sounds.Glug)
 	make(output, "HoleRumble", Config.Sounds.HoleRumble)
 	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
 	make(output, "HoleBoom", Config.Sounds.HoleBoom)
-	for _, group in { Config.Sounds.Combo, Config.Sounds.Exercise, Config.Sounds.Chest, Config.Sounds.Ui } do
+	local sounds = Config.Sounds
+	for _, group in { sounds.Combo, sounds.Exercise, sounds.Chest, sounds.Ui, sounds.Round, sounds.Tribune } do
 		for name, setting in group do
 			make(output, name :: any, setting)
+			for i = 2, VOICES[name] or 1 do
+				make(output, `{name}_{i}` :: any, setting)
+			end
 		end
 	end
 	for name, setting in Config.Sounds.Legendary do
@@ -297,15 +414,7 @@ function Sounds.init()
 	for style, setting in Config.Sounds.FigureStyles do
 		make(output, `Figure{style}` :: any, setting)
 	end
-end
-
--- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
-local function applyVolume()
-	local volume = Settings.get().Volume
-	for name, player in players do
-		player.Volume = settings[name :: Name].Volume * volume * (gains[name :: Name] or 1)
-	end
-	effects.Volume = volume
+	applyVolume()
 end
 
 -- Sons classiques (Sound) du jeu : dans le groupe Effets, sauf s'ils ont déjà le leur, et ceux que nos gestes remplacent.
@@ -320,7 +429,6 @@ end
 function Sounds.start()
 	effects.Parent = SoundService
 	muted.Parent = SoundService
-	applyVolume()
 	Settings.changed.connect(applyVolume)
 	for _, instance in workspace:GetDescendants() do
 		adopt(instance)
@@ -328,7 +436,28 @@ function Sounds.start()
 	workspace.DescendantAdded:Connect(adopt)
 	local me = Players.LocalPlayer
 	-- Touché : le serveur relance l'invincibilité à chaque balle reçue (même règle que Controllers/Animations).
+	-- La bulle simple arrête la balle : son propre son, à la place de celui du coup. L'éternelle a le sien (EternalBreak).
+	local bubble = me:GetAttribute("Shield") == true
+	local quietAt = 0 -- invincibilité qui n'est pas un coup
+	me:GetAttributeChangedSignal("Shield"):Connect(function()
+		local on = me:GetAttribute("Shield") == true
+		local blocked = bubble and not on and ReplicatedStorage:GetAttribute("Phase") == "Wave"
+		bubble = on
+		if blocked and me:GetAttribute("EternalShield") ~= true and players["ShieldBlock" :: Name] then
+			quietAt = os.clock()
+			Sounds.play("ShieldBlock")
+		end
+	end)
+	-- Relevé par la seconde chance (Systems/Revive) : ReviveUntil revient à 0 juste avant l'invincibilité.
+	me:GetAttributeChangedSignal("ReviveUntil"):Connect(function()
+		if me:GetAttribute("ReviveUntil") == 0 then
+			quietAt = os.clock()
+		end
+	end)
 	me:GetAttributeChangedSignal("InvincibleUntil"):Connect(function()
+		if os.clock() - quietAt < 0.1 then
+			return
+		end
 		local untilTime = me:GetAttribute("InvincibleUntil")
 		if typeof(untilTime) == "number" and untilTime > workspace:GetServerTimeNow() then
 			Sounds.play("Hit")

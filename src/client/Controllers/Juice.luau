@@ -143,8 +143,8 @@ local function layer(b: GuiButton, name: string): Frame
 end
 
 function Juice.say(name: Sounds.Name, speed: number?)
-	if wave() then
-		return
+	if wave() or not Sounds.has(name) then
+		return -- pas encore publié : le clic normal reste
 	end
 	spoke = os.clock()
 	Sounds.stop("UiPress")

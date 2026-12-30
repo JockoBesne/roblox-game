@@ -175,7 +175,72 @@ return {
 			UiCoins = { Id = "rbxassetid://126974054976518", Volume = 0.5, Speed = 1 }, -- les pièces arrivent au compteur
 			UiStars = { Id = "rbxassetid://133337793724814", Volume = 0.4, Speed = 1 }, -- les étoiles du passe arrivent
 		},
-		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- boules de la tribune (Controllers/TribuneDraw)
+		-- Sons maison validés par Paul le 30/12/2026 (art/sons/ambiance). Id vide : pas encore publié, il ne joue rien.
+		-- Numéros et volumes écrits par art/sons/brancher.py, ici et pour les sons déjà en jeu qu'ils remplacent.
+		Round = {
+			CannonFire = { Id = "rbxassetid://125870157586137", Volume = 0.13, Speed = 1 }, -- un canon tire (Controllers/Balls)
+			CannonFast = { Id = "rbxassetid://82782796949689", Volume = 0.16, Speed = 1 }, -- balle rapide
+			CannonBig = { Id = "rbxassetid://94456719382495", Volume = 0.24, Speed = 1 }, -- grosse balle
+			BallBounce = { Id = "rbxassetid://96590897469177", Volume = 0.12, Speed = 1 }, -- une roulante touche le sol
+			BallPop = { Id = "rbxassetid://92402396866831", Volume = 0.29, Speed = 1 }, -- une balle éclate sur un joueur
+			BallsClear = { Id = "rbxassetid://101562861173406", Volume = 0.3, Speed = 1 }, -- fin de vague, elles éclatent toutes
+			CountTick3 = { Id = "rbxassetid://117567489326727", Volume = 0.27, Speed = 1 }, -- départ : 3 (Controllers/RoundView)
+			CountTick2 = { Id = "rbxassetid://120314256954951", Volume = 0.33, Speed = 1 }, -- 2
+			CountTick1 = { Id = "rbxassetid://108200327742571", Volume = 0.44, Speed = 1 }, -- 1
+			CountGo = { Id = "rbxassetid://136027483832146", Volume = 0.42, Speed = 1 }, -- partez !
+			WaveStart = { Id = "rbxassetid://85656441585481", Volume = 0.43, Speed = 1 }, -- « Vague N »
+			WaveClear = { Id = "rbxassetid://95284383221638", Volume = 0.35, Speed = 1 }, -- vague survécue
+			Coins = { Id = "rbxassetid://71617072309318", Volume = 0.34, Speed = 1 }, -- pièces de la vague
+			HeartUp = { Id = "rbxassetid://73964592355615", Volume = 0.33, Speed = 1 }, -- un cœur revient
+			ShieldBlock = { Id = "rbxassetid://91209618989651", Volume = 0.43, Speed = 1 }, -- la bulle simple arrête une balle
+			CardsDeal = { Id = "rbxassetid://95957329524126", Volume = 0.57, Speed = 1 }, -- les trois cartes arrivent (Controllers/BonusCards)
+			CardPick = { Id = "rbxassetid://104950844022829", Volume = 0.43, Speed = 1 }, -- carte choisie
+			LastOne = { Id = "rbxassetid://115644394610613", Volume = 0.5, Speed = 1 }, -- dernier survivant (Controllers/Crown)
+			Victory = { Id = "rbxassetid://108569235774083", Volume = 0.46, Speed = 1 }, -- récap d'une Coupe gagnée
+			Defeat = { Id = "rbxassetid://129016244672218", Volume = 0.31, Speed = 1 }, -- récap d'une Coupe perdue
+			LevelUp = { Id = "rbxassetid://96481462940157", Volume = 0.48, Speed = 1 }, -- niveau gagné (Controllers/XPBar)
+			ReviveHeart = { Id = "rbxassetid://93814049821612", Volume = 0.31, Speed = 1 }, -- seconde chance : le cœur bat, en boucle
+			ReviveYes = { Id = "rbxassetid://100740229740882", Volume = 0.54, Speed = 1 }, -- relevé
+			ArriveSport = { Id = "rbxassetid://94234577298359", Volume = 0.44, Speed = 1 }, -- son nom apparaît (Controllers/Transition)
+			ArriveForest = { Id = "rbxassetid://109606421328488", Volume = 0.33, Speed = 1 },
+			ArriveNeon = { Id = "rbxassetid://81282850692781", Volume = 0.47, Speed = 1 },
+			ArriveGladiator = { Id = "rbxassetid://111069355767425", Volume = 0.77, Speed = 1 },
+			ArriveInferno = { Id = "rbxassetid://112461000911771", Volume = 0.72, Speed = 1 },
+			MatchFound = { Id = "rbxassetid://119878677052187", Volume = 0.52, Speed = 1 }, -- hub : la file part (Controllers/QueueView)
+			PortalEnter = { Id = "rbxassetid://123143513103389", Volume = 0.31, Speed = 1 }, -- hub : on passe un portail
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Tribune : tirage (Controllers/TribuneDraw), lancer et zone (Controllers/TribuneThrow).
+		Tribune = {
+			TribuneTick = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- roulette et charge
+			TribuneUp1 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.02 }, -- la rareté monte : rare
+			TribuneUp2 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.14 }, -- la rareté monte : épique
+			TribuneUp3 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.26 }, -- la rareté monte : légendaire
+			TribuneUp4 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.38 }, -- la rareté monte : mythique
+			TribuneThrowSlow = { Id = "", Volume = 0.47, Speed = 1 }, -- lancer, un son par balle
+			TribuneThrowIce = { Id = "", Volume = 0.41, Speed = 1 },
+			TribuneThrowFrag = { Id = "", Volume = 0.42, Speed = 1 },
+			TribuneThrowFire = { Id = "", Volume = 0.6, Speed = 1 },
+			ZoneSlow = { Id = "", Volume = 0.38, Speed = 1 }, -- elle touche le sol
+			ZoneIce = { Id = "", Volume = 0.29, Speed = 1 },
+			ZoneFrag = { Id = "", Volume = 0.36, Speed = 1 }, -- tic-tac de FragWarn, puis elle éclate
+			ZoneFire = { Id = "", Volume = 0.36, Speed = 1 }, -- quand le feu prend
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Fond sonore en boucle (Controllers/Music) : une musique et un bruit de lieu, chargés seulement quand ils servent.
+		Background = {
+			MusiqueHub = { Id = "rbxassetid://133284532516047", Volume = 0.4, Speed = 1 },
+			MusiqueStade = { Id = "rbxassetid://96263369389623", Volume = 0.4, Speed = 1 },
+			MusiqueForet = { Id = "rbxassetid://88370043577447", Volume = 0.4, Speed = 1 },
+			MusiqueNeon = { Id = "rbxassetid://72499058724703", Volume = 0.4, Speed = 1 },
+			MusiqueColisee = { Id = "rbxassetid://115040016600720", Volume = 0.4, Speed = 1 },
+			MusiqueInferno = { Id = "rbxassetid://87074754896539", Volume = 0.4, Speed = 1 },
+			AmbianceHub = { Id = "rbxassetid://101307920373783", Volume = 0.03, Speed = 1 },
+			AmbianceStade = { Id = "rbxassetid://78329812446402", Volume = 0.09, Speed = 1 },
+			AmbianceForet = { Id = "rbxassetid://133951905483030", Volume = 0.03, Speed = 1 },
+			AmbianceNeon = { Id = "rbxassetid://122368600271477", Volume = 0.08, Speed = 1 },
+			AmbianceColisee = { Id = "rbxassetid://126846646216679", Volume = 0.092, Speed = 1 },
+			AmbianceInferno = { Id = "rbxassetid://134717458847318", Volume = 0.1, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		Themes = { Sport = "Stade", Forest = "Foret", Neon = "Neon", Gladiator = "Colisee", Inferno = "Inferno" } :: { [string]: string },
 		-- Combos (#362, Controllers/Combo et ComboEnd) : sons maison (art/sons/combos.py), famille « Rond » choisie par Gwendal.
 		-- Le numéro est le rang (ComboSteps.rank) : une ambiance par effet du compteur.
 		Combo = {
@@ -228,7 +293,7 @@ return {
 			Jump = { Id = "rbxassetid://95854532148511", Volume = 0.4, Speed = 1 }, -- saut depuis le sol
 			Salto = { Id = "rbxassetid://139220394446708", Volume = 0.45, Speed = 1 }, -- double saut
 			AirDash = { Id = "rbxassetid://89150086950345", Volume = 0.6, Speed = 1 }, -- dash en l'air
-			Dash = { Id = "rbxassetid://108322910395007", Volume = 0.7, Speed = 1 }, -- dash au sol, dérapage compris
+			Dash = { Id = "rbxassetid://139139248361265", Volume = 0.23, Speed = 1 }, -- dash au sol, dérapage compris
 			Roll = { Id = "rbxassetid://116989430195268", Volume = 0.55, Speed = 1 }, -- roulade après une grande chute
 			Land = { Id = "rbxassetid://99633263530607", Volume = 0.6, Speed = 1 }, -- réception (légère après un saut normal)
 			Step = { Id = "rbxassetid://80657320041677", Volume = 0.2, Speed = 1 }, -- chaque pas de course
@@ -244,6 +309,7 @@ return {
 		-- qui s'éteignent, glouglou quand il coule.
 		Growl = { Id = "rbxassetid://9114628321", Volume = 0.8, Speed = 0.8 },
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
+		MoggedTitle = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1.25 }, -- « MOGGED » tombe à l'écran
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
 		-- Trou noir entre deux arènes (Controllers/BlackHole, Controllers/Transition) : sons maison, art/sons/trou_noir.py.
@@ -254,22 +320,22 @@ return {
 		-- Arène libre (Sounds.exercise) : sons maison (art/sons/arene-libre), publiés au nom du groupe. Nom suivi de la
 		-- force, de 1 à 3 : fonte, puis cristal en plus, puis synthé et grosses basses, à mesure des haltères.
 		Exercise = {
-			Orb1 = { Id = "rbxassetid://131043880662258", Volume = 0.4, Speed = 1 }, -- clic « Bien »
-			Orb2 = { Id = "rbxassetid://89132966403617", Volume = 0.45, Speed = 1 },
-			Orb3 = { Id = "rbxassetid://85161044621251", Volume = 0.5, Speed = 1 },
-			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1 }, -- clic « Parfait », une note plus haut à chaque fois
-			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1 },
-			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1 },
-			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1 },
-			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1 },
-			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1 },
+			Orb1 = { Id = "rbxassetid://131043880662258", Volume = 0.4, Speed = 1.122 }, -- clic « Bien »
+			Orb2 = { Id = "rbxassetid://89132966403617", Volume = 0.45, Speed = 1.122 },
+			Orb3 = { Id = "rbxassetid://85161044621251", Volume = 0.5, Speed = 1.122 },
+			Perfect1 = { Id = "rbxassetid://123051448737301", Volume = 0.45, Speed = 1.122 }, -- clic « Parfait », une note plus haut à chaque fois
+			Perfect2 = { Id = "rbxassetid://134313907294583", Volume = 0.5, Speed = 1.122 },
+			Perfect3 = { Id = "rbxassetid://128527384509974", Volume = 0.55, Speed = 1.122 },
+			Fury1 = { Id = "rbxassetid://129929841937728", Volume = 0.5, Speed = 1.122 },
+			Fury2 = { Id = "rbxassetid://110936117440276", Volume = 0.6, Speed = 1.122 },
+			Fury3 = { Id = "rbxassetid://118943323951322", Volume = 0.7, Speed = 1.122 },
 			-- Style dessin animé (art/haltere, sources sons.py) : une seule force, publiés au nom du groupe.
-			Lift = { Id = "rbxassetid://117238660397774", Volume = 0.45, Speed = 1 }, -- chaque squat
-			Pop = { Id = "rbxassetid://121378552225988", Volume = 0.5, Speed = 1 }, -- le bouton surgit
-			Blast = { Id = "rbxassetid://107116983725753", Volume = 0.7, Speed = 1 }, -- bouton touché
-			Level = { Id = "rbxassetid://98777044427029", Volume = 0.7, Speed = 1 }, -- nouvel haltère
-			Music = { Id = "rbxassetid://123257428121221", Volume = 0.45, Speed = 1 }, -- en boucle
-			MusicHot = { Id = "rbxassetid://133240154747787", Volume = 0.45, Speed = 1 }, -- en plus, en bonus
+			Lift = { Id = "rbxassetid://117238660397774", Volume = 0.45, Speed = 1.122 }, -- chaque squat
+			Pop = { Id = "rbxassetid://121378552225988", Volume = 0.5, Speed = 1.122 }, -- le bouton surgit
+			Blast = { Id = "rbxassetid://107116983725753", Volume = 0.7, Speed = 1.122 }, -- bouton touché
+			Level = { Id = "rbxassetid://98777044427029", Volume = 0.7, Speed = 1.122 }, -- nouvel haltère
+			Music = { Id = "rbxassetid://71839331356754", Volume = 0.4, Speed = 1 }, -- en boucle
+			MusicHot = { Id = "rbxassetid://75561226739514", Volume = 0.4, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		-- Cartes bonus légendaires (Sounds.moment) : sons maison, sources art/sons/legendaires.py. Entendus par tout le
 		-- serveur, moins fort chez les autres joueurs (Others : leur part du volume). Publiés au nom du groupe.

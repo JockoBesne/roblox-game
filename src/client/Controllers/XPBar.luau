@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Sounds = require(script.Parent.Sounds)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -736,6 +737,7 @@ function XPBar.gain(box: Frame, before: number, after: number, wait: number, zoo
 	tween.Completed:Connect(function(state)
 		if state == Enum.PlaybackState.Completed and box.Parent and Level.of(after) > Level.of(before) then
 			burst(bar, borderOf(Level.of(after)))
+			Sounds.play("LevelUp")
 		end
 	end)
 	box.Destroying:Connect(function()
@@ -800,6 +802,7 @@ function XPBar.start()
 			bar, shown, worn = built, level, border
 			if climbed then
 				XPBar.celebrate()
+				Sounds.play("LevelUp") -- pas dans celebrate : après un récap, il vient de jouer
 			end
 		end
 		TweenService:Create(

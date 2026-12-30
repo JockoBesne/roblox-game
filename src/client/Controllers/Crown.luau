@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Announcer = require(script.Parent.Announcer)
+local Sounds = require(script.Parent.Sounds)
 
 local GOLD = Color3.fromRGB(255, 196, 40)
 local RUBY = Color3.fromRGB(255, 60, 90)
@@ -231,6 +232,7 @@ local function onSurvivorChanged()
 	if survivor then
 		if survivor == Players.LocalPlayer then -- les autres voient sa lumière, sans phrase à l'écran
 			Announcer.show(Texts.LastSurvivor)
+			Sounds.play("LastOne")
 		end
 		lightsOn(survivor)
 	end

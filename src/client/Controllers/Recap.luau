@@ -13,10 +13,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Music = require(script.Parent.Music)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Replay = require(script.Parent.Replay)
 local RunSummary = require(script.Parent.RunSummary)
+local Sounds = require(script.Parent.Sounds)
 local TribuneBalls = require(script.Parent.TribuneBalls)
 local XPBar = require(script.Parent.XPBar)
 
@@ -177,6 +179,8 @@ local function build(run: any): ScreenGui
 	end
 
 	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
+	Sounds.play(if won then "Victory" else "Defeat")
+	Music.duck(4)
 	return gui
 end
 

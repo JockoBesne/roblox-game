@@ -159,6 +159,7 @@ local function build(gui: ScreenGui, i: number, onClose: () -> ())
 					end
 					Cartoon.setText(button, T.Leaving)
 					Net.fireServer("EnterTraining", i, free)
+					Juice.say("PortalEnter")
 				end
 			end)
 		end
