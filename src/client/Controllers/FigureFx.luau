@@ -418,13 +418,20 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local own = character == player.Character
 	local camera = workspace.CurrentCamera
 	-- Images rémanentes (l'effet le plus lourd) : toujours pour soi, et pour au plus MAX_OTHER_GHOSTS autres
-	-- joueurs proches à la fois, avec un pas plus large.
-	local ghostsAllowed = own
-		or (
-			otherGhosts < MAX_OTHER_GHOSTS
-			and camera ~= nil
-			-- L'aperçu de la boutique est filmé de loin sur un grand écran.
-			and (character.Name == "CosmeticDemo" or (camera.CFrame.Position - root.Position).Magnitude < GHOST_RANGE)
+	-- joueurs proches à la fois, avec un pas plus large. NoGhosts : le style n'en veut pas.
+	local model = styleModel(style)
+	local ghostsAllowed = not (model and model:GetAttribute("NoGhosts"))
+		and (
+			own
+			or (
+				otherGhosts < MAX_OTHER_GHOSTS
+				and camera ~= nil
+				-- L'aperçu de la boutique est filmé de loin sur un grand écran.
+				and (
+					character.Name == "CosmeticDemo"
+					or (camera.CFrame.Position - root.Position).Magnitude < GHOST_RANGE
+				)
+			)
 		)
 	if ghostsAllowed and not own then
 		otherGhosts += 1
@@ -439,15 +446,13 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local footHigh, footLow = 2.5, 0.45 -- « pouf » : pied passé au-dessus de footHigh puis revenu sous footLow
 	local footPoufs = figure ~= "JumpOverCourt"
 
-	local model = styleModel(style)
 	local dressing = if model then dress(character, root, humanoid, model, figure, own) else nil
 	local color: Color3 = (model and model:GetAttribute("Color") :: any) or COLOR
 	local ghostColor: Color3 = (model and model:GetAttribute("GhostColor") :: any) or GHOST_COLOR
 	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
 	local ghostTransparency = if figure == "JumpOverCourt" then 0.35 else 0.45
 	if model then -- figure de la boutique : c'est le geste qu'on doit voir, les images rémanentes passent devant la caméra
-		ghostStep = if model:GetAttribute("NoGhosts") then math.huge else OTHER_GHOST_STEP
-		ghostTransparency = 0.72
+		ghostStep, ghostTransparency = OTHER_GHOST_STEP, 0.72
 	end
 
 	local inAir = false
