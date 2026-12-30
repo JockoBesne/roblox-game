@@ -79,6 +79,7 @@ export type Data = {
 	Chests: ChestRules.State, -- coffres : garantie du violet, limite du jour (Systems/Chests)
 	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
 	Tutorial: number, -- tuto (Shared/Tutorial) : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée, 3 = portails expliqués
+	AdminMode: boolean, -- en mode admin (Systems/Admin, qui ne le lit que pour les comptes de Testers)
 }
 
 local function emptyRun(): Run
@@ -128,6 +129,7 @@ function PlayerDataRules.template(): Data
 		Chests = ChestRules.empty(),
 		FirstSeen = 0,
 		Tutorial = 0,
+		AdminMode = false,
 	}
 end
 

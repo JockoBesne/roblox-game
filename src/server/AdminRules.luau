@@ -18,31 +18,30 @@ AdminRules.coinsDelay = 30 -- secondes entre deux envois sur un serveur
 
 export type Action = {
 	value: "toggle" | "none" | "size" | "ball" | "text" | "player" | "coins" | "wave" | "card" | "stage",
-	use: boolean?, -- compte comme un pouvoir utilisé : plus de gains sur ce serveur
 	match: boolean?, -- seulement dans une partie : pas de canons ni de vies au hub
 	hub: boolean?, -- seulement au hub
 }
 
 AdminRules.actions = {
-	normal = { value = "none" },
-	god = { value = "toggle", use = true },
-	fly = { value = "toggle", use = true },
-	speed = { value = "toggle", use = true },
-	size = { value = "size", use = true },
-	hide = { value = "toggle", use = true },
-	rain = { value = "none", use = true, match = true },
-	ball = { value = "ball", use = true, match = true },
-	storm = { value = "none", use = true, match = true },
-	phoenix = { value = "none", use = true, match = true },
+	mode = { value = "toggle" }, -- passer en mode admin, ou redevenir joueur normal
+	god = { value = "toggle" },
+	fly = { value = "toggle" },
+	speed = { value = "toggle" },
+	size = { value = "size" },
+	hide = { value = "toggle" },
+	rain = { value = "none", match = true },
+	ball = { value = "ball", match = true },
+	storm = { value = "none", match = true },
+	phoenix = { value = "none", match = true },
 	party = { value = "none" },
-	gravity = { value = "toggle", use = true },
-	giants = { value = "toggle", use = true },
+	gravity = { value = "toggle" },
+	giants = { value = "toggle" },
 	message = { value = "text" },
-	skip = { value = "none", use = true, match = true },
-	cannons = { value = "toggle", use = true, match = true },
-	clear = { value = "none", use = true, match = true },
-	life = { value = "player", use = true, match = true },
-	join = { value = "player", use = true },
+	skip = { value = "none", match = true },
+	cannons = { value = "toggle", match = true },
+	clear = { value = "none", match = true },
+	life = { value = "player", match = true },
+	join = { value = "player" },
 	bring = { value = "player" },
 	mute = { value = "player" },
 	kick = { value = "player" },
@@ -50,11 +49,25 @@ AdminRules.actions = {
 	coins = { value = "coins" },
 	tutorial = { value = "stage", hub = true },
 	daily = { value = "none", hub = true },
-	hit = { value = "none", use = true, match = true },
-	card = { value = "card", use = true, match = true },
-	nocards = { value = "none", use = true, match = true },
-	jump = { value = "wave", use = true, match = true },
+	hit = { value = "none", match = true },
+	card = { value = "card", match = true },
+	nocards = { value = "none", match = true },
+	jump = { value = "wave", match = true },
 } :: { [string]: Action }
+
+-- Vrai si le serveur accepte la demande : un compte de Testers, au bon endroit, et en mode admin (sauf pour en changer).
+function AdminRules.allowed(name: string, tester: boolean, admin: boolean, inMatch: boolean): boolean
+	local action = AdminRules.actions[name]
+	if not (tester and action) or (action.match and not inMatch) or (action.hub and inMatch) then
+		return false
+	end
+	return admin or name == "mode"
+end
+
+-- Partie annulée (rien ne compte) : dès le passage en mode admin, et jusqu'à la suivante même redevenu joueur.
+function AdminRules.cancelled(before: boolean, admin: boolean, running: boolean): boolean
+	return admin or (before and running)
+end
 
 function AdminRules.valid(...: unknown): boolean
 	local name, value = ...

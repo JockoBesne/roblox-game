@@ -2,7 +2,10 @@
 -- Menu admin du jeu publié, réservé aux comptes de Testers (Paul, Gwendal, BBCypher).
 -- - Le menu (AdminMenu) est copié par le serveur dans le PlayerGui de ces comptes seulement : les autres joueurs ne le
 --   reçoivent pas. À chaque demande, le serveur revérifie l'UserId : imiter le remote ne donne rien.
--- - Un pouvoir utilisé prive l'admin des gains de ce serveur (AdminState.used). « normal » coupe tous ses pouvoirs.
+-- - Deux modes. Joueur : aucun pouvoir, tout compte comme pour les autres. Admin : les pouvoirs, mais la partie en cours et
+--   celles qui suivent sont annulées pour lui (AdminState.used), jusqu'à la première commencée en mode joueur. Le mode
+--   suit l'admin du hub à la partie (sauvegarde, AdminMode). Attributs AdminMode et AdminCancelled sur le Player : pour
+--   l'affichage du menu seulement, le serveur ne se fie qu'à AdminState.
 -- - Effets pour tous (gravité, géants, canons) : ce serveur seulement. Leur état est dans des attributs de
 --   ReplicatedStorage (AdminGravity, AdminGiants, AdminCannons) : les menus des trois admins restent d'accord.
 
@@ -141,7 +144,6 @@ local function backToNormal(player: Player)
 end
 
 local handlers: { [string]: (player: Player, value: any) -> () } = {
-	normal = backToNormal,
 	god = function(player, on)
 		AdminState.god[player] = if on then true else nil
 	end,
@@ -303,20 +305,56 @@ local handlers: { [string]: (player: Player, value: any) -> () } = {
 	end,
 }
 
--- Pouvoirs qui déplacent l'admin autrement qu'un joueur : l'anti-triche le laisse tranquille jusqu'à « normal ».
+-- Plus personne en mode admin sur le serveur : les effets pour tous s'arrêtent, ils fausseraient les parties.
+local function calmDown()
+	if next(AdminState.admin) then
+		return
+	end
+	for _, name in { "gravity", "giants", "cannons" } do
+		handlers[name](nil :: any, false)
+	end
+end
+
+-- `starting` : une partie commence, celle d'avant ne retient plus rien.
+local function setCancelled(player: Player, starting: boolean)
+	local admin = AdminState.admin[player] == true
+	local phase = Round.getState().phase -- au hub : Lobby
+	local running = not starting and phase ~= "Lobby" and phase ~= "Free" and phase ~= "End"
+	local cancelled = AdminRules.cancelled(AdminState.used[player] == true, admin, running)
+	AdminState.used[player] = if cancelled then true else nil
+	player:SetAttribute("AdminMode", if admin then true else nil)
+	player:SetAttribute("AdminCancelled", if cancelled then true else nil)
+end
+
+local function setMode(player: Player, admin: boolean)
+	local was = AdminState.admin[player] == true
+	AdminState.admin[player] = if admin then true else nil
+	if was and not admin then
+		backToNormal(player)
+		calmDown()
+	end
+	setCancelled(player, false)
+end
+
+-- Par la sauvegarde : une demande faite pendant le chargement passe après la lecture du mode gardé (onPlayerAdded).
+handlers.mode = function(player, admin)
+	local downUntil = player:GetAttribute("ReviveUntil")
+	if admin and typeof(downUntil) == "number" and downUntil > 0 then
+		return -- à terre, seconde chance proposée : la manche attend d'abord sa réponse (Systems/Revive)
+	end
+	PlayerData.update(player, function(data)
+		data.AdminMode = admin
+		setMode(player, admin)
+	end)
+end
+
+-- Pouvoirs qui déplacent l'admin autrement qu'un joueur : l'anti-triche le laisse tranquille jusqu'au mode joueur.
 local FREE = { fly = true, speed = true, size = true, join = true }
 
 local function onRequest(player: Player, name: string, value: any)
-	if not Testers[player.UserId] then
+	local tester, admin = Testers[player.UserId] == true, AdminState.admin[player] == true
+	if not AdminRules.allowed(name, tester, admin, Place == "Match") then
 		return
-	end
-	local action = AdminRules.actions[name]
-	local inMatch = Place == "Match"
-	if (action.match and not inMatch) or (action.hub and inMatch) then
-		return
-	end
-	if action.use then
-		AdminState.used[player] = true
 	end
 	if FREE[name] then
 		AdminState.free[player] = true
@@ -338,18 +376,9 @@ local function onPlayerAdded(player: Player)
 	if Testers[player.UserId] then
 		local menu = script.Parent.Parent.AdminMenu:Clone()
 		menu.Parent = player:WaitForChild("PlayerGui")
-	end
-end
-
--- Plus aucun admin sur le serveur : personne ne pourrait couper les effets pour tous.
-local function calmDown()
-	for _, player in Players:GetPlayers() do
-		if Testers[player.UserId] then
-			return
-		end
-	end
-	for _, name in { "gravity", "giants", "cannons" } do
-		handlers[name](nil :: any, false)
+		PlayerData.update(player, function(data)
+			setMode(player, data.AdminMode)
+		end)
 	end
 end
 
@@ -358,6 +387,9 @@ function Admin.init()
 		if state.phase == "Starting" then
 			AdminState.cupTouched = AdminState.cannonsStopped
 			AdminState.jumped = false
+			for _, player in Players:GetPlayers() do
+				setCancelled(player, true)
+			end
 		end
 	end)
 	Net.on("Admin", AdminRules.valid, onRequest)
@@ -376,7 +408,8 @@ function Admin.start()
 		task.spawn(onPlayerAdded, player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		if Testers[player.UserId] then
+		if AdminState.admin[player] then
+			AdminState.admin[player] = nil
 			task.defer(calmDown)
 		end
 		sizes[player] = nil
