@@ -637,7 +637,9 @@ end
 -- « FIGURE +2 ! » : points gagnés (+3 avec la carte Artiste), bonus du niveau compris.
 local function figureText(player: Player): string
 	local points = if player:GetAttribute("Artist") == true then Config.Combo.ArtistPoints else Config.Combo.TrickPoints
-	return string.format(Texts.ComboFigure, points + Level.combo(number(player, "Level")))
+	-- LevelBoost à 0 : premier niveau, ou compte de l'équipe (niveau offert, sans avantage : Systems/Combo)
+	local level = if player:GetAttribute("LevelBoost") == 0 then 1 else number(player, "Level")
+	return string.format(Texts.ComboFigure, points + Level.combo(level))
 end
 
 -- Ce texte à la place du titre un court instant.
@@ -1164,6 +1166,9 @@ function Combo.colors(combo: number): (ColorSequence, ColorSequence)
 	local tier = tierOf(combo)
 	return ColorSequence.new(tier.top, tier.middle), ColorSequence.new(tier.middle, tier.bottom)
 end
+
+-- Aussi pour les « Parfait » d'affilée de l'arène libre (Controllers/PerfectParty).
+Combo.paint = paint
 
 function Combo.start()
 	Players.PlayerRemoving:Connect(function(player)

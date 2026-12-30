@@ -128,6 +128,9 @@ local function keepOffField(player: Player, center: Vector3, radius: number)
 	end
 end
 
+-- Le serveur vient de déplacer ce joueur (menu admin) : ce n'est pas une triche.
+Movement.moved = restart
+
 function Movement.init()
 	local function onPlayerAdded(player: Player)
 		connections[player] = player.CharacterAdded:Connect(function()
@@ -170,7 +173,7 @@ function Movement.start()
 					check(player, t, center, radius, map)
 				else
 					states[player] = nil
-					if map and RoundRules.isRunning(phase) then
+					if map and RoundRules.isRunning(phase) and not Round.isAlive(player) then
 						keepOffField(player, center, radius)
 					end
 				end

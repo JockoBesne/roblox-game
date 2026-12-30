@@ -201,7 +201,7 @@ end
 -- Fin de Coupe pour un joueur : score, pièces et statistiques de la Coupe lus sur ses attributs (Systems/Score,
 -- Systems/Lives, Systems/RunStats).
 local function finishCup(player: Player, wave: number, won: boolean)
-	if AdminState.used[player] then
+	if AdminState.used[player] or AdminState.jumped then
 		return -- pouvoir admin utilisé : cette Coupe ne compte pas
 	end
 	local score, coins, stats = number(player, "Score"), number(player, "Coins"), runStats(player)
@@ -242,7 +242,7 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 					Analytics.onboarding(player, "Vague5")
 				end
 			end
-			if arenaChanged and not AdminState.used[player] then
+			if arenaChanged and not AdminState.used[player] and not AdminState.jumped then
 				change(player, function(data)
 					-- La 1re arène est ouverte d'office : l'atteindre n'est pas une nouveauté.
 					if PlayerDataRules.recordArena(data, state.arena) and state.arena > 1 then
@@ -360,9 +360,9 @@ end
 function PlayerData.init()
 	Leaderboards.setCardReader(publicCard)
 	Players.PlayerRemoving:Connect(function(player)
-		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
+		-- Éliminé (ou à terre, Systems/Revive) puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
 		local wave = waveReached[player]
-		if wave and player:GetAttribute("Alive") == false then
+		if wave and (player:GetAttribute("Alive") == false or player:GetAttribute("Lives") == 0) then
 			finishCup(player, wave, false)
 		end
 		waveReached[player] = nil

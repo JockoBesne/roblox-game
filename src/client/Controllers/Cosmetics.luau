@@ -16,7 +16,6 @@
 -- Effet absent des Assets (pas encore fait) : rien ne s'affiche, sans erreur.
 -- Le dash des autres suit l'attribut DashingUntil (serveur) ; le sien part à l'appui (Controllers/Dash).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -25,6 +24,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local AuraFx = require(script.Parent.AuraFx)
 local Ghosts = require(script.Parent.Ghosts)
+local Images = require(script.Parent.Images)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
 local MAX_GHOSTS = 5
@@ -199,7 +199,7 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 		look.root = root
 		addTrail(trailFolder, root, look)
 		-- Une particule vit moins d'une seconde : sans ça, le premier dash finit avant l'arrivée de ses images.
-		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
+		task.spawn(Images.load, { trailFolder })
 	end
 	if auraFolder then
 		local points: { Attachment } = {}

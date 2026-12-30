@@ -9,6 +9,7 @@
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local XPBar = require(script.Parent.XPBar)
 
@@ -232,7 +233,12 @@ function PortalWindow.lock(w: Window)
 		text.Size = UDim2.fromOffset(height * SIGN_PIXELS, height * SIGN_PIXELS)
 	end
 	sign("Unknown", "?", 0.4, 4.4, 3)
-	sign("Lock", "🔒", 0.74, 1.7, 0)
+	local lock = Badge.icon(signs, "Lock", "Still") -- la partie qui ouvre le portail le fait trembler
+	lock.Name = "Lock"
+	lock.AnchorPoint = Vector2.new(0.5, 0.5)
+	lock.SizeConstraint = Enum.SizeConstraint.RelativeXY
+	lock.Position = UDim2.fromOffset(w.width / 2 * SIGN_PIXELS, 0.74 * w.height * SIGN_PIXELS)
+	lock.Size = UDim2.fromOffset(2.2 * SIGN_PIXELS, 2.2 * SIGN_PIXELS)
 end
 
 -- Ce qu'on voit par le portail ouvert, dans `content` (même taille que le masque).
@@ -310,7 +316,7 @@ local function charge(w: Window)
 	if lock and mark then
 		lock.Rotation = -14
 		tween(lock, TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 8, true), { Rotation = 14 })
-		tween(lock, TweenInfo.new(0.5), { Size = UDim2.fromScale(0.5, 0.5) })
+		tween(lock, TweenInfo.new(0.5), { Size = UDim2.fromOffset(3.6 * SIGN_PIXELS, 3.6 * SIGN_PIXELS) })
 		tween(mark, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Size = UDim2.new() })
 	end
 	task.wait(0.5)

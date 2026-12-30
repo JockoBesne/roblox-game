@@ -33,7 +33,8 @@ export type State = {
 }
 -- loaded : joueurs dont l'appareil a fini de charger le jeu (Player.Presence), parmi `players`.
 -- expected : taille du groupe parti ensemble du hub (données de téléportation), nil si inconnue.
-export type Counts = { players: number, loaded: number, alive: number, expected: number? }
+-- down : parmi `alive`, ceux à terre qui décident d'une seconde chance (Systems/Revive).
+export type Counts = { players: number, loaded: number, alive: number, down: number?, expected: number? }
 
 local WAITING = math.huge -- endsAt d'une salle d'attente sans joueur : pas de compte à rebours
 
@@ -153,6 +154,11 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 	if now < state.endsAt then
 		return state
 	end
+	-- Un joueur à terre n'est jamais emmené dans l'arène suivante ni en fin de Coupe : on attend sa décision.
+	local last = state.phase == "Wave" and state.wave >= c.FinalWave and not state.training
+	if (counts.down or 0) > 0 and (state.phase == "Pause" or last) then
+		return state
+	end
 	if state.phase == "Starting" then
 		return phase(state, "Intro", 1, now + c.IntroDuration)
 	elseif state.phase == "Intro" then
@@ -168,6 +174,17 @@ function RoundRules.step(state: State, now: number, counts: Counts): State
 		return phase(state, "Transition", state.wave, now + c.TransitionDuration)
 	end
 	return phase(state, "Intro", state.wave + 1, now + c.IntroDuration)
+end
+
+-- Le temps s'arrête quand tous les joueurs en vie sont à terre : personne ne survit à une vague en réfléchissant.
+function RoundRules.hold(state: State, elapsed: number, counts: Counts): State
+	local down = counts.down or 0
+	if down == 0 or down < counts.alive or elapsed <= 0 then
+		return state
+	end
+	local copy = table.clone(state)
+	copy.endsAt += elapsed
+	return table.freeze(copy)
 end
 
 -- Tout le monde a choisi sa carte : la pause finit dans `delay` secondes (jamais plus tard que prévu).
@@ -195,6 +212,22 @@ end
 function RoundRules.skip(state: State, now: number): State
 	local waiting = state.phase == "Lobby" or state.phase == "End" or state.phase == "Free"
 	return if waiting then state else shortened(state, now)
+end
+
+-- Menu admin : aller à la vague `wave`, par le trou noir si elle se joue dans une autre arène. Sans effet à
+-- l'entraînement, hors d'une manche, ou pour revenir dans la 1re arène (le trou noir mène toujours à une suivante).
+function RoundRules.jump(state: State, now: number, wave: number): State
+	local c = Config.Round
+	if state.training or not RoundRules.isRunning(state.phase) then
+		return state
+	end
+	local arena = math.ceil(wave / c.WavesPerArena)
+	if arena == state.arena then
+		return phase(state, "Intro", wave, now + c.IntroDuration)
+	elseif arena < 2 or arena > #Config.Arena.Order then
+		return state
+	end
+	return moved(phase(state, "Transition", wave - 1, now + c.TransitionDuration), arena - 1)
 end
 
 -- Vrai pendant une manche (des joueurs sont dans l'arène).

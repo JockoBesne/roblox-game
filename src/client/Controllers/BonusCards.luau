@@ -5,7 +5,6 @@
 -- il prend une carte au hasard. L'écran se ferme au choix ou à la fin de la pause. Affichage seulement. Style cartoon :
 -- cartes dessinées par Controllers/CardFace, animées par Controllers/CardReveal.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -19,6 +18,9 @@ local CardFace = require(script.Parent.CardFace)
 local CardReveal = require(script.Parent.CardReveal)
 local Cartoon = require(script.Parent.Cartoon)
 local Flipbook = require(script.Parent.Flipbook)
+local Freeze = require(script.Parent.Freeze)
+local Images = require(script.Parent.Images)
+local Sounds = require(script.Parent.Sounds)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -39,10 +41,7 @@ local function close()
 		return
 	end
 	gui = nil
-	local selected = GuiService.SelectedObject
-	if selected and selected:IsDescendantOf(screen) then
-		GuiService.SelectedObject = nil
-	end
+	Freeze.freeStick(screen)
 	screen:Destroy()
 end
 
@@ -202,7 +201,7 @@ local function showReplace(
 
 	chain(buttons)
 	chainBottom(buttons, discard)
-	if UserInputService.GamepadEnabled then
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		GuiService.SelectedObject = discard -- jamais présélectionner une carte à remplacer
 	end
 end
@@ -332,6 +331,10 @@ local function open(offer: Types.BonusOffer)
 	-- Le choix part tout de suite ; l'écran se ferme après une courte animation.
 	local function send(id: string, slot: number, group: { CardFace.Face }, chosenFace: CardFace.Face?)
 		Net.fireServer("ChooseBonus", id, slot)
+		Freeze.freeStick(screen)
+		if id ~= "" then
+			Sounds.play("CardPick")
+		end
 		CardReveal.pick(group, chosenFace, smallScreen)
 		task.delay(CardReveal.PICK, function()
 			if gui == screen then
@@ -347,6 +350,7 @@ local function open(offer: Types.BonusOffer)
 			return
 		end
 		chosen = true
+		Freeze.freeStick(screen)
 		skip:Destroy()
 		send("", 0, faces, nil) -- id vide : le serveur ne donne rien
 	end)
@@ -372,6 +376,7 @@ local function open(offer: Types.BonusOffer)
 				return
 			end
 			chosen = true
+			Freeze.freeStick(screen)
 			skip:Destroy()
 			local held = BonusData.heldJokers(Players.LocalPlayer)
 			if not BonusData.isJoker(bonus) or table.find(held, "") then
@@ -394,6 +399,7 @@ local function open(offer: Types.BonusOffer)
 	end
 
 	screen.Parent = playerGui
+	Sounds.play("CardsDeal")
 
 	-- Manette : la carte du milieu est présélectionnée, le stick passe d'une carte à l'autre, A valide.
 	-- Le stick reste sur les cartes (pas de saut vers les boutons du reste de l'écran).
@@ -405,7 +411,7 @@ local function open(offer: Types.BonusOffer)
 			return
 		end
 		skip.Interactable = true
-		if UserInputService.GamepadEnabled and GuiService.SelectedObject == nil then
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and GuiService.SelectedObject == nil then
 			GuiService.SelectedObject = cards[math.ceil(#cards / 2)]
 		end
 	end)
@@ -437,7 +443,7 @@ function BonusCards.start()
 			table.insert(images, image)
 		end
 	end
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images)
+	task.spawn(Images.load, images)
 	Net.onClient("BonusOffer", open)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") ~= "Pause" then

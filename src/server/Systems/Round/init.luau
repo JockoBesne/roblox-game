@@ -38,6 +38,7 @@ local Round = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local state: RoundRules.State = RoundRules.initial()
 local spawnIndex: { [Player]: number } = {} -- joueurs de la manche en cours → leur point de départ
+local downed: { [Player]: true } = {} -- à terre : dernier cœur perdu, seconde chance proposée (Systems/Revive)
 
 -- Part trouvée par un chemin de noms depuis Workspace, ou nil si la carte ne l'a pas (encore).
 local function findPart(...: string): BasePart?
@@ -176,6 +177,14 @@ local function aliveCount(): number
 	return RoundRules.aliveCount(list)
 end
 
+local function downCount(): number
+	local count = 0
+	for _ in downed do
+		count += 1
+	end
+	return count
+end
+
 -- Joueurs dont l'appareil a fini de charger : PlayerAdded arrive bien avant, écran de chargement encore affiché.
 local function loadedCount(): number
 	local count = 0
@@ -209,6 +218,7 @@ end
 local function onPhaseChanged(previous: RoundRules.State)
 	if state.phase == "Starting" then
 		spawnIndex = {}
+		table.clear(downed)
 		for index, player in Players:GetPlayers() do
 			spawnIndex[player] = index
 			player:SetAttribute("Alive", true)
@@ -301,6 +311,7 @@ end
 
 local function onPlayerRemoving(player: Player)
 	spawnIndex[player] = nil
+	downed[player] = nil
 	local list = connections[player]
 	if list then
 		for _, connection in list do
@@ -362,7 +373,11 @@ function Round.start()
 		end
 	end
 	publish()
+	local lastTick = workspace:GetServerTimeNow()
 	while true do
+		local now = workspace:GetServerTimeNow()
+		local elapsed = now - lastTick
+		lastTick = now
 		if cancelled and #Players:GetPlayers() > 1 then
 			cancelled = false
 		end
@@ -376,9 +391,10 @@ function Round.start()
 				players = #Players:GetPlayers(),
 				loaded = loadedCount(),
 				alive = aliveCount(),
+				down = downCount(),
 				expected = if expected > 0 then expected else nil,
 			}
-			apply(RoundRules.step(state, workspace:GetServerTimeNow(), counts))
+			apply(RoundRules.step(RoundRules.hold(state, elapsed, counts), now, counts))
 		end)
 		if not ok then
 			warn(`[Round] {err}`)
@@ -424,21 +440,56 @@ function Round.skip()
 	apply(RoundRules.skip(state, workspace:GetServerTimeNow()))
 end
 
+-- Menu admin : aller à une vague. Pas pendant qu'un joueur à terre décide (il n'est jamais emmené dans une autre arène).
+function Round.jump(wave: number)
+	if downCount() == 0 then
+		apply(RoundRules.jump(state, workspace:GetServerTimeNow(), wave))
+	end
+end
+
 -- Point d'apparition de la tribune de l'arène en cours (nil sans carte).
 function Round.tribuneSpawn(): BasePart?
 	return findPart("Arena", "Tribune", "TribuneSpawn")
 end
 
 function Round.isPlaying(player: Player): boolean
+	return Round.isAlive(player) and downed[player] == nil
+end
+
+-- Pas éliminé : comme isPlaying, mais vrai aussi pour un joueur à terre.
+function Round.isAlive(player: Player): boolean
 	return spawnIndex[player] ~= nil and player:GetAttribute("Alive") == true
+end
+
+-- Met à terre un joueur qui vient de perdre son dernier cœur : figé, hors jeu, mais pas encore éliminé. Faux si impossible.
+-- Suite obligatoire : Round.standUp ou Round.eliminate (la manche l'attend).
+function Round.knockDown(player: Player): boolean
+	if state.phase ~= "Wave" or not Round.isPlaying(player) then
+		return false
+	end
+	downed[player] = true
+	local root = rootOf(player)
+	if root then
+		root.Anchored = true
+	end
+	return true
+end
+
+function Round.standUp(player: Player)
+	downed[player] = nil
+	local root = rootOf(player)
+	if root then
+		root.Anchored = false
+	end
 end
 
 -- Élimine un joueur (appelé par le système des vies à 0 vie) : il passe en tribune.
 -- Seul Round écrit l'attribut Alive.
 function Round.eliminate(player: Player)
-	if not Round.isPlaying(player) or not RoundRules.isRunning(state.phase) then
+	if not Round.isAlive(player) or not RoundRules.isRunning(state.phase) then
 		return
 	end
+	downed[player] = nil
 	player:SetAttribute("Alive", false)
 	-- Le joueur reste figé sur place le temps de l'animation et de l'effet d'élimination (vus par tous),
 	-- puis part en tribune. Pendant ce délai il ne joue déjà plus : Alive est faux.

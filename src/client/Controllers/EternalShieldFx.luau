@@ -6,7 +6,6 @@
 --   Elle recharge (ShieldAt) : une rune se rallume tous les huitièmes de l'attente ; vu par le joueur seulement.
 -- Une seule plaque par joueur, couchée au sol ou dressée. Affichage seulement. Images : art/cartes-bonus/effets/bouclier.py.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Images = require(script.Parent.Images)
 local Sounds = require(script.Parent.Sounds)
 
 local EternalShieldFx = {}
@@ -383,7 +383,7 @@ function EternalShieldFx.prepare()
 		end
 	end
 	task.spawn(function()
-		ContentProvider:PreloadAsync(list)
+		Images.load(list)
 	end)
 end
 

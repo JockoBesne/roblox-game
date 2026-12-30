@@ -6,7 +6,7 @@
 -- - category : le nom de l'onglet de la boutique et du dossier d'effets.
 -- Le serveur reprend toujours le prix d'ici (Systems/Shop) : celui affiché par le client ne compte pas.
 
-export type Category = "Trails" | "Auras" | "Figures" | "Counters" | "Emotes"
+export type Category = "Trails" | "Auras" | "Figures" | "Emotes"
 export type Rarity = "Common" | "Rare" | "Epic" | "Legendary" | "Mythic"
 export type Item = { id: string, name: string, category: Category, rarity: Rarity, price: number }
 -- Coffre (#172). price : en pièces, nil = en Robux. odds : chance en % de chaque rareté (somme : 100). only : les seuls objets
@@ -29,7 +29,7 @@ local Catalog = {}
 -- ponytail: essais en Studio seulement (#159) : 300 pièces offertes et sauvegarde en mémoire (Systems/PlayerData).
 Catalog.studioTest = if game:GetService("RunService"):IsStudio() then { coins = 300 } else nil
 
-Catalog.categories = { "Trails", "Auras", "Figures", "Counters", "Emotes" } :: { Category }
+Catalog.categories = { "Trails", "Auras", "Figures", "Emotes" } :: { Category }
 Catalog.rarities = { "Common", "Rare", "Epic", "Legendary", "Mythic" } :: { Rarity } -- du commun au mythique
 
 -- Prix par rareté (GAME.md, section 9). Pas de mythique : jamais en pièces.
@@ -92,7 +92,6 @@ Catalog.items = {
 	item("Showstopper", "Showstopper", "Figures", "Epic"),
 	item("SkySurfer", "Sky Surfer", "Figures", "Epic"),
 	item("TigerInstinct", "Tiger Instinct", "Figures", "Legendary", 40000),
-	-- Compteurs de combo (0) : pas encore dessinés (#160)
 	-- Emotes (15 ; la 16e, CleanCut, se vend en Robux)
 	item("PeaceSign", "Peace Sign", "Emotes", "Common"),
 	item("Clap", "Clap", "Emotes", "Common"),

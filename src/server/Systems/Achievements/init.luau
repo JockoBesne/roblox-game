@@ -94,7 +94,7 @@ end
 -- Change des compteurs (`apply`, facultatif), débloque ce qui est atteint, et publie si besoin (`refresh` : publier
 -- l'avancée même sans déblocage).
 local function progress(player: Player, apply: ((PlayerDataRules.Data) -> ())?, refresh: boolean?)
-	if apply and (Round.isTraining() or AdminState.used[player]) then
+	if apply and (Round.isTraining() or AdminState.used[player] or AdminState.jumped) then
 		return -- entraînement ou pouvoir admin utilisé : rien ne compte pour les succès
 	end
 	PlayerData.update(player, function(data)
@@ -166,7 +166,10 @@ local function startCup()
 			progress(player, AchievementRules.startCup)
 		end
 	end
-	cupSize = #playing
+	cupSize = 0
+	for _, player in playing do
+		cupSize += if AdminState.used[player] then 0 else 1 -- comme `alive` (waveSurvived) : un admin n'est pas un adversaire
+	end
 	task.spawn(checkFriends, playing)
 end
 
@@ -174,7 +177,7 @@ end
 local function waveSurvived(state: RoundRules.State)
 	local alive = 0
 	for player in cups do
-		alive += if Round.isPlaying(player) and not AdminState.used[player] then 1 else 0
+		alive += if Round.isAlive(player) and not AdminState.used[player] then 1 else 0
 	end
 	for _, player in Players:GetPlayers() do
 		local cup = cupOf(player)
@@ -245,7 +248,7 @@ local function checkLastGladiator()
 	end
 	local survivor: Player? = nil
 	for player in cups do
-		if Round.isPlaying(player) and not AdminState.used[player] then
+		if Round.isAlive(player) and not AdminState.used[player] then
 			if survivor then
 				return -- encore au moins deux
 			end

@@ -18,15 +18,13 @@ local PlayerData = require(script.Parent.PlayerData)
 local Queue = require(script.Parent.Queue)
 local Travel = require(script.Parent.Parent.Travel)
 
-local MAX_JSON = 1000 -- octets : les réglages complets en font environ 400
-
 local Settings = {}
 
 local loaded: { [Player]: string } = {} -- langue sauvegardée à l'arrivée : celle des textes à l'écran
 local restarting: { [Player]: true } = {} -- renvoyés au hub pour changer de langue
 
 local function valid(json: unknown): boolean
-	return Check.string(json, MAX_JSON)
+	return Check.string(json, SettingsRules.MAX_JSON)
 end
 
 function Settings.init()

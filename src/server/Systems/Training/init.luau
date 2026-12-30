@@ -1,8 +1,10 @@
 --!strict
--- Vagues infinies de l'entraînement (#224), dans la partie : XP du temps joué et record de l'arène (TrainingRules).
+-- Vagues infinies de l'entraînement (#224), dans la partie : XP des vagues survécues et record de l'arène (TrainingRules).
 -- Rien d'autre n'est gagné : les récompenses de Coupe sont coupées par Round.isTraining().
--- - Toutes les Config.Training.StepSeconds secondes jouées (pauses comprises), l'XP de l'arène est versée, dans la
---   limite du jour. Versée au fur et à mesure : rien de perdu si le joueur quitte.
+-- - XP comme en Coupe (TrainingRules.waveXP) : les points de Systems/Score, versés à chaque vague survécue, donc rien de
+--   perdu si le joueur quitte. À la défaite, les figures de la dernière vague comptent aussi. Rien si le joueur tombe
+--   dès la vague 1, sinon mourir exprès paierait.
+-- - Limite du jour : le temps joué (pauses comprises) est compté toutes les Config.Training.StepSeconds secondes.
 -- - Record : la vague atteinte est sauvegardée au début de chaque vague, pour la même raison.
 -- - Classement des vagues (Systems/Leaderboards) : le record est envoyé à la fin de la partie, ou au départ du joueur.
 -- - Fin de partie : attribut TrainingRun sur le Player (JSON, type Run), lu par Controllers/TrainingRecap.
@@ -14,10 +16,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AdminState = require(script.Parent.Parent.AdminState)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Leaderboards = require(script.Parent.Leaderboards)
 local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
+local Testers = require(script.Parent.Parent.Testers)
 local TrainingRules = require(script.TrainingRules)
 
 local TICK = 0.5 -- secondes
@@ -29,20 +33,42 @@ type Run = {
 	NewRecord: boolean,
 	XP: number, -- XP gagnée pendant la partie
 	Limit: boolean, -- limite du jour atteinte
+	Paid: number, -- points du score déjà changés en XP
 }
 
 local Training = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local runs: { [Player]: Run } = {}
-local unpaid: { [Player]: number } = {} -- secondes jouées pas encore payées ; gardées d'une partie à l'autre
+local unpaid: { [Player]: number } = {} -- secondes jouées pas encore comptées ; gardées d'une partie à l'autre
 
 -- Fin de la partie d'un joueur. Best = 0 : parti avant la première vague, ou sauvegarde pas encore chargée.
 local function finish(player: Player)
 	local run = runs[player]
 	runs[player] = nil
-	if run and run.Best >= 1 then
-		Leaderboards.submitWave(player.UserId, Config.Arena.Order[run.Arena], run.Best)
+	if not run or AdminState.used[player] then
+		return -- mode admin : partie annulée
 	end
+	local best = if Testers[player.UserId] then run.Wave else run.Best -- ancien record de l'équipe : voir Testers
+	if best >= 1 then
+		Leaderboards.submitWave(player.UserId, Config.Arena.Order[run.Arena], best)
+	end
+end
+
+-- Change en XP les points marqués depuis le dernier versement.
+local function pay(player: Player, run: Run, wave: number)
+	if AdminState.used[player] then
+		return
+	end
+	PlayerData.apply(player, function(data)
+		local score = player:GetAttribute("Score")
+		local points = (if typeof(score) == "number" then score else 0) - run.Paid
+		run.Paid += points
+		run.Limit = TrainingRules.limited(data.Training, "Play", Daily.day(os.time()))
+		local xp = if run.Limit then 0 else TrainingRules.waveXP(run.Arena, wave, points)
+		run.XP += xp
+		Level.gain(data, xp)
+		return xp > 0
+	end)
 end
 
 local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.State)
@@ -52,7 +78,8 @@ local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.Sta
 	if state.phase == "Starting" then
 		for _, player in Players:GetPlayers() do
 			player:SetAttribute("TrainingRun", nil)
-			runs[player] = { Arena = state.arena, Wave = 0, Best = 0, NewRecord = false, XP = 0, Limit = false }
+			runs[player] =
+				{ Arena = state.arena, Wave = 0, Best = 0, NewRecord = false, XP = 0, Limit = false, Paid = 0 }
 		end
 	elseif state.phase == "Wave" then
 		for player, run in runs do
@@ -65,25 +92,22 @@ local function onPhaseChanged(_previous: RoundRules.State, state: RoundRules.Sta
 				end)
 			end
 		end
+	elseif state.phase == "Pause" then
+		-- Systems/Score a déjà ajouté les points de la vague : son init passe avant celui-ci (Shared/Bootstrap).
+		for player, run in runs do
+			if Round.isPlaying(player) then
+				pay(player, run, state.wave)
+			end
+		end
 	elseif state.phase == "End" then
 		for player, run in runs do
+			if state.wave > 1 then
+				pay(player, run, state.wave)
+			end
 			player:SetAttribute("TrainingRun", HttpService:JSONEncode(run))
 			finish(player)
 		end
 	end
-end
-
-local function pay(player: Player, run: Run)
-	if AdminState.used[player] then
-		return
-	end
-	PlayerData.apply(player, function(data)
-		local theme = Config.Arena.Order[run.Arena]
-		local xp = TrainingRules.earn(data, theme, "Play", Daily.day(os.time()))
-		run.XP += xp
-		run.Limit = xp == 0
-		return xp > 0
-	end)
 end
 
 function Training.init()
@@ -98,13 +122,18 @@ function Training.start()
 	while true do
 		local dt = task.wait(TICK)
 		if Round.isTraining() and RoundRules.isRunning(Round.getState().phase) then
-			for player, run in runs do
+			for player in runs do
 				if Round.isPlaying(player) then
 					local seconds = (unpaid[player] or 0) + dt
 					-- Sauvegarde pas encore chargée (XP absente) : les secondes s'accumulent, rien n'est perdu.
 					if seconds >= Config.Training.StepSeconds and player:GetAttribute("XP") ~= nil then
 						seconds -= Config.Training.StepSeconds
-						pay(player, run)
+						if not AdminState.used[player] then
+							PlayerData.apply(player, function(data)
+								TrainingRules.spend(data.Training, "Play", Daily.day(os.time()))
+								return false
+							end)
+						end
 					end
 					unpaid[player] = seconds
 				end

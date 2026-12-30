@@ -47,4 +47,9 @@ function PurchaseRules.grant(
 	return offer.coins
 end
 
+-- Seconde chance payée trop tard pour se relever : la même offre, qui donne sa valeur en pièces.
+function PurchaseRules.inCoins(offer: Robux.Offer, spent: number): Robux.Offer
+	return { id = offer.id, product = offer.product, items = {}, coins = math.floor(spent * Robux.coinsPerRobux) }
+end
+
 return PurchaseRules

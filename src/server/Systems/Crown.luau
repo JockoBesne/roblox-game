@@ -17,7 +17,7 @@ local cupSize = 0 -- joueurs au départ de la Coupe
 local function playing(): { Player }
 	local alive = {}
 	for _, player in Players:GetPlayers() do
-		if Round.isPlaying(player) and not AdminState.used[player] then
+		if Round.isAlive(player) and not AdminState.used[player] then
 			table.insert(alive, player)
 		end
 	end

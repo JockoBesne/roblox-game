@@ -9,12 +9,12 @@
 -- ciel : c'est le palier x250 du combo (Controllers/ComboFx).
 -- Images : art/cartes-bonus/effets/tempete.py, dans le style des trois autres légendaires.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
+local Images = require(script.Parent.Images)
 local Sounds = require(script.Parent.Sounds)
 
 local AuraStormFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -95,9 +95,8 @@ local function holder(name: string, size: Vector3): Part
 end
 
 -- Sans image, un Beam est un ruban blanc plein qui cacherait les balles : on ne l'allume pas (image vide ou refusée).
-local broken: { [string]: boolean } = {}
 local function drawable(image: string): boolean
-	return image ~= "" and not broken[image]
+	return image ~= "" and not Images.failed(image)
 end
 
 local function ribbon(parent: Part, image: string): (Beam, Attachment, Attachment)
@@ -305,7 +304,7 @@ local function poseArc(arc: Arc, age: number, body: Vector3)
 	local wide = math.clamp(long * 0.2, ARC_MIN, ARC_MAX) * (1 - 0.55 * fade ^ 2)
 	local clear = NumberSequence.new(math.max(0, fade - 0.6) / 0.4)
 	for i, beam in arc.beams do -- le tronc, puis un fil plus mince qui s'enroule autour
-		beam.Texture = if (flick + i) % 2 == 0 then IMAGES.bolt1 else IMAGES.bolt2
+		beam.Texture = Images.wanted(if (flick + i) % 2 == 0 then IMAGES.bolt1 else IMAGES.bolt2)
 		local side = if (flick // 2 + i) % 2 == 0 then 1 else -1
 		local bend = long * (if i == 1 then 0.1 else 0.22) * side
 		beam.CurveSize0, beam.CurveSize1 = bend, -bend
@@ -445,9 +444,7 @@ function AuraStormFx.start()
 		end
 	end
 	task.spawn(function()
-		ContentProvider:PreloadAsync(list, function(id: string, status: Enum.AssetFetchStatus)
-			broken[id] = status ~= Enum.AssetFetchStatus.Success
-		end)
+		Images.load(list)
 	end)
 end
 
