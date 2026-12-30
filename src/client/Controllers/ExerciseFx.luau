@@ -564,6 +564,8 @@ local function dust(at: Vector3, count: number, color: Color3, size: number, spe
 	e:Emit(count)
 end
 
+ExerciseFx.dust = dust -- aussi sous les mascottes (Controllers/PerfectParty)
+
 -- Gouttes de sueur qui giclent de sa tête et retombent.
 local function sweat(character: Model, count: number)
 	local head = character:FindFirstChild("Head")
