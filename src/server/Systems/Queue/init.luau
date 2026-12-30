@@ -128,19 +128,21 @@ local function join(player: Player)
 	tickets[player] = ticket
 	player:SetAttribute("InQueue", true)
 	Analytics.onboarding(player, "FileAttente")
-	if player.Parent ~= Players then -- parti pendant l'inscription
+	if player.Parent ~= Players or departing[player] then -- parti, ou réservé par un portail d'arène (Queue.hold)
 		leave(player)
 	end
 	publish()
 end
 
--- Réserve le joueur pour un autre départ (Systems/TrainingGate) : la file ne le prend plus. Faux s'il est déjà dans la
--- file ou en partance. Libéré par Queue.release, ou si le départ rate (Travel.onFailed).
+-- Réserve le joueur pour un autre départ (Systems/TrainingGate) : il sort de la file s'il y était (son dernier choix
+-- l'emporte), et elle ne le prend plus. Faux s'il est déjà en partance. Libéré par Queue.release, ou si le départ rate
+-- (Travel.onFailed).
 function Queue.hold(player: Player): boolean
-	if departing[player] or tickets[player] or joining[player] then
+	if departing[player] then
 		return false
 	end
 	departing[player] = true
+	task.spawn(leave, player) -- la MemoryStore répond en différé : le départ ne l'attend pas
 	return true
 end
 
