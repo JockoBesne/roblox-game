@@ -238,6 +238,11 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			if state.phase == "Wave" and previous.phase ~= "Wave" then
 				if state.wave == 1 then
 					Analytics.onboarding(player, "PremiereVague")
+					PlayerData.update(player, function(data)
+						if data.RoundsPlayed > 0 then -- déjà une Coupe finie : il en relance une
+							Analytics.onboarding(player, "DeuxiemeCoupe")
+						end
+					end)
 				elseif state.wave == 5 then
 					Analytics.onboarding(player, "Vague5")
 				end
