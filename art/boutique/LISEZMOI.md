@@ -9,3 +9,5 @@ Ajouter un objet :
    (créer d'abord `DOSSIER/brut`). Compter 8 s de départ, puis 4 à 7 s par objet.
 3. `python -I monter.py DOSSIER ids.txt SORTIE` ; `ids.txt` : `numéro:Catégorie:Id`, numéro = rang dans `Catalog.all`.
 4. Publier la planche au nom du groupe (accord de Paul) et mettre son numéro dans `ItemFilms.luau`.
+5. Image fixe, visible pendant que le film se charge : `python -I affiches.py PLANCHES SORTIE` refait les deux planches
+   (170 x 113 par case). Garder l'ordre de `POSTER_ORDER` dans `ItemFilms.luau` et ajouter le nouvel objet à la fin.

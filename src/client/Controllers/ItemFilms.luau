@@ -3,6 +3,7 @@
 -- et les traînées ne se dessinent pas dans l'interface). Un film = une planche de 1024 px, 4 colonnes × 6 rangées,
 -- filmée dans Studio (art/boutique). Pas de init/start : sert à Shop, Profile et ChestOpening.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -87,24 +88,104 @@ local FILMS: { [string]: string } = {
 	ZeroGravity = "rbxassetid://75198446728008",
 }
 
+-- Image fixe de chaque objet, visible tout de suite : deux planches légères, 6 colonnes × 9 rangées, dans cet ordre
+-- (nouvel objet : à la fin ; art/boutique/affiches.py).
+local POSTERS = { "", "" }
+local POSTER_COLUMNS, POSTER_COUNT, POSTER_CELL = 6, 54, Vector2.new(170, 113)
+local POSTER_ORDER = string.split(
+	"AboveYou AbyssCall AuraFarmer BBoy BassDrop BattleAura BlackIce Chainbound Clap CleanCut CosmicHaze "
+		.. "CrashDummy DontLookBack Downpour DustOff Eclipse EclipseAura EmberDrift Facepalm FlameStreak FreeRunner "
+		.. "FrostAura GhostFog HeroLanding HypeHorn IceBreaker InkStroke Interference JadeDragon Jawline "
+		.. "JungleTwister KingsAura LetsGo LiveWire LivingInk LuckySpark MartialSpirit NineTails Overcharged Overheat "
+		.. "PeaceSign PerfectTen PetalStorm PhantomStep PowerUp PrimaDonna Puppeteer RavenMoon Sagittarius "
+		.. "SakuraTwister SeaSpray Shinobi Showstopper Sirocco SkySurfer SoulFire SpiritGlow StadiumWave Static "
+		.. "ThousandCuts ThunderGod TigerInstinct Timekeeper TooCool ToxicCloud Untouchable VillainArc Wildfire "
+		.. "WindRush Wisps ZenMist ZeroGravity",
+	" "
+)
+
 local ItemFilms = {}
 
--- Joue le film de l'objet sur toute la surface de `parent`, jusqu'à la destruction de celui-ci. nil : pas de film.
+-- Une image ratée n'est jamais redemandée par Roblox : à chaque échec, on change son adresse, ce qui relance le téléchargement.
+local RETRY = 3 -- s avant le deuxième essai, puis de plus en plus (30 au plus)
+local tries: { [string]: number } = {}
+local failedAt: { [string]: number } = {}
+
+local function address(image: string): string
+	local try = tries[image]
+	local number = string.match(image, "%d+")
+	return if try and number then `https://www.roblox.com/asset/?id={number}&try={try}` else image
+end
+
+-- À appeler régulièrement tant que l'image est attendue ; renvoie l'adresse à afficher.
+local function wanted(image: string): string
+	local status = ContentProvider:GetAssetFetchStatus(address(image))
+	if status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
+		local since = failedAt[image]
+		if not since then
+			failedAt[image] = os.clock()
+		elseif os.clock() - since >= RETRY * math.min((tries[image] or 0) + 1, 10) then
+			failedAt[image] = nil
+			tries[image] = (tries[image] or 0) + 1
+		end
+	end
+	return address(image)
+end
+
+-- Télécharge tout d'avance, dans l'ordre de la boutique et un film à la fois : les images fixes, puis les films. Ce qui a raté
+-- est redemandé jusqu'à ce que ça marche. Appelé par la boutique au hub.
+function ItemFilms.preload()
+	local queue = table.clone(POSTERS)
+	for _, category in Catalog.categories do
+		for _, item in Catalog.all do
+			if item.category == category and FILMS[item.id] then
+				table.insert(queue, FILMS[item.id])
+			end
+		end
+	end
+	while #queue > 0 do
+		local missed = {}
+		for _, image in queue do
+			if image ~= "" then
+				local photo = Instance.new("ImageLabel")
+				photo.Image = wanted(image)
+				ContentProvider:PreloadAsync({ photo })
+				if ContentProvider:GetAssetFetchStatus(photo.Image) ~= Enum.AssetFetchStatus.Success then
+					table.insert(missed, image)
+				end
+			end
+		end
+		queue = missed
+		task.wait(RETRY)
+	end
+end
+
+-- Joue le film de l'objet sur toute la surface de `parent`, jusqu'à la destruction de celui-ci, par-dessus son image fixe, qui
+-- se voit tant qu'il n'est pas chargé. nil : pas de film.
 function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel?
 	local item, film = Catalog.byId[id], FILMS[id]
 	if not (item and film) then
 		return nil
 	end
-	local label = Instance.new("ImageLabel")
-	label.Name = "Film"
-	label.BackgroundTransparency = 1
-	label.ImageRectSize = CELL
-	label.ScaleType = Enum.ScaleType.Crop
-	label.Size = UDim2.fromScale(1, 1)
-	label.Parent = parent
-	local round = Instance.new("UICorner")
-	round.CornerRadius = corner
-	round.Parent = label
+	local function layer(name: string, on: GuiObject, cell: Vector2): ImageLabel
+		local label = Instance.new("ImageLabel")
+		label.Name = name
+		label.BackgroundTransparency = 1
+		label.ImageRectSize = cell
+		label.ScaleType = Enum.ScaleType.Crop
+		label.Size = UDim2.fromScale(1, 1)
+		label.Parent = on
+		local round = Instance.new("UICorner")
+		round.CornerRadius = corner
+		round.Parent = label
+		return label
+	end
+	local poster = layer("Poster", parent, POSTER_CELL)
+	local place = (table.find(POSTER_ORDER, id) or 0) - 1
+	local sheet = if place >= 0 then POSTERS[place // POSTER_COUNT + 1] else ""
+	local cell = place % POSTER_COUNT
+	poster.ImageRectOffset = Vector2.new(cell % POSTER_COLUMNS, cell // POSTER_COLUMNS) * POSTER_CELL
+	local label = layer("Film", poster, CELL)
 
 	local rate = RATE[item.category] or 10
 	-- Traînées et figures vont de gauche à droite : un tour sur deux en miroir, le mannequin revient au lieu de sauter.
@@ -122,7 +203,10 @@ function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel
 	task.spawn(function()
 		while label.Parent do
 			local shown = near()
-			label.Image = if shown then film else ""
+			if shown and sheet ~= "" then
+				poster.Image = wanted(sheet)
+			end
+			label.Image = if shown then wanted(film) else ""
 			if shown then
 				local step = math.floor(os.clock() * rate) + shift
 				local frame, flipped = step % COUNT, mirrors and step // COUNT % 2 == 1
@@ -133,7 +217,7 @@ function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel
 			task.wait(1 / rate)
 		end
 	end)
-	return label
+	return poster
 end
 
 return ItemFilms
