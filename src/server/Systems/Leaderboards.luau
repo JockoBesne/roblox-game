@@ -106,22 +106,28 @@ end
 -- Partie, fin de Coupe d'un joueur (Systems/PlayerData), avec la sauvegarde déjà à jour (record, victoires).
 -- Au plus 4 écritures par joueur et par Coupe (budget des classements : 30 + 5 par joueur et par minute).
 function Leaderboards.submit(userId: number, score: number, won: boolean, bestScore: number, wins: number)
-	if Testers[userId] or AdminState.cupTouched then
+	if AdminState.cupTouched then
 		return
 	end
 	local function to(board: Board, period: Period, transform: (number) -> number?)
 		send(Leaderboard.storeName(board, period, os.time()), userId, transform)
 	end
-	if bestScore >= 1 then
-		to("BestScore", "All", atLeast(math.floor(bestScore)))
+	local record = if Testers[userId] then score else bestScore -- ancien record de l'équipe : fait avec le niveau offert
+	if record >= 1 then
+		to("BestScore", "All", atLeast(math.floor(record)))
 	end
 	if score >= 1 then
 		to("BestScore", "Week", atLeast(math.floor(score)))
 	end
-	if wins >= 1 then
+	if wins >= 1 and not Testers[userId] then
 		to("Wins", "All", atLeast(math.floor(wins)))
 	end
 	if won then
+		if Testers[userId] then -- même raison que `record` : seulement les victoires à partir de maintenant
+			to("Wins", "All", function(old)
+				return old + 1
+			end)
+		end
 		-- ponytail: un essai qui a écrit mais renvoyé une erreur compterait 2 fois ; rare, sans enjeu.
 		to("Wins", "Week", function(old)
 			return old + 1
@@ -131,7 +137,7 @@ end
 
 -- Partie, vagues infinies (Systems/Training) : record du joueur dans l'arène `theme`.
 function Leaderboards.submitWave(userId: number, theme: string, wave: number)
-	if Testers[userId] or AdminState.cupTouched then
+	if AdminState.cupTouched then
 		return
 	end
 	send(Leaderboard.waveStore(theme), userId, atLeast(wave))

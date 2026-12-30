@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 
 local BallAssets = require(ReplicatedStorage.Shared.Util.BallAssets)
 local AuraStormFx = require(script.Parent.AuraStormFx)
+local Sounds = require(script.Parent.Sounds)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -26,6 +27,7 @@ type Shown = {
 	shadow: BasePart?,
 	floorY: number,
 	still: boolean?, -- Tempête d'aura : figée, elle attend son éclair
+	landed: boolean?, -- roulante : a touché le sol
 }
 
 local Balls = {} -- partie, et hub pour le tuto (Controllers/Tutorial)
@@ -146,7 +148,12 @@ local function remove(id: number, burstAt: Vector3?)
 	Debris:AddItem(ball.part, TRAIL_TIME)
 end
 
+local FIRED: { [string]: Sounds.Name } = { Fast = "CannonFast", Big = "CannonBig" }
+
 local function onFired(data: Types.BallFired)
+	if data.id >= 0 then -- la balle du tuto a déjà son son (Controllers/Tutorial)
+		Sounds.burst(FIRED[data.kind] or "CannonFire", 0.94 + math.random() * 0.12)
+	end
 	local part = makePart(data.kind)
 	-- Rangée avant d'être placée : hors du Workspace la soudure dort et la 2e couleur resterait en arrière.
 	-- CFrame et non Position : une pièce soudée à la balle (sa 2e couleur) ne suit qu'un changement de CFrame.
@@ -182,6 +189,10 @@ local function update()
 			remove(id, nil)
 		else
 			local position = Ballistics.position(d.origin, d.direction, d.speed, d.firedAt, now, d.floorY)
+			if d.floorY and not ball.landed and position.Y <= d.floorY then
+				ball.landed = true
+				Sounds.burst("BallBounce", 0.94 + math.random() * 0.12)
+			end
 			if ball.shadow then
 				ball.shadow.Position = Vector3.new(position.X, ball.floorY, position.Z)
 			end
@@ -220,6 +231,9 @@ function Balls.start()
 			ball.still = true
 			task.delay(wait, remove, id, at)
 		else
+			if ball then
+				Sounds.burst("BallPop")
+			end
 			remove(id, position)
 		end
 	end)
@@ -242,6 +256,9 @@ function Balls.start()
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") ~= "Wave" then
+			if next(shown) then
+				Sounds.play("BallsClear")
+			end
 			for id, ball in shown do
 				remove(id, ball.part.Position)
 			end

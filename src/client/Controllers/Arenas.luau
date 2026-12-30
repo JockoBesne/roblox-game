@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
@@ -155,9 +156,9 @@ function Arenas.arch(parent: Instance, i: number, k: number): Frame
 		local mark = Cartoon.label(holder, "Unknown", "?", 200, Cartoon.MUTED, 3 * k)
 		mark.Position = UDim2.fromScale(0, 0.12)
 		mark.Size = UDim2.fromScale(1, 0.46)
-		local lock = Cartoon.label(holder, "Lock", "🔒", 200, nil, 0) -- comme les succès (Controllers/Badge)
-		lock.Position = UDim2.fromScale(0, 0.64)
-		lock.Size = UDim2.fromScale(1, 0.26)
+		local lock = Badge.icon(holder, "Lock", "Touch")
+		lock.Position = UDim2.fromScale(0.5, 0.77)
+		lock.Size = UDim2.fromScale(0.26, 0.26)
 	end
 	return holder
 end
@@ -207,7 +208,7 @@ function Arenas.icon(parent: Instance, afk: boolean): Frame
 	return tile
 end
 
--- Ligne « +N XP/min » avec sa pastille ; label : écrit aussi EN JEU ou AFK (carte des portails).
+-- Ligne « +N XP/min » (AFK) ou « +N XP/vague » (en jeu) avec sa pastille ; label : écrit aussi EN JEU ou AFK (carte des portails).
 function Arenas.gain(parent: Instance, afk: boolean, i: number, label: boolean, maxSize: number): Frame
 	local row = Arenas.panel(parent, if afk then "Afk" else "Play", Cartoon.WINDOW[2], UDim.new(0.28, 0), 2)
 	local slot = clear(row, "Slot")
@@ -216,15 +217,12 @@ function Arenas.gain(parent: Instance, afk: boolean, i: number, label: boolean, 
 	local icon = Arenas.icon(slot, afk)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Size = UDim2.fromScale(0.74, 0.74)
-	local rates = Config.Training.XPPerMinute[ORDER[i]]
-	local rate = if afk then rates.Afk else rates.Play
-	local xp = Cartoon.label(
-		row,
-		"XP",
-		if rate > 0 then string.format(T.Rate, rate) else T.RateUnknown,
-		maxSize,
-		if label or Arenas.reached(i) then Cartoon.YELLOW[1] else Cartoon.MUTED
-	)
+	local gain = if afk
+		then string.format(T.Rate, Config.Training.AfkPerMinute[ORDER[i]])
+		else string.format(T.WaveRate, Config.Score.PerWave * Config.Level.ArenaMultiplier[i])
+	gain = gain:gsub(" ", "\u{A0}") -- espace insécable : tout sur une ligne
+	local xp =
+		Cartoon.label(row, "XP", gain, maxSize, if label or Arenas.reached(i) then Cartoon.YELLOW[1] else Cartoon.MUTED)
 	xp.Position = UDim2.fromScale(if label then 0.5 else 0.24, 0.14)
 	xp.Size = UDim2.fromScale(if label then 0.46 else 0.73, 0.72)
 	if label then

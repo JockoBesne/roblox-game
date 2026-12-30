@@ -1,6 +1,6 @@
 --!strict
 -- Réglages du joueur (menu Réglages, Controllers/SettingsMenu) : touches du clavier et boutons de la manette de chaque
--- action, langue, sensibilité de la souris, volume des effets, éléments affichés à l'écran, force des effets de caméra. Règle
+-- action, langue, sensibilité de la souris, volume général et de chaque famille de sons, éléments affichés à l'écran, force des effets de caméra. Règle
 -- pure, client et serveur : touches permises, valeurs par défaut, nettoyage d'une valeur reçue d'un client ou lue dans
 -- une sauvegarde.
 -- Sauvegardés par Systems/PlayerData (attribut Settings, JSON). Testé dans tests/Cases/Settings_Test.
@@ -10,7 +10,8 @@ local HttpService = game:GetService("HttpService")
 export type Data = {
 	Keys: { [string]: string }, -- action (Settings.keyActions) → nom de Enum.KeyCode du clavier
 	Pad: { [string]: string }, -- action (Settings.padActions) → nom de Enum.KeyCode de la manette
-	Volume: number, -- effets sonores, 0 à 1
+	Volume: number, -- volume général, 0 à 1
+	Mix: { [string]: number }, -- famille de sons (Settings.mixes) → son volume, 0 à 1, multiplié par le général
 	Show: { [string]: boolean }, -- élément (Settings.shows) → affiché
 	CameraFx: number, -- force des effets de caméra (dash, figures), 0 à 1
 	Mouse: number, -- sensibilité de la souris, Settings.MOUSE_MIN à MOUSE_MAX (1 : celle de Roblox)
@@ -25,6 +26,13 @@ local Settings = {}
 Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Figure", "Emote", "Interact", "Menu" }
 Settings.padActions = { "Jump", "Dash", "Figure", "Emote", "Interact", "Menu" }
 Settings.shows = { "Controls", "Combo", "Coins" }
+-- Familles de sons, par groupe et dans l'ordre du menu. Quel son va dans laquelle : Controllers/Sounds.
+Settings.mixes = {
+	{ Name = "Mood", Mixes = { "Music", "Ambience", "Character" } },
+	{ Name = "Match", Mixes = { "Combo", "Balls", "Hits", "Rounds", "Cards", "Tribune", "Scenes" } },
+	{ Name = "Hub", Mixes = { "Menus", "Chests", "Training" } },
+}
+Settings.MAX_JSON = 2000 -- octets, remote SaveSettings : de la marge sur les réglages les plus longs (Settings_Test)
 Settings.touchButtons = { "Jump", "Dash", "Figure", "Emote" }
 -- Langues du menu : « auto » suit le compte Roblox, « en » est la langue de Texts, les autres ont leur fichier dans
 -- Shared/Locales. Nom affiché, dans la langue elle-même : languageNames.
@@ -167,10 +175,17 @@ function Settings.assign(kind: string, map: { [string]: string }, action: string
 end
 
 function Settings.default(): Data
+	local mix: { [string]: number } = {}
+	for _, group in Settings.mixes do
+		for _, name in group.Mixes do
+			mix[name] = 1
+		end
+	end
 	return {
 		Keys = table.clone(DEFAULT_KEYS),
 		Pad = table.clone(DEFAULT_PAD),
 		Volume = 1,
+		Mix = mix,
 		Show = { Controls = true, Combo = true, Coins = true },
 		CameraFx = 1,
 		Mouse = 1,
@@ -236,6 +251,13 @@ function Settings.clean(raw: unknown): Data
 	result.Pad = bindings(t.Pad, "Pad", Settings.padActions, DEFAULT_PAD)
 	if between(t.Volume, 0, 1) then
 		result.Volume = t.Volume
+	end
+	if typeof(t.Mix) == "table" then
+		for name in result.Mix do
+			if between(t.Mix[name], 0, 1) then
+				result.Mix[name] = t.Mix[name]
+			end
+		end
 	end
 	if between(t.CameraFx, 0, 1) then
 		result.CameraFx = t.CameraFx

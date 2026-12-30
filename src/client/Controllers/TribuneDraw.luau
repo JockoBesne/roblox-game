@@ -692,7 +692,7 @@ function TribuneDraw.play(screen: ScreenGui, kind: string, rarity: string)
 		if index ~= last then
 			last = index
 			kick = 1
-			Sounds.play("Graze", 0.8 + index / TARGET * 0.8)
+			Sounds.play("TribuneTick", 0.8 + index / TARGET * 0.8)
 		end
 		kick *= math.exp(-14 * dt)
 		for i, cursor in cursors do
@@ -780,7 +780,7 @@ function TribuneDraw.play(screen: ScreenGui, kind: string, rarity: string)
 		goingTo = rarityColors(t.RarityOrder[level + 1])
 		charging = os.clock() - began
 		s.charge(level + 1)
-		Sounds.play("Graze", 0.6 + level * 0.2)
+		Sounds.play("TribuneTick", 0.6 + level * 0.2)
 		if not hold(t.ClimbTime) then
 			return
 		end
@@ -789,7 +789,7 @@ function TribuneDraw.play(screen: ScreenGui, kind: string, rarity: string)
 			s.climb(level + 1)
 			explode(level + 1)
 			spray(root, bits, confetti(goingTo), POWER[t.RarityOrder[level + 1]].bits)
-			Sounds.play("Milestone", 0.9 + level * 0.12)
+			Sounds.play(`TribuneUp{level}` :: any)
 		end
 	end
 
@@ -804,7 +804,7 @@ function TribuneDraw.play(screen: ScreenGui, kind: string, rarity: string)
 	else
 		spray(root, bits, confetti(rarityColors(rarity)), power.bits)
 	end
-	Sounds.play("Graze", 1.6)
+	Sounds.play("TribuneTick", 1.6)
 
 	-- Sortie : tout se range, la balle file vers le bouton « Lancer ».
 	if not hold(math.max(0, TribuneRules.drawTime(rarity) - LEAVE - (os.clock() - began))) then

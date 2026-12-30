@@ -91,15 +91,15 @@ local function groundArrow(): BasePart
 	return part
 end
 
--- Montre le chemin vers `zone`, avec `text` au-dessus. Renvoie la fonction qui retire tout.
-function TutorialArrows.guide(zone: BasePart, text: string): () -> ()
+-- Montre le chemin vers `zone`, avec `text` au-dessus (à `height` studs). Renvoie la fonction qui retire tout.
+function TutorialArrows.guide(zone: BasePart, text: string, height: number?): () -> ()
 	local folder = Instance.new("Folder")
 	folder.Name = "TutorialArrows"
 	folder.Parent = workspace
 
 	local anchor = Instance.new("Attachment")
 	anchor.Parent = workspace.Terrain
-	anchor.WorldPosition = zone.Position + Vector3.new(0, 24, 0)
+	anchor.WorldPosition = zone.Position + Vector3.new(0, height or 24, 0)
 	local sign = Instance.new("BillboardGui")
 	sign.Size = UDim2.fromScale(30, 15)
 	sign.LightInfluence = 0

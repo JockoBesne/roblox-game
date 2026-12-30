@@ -239,7 +239,6 @@ return {
 		Trails = "TRAILS",
 		Auras = "AURAS",
 		Figures = "TRICKS",
-		Counters = "COUNTERS",
 		Emotes = "EMOTES",
 		Chests = "CHESTS", -- coffres (#172)
 		Offers = "OFFERS", -- offres en Robux, dernier onglet
@@ -265,7 +264,6 @@ return {
 		Trails = "A trail that follows every dash you make.",
 		Auras = "An aura that surrounds your character, in the hub and in the arena.",
 		Figures = "A new style for your tricks.",
-		Counters = "A new look for your combo counter.",
 		Emotes = "An emote to show off anywhere, even in the middle of a round.",
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
@@ -414,7 +412,27 @@ return {
 			Coins = "Coins (hub)",
 		},
 		CameraFx = "Camera effects",
-		Volume = "Effects volume",
+		Volume = "Master volume",
+		MixGroups = { -- onglet SON, Shared/Util/Settings.mixes
+			Mood = "MOOD",
+			Match = "IN THE ARENA",
+			Hub = "HUB AND TRAINING",
+		},
+		Mixes = {
+			Music = "Music",
+			Ambience = "Place sounds",
+			Character = "Character",
+			Combo = "Combos",
+			Balls = "Cannons and balls",
+			Hits = "Hits taken",
+			Rounds = "Countdown and waves",
+			Cards = "Bonus cards",
+			Tribune = "Stands",
+			Scenes = "Black hole and finale",
+			Menus = "Menus",
+			Chests = "Chests",
+			Training = "Training",
+		},
 		On = "ON",
 		Off = "OFF",
 		Press = "Press a key or click (Backspace: cancel)",
@@ -436,6 +454,8 @@ return {
 		Secret = "???",
 		SecretDescription = "Hidden trophy: unlock it to find out",
 		Locked = "NOT UNLOCKED YET",
+		Unlocked = "TROPHY UNLOCKED!", -- bandeau quand un succès tombe
+		New = "NEW!", -- pas encore regardé
 		Wear = "WEAR TITLE",
 		Remove = "REMOVE TITLE",
 		Tiers = { Bronze = "BRONZE", Silver = "SILVER", Gold = "GOLD", Aura = "LEGENDARY", Hidden = "HIDDEN" },
@@ -515,6 +535,7 @@ return {
 		TitlesHint = "Wear a title under your name",
 		NoBadges = "Play a Cup to earn your first trophies!",
 		NoTitle = "NO TITLE",
+		LevelsToGo = "%d levels to go", -- prochaine bordure
 		Level = "LVL %d",
 		-- Hexagone : 4 pointes montent avec le niveau, 2 avec les records
 		Axes = {
@@ -529,6 +550,7 @@ return {
 		ComboBoost = "x%s  +%d/%d", -- meilleur combo, puis points en plus par esquive (un tous les 100 niveaux)
 		WaveShort = "Wave %d",
 		HexHint = "Level up to make it grow: +%d%% at level %d",
+		Sections = { Records = "RECORDS", Cups = "CUPS", Moves = "MOVES", Collection = "COLLECTION" }, -- familles de chiffres
 		Stats = {
 			Cups = "Cups played",
 			Wins = "Wins",
@@ -608,6 +630,24 @@ return {
 		Ready = "YOU'RE READY!",
 		Skip = "SKIP",
 		Replay = "REPLAY THE TUTORIAL",
+		-- Visite des portails (Controllers/PortalTour), puis premier passage à l'AFK FARM (Controllers/AfkCoach)
+		PortalsTitle = "THE PORTALS!",
+		PortalsLine = "Every new arena you reach opens its portal",
+		EndlessLine = "Waves that never stop. How far can you go?",
+		AfkLine = "Your character trains on its own and earns XP. The easy way to level up!",
+		TryAfk = "LET'S TRY IT!",
+		GoAfk = "GO TO THE AFK FARM!",
+		CoachAuto = "YOU TRAIN ON YOUR OWN!",
+		CoachAutoLine = "Nothing to press: every rep improves your gear",
+		CoachHit = "TAP THE GOLD PLATE!",
+		CoachHitLine = "Wait for the green ring to be perfect",
+		CoachNiceLine = "Every plate gives you bonus reps",
+		CoachXP = "YOUR XP IS COMING!",
+		CoachXPLine = "It drops every %d s, even if you do nothing",
+		CoachGain = "+%s XP!",
+		CoachGainLine = "That's how you level up!",
+		CoachHub = "STAY AS LONG AS YOU LIKE!",
+		CoachHubLine = "XP for %d min a day. This button takes you back to the hub",
 	},
 
 	Gift = {
@@ -620,6 +660,19 @@ return {
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
 
+	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
+	InfoPanel = {
+		Out = "AURA DODGE IS OUT!",
+		OutLine = "5 arenas. 25 waves. 1 crown.",
+		New = "NEW STUFF EVERY 3-4 WEEKS",
+		NewLine = "Join our group so you don't miss it!",
+		Next = "NEXT EVENT",
+		InDays = "Starts in %dd %dh",
+		InHours = "Starts in %dh %02dm",
+		InMinutes = "Starts in %dm",
+		Live = "LIVE NOW!",
+	},
+
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {
 		Tab = "ARENAS",
@@ -627,8 +680,8 @@ return {
 		Unknown = "???", -- arène jamais atteinte
 		Where = "WAVE %d IN A CUP", -- arène fermée, dans le menu
 		Reach = "Reach wave %d in a Cup", -- arène fermée, devant son portail
-		Rate = "+%d XP/min",
-		RateUnknown = "+00 XP/min", -- tant que Config.Training vaut 0
+		Rate = "+%d XP/min", -- AFK FARM
+		WaveRate = "+%d XP/wave", -- vagues infinies, sans compter les figures
 		Play = "ACTIVE",
 		Afk = "AFK",
 		Rule = "The further the arena, the bigger the reward!",
@@ -638,8 +691,8 @@ return {
 		Train = "Train and earn XP", -- arène ouverte, devant son portail
 		Closed = "LOCKED",
 		Endless = "ENDLESS WAVES",
-		Free = "OPEN GYM",
-		FreeSoon = "OPEN GYM\nCOMING SOON",
+		Free = "AFK FARM",
+		FreeSoon = "AFK FARM\nCOMING SOON",
 		Leaving = "STARTING…",
 		Failed = "Couldn't start, try again",
 		Top = "TOP WAVES", -- classement des vagues infinies (Controllers/WaveBoard)

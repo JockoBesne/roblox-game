@@ -11,7 +11,6 @@
 -- Téléphone : les images rémanentes (copies du corps, l'effet le plus lourd) pour son propre personnage, et pour au plus
 -- MAX_OTHER_GHOSTS autres joueurs proches. Tout le reste est éphémère (Debris), sans collision ni requête.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +18,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Animations = require(script.Parent.Animations)
+local Images = require(script.Parent.Images)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 
@@ -682,7 +682,7 @@ local watched: { [Player]: { RBXScriptConnection } } = {}
 local function preload(target: Player)
 	local model = styleModel(Equipped.decode(target:GetAttribute("Equipped")).Figures)
 	if model then
-		ContentProvider:PreloadAsync({ model })
+		Images.load({ model })
 	end
 end
 

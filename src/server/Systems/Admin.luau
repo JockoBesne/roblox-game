@@ -2,13 +2,17 @@
 -- Menu admin du jeu publié, réservé aux comptes de Testers (Paul, Gwendal, BBCypher).
 -- - Le menu (AdminMenu) est copié par le serveur dans le PlayerGui de ces comptes seulement : les autres joueurs ne le
 --   reçoivent pas. À chaque demande, le serveur revérifie l'UserId : imiter le remote ne donne rien.
--- - Un pouvoir utilisé prive l'admin des gains de ce serveur (AdminState.used). « normal » coupe tous ses pouvoirs.
+-- - Deux modes. Joueur : aucun pouvoir, tout compte comme pour les autres. Admin : les pouvoirs, mais la partie en cours et
+--   celles qui suivent sont annulées pour lui (AdminState.used), jusqu'à la première commencée en mode joueur. Le mode
+--   suit l'admin du hub à la partie (sauvegarde, AdminMode). Attributs AdminMode et AdminCancelled sur le Player : pour
+--   l'affichage du menu seulement, le serveur ne se fie qu'à AdminState.
 -- - Effets pour tous (gravité, géants, canons) : ce serveur seulement. Leur état est dans des attributs de
 --   ReplicatedStorage (AdminGravity, AdminGiants, AdminCannons) : les menus des trois admins restent d'accord.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPlayer = game:GetService("StarterPlayer")
+local TextChatService = game:GetService("TextChatService")
 local TextService = game:GetService("TextService")
 
 local AdminRules = require(script.Parent.Parent.AdminRules)
@@ -17,9 +21,13 @@ local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Bonuses = require(script.Parent.Bonuses)
 local Cannons = require(script.Parent.Cannons)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Combo = require(script.Parent.Combo)
+local DailyRules = require(script.Parent.Daily.DailyRules)
 local Lives = require(script.Parent.Lives)
+local Movement = require(script.Parent.Movement)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
+local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local Testers = require(script.Parent.Parent.Testers)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -29,6 +37,7 @@ local LOW_GRAVITY = 60
 local GIANT = 2
 local BALL_SPEED = 45
 local RAIN_COUNT, RAIN_HEIGHT = 16, 40
+local BAN_TIME = 24 * 3600 -- secondes
 local MESSAGE_DELAY = 60 -- secondes : règle de Roblox pour un texte montré à tous
 
 local Admin = {}
@@ -93,6 +102,36 @@ local function message(player: Player, text: string)
 	end
 end
 
+-- Pièces pour tous les joueurs du serveur. AdminCoinsAt : fin de l'attente avant le prochain envoi (affichée par le menu).
+local function giveCoins(player: Player, amount: number)
+	local now = workspace:GetServerTimeNow()
+	local free = ReplicatedStorage:GetAttribute("AdminCoinsAt")
+	if typeof(free) == "number" and now < free then
+		return
+	end
+	ReplicatedStorage:SetAttribute("AdminCoinsAt", now + AdminRules.coinsDelay)
+	warn(`[Admin] {player.Name} donne {amount} pièces à {#Players:GetPlayers()} joueur(s)`)
+	for _, each in Players:GetPlayers() do
+		PlayerData.addCoins(each, amount, "Admin")
+	end
+	Net.fireAllClients("AdminShow", "coins", amount)
+end
+
+-- Muet dans tous les canaux du chat, jusqu'à ce qu'il quitte ce serveur ou qu'on lui rende la parole.
+local function setMuted(target: Player, muted: boolean)
+	target:SetAttribute("AdminMuted", if muted then true else nil)
+	for _, source in TextChatService:GetDescendants() do
+		if source:IsA("TextSource") and source.UserId == target.UserId then
+			source.CanSend = not muted
+		end
+	end
+end
+
+-- Joueur visé par une sanction : jamais un admin.
+local function offender(userId: number): Player?
+	return if Testers[userId] then nil else Players:GetPlayerByUserId(userId)
+end
+
 -- Pouvoirs sur soi coupés : corps, vitesse, taille, et l'anti-triche reprend.
 local function backToNormal(player: Player)
 	AdminState.god[player] = nil
@@ -105,7 +144,6 @@ local function backToNormal(player: Player)
 end
 
 local handlers: { [string]: (player: Player, value: any) -> () } = {
-	normal = backToNormal,
 	god = function(player, on)
 		AdminState.god[player] = if on then true else nil
 	end,
@@ -186,28 +224,137 @@ local handlers: { [string]: (player: Player, value: any) -> () } = {
 			character:PivotTo(root.CFrame * CFrame.new(0, 0, 5))
 		end
 	end,
-	kick = function(player, userId)
+	bring = function(player, userId)
 		local target = Players:GetPlayerByUserId(userId)
-		if target and not Testers[target.UserId] then
+		local root = rootOf(player)
+		local character = target and target.Character
+		if target and root and character and target ~= player then
+			if Place == "Match" then
+				Movement.moved(target)
+			end
+			character:PivotTo(root.CFrame * CFrame.new(0, 0, -5))
+		end
+	end,
+	mute = function(player, userId)
+		local target = offender(userId)
+		if target then
+			local muted = target:GetAttribute("AdminMuted") ~= true
+			warn(`[Admin] {player.Name} : {target.Name} muet = {muted}`)
+			setMuted(target, muted)
+		end
+	end,
+	-- Exclu de tout le jeu (hub et parties) pendant BAN_TIME. Se lève avant dans le Creator Hub.
+	ban = function(player, userId)
+		local target = offender(userId)
+		if not target then
+			return
+		end
+		warn(`[Admin] {player.Name} bannit {target.Name}`)
+		local ok, err = pcall(function()
+			Players:BanAsync({
+				UserIds = { userId },
+				ApplyToUniverse = true,
+				Duration = BAN_TIME,
+				DisplayReason = "You were banned for 1 day by an admin.",
+				PrivateReason = `Menu admin : {player.Name}`,
+				ExcludeAltAccounts = true, -- sinon un frère ou une sœur sur le même appareil serait banni aussi
+			})
+		end)
+		if not ok then
+			warn(`[Admin] bannissement refusé, simple exclusion : {err}`)
+		end
+		target:Kick("You were removed from this server by an admin.")
+	end,
+	coins = giveCoins,
+	-- 0 : tuto à refaire comme un nouveau joueur ; 2 : visite des portails. La suite se joue chez lui (Controllers/Admin).
+	tutorial = function(player, stage)
+		PlayerData.apply(player, function(data)
+			data.Tutorial = stage
+			return true
+		end)
+	end,
+	daily = function(player)
+		PlayerData.apply(player, function(data)
+			data.Gift.Last = 0
+			data.Challenges = DailyRules.emptyChallenges() -- tirés de nouveau par Systems/Daily
+			return true
+		end)
+	end,
+	hit = function(player)
+		if Lives.hit(player) then
+			Combo.hit(player) -- comme une vraie balle (Systems/Cannons)
+		end
+	end,
+	card = function(player, id)
+		Bonuses.give(player, id)
+	end,
+	nocards = function(player)
+		Bonuses.clear(player)
+	end,
+	jump = function(_, wave)
+		AdminState.cupTouched = true
+		AdminState.jumped = true
+		Round.jump(wave)
+	end,
+	kick = function(player, userId)
+		local target = offender(userId)
+		if target then
 			warn(`[Admin] {player.Name} exclut {target.Name}`)
 			target:Kick("You were removed from this server by an admin.")
 		end
 	end,
 }
 
--- Pouvoirs qui déplacent l'admin autrement qu'un joueur : l'anti-triche le laisse tranquille jusqu'à « normal ».
+-- Plus personne en mode admin sur le serveur : les effets pour tous s'arrêtent, ils fausseraient les parties.
+local function calmDown()
+	if next(AdminState.admin) then
+		return
+	end
+	for _, name in { "gravity", "giants", "cannons" } do
+		handlers[name](nil :: any, false)
+	end
+end
+
+-- `starting` : une partie commence, celle d'avant ne retient plus rien.
+local function setCancelled(player: Player, starting: boolean)
+	local admin = AdminState.admin[player] == true
+	local phase = Round.getState().phase -- au hub : Lobby
+	local running = not starting and phase ~= "Lobby" and phase ~= "Free" and phase ~= "End"
+	local cancelled = AdminRules.cancelled(AdminState.used[player] == true, admin, running)
+	AdminState.used[player] = if cancelled then true else nil
+	player:SetAttribute("AdminMode", if admin then true else nil)
+	player:SetAttribute("AdminCancelled", if cancelled then true else nil)
+end
+
+local function setMode(player: Player, admin: boolean)
+	local was = AdminState.admin[player] == true
+	AdminState.admin[player] = if admin then true else nil
+	if was and not admin then
+		backToNormal(player)
+		calmDown()
+	end
+	setCancelled(player, false)
+end
+
+-- Par la sauvegarde : une demande faite pendant le chargement passe après la lecture du mode gardé (onPlayerAdded).
+handlers.mode = function(player, admin)
+	local downUntil = player:GetAttribute("ReviveUntil")
+	if admin and typeof(downUntil) == "number" and downUntil > 0 then
+		return -- à terre, seconde chance proposée : la manche attend d'abord sa réponse (Systems/Revive)
+	end
+	PlayerData.update(player, function(data)
+		data.AdminMode = admin
+		setMode(player, admin)
+	end)
+end
+
+-- Pouvoirs qui déplacent l'admin autrement qu'un joueur : l'anti-triche le laisse tranquille jusqu'au mode joueur.
 local FREE = { fly = true, speed = true, size = true, join = true }
 
 local function onRequest(player: Player, name: string, value: any)
-	if not Testers[player.UserId] then
+	local tester, admin = Testers[player.UserId] == true, AdminState.admin[player] == true
+	if not AdminRules.allowed(name, tester, admin, Place == "Match") then
 		return
-	end
-	local action = AdminRules.actions[name]
-	if action.match and Place ~= "Match" then
-		return
-	end
-	if action.use then
-		AdminState.used[player] = true
 	end
 	if FREE[name] then
 		AdminState.free[player] = true
@@ -229,18 +376,9 @@ local function onPlayerAdded(player: Player)
 	if Testers[player.UserId] then
 		local menu = script.Parent.Parent.AdminMenu:Clone()
 		menu.Parent = player:WaitForChild("PlayerGui")
-	end
-end
-
--- Plus aucun admin sur le serveur : personne ne pourrait couper les effets pour tous.
-local function calmDown()
-	for _, player in Players:GetPlayers() do
-		if Testers[player.UserId] then
-			return
-		end
-	end
-	for _, name in { "gravity", "giants", "cannons" } do
-		handlers[name](nil :: any, false)
+		PlayerData.update(player, function(data)
+			setMode(player, data.AdminMode)
+		end)
 	end
 end
 
@@ -248,18 +386,30 @@ function Admin.init()
 	Round.onPhaseChanged(function(_, state)
 		if state.phase == "Starting" then
 			AdminState.cupTouched = AdminState.cannonsStopped
+			AdminState.jumped = false
+			for _, player in Players:GetPlayers() do
+				setCancelled(player, true)
+			end
 		end
 	end)
 	Net.on("Admin", AdminRules.valid, onRequest)
 end
 
 function Admin.start()
+	-- Canal de chat ouvert après coup (message privé) : un muet le reste.
+	TextChatService.DescendantAdded:Connect(function(source)
+		local player = source:IsA("TextSource") and Players:GetPlayerByUserId(source.UserId)
+		if player and player:GetAttribute("AdminMuted") == true then
+			setMuted(player, true)
+		end
+	end)
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end
 	Players.PlayerRemoving:Connect(function(player)
-		if Testers[player.UserId] then
+		if AdminState.admin[player] then
+			AdminState.admin[player] = nil
 			task.defer(calmDown)
 		end
 		sizes[player] = nil

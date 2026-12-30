@@ -90,29 +90,33 @@ local function makeDots(gui: ScreenGui): { Frame }
 	return dots
 end
 
--- `skip` : le joueur appuie sur Passer.
-function TutorialView.new(skip: () -> ()): View
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "Tutorial"
-	gui.ResetOnSpawn = false
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.DisplayOrder = 11 -- sous le menu Réglages
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-	gui.Parent = playerGui
-
-	local title = Cartoon.label(gui, "Title", "", 96, nil, 5)
+-- Titre en grand, qui saute à chaque nouveau texte.
+function TutorialView.headline(parent: Instance, maxSize: number): (TextLabel, (string, Cartoon.Pair) -> ())
+	local title = Cartoon.label(parent, "Title", "", maxSize, nil, 5)
 	title.AnchorPoint = Vector2.new(0.5, 0.5)
-	title.Position = UDim2.fromScale(0.5, 0.15) -- au-dessus du compteur de combo
-	title.Size = UDim2.fromScale(0.6, 0.13)
 	local paint = Instance.new("UIGradient")
 	paint.Rotation = 90
 	paint.Parent = title
 	local titleScale = Instance.new("UIScale")
 	titleScale.Parent = title
+	return title,
+		function(text: string, colors: Cartoon.Pair)
+			title.Text = text
+			paint.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+				ColorSequenceKeypoint.new(0.45, colors[1]),
+				ColorSequenceKeypoint.new(1, colors[2]),
+			})
+			titleScale.Scale = 1.7
+			title.Rotation = -4
+			TweenService:Create(titleScale, POP, { Scale = 1 }):Play()
+			TweenService:Create(title, POP, { Rotation = 0 }):Play()
+		end
+end
 
-	local dots = makeDots(gui)
-
-	-- Manette : la touche « interagir » (les invites du hub sont coupées pendant le tuto).
+-- Bouton Passer, en haut à droite. À la manette : la touche « interagir » (les invites du hub sont coupées pendant le
+-- tuto). Renvoie la fonction qui rend cette touche.
+function TutorialView.skipButton(gui: ScreenGui, skip: () -> ()): () -> ()
 	local pad = Settings.get().Pad.Interact
 	local onGamepad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	local skipText = if onGamepad then `{Settings.label(pad)}  {Texts.Tutorial.Skip}` else Texts.Tutorial.Skip
@@ -120,6 +124,7 @@ function TutorialView.new(skip: () -> ()): View
 	skipButton.AnchorPoint = Vector2.new(1, 0)
 	skipButton.Position = UDim2.new(1, -16, 0.05, 0)
 	skipButton.Size = UDim2.fromScale(0.13, 0.085)
+	skipButton.ZIndex = 20
 	local minimum = Instance.new("UISizeConstraint")
 	minimum.MinSize = Vector2.new(110, 40)
 	minimum.Parent = skipButton
@@ -130,6 +135,59 @@ function TutorialView.new(skip: () -> ()): View
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value + 2, (Enum.KeyCode :: any)[pad])
+	return function()
+		ContextActionService:UnbindAction(SKIP)
+	end
+end
+
+-- Flèche qui rebondit au-dessus de ce que `find` renvoie (rien : cachée), jusqu'à la destruction de `gui`.
+function TutorialView.pointer(gui: ScreenGui, find: () -> GuiObject?)
+	local pointer = Instance.new("Frame")
+	pointer.Name = "Pointer"
+	pointer.BackgroundTransparency = 1
+	pointer.Size = UDim2.fromScale(0.13, 0.13)
+	pointer.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	pointer.ZIndex = 30
+	pointer.Visible = false
+	pointer.Parent = gui
+	TutorialArrows.draw(pointer, true)
+	local frames = RunService.RenderStepped:Connect(function()
+		local target = find()
+		pointer.Visible = target ~= nil
+		if not target then
+			return
+		end
+		local hop = math.abs(math.sin(os.clock() * 5)) * 0.04
+		local at = target.AbsolutePosition - gui.AbsolutePosition
+		-- Bouton collé au haut de l'écran (HUB) : la flèche passe dessous et pointe vers le haut.
+		local below = at.Y < pointer.AbsoluteSize.Y
+		pointer.Rotation = if below then 180 else 0
+		pointer.AnchorPoint = Vector2.new(0.5, if below then 0 else 1)
+		local y = if below then at.Y + target.AbsoluteSize.Y + 6 else at.Y - 6
+		pointer.Position = UDim2.new(0, at.X + target.AbsoluteSize.X / 2, if below then hop else -hop, y)
+	end)
+	gui.Destroying:Once(function()
+		frames:Disconnect()
+	end)
+end
+
+-- `skip` : le joueur appuie sur Passer.
+function TutorialView.new(skip: () -> ()): View
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Tutorial"
+	gui.ResetOnSpawn = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.DisplayOrder = 11 -- sous le menu Réglages
+	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	gui.Parent = playerGui
+
+	local title, setTitle = TutorialView.headline(gui, 96)
+	title.Position = UDim2.fromScale(0.5, 0.15) -- au-dessus du compteur de combo
+	title.Size = UDim2.fromScale(0.6, 0.13)
+
+	local dots = makeDots(gui)
+
+	local unbindSkip = TutorialView.skipButton(gui, skip)
 
 	local card = Instance.new("Frame")
 	card.Name = "Prompt"
@@ -224,18 +282,7 @@ function TutorialView.new(skip: () -> ()): View
 	end
 
 	return {
-		title = function(text, colors)
-			title.Text = text
-			paint.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
-				ColorSequenceKeypoint.new(0.45, colors[1]),
-				ColorSequenceKeypoint.new(1, colors[2]),
-			})
-			titleScale.Scale = 1.7
-			title.Rotation = -4
-			TweenService:Create(titleScale, POP, { Scale = 1 }):Play()
-			TweenService:Create(title, POP, { Rotation = 0 }):Play()
-		end,
+		title = setTitle,
 		prompt = function(action)
 			current = action
 			draw()
@@ -258,7 +305,7 @@ function TutorialView.new(skip: () -> ()): View
 		destroy = function()
 			inputs:Disconnect()
 			frames:Disconnect()
-			ContextActionService:UnbindAction(SKIP)
+			unbindSkip()
 			TouchButtons.highlight(nil)
 			gui:Destroy()
 		end,

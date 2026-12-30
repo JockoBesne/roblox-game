@@ -55,7 +55,11 @@ def piece(t):  # la pièce des cartes, vue de face à t = 0, de côté à t = 0,
     c.poser(disque(0.78, face), melange((c.y - c.x + 1) / 2, (246, 160, 34), (255, 208, 78), (255, 240, 164)))
     c.poser(disque(0.6, face), (222, 134, 28))
     c.poser(disque(0.52, face), melange((c.y - c.x + 1) / 2, (250, 176, 48), (255, 214, 92)))
-    c.poser((0.3 - np.abs((c.x - face) / large) - np.abs(c.y)) * large, (255, 250, 218))
+    x, y, encre = (c.x - face) / large, c.y, -9.0  # le A d'Aura, comme la pièce des menus (art/monnaie)
+    for ax, ay, bx, by in ((-0.23, -0.29, 0, 0.29), (0.23, -0.29, 0, 0.29), (-0.14, -0.1, 0.14, -0.1)):
+        k = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+        encre = np.maximum(encre, 0.085 - np.hypot(x - ax - k * (bx - ax), y - ay - k * (by - ay)))
+    c.poser(encre * large, (255, 250, 218))
     return c.rendu()
 
 

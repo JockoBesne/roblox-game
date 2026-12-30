@@ -126,6 +126,41 @@ return function(t)
 		)
 	end)
 
+	t.test("volume de chaque famille : gardé entre 0 et 1, sinon 1 (dont les sauvegardes d'avant)", function()
+		local data = with(function(d)
+			d.Mix.Music = 0
+			d.Mix.Combo = 0.3
+			d.Mix.Balls = 1.5
+			d.Mix.Hits = "0"
+			d.Mix.Intrus = 0.5
+		end)
+		expect.equal(data.Mix.Music, 0)
+		expect.equal(data.Mix.Combo, 0.3)
+		expect.equal(data.Mix.Balls, 1)
+		expect.equal(data.Mix.Hits, 1)
+		expect.equal(data.Mix.Intrus, nil)
+		expect.deepEqual(Settings.clean({ Volume = 0.4 }).Mix, Settings.default().Mix)
+		expect.deepEqual(Settings.clean({ Mix = "non" }).Mix, Settings.default().Mix)
+	end)
+
+	t.test("les réglages les plus longs passent dans SaveSettings", function()
+		local data = Settings.default()
+		for action in data.Keys do
+			data.Keys[action] = "MouseMiddleButton"
+		end
+		for action in data.Pad do
+			data.Pad[action] = "DPadRight"
+		end
+		for name in data.Mix do
+			data.Mix[name] = 1 / 3
+		end
+		for _, name in Settings.touchButtons do
+			data.Touch[name] = { -100 / 7, -100 / 7 }
+		end
+		data.Volume, data.CameraFx, data.Mouse = 1 / 3, 1 / 3, 1 / 3
+		expect.equal(#HttpService:JSONEncode(data) <= Settings.MAX_JSON, true)
+	end)
+
 	t.test("sensibilité de la souris : gardée entre les bornes, sinon 1 (dont les sauvegardes d'avant)", function()
 		for _, value in { Settings.MOUSE_MIN, 0.5, Settings.MOUSE_MAX } do
 			expect.equal(
