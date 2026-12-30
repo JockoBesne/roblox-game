@@ -673,6 +673,20 @@ return {
 		Live = "LIVE NOW!",
 	},
 
+	-- Hub : fenêtre ouverte devant le panneau d'infos (Controllers/WhatsNewMenu). Son contenu : Shared/WhatsNew.
+	WhatsNew = {
+		Title = "WHAT'S NEW", -- aussi sur l'invite du panneau
+		Tabs = { News = "NEWS", Updates = "UPDATES", Items = "NEW ITEMS", Events = "EVENTS" },
+		Kinds = { New = "NEW", Better = "BETTER", Fixed = "FIXED" },
+		ItemCount = "%d NEW ITEMS",
+		SeeShop = "SEE IN SHOP",
+		Soon = "COMING SOON",
+		Days = "DAYS",
+		Hours = "HOURS",
+		Minutes = "MIN",
+		NoEvent = "No event planned yet",
+	},
+
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
 	Arenas = {
 		Tab = "ARENAS",

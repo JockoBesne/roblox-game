@@ -6,6 +6,7 @@ local Achievements = require(script.Parent.Achievements)
 local BonusData = require(script.Parent.BonusData)
 local Daily = require(script.Parent.Daily)
 local Texts = require(script.Parent.Texts)
+local WhatsNew = require(script.Parent.WhatsNew)
 
 return {
 	[""] = Texts,
@@ -13,4 +14,6 @@ return {
 	TrophyFamilies = Achievements.families,
 	BonusCards = BonusData.list,
 	DailyChallenges = Daily.challenges,
+	News = WhatsNew.updates,
+	ComingSoon = WhatsNew.soon,
 } :: { [string]: { [any]: any } }

@@ -3,6 +3,7 @@
 -- Deux pages qui alternent : les nouvelles (Texts.InfoPanel), puis le prochain évènement avec son compte à rebours.
 -- L'évènement se règle en direct (attributs EventName, EventStart et EventEnd, écrits par Systems/LiveEvent) ; sans lui,
 -- les nouvelles restent. Panneau absent de la carte : rien ne s'affiche.
+-- S'en approcher propose d'ouvrir la fenêtre « What's new » (Controllers/WhatsNewMenu).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,8 +11,9 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Cartoon = require(script.Parent.Cartoon)
-local EventClock = require(ReplicatedStorage.Shared.Util.EventClock)
+local Settings = require(script.Parent.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local WhatsNewMenu = require(script.Parent.WhatsNewMenu)
 local XPBar = require(script.Parent.XPBar)
 
 local T = Texts.InfoPanel
@@ -21,6 +23,8 @@ local InfoPanel = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 local W, H = 620, 420 -- petit exprès, sans UIScale : Roblox plafonne les lettres à 100 px, agrandissement compris
 local SWAP = 8 -- secondes par page
 local FAR = 150 -- studs : plus loin, rien n'est dessiné
+local NEAR = 12 -- studs : l'invite apparaît
+local PROMPT = "WhatsNew"
 local WHITE = Color3.new(1, 1, 1)
 
 local function place(gui: GuiObject, x: number, y: number, w: number, h: number)
@@ -72,14 +76,25 @@ local function reveal(page: Frame)
 	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
-local function countdown(seconds: number): string
-	local days, hours, minutes = EventClock.split(seconds)
-	if days > 0 then
-		return string.format(T.InDays, days, hours)
-	elseif hours > 0 then
-		return string.format(T.InHours, hours, minutes)
-	end
-	return string.format(T.InMinutes, minutes)
+-- Invite devant l'écran : touche « parler » des Réglages, X à la manette, appui au doigt.
+local function setKeys(prompt: ProximityPrompt)
+	local interact = Settings.inputs("Interact")
+	prompt.KeyboardKeyCode = interact[1]
+	prompt.GamepadKeyCode = interact[#interact]
+end
+
+local function invite(screen: BasePart)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = PROMPT
+	prompt.ActionText = Texts.WhatsNew.Title
+	prompt.ObjectText = ""
+	prompt.MaxActivationDistance = NEAR
+	prompt.RequiresLineOfSight = false
+	setKeys(prompt)
+	prompt.Triggered:Connect(function()
+		WhatsNewMenu.open()
+	end)
+	prompt.Parent = screen
 end
 
 function InfoPanel.start()
@@ -126,6 +141,13 @@ function InfoPanel.start()
 	local name = text(event, "EventName", "", 96, Cartoon.YELLOW[1], 126, 150)
 	local timer = plate(event, "Timer", "", Cartoon.BLUE, 290, 106)
 
+	Settings.changed.connect(function()
+		local prompt = gui.Adornee and gui.Adornee:FindFirstChild(PROMPT)
+		if prompt then
+			setKeys(prompt :: ProximityPrompt)
+		end
+	end)
+
 	local shown: Frame? = nil
 	local since = 0
 	while true do
@@ -134,17 +156,13 @@ function InfoPanel.start()
 		local holder = hub and hub:FindFirstChild("InfoPanel")
 		local screen = holder and holder:FindFirstChild("Screen")
 		gui.Adornee = if screen and screen:IsA("BasePart") then screen else nil
+		if screen and screen:IsA("BasePart") and not screen:FindFirstChild(PROMPT) then
+			invite(screen)
+		end
 
 		-- Relu à chaque seconde : une heure peut changer sans que le nom change.
-		local title = ReplicatedStorage:GetAttribute("EventName")
-		local state, left = EventClock.state(
-			title,
-			ReplicatedStorage:GetAttribute("EventStart"),
-			ReplicatedStorage:GetAttribute("EventEnd"),
-			Workspace:GetServerTimeNow()
-		)
+		local state, left, value = WhatsNewMenu.event()
 		if state ~= "None" then
-			local value = tostring(title)
 			if name.Text ~= value then
 				name.FontFace = Cartoon.fontFor(value) -- jamais traduit : son écriture peut différer de celle du jeu
 				name.Text = value
@@ -156,7 +174,7 @@ function InfoPanel.start()
 			name.Size = UDim2.fromOffset(W - 68, if live then 260 else 150)
 			timer.Visible = not live
 			if not live then
-				Cartoon.setText(timer, countdown(left))
+				Cartoon.setText(timer, WhatsNewMenu.countdown(left))
 			end
 		end
 
