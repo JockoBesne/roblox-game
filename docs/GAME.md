@@ -318,7 +318,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
     exception : les succès de niveau (50 et 100), puisque l'XP gagnée ici compte pour le niveau.
   - **Arène libre** (bouton « AFK FARM »), seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
     Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, par
-    minute : 500 en Sport, 1 000 en Forest, 1 500 en Neon, 2 000 en Gladiator, 2 500 en Inferno (Paul, 29/12/2026),
+    minute : 1 000 en Sport, 2 000 en Forest, 3 000 en Neon, 4 000 en Gladiator, 5 000 en Inferno (Paul, 30/12/2026),
     60 min payées par jour.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
       avec le premier, 1 s avec le dernier ; l'écran les montre en **kilos soulevés** (le poids de l'objet, en tonnes pour les plus gros), avec des squats calés sur la musique, et le personnage grandit jusqu'à +30 %. Tout débloquer demande,
