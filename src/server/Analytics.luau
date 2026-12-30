@@ -12,7 +12,7 @@ local RunService = game:GetService("RunService")
 local CURRENCY = "Pieces"
 
 -- Parcours d'un nouveau joueur, dans l'ordre (Roblox ne garde que la première fois de chaque étape).
-local ONBOARDING = { "ArriveeHub", "FileAttente", "PremiereVague", "Vague5", "FinDeCoupe" }
+local ONBOARDING = { "ArriveeHub", "FileAttente", "PremiereVague", "Vague5", "FinDeCoupe", "DeuxiemeCoupe" }
 
 local Analytics = {}
 
