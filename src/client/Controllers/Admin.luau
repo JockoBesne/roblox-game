@@ -61,7 +61,8 @@ end
 -- Interfaces éteintes par l'invisibilité : seules celles-là se rallument.
 local dimmed: { [Instance]: true } = setmetatable({}, { __mode = "k" }) :: any
 
-local function paint(character: Model, hidden: boolean)
+-- Aussi pour Controllers/SkyChest : cache un personnage chez ce joueur seulement.
+function Admin.paint(character: Model, hidden: boolean)
 	local amount = if hidden then 1 else 0
 	for _, item in character:GetDescendants() do
 		if
@@ -98,12 +99,12 @@ local function hideAdmins()
 			if player:GetAttribute("AdminHidden") == true then
 				hidden[player] = true
 				if character then
-					paint(character, true)
+					Admin.paint(character, true)
 				end
 			elseif hidden[player] then
 				hidden[player] = nil
 				if character then
-					paint(character, false)
+					Admin.paint(character, false)
 				end
 			end
 		end

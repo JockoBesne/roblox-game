@@ -15,6 +15,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local Admin = require(script.Parent.Admin)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local ChestOpening = require(script.Parent.ChestOpening)
@@ -426,19 +427,22 @@ local function show(stage: Stage, opening: ChestOpening.Opening, finished: () ->
 		return from, to, fov
 	end
 
-	local function veilSelf(hiddenPart: number)
-		local character = player.Character
-		for _, part in if character then character:GetDescendants() else {} do
-			if part:IsA("BasePart") then
-				part.LocalTransparencyModifier = hiddenPart
-			end
+	-- Cache le personnage, son aura et son nom. Repassé de temps en temps : une pièce ou un personnage neufs comptent.
+	local veiled, nextVeil = false, 0
+	local function veilSelf(on: boolean)
+		if on == veiled and (not on or clock < nextVeil) then
+			return
+		end
+		veiled, nextVeil = on, clock + 0.3
+		if player.Character then
+			Admin.paint(player.Character, on)
 		end
 	end
 
 	local closed = false
 	local function close()
 		closed = true
-		veilSelf(0)
+		veilSelf(false)
 		RunService:UnbindFromRenderStep(STEP)
 		release()
 		if GuiService.SelectedObject == veil then
@@ -457,10 +461,7 @@ local function show(stage: Stage, opening: ChestOpening.Opening, finished: () ->
 		finished()
 	end
 
-	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, function(dt)
-		if closed then
-			return
-		end
+	local function frame(dt: number): any
 		clock += math.min(dt, 1 / 15)
 		if queued > 0 and clock >= ready then
 			queued -= 1
@@ -606,9 +607,23 @@ local function show(stage: Stage, opening: ChestOpening.Opening, finished: () ->
 		camera.CFrame = camera.CFrame:Lerp(view, mine)
 		camera.FieldOfView = math.lerp(camera.FieldOfView, if strength > 0 then fov else 60, mine)
 		-- Son personnage est devant le coffre : caché, sauf de loin.
-		veilSelf(if mine > 0.35 and not (burst and after < WIDE) then 1 else 0)
+		veilSelf(mine > 0.35 and not (burst and after < WIDE))
 		if clock >= over + BACK then
 			close()
+		end
+		return nil
+	end
+	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, function(dt)
+		if closed then
+			return
+		end
+		local ok, problem = pcall(frame, dt)
+		if not ok then -- jamais de joueur figé : on range tout et on montre quand même l'objet
+			warn("[SkyChest]", problem)
+			close()
+			if not carded then
+				ChestOpening.play({ chest = opening.chest, item = opening.item, opened = true })
+			end
 		end
 	end)
 end
