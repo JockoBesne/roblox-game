@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -84,6 +85,7 @@ local function show(run: any)
 	end
 	local again = Cartoon.button(row, "PlayAgain", Cartoon.upper(Texts.PlayAgain), Cartoon.GREEN, 30)
 	again.Size = UDim2.fromScale(0.48, 1)
+	Juice.shine(again, true)
 	again.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
 	again.Activated:Connect(function()
 		if closed then
@@ -100,6 +102,7 @@ local function show(run: any)
 		end
 	end)
 
+	Juice.say("UiOpen")
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
 end

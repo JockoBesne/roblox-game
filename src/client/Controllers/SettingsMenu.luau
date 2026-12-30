@@ -18,8 +18,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Freeze = require(script.Parent.Freeze)
+local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
@@ -34,7 +37,7 @@ local SettingsMenu = {}
 local function stickToCoins(open: GuiObject, gui: ScreenGui, screen: ScreenGui, coins: GuiObject)
 	local function place()
 		local right = if screen.Enabled then coins.AbsolutePosition.X - gui.AbsolutePosition.X else gui.AbsoluteSize.X
-		open.Position = UDim2.fromOffset(right - 5, -GuiService.TopbarInset.Height / 2)
+		open.Position = UDim2.fromOffset(right - 24, -GuiService.TopbarInset.Height / 2)
 	end
 	place()
 	coins:GetPropertyChangedSignal("AbsolutePosition"):Connect(place)
@@ -163,14 +166,15 @@ function SettingsMenu.start()
 	local open = Instance.new("TextButton")
 	open.Name = "Open"
 	open.Text = ""
-	open.AnchorPoint = Vector2.new(1, 0.5)
-	open.Position = UDim2.new(1, -5, 0, -29) -- en attendant les pièces (stickToCoins)
+	open.AnchorPoint = Vector2.new(0.5, 0.5)
+	open.Position = UDim2.new(1, -24, 0, -29) -- en attendant les pièces (stickToCoins)
 	open.Size = UDim2.fromOffset(38, 38) -- 44 avec le contour, comme les pièces
 	open.BorderSizePixel = 0
 	open.Parent = gui
-	Cartoon.paint(open, Cartoon.BLUE, true)
 	Cartoon.corner(open, UDim.new(0.25, 0))
 	Cartoon.outline(open, 3)
+	Cartoon.glass(open)
+	Cartoon.paint(open, Cartoon.BLUE, true)
 	local gear = Instance.new("ImageLabel") -- enfant : le dégradé du bouton ne teinte pas l'icône
 	gear.Image = ICON
 	gear.ScaleType = Enum.ScaleType.Fit
@@ -202,6 +206,8 @@ function SettingsMenu.start()
 	window.BorderSizePixel = 0
 	window.Visible = false
 	window.Parent = gui
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 	Cartoon.paint(window, Cartoon.WINDOW)
 	Cartoon.corner(window, UDim.new(0, 20))
 	Cartoon.outline(window, 4)
@@ -219,12 +225,14 @@ function SettingsMenu.start()
 	Cartoon.paint(header, yellow)
 	Cartoon.corner(header, UDim.new(0, 20)) -- même rayon que la fenêtre
 	local square = Instance.new("Frame") -- moitié basse sans coins arrondis
+	square.Name = "Square"
 	square.BorderSizePixel = 0
 	square.Position = UDim2.fromScale(0, 0.5)
 	square.Size = UDim2.fromScale(1, 0.5)
 	square.Parent = header
 	Cartoon.paint(square, { yellow[1]:Lerp(yellow[2], 0.5), yellow[2] })
 	local headerLine = Instance.new("Frame")
+	headerLine.Name = "Line"
 	headerLine.BorderSizePixel = 0
 	headerLine.BackgroundColor3 = Cartoon.INK
 	headerLine.AnchorPoint = Vector2.new(0, 1)
@@ -232,6 +240,7 @@ function SettingsMenu.start()
 	headerLine.Size = UDim2.new(1, 0, 0, 3)
 	headerLine.Parent = header
 	local title = label(T.Title .. Texts.TitleMark, 32, nil, 3)
+	title.Rotation = -2 -- comme Cartoon.title
 	title.Position = UDim2.fromOffset(20, 12)
 	title.Size = UDim2.new(1, -90, 1, -24)
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -520,6 +529,13 @@ function SettingsMenu.start()
 	local tabButtons: { [string]: TextButton } = {}
 	for i, name in { "Controls", "Display", "Sound" } do
 		local b = Cartoon.button(tabsFrame, name, (T.Tabs :: any)[name], TAB_COLORS[name], 20)
+		Juice.sound(b, "UiTab")
+		Cartoon.withIcon(
+			b,
+			if name == "Controls"
+				then HubButtons.icon(b, "Keys")
+				else Badge.icon(b, if name == "Display" then "Screen" else "Speaker")
+		)
 		b.LayoutOrder = i
 		b.Size = UDim2.new(1 / 3, -6, 1, 0)
 		b.Activated:Connect(function()
@@ -538,6 +554,10 @@ function SettingsMenu.start()
 			local paint = b:FindFirstChild("Paint")
 			if paint and paint:IsA("UIGradient") then
 				paint.Transparency = NumberSequence.new(if active then 0 else DIM)
+				local glass = b:FindFirstChild("Glass")
+				if glass then
+					glass:SetAttribute("Dull", not active)
+				end
 			end
 			b.Rotation = if active then -2 else 0
 		end
@@ -594,14 +614,14 @@ function SettingsMenu.start()
 	local release: (() -> ())? = nil
 	local editing = false -- boutons en cours de déplacement : la touche Réglages ne fait rien
 	local function setOpen(visible: boolean, save: boolean?)
-		if editing or window.Visible == visible then
+		if editing or opened == visible then
 			return
 		end
 		if visible and player:GetAttribute("Settings") == nil then
 			return -- sauvegarde pas encore chargée : fermer le menu l'écraserait avec les réglages par défaut
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		animate(visible)
 		open.Visible = not visible
 		gui.DisplayOrder = if visible then 14 else 11 -- ouverte, elle couvre les boutons des autres menus
 		capture = nil
@@ -635,11 +655,15 @@ function SettingsMenu.start()
 	saveLanguage = function() -- envoyée même inchangée : c'est aussi le nouvel essai d'un redémarrage raté
 		setOpen(false, true)
 	end
+	Juice.button(open)
 	open.Activated:Connect(function()
 		setOpen(true)
 	end)
 	-- Téléphone : la fenêtre s'efface le temps de placer les boutons, puis le menu se ferme et sauvegarde.
 	editButtons = function()
+		if not opened then
+			return -- fenêtre en train de se fermer
+		end
 		editing = true
 		window.Visible = false
 		backdrop.Visible = false
@@ -663,11 +687,11 @@ function SettingsMenu.start()
 			if capture then
 				return Enum.ContextActionResult.Pass -- la touche est peut-être celle qu'on choisit
 			end
-			if window.Visible and input.KeyCode.Name:sub(1, 4) == "DPad" then
+			if opened and input.KeyCode.Name:sub(1, 4) == "DPad" then
 				return Enum.ContextActionResult.Pass -- menu ouvert : la croix navigue, B ferme
 			end
 			if state == Enum.UserInputState.Begin then
-				setOpen(not window.Visible)
+				setOpen(not opened)
 			end
 			return Enum.ContextActionResult.Sink
 		end, false, Enum.ContextActionPriority.High.Value + 2, table.unpack(Settings.inputs("Menu")))
@@ -713,12 +737,12 @@ function SettingsMenu.start()
 	end)
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		capture = nil
-		if window.Visible then
+		if opened then
 			refresh()
 		end
 	end)
 	Settings.changed.connect(function()
-		if window.Visible then
+		if opened then
 			refresh() -- les touches du déplacement apparaissent quand les scripts de Roblox sont prêts
 		end
 	end)

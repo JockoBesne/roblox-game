@@ -19,6 +19,16 @@ local Settings = require(script.Parent.Settings)
 
 export type Name =
 	"Graze"
+	| "UiPress"
+	| "UiTab"
+	| "UiOpen"
+	| "UiClose"
+	| "UiNope"
+	| "UiEquip"
+	| "UiBuy"
+	| "UiReward"
+	| "UiCoins"
+	| "UiStars"
 	| "Milestone"
 	| "ComboTrick"
 	| "ComboBreak"
@@ -273,7 +283,7 @@ function Sounds.init()
 	make(output, "HoleRumble", Config.Sounds.HoleRumble)
 	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
 	make(output, "HoleBoom", Config.Sounds.HoleBoom)
-	for _, group in { Config.Sounds.Combo, Config.Sounds.Exercise, Config.Sounds.Chest } do
+	for _, group in { Config.Sounds.Combo, Config.Sounds.Exercise, Config.Sounds.Chest, Config.Sounds.Ui } do
 		for name, setting in group do
 			make(output, name :: any, setting)
 		end

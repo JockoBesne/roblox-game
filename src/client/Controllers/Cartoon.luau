@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Juice = require(script.Parent.Juice)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local Cartoon = {}
@@ -32,6 +33,33 @@ Cartoon.GREY = { Color3.fromHex("8a86a3"), Color3.fromHex("5e5a78") } :: Pair --
 Cartoon.WINDOW = { Color3.fromHex("2b2152"), Color3.fromHex("1b1438") } :: Pair -- fond de fenêtre
 Cartoon.ROW = { Color3.fromHex("3d3170"), Color3.fromHex("30265c") } :: Pair -- lignes et panneaux
 Cartoon.MUTED = Color3.fromHex("c9c0f2") -- petits textes sur fond violet
+-- Couleurs plus vives sous une vitre (Cartoon.glass). Les couleurs absentes d'ici ne changent pas.
+local VIVID: { [Pair]: Pair } = {
+	[Cartoon.GREEN] = { Color3.fromHex("a4ff3d"), Color3.fromHex("1fd81f") },
+	[Cartoon.RED] = { Color3.fromHex("ff6b6b"), Color3.fromHex("ee1230") },
+	[Cartoon.BLUE] = { Color3.fromHex("5fe0ff"), Color3.fromHex("1f7bff") },
+	[Cartoon.VIOLET] = { Color3.fromHex("d08bff"), Color3.fromHex("7a2bff") },
+	[Cartoon.YELLOW] = { Color3.fromHex("fff04a"), Color3.fromHex("ff9d0a") },
+}
+local DULL: { [Pair]: boolean } = { [Cartoon.GREY] = true, [Cartoon.ROW] = true } -- éteint : pas de reflet
+-- Reflets en diagonale : une bande large, une fine.
+local STREAKS = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.2, 1),
+	NumberSequenceKeypoint.new(0.201, 0.58),
+	NumberSequenceKeypoint.new(0.38, 0.7),
+	NumberSequenceKeypoint.new(0.381, 1),
+	NumberSequenceKeypoint.new(0.43, 1),
+	NumberSequenceKeypoint.new(0.431, 0.62),
+	NumberSequenceKeypoint.new(0.48, 0.7),
+	NumberSequenceKeypoint.new(0.481, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+local RIM = NumberSequence.new({ -- liseré, plus clair en haut
+	NumberSequenceKeypoint.new(0, 0.1),
+	NumberSequenceKeypoint.new(0.6, 0.45),
+	NumberSequenceKeypoint.new(1, 0.7),
+})
 
 -- Dégradé vertical ; relief = bande foncée en bas et reflet clair en haut, comme un bouton qu'on a envie d'appuyer.
 function Cartoon.paint(gui: GuiObject, pair: Pair, relief: boolean?): UIGradient
@@ -44,6 +72,11 @@ function Cartoon.paint(gui: GuiObject, pair: Pair, relief: boolean?): UIGradient
 		created.Parent = gui
 		g = created
 	end
+	local glass = gui:FindFirstChild("Glass")
+	if glass then
+		glass:SetAttribute("Dull", DULL[pair] == true)
+		pair = VIVID[pair] or pair
+	end
 	local light, dark = pair[1], pair[2]
 	local paint = g :: UIGradient
 	if relief then
@@ -51,8 +84,8 @@ function Cartoon.paint(gui: GuiObject, pair: Pair, relief: boolean?): UIGradient
 		paint.Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0, light:Lerp(Color3.new(1, 1, 1), 0.3)),
 			ColorSequenceKeypoint.new(0.12, light),
-			ColorSequenceKeypoint.new(0.8, dark),
-			ColorSequenceKeypoint.new(0.81, lip),
+			ColorSequenceKeypoint.new(if glass then 0.83 else 0.8, dark),
+			ColorSequenceKeypoint.new(if glass then 0.84 else 0.81, lip),
 			ColorSequenceKeypoint.new(1, lip),
 		})
 	else
@@ -108,23 +141,103 @@ function Cartoon.label(
 	return l
 end
 
--- Bouton cartoon : dégradé avec relief, coins arrondis, contour, texte contouré dans un enfant « Label »
+-- La pièce du jeu, la même partout : carrée, centrée sur sa position, taille en part de la hauteur du parent.
+local COIN = "rbxassetid://136172010091584" -- art/monnaie/piece.png
+function Cartoon.coin(parent: Instance, zindex: number?): ImageLabel
+	local coin = Instance.new("ImageLabel")
+	coin.Name = "Coin"
+	coin.AnchorPoint = Vector2.new(0.5, 0.5)
+	coin.BackgroundTransparency = 1
+	coin.Image = COIN
+	coin.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	coin.ZIndex = zindex or 1
+	coin.Parent = parent
+	return coin
+end
+
+-- Vitre posée sur un bouton ou une pastille de prix : liseré clair, reflets en diagonale qui glissent de temps en temps
+-- (Juice.glass), couleurs plus vives. À appeler après Cartoon.corner, avant Cartoon.paint et les textes.
+function Cartoon.glass(gui: GuiObject)
+	local glass = Instance.new("Frame")
+	glass.Name = "Glass"
+	glass.BackgroundColor3 = Color3.new(1, 1, 1)
+	glass.BorderSizePixel = 0
+	glass.Position = UDim2.fromOffset(2, 2)
+	glass.Size = UDim2.new(1, -4, 1, -4)
+	local corner = gui:FindFirstChildOfClass("UICorner")
+	if corner then
+		corner:Clone().Parent = glass
+	end
+	local streaks = Instance.new("UIGradient")
+	streaks.Name = "Streaks"
+	streaks.Rotation = 22
+	streaks.Transparency = STREAKS
+	streaks.Parent = glass
+	local rim = Cartoon.outline(glass, 1.6, Color3.new(1, 1, 1))
+	local fade = Instance.new("UIGradient")
+	fade.Rotation = 90
+	fade.Transparency = RIM
+	fade.Parent = rim
+	glass:GetAttributeChangedSignal("Dull"):Connect(function()
+		local dull = glass:GetAttribute("Dull") == true
+		glass.BackgroundTransparency = if dull then 1 else 0
+		rim.Transparency = if dull then 0.65 else 0
+	end)
+	glass.Parent = gui
+	Juice.glass(gui, streaks)
+end
+
+-- Bouton cartoon : dégradé avec relief et vitre, coins arrondis, contour, texte contouré dans un enfant « Label »
 -- (un UIStroke ne peut pas entourer à la fois le cadre et le texte d'un même bouton).
 function Cartoon.button(parent: Instance, name: string, value: string, pair: Pair, maxSize: number?): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.Text = ""
-	b.AutoButtonColor = true
 	b.BorderSizePixel = 0
 	b.Parent = parent
-	Cartoon.paint(b, pair, true)
 	Cartoon.corner(b, UDim.new(0.25, 0))
 	Cartoon.outline(b, 3)
-	local l = Cartoon.label(b, "Label", value, maxSize or 22)
+	Cartoon.glass(b)
+	Cartoon.paint(b, pair, true)
+	local l = Cartoon.label(b, "Label", value, (maxSize or 22) * 1.25)
+	local stroke = l:FindFirstChildOfClass("UIStroke")
+	if stroke then -- contour épais, en part de la taille des lettres
+		stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+		stroke.Thickness = 0.12
+	end
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Position = UDim2.fromScale(0.5, 0.44) -- un peu haut : la bande du relief est en bas
 	l.Size = UDim2.fromScale(0.86, 0.56)
+	Juice.button(b) -- s'enfonce, rebondit, s'éclaire
 	return b
+end
+
+-- Pose une icône à gauche du texte d'un bouton (Cartoon.button), quelles que soient ses proportions.
+-- `size` : hauteur de l'icône en part de celle du bouton ; elle dépasse un peu, comme un autocollant.
+function Cartoon.withIcon(b: TextButton, icon: ImageLabel, size: number?)
+	local height = size or 1
+	local label = b:FindFirstChild("Label") :: TextLabel
+	label.Parent = nil
+	icon.Parent = b
+	label.Parent = b -- après l'icône : le texte passe dessus
+	icon.ZIndex = b.ZIndex
+	icon.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	local fitted = 0
+	local function fit()
+		local pixels = b.AbsoluteSize
+		local shape = pixels.Y / math.max(pixels.X, 1)
+		if pixels.Y < 12 or math.abs(shape - fitted) < fitted * 0.1 then
+			return -- pas encore à l'écran, ou seulement en train de grossir
+		end
+		fitted = shape
+		local width = math.min(height * shape, 0.4) -- part de la largeur
+		icon.Size = UDim2.fromScale(width / shape, width / shape)
+		icon.Position = UDim2.fromScale(0.02 + width / 2, 0.45)
+		label.Position = UDim2.fromScale((0.03 + width + 0.95) / 2, 0.44)
+		label.Size = UDim2.fromScale(0.92 - width, label.Size.Y.Scale)
+	end
+	fit()
+	b:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 end
 
 -- Texte du Label d'un bouton fait par Cartoon.button.
@@ -184,6 +297,16 @@ function Cartoon.header(window: GuiObject, height: number, radius: number): Fram
 	line.AnchorPoint = Vector2.new(0, 1)
 	line.Size = UDim2.new(1, 0, 0, 3)
 	return header
+end
+
+-- Titre du bandeau : un peu penché, il remplit la hauteur. `width` en part du bandeau.
+function Cartoon.title(header: Instance, value: string, x: number, width: number): TextLabel
+	local title = Cartoon.label(header, "Title", value, 52, nil, 3.5)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Position = UDim2.fromScale(x, 0.08)
+	title.Size = UDim2.fromScale(width, 0.8)
+	title.Rotation = -2
+	return title
 end
 
 return Cartoon

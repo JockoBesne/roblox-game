@@ -436,6 +436,8 @@ return {
 		Secret = "???",
 		SecretDescription = "Hidden trophy: unlock it to find out",
 		Locked = "NOT UNLOCKED YET",
+		Unlocked = "TROPHY UNLOCKED!", -- bandeau quand un succès tombe
+		New = "NEW!", -- pas encore regardé
 		Wear = "WEAR TITLE",
 		Remove = "REMOVE TITLE",
 		Tiers = { Bronze = "BRONZE", Silver = "SILVER", Gold = "GOLD", Aura = "LEGENDARY", Hidden = "HIDDEN" },
@@ -515,6 +517,7 @@ return {
 		TitlesHint = "Wear a title under your name",
 		NoBadges = "Play a Cup to earn your first trophies!",
 		NoTitle = "NO TITLE",
+		LevelsToGo = "%d levels to go", -- prochaine bordure
 		Level = "LVL %d",
 		-- Hexagone : 4 pointes montent avec le niveau, 2 avec les records
 		Axes = {
@@ -529,6 +532,7 @@ return {
 		ComboBoost = "x%s  +%d/%d", -- meilleur combo, puis points en plus par esquive (un tous les 100 niveaux)
 		WaveShort = "Wave %d",
 		HexHint = "Level up to make it grow: +%d%% at level %d",
+		Sections = { Records = "RECORDS", Cups = "CUPS", Moves = "MOVES", Collection = "COLLECTION" }, -- familles de chiffres
 		Stats = {
 			Cups = "Cups played",
 			Wins = "Wins",
