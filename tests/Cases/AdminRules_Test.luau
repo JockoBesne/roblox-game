@@ -24,8 +24,8 @@ return function(t)
 		expect.truthy(valid("ball", "Fast"))
 		expect.truthy(valid("message", "Salut à tous"))
 		expect.truthy(valid("kick", -1))
-		expect.truthy(valid("coins", 1000))
-		for _, amount in { 1001, 0, -5, 1.5, 0 / 0, math.huge, "100" } do
+		expect.truthy(valid("coins", 10000))
+		for _, amount in { 10001, 0, -5, 1.5, 0 / 0, math.huge, "100" } do
 			expect.equal(valid("coins", amount), false)
 		end
 		expect.truthy(valid("jump", 25))
