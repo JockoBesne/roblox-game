@@ -15,7 +15,6 @@
 -- Aperçu : un sosie du personnage, vu à travers un trou de la fenêtre ou en plein écran (Controllers/CharacterStage),
 -- rejoue l'objet choisi en boucle.
 
-local ContentProvider = game:GetService("ContentProvider")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local GuiService = game:GetService("GuiService")
@@ -28,6 +27,7 @@ local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local Images = require(script.Parent.Images)
 local ItemFilms = require(script.Parent.ItemFilms)
 local Juice = require(script.Parent.Juice)
 local Reward = require(script.Parent.Reward)
@@ -261,7 +261,7 @@ function Shop.start()
 		photo.Image = id
 		table.insert(photos, photo)
 	end
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, photos)
+	task.spawn(Images.load, photos)
 	task.spawn(ItemFilms.preload)
 
 	local openButton = HubButtons.new(gui, "Shop", Texts.ShopTitle, Cartoon.YELLOW, compact)

@@ -3,10 +3,10 @@
 -- et les traînées ne se dessinent pas dans l'interface). Un film = une planche de 1024 px, 4 colonnes × 6 rangées,
 -- filmée dans Studio (art/boutique). Pas de init/start : sert à Shop, Profile et ChestOpening.
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local Images = require(script.Parent.Images)
 
 local COLUMNS, COUNT = 4, 24
 local CELL = Vector2.new(256, 170)
@@ -106,31 +106,7 @@ local POSTER_ORDER = string.split(
 
 local ItemFilms = {}
 
--- Une image ratée n'est jamais redemandée par Roblox : à chaque échec, on change son adresse, ce qui relance le téléchargement.
-local RETRY = 3 -- s avant le deuxième essai, puis de plus en plus (30 au plus)
-local tries: { [string]: number } = {}
-local failedAt: { [string]: number } = {}
-
-local function address(image: string): string
-	local try = tries[image]
-	local number = string.match(image, "%d+")
-	return if try and number then `https://www.roblox.com/asset/?id={number}&try={try}` else image
-end
-
--- À appeler régulièrement tant que l'image est attendue ; renvoie l'adresse à afficher.
-local function wanted(image: string): string
-	local status = ContentProvider:GetAssetFetchStatus(address(image))
-	if status == Enum.AssetFetchStatus.Failure or status == Enum.AssetFetchStatus.TimedOut then
-		local since = failedAt[image]
-		if not since then
-			failedAt[image] = os.clock()
-		elseif os.clock() - since >= RETRY * math.min((tries[image] or 0) + 1, 10) then
-			failedAt[image] = nil
-			tries[image] = (tries[image] or 0) + 1
-		end
-	end
-	return address(image)
-end
+local RETRY = 3 -- s avant de redemander ce qui a raté
 
 -- Télécharge tout d'avance, dans l'ordre de la boutique et un film à la fois : les images fixes, puis les films. Ce qui a raté
 -- est redemandé jusqu'à ce que ça marche. Appelé par la boutique au hub.
@@ -146,10 +122,8 @@ function ItemFilms.preload()
 	while #queue > 0 do
 		local missed = {}
 		for _, image in queue do
-			local photo = Instance.new("ImageLabel")
-			photo.Image = wanted(image)
-			ContentProvider:PreloadAsync({ photo })
-			if ContentProvider:GetAssetFetchStatus(photo.Image) ~= Enum.AssetFetchStatus.Success then
+			Images.load({ image })
+			if Images.failed(image) then
 				table.insert(missed, image)
 			end
 		end
@@ -202,9 +176,9 @@ function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel
 		while label.Parent do
 			local shown = near()
 			if shown and sheet then
-				poster.Image = wanted(sheet)
+				poster.Image = Images.wanted(sheet)
 			end
-			label.Image = if shown then wanted(film) else ""
+			label.Image = if shown then Images.wanted(film) else ""
 			if shown then
 				local step = math.floor(os.clock() * rate) + shift
 				local frame, flipped = step % COUNT, mirrors and step // COUNT % 2 == 1

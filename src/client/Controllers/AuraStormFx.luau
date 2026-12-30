@@ -9,12 +9,12 @@
 -- ciel : c'est le palier x250 du combo (Controllers/ComboFx).
 -- Images : art/cartes-bonus/effets/tempete.py, dans le style des trois autres légendaires.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
+local Images = require(script.Parent.Images)
 local Sounds = require(script.Parent.Sounds)
 
 local AuraStormFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -95,9 +95,8 @@ local function holder(name: string, size: Vector3): Part
 end
 
 -- Sans image, un Beam est un ruban blanc plein qui cacherait les balles : on ne l'allume pas (image vide ou refusée).
-local broken: { [string]: boolean } = {}
 local function drawable(image: string): boolean
-	return image ~= "" and not broken[image]
+	return image ~= "" and not Images.failed(image)
 end
 
 local function ribbon(parent: Part, image: string): (Beam, Attachment, Attachment)
@@ -445,9 +444,7 @@ function AuraStormFx.start()
 		end
 	end
 	task.spawn(function()
-		ContentProvider:PreloadAsync(list, function(id: string, status: Enum.AssetFetchStatus)
-			broken[id] = status ~= Enum.AssetFetchStatus.Success
-		end)
+		Images.load(list)
 	end)
 end
 

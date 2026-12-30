@@ -10,7 +10,6 @@
 -- Tout est remis en place dès que la phase quitte End. Le récap attend la fin (Config.Round.VictoryRecapDelay).
 -- Workspace.Arena.Decor (posé par blender/inferno.luau) : pièces ancrées Inferno_Vampire*, bras de Controllers/SixSeven.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,6 +20,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local Cartoon = require(script.Parent.Cartoon)
 local ComboFx = require(script.Parent.ComboFx)
 local Freeze = require(script.Parent.Freeze)
+local Images = require(script.Parent.Images)
 local Recap = require(script.Parent.Recap)
 local Settings = require(script.Parent.Settings)
 local SixSeven = require(script.Parent.SixSeven)
@@ -904,7 +904,7 @@ end
 
 function Mogged.start()
 	-- Chargées d'avance : la scène ne passe qu'une fois, sinon l'aura reste invisible.
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { FLAME, HAZE, STAR, GLOW, WAVE, SMOKE })
+	task.spawn(Images.load, { FLAME, HAZE, STAR, GLOW, WAVE, SMOKE })
 	-- EndsAt est publié en dernier : Phase et Won sont à jour. Joueur arrivé pendant la fin : pas de scène.
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") == "End" and ReplicatedStorage:GetAttribute("Won") == true then

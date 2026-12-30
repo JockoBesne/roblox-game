@@ -5,7 +5,6 @@
 -- il prend une carte au hasard. L'écran se ferme au choix ou à la fin de la pause. Affichage seulement. Style cartoon :
 -- cartes dessinées par Controllers/CardFace, animées par Controllers/CardReveal.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -20,6 +19,7 @@ local CardReveal = require(script.Parent.CardReveal)
 local Cartoon = require(script.Parent.Cartoon)
 local Flipbook = require(script.Parent.Flipbook)
 local Freeze = require(script.Parent.Freeze)
+local Images = require(script.Parent.Images)
 local Sounds = require(script.Parent.Sounds)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -443,7 +443,7 @@ function BonusCards.start()
 			table.insert(images, image)
 		end
 	end
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, images)
+	task.spawn(Images.load, images)
 	Net.onClient("BonusOffer", open)
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		if ReplicatedStorage:GetAttribute("Phase") ~= "Pause" then

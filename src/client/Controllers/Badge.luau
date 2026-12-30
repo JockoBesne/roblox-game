@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Cartoon = require(script.Parent.Cartoon)
+local Images = require(script.Parent.Images)
 local Juice = require(script.Parent.Juice)
 local PassArt = require(script.Parent.PassArt)
 
@@ -401,6 +402,10 @@ function Badge.new(
 		end
 	end)
 	return holder
+end
+
+function Badge.start() -- planches des succès : prêtes avant d'ouvrir le profil ou d'annoncer un succès
+	Images.load({ FRAMES, DRAWINGS, HIDDEN })
 end
 
 return Badge

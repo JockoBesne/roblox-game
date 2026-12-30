@@ -10,7 +10,6 @@
 -- 3. Retour au hub : menus, cadeau du jour (Controllers/GiftMenu), flèches jusqu'au premier départ.
 -- Tutorial.play() le rejoue depuis l'aide (Controllers/HelpMenu). L'écran est dans Controllers/TutorialView.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
@@ -27,6 +26,7 @@ local Dash = require(script.Parent.Dash)
 local Figures = require(script.Parent.Figures)
 local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
+local Images = require(script.Parent.Images)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -507,7 +507,7 @@ function Tutorial.start()
 	if not source then
 		giveUp("stade introuvable")
 	elseif player:GetAttribute("Tutorial") == 0 then
-		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { source }) -- prêt quand il arrive au portail
+		task.spawn(Images.load, { source }) -- prêt quand il arrive au portail
 	end
 
 	local showMenus: (() -> ())? = nil

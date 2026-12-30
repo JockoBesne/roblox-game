@@ -5,7 +5,6 @@
 --   le survol de la caméra (Controllers/Cinematic) ;
 -- - 1re arène (Lobby) : pas de trou noir, seulement le nom pendant le survol d'arrivée.
 
-local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
@@ -15,6 +14,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local ArenaTitle = require(script.Parent.ArenaTitle)
 local Arenas = require(script.Parent.Arenas)
 local BlackHole = require(script.Parent.BlackHole)
+local Images = require(script.Parent.Images)
 local Music = require(script.Parent.Music)
 local PortalWindow = require(script.Parent.PortalWindow)
 local Sounds = require(script.Parent.Sounds)
@@ -200,7 +200,7 @@ function Transition.start()
 	greet()
 	ArenaTitle.preload() -- sert en premier, dès l'arrivée
 	BlackHole.preload()
-	ContentProvider:PreloadAsync({ PortalWindow.SHEET })
+	Images.load({ PortalWindow.SHEET })
 end
 
 return Transition
