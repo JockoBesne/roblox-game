@@ -32,6 +32,7 @@ local OTHER_GHOST_STEP = 1 / 8 -- secondes entre deux images rémanentes d'un au
 local STYLE_FADE = 1.5 -- secondes gardées après la figure pour les effets d'un style (le plus long dure 1,25 s)
 local OWN_HERO_OPACITY = 0.3 -- opacité du grand final sur son propre écran : on doit voir les balles à travers
 local SHADOW_FADE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local SHEATHE = TweenInfo.new(0.2) -- l'arme disparaît de la main
 local GHOST_HOLD = 0.06 -- secondes où la silhouette reste figée avant de s'effacer
 local GHOST_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -245,6 +246,7 @@ end
 type Dressing = {
 	burst: (moment: string, wait: number?) -> (),
 	air: (on: boolean) -> (),
+	sheathe: () -> (),
 	finish: () -> (),
 	hasTrail: boolean,
 }
@@ -283,6 +285,7 @@ local function dress(
 	local points: { Attachment } = {}
 	local ribbons: { any } = {} -- Trail ou Beam
 	local shadow: Highlight? = nil -- silhouette du corps en vol
+	local weapons: { BasePart } = {} -- tenues du Saut au Releve ; leur CFrame est leur place dans la main
 	local hasTrail = false
 	for _, child in copy:GetChildren() do
 		local only = child:GetAttribute("Figure")
@@ -300,6 +303,17 @@ local function dress(
 			table.insert(points, child)
 			if own and child.Name == "Hero" then
 				fadeHero(child)
+			end
+		elseif child:IsA("BasePart") then
+			local part = child:GetAttribute("Part")
+			local hand = if typeof(part) == "string" then bodyPart(character, part) else nil
+			if hand then
+				local weld = Instance.new("Weld")
+				weld.Part0, weld.Part1, weld.C0 = hand, child, child.CFrame
+				weld.Parent = child
+				table.insert(weapons, child)
+			else
+				child:Destroy() -- sans main pour la tenir, elle tomberait dans le décor
 			end
 		elseif child:IsA("Trail") or child:IsA("Beam") then
 			hasTrail = hasTrail or child:IsA("Trail")
@@ -343,6 +357,11 @@ local function dress(
 			for _, ribbon in ribbons do
 				ribbon.Enabled = on
 			end
+			if on then
+				for _, weapon in weapons do
+					weapon.Transparency = 0
+				end
+			end
 			local body = shadow
 			if body and on then
 				body.Enabled = true
@@ -356,6 +375,11 @@ local function dress(
 			each("Along", function(emitter)
 				emitter.Enabled = on
 			end)
+		end,
+		sheathe = function()
+			for _, weapon in weapons do
+				TweenService:Create(weapon, SHEATHE, { Transparency = 1 }):Play()
+			end
 		end,
 		finish = function() -- on laisse les dernières particules finir leur vie
 			Debris:AddItem(copy, STYLE_FADE)
@@ -422,7 +446,8 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local ghostStep = if not own then OTHER_GHOST_STEP elseif figure == "JumpOverCourt" then 1 / 16 else 1 / 10
 	local ghostTransparency = if figure == "JumpOverCourt" then 0.35 else 0.45
 	if model then -- figure de la boutique : c'est le geste qu'on doit voir, les images rémanentes passent devant la caméra
-		ghostStep, ghostTransparency = OTHER_GHOST_STEP, 0.72
+		ghostStep = if model:GetAttribute("NoGhosts") then math.huge else OTHER_GHOST_STEP
+		ghostTransparency = 0.72
 	end
 
 	local inAir = false
@@ -518,6 +543,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 			down = true
 			hero()
 		end)
+		on("Releve", dressing.sheathe)
 		table.insert(connections, owner:GetAttributeChangedSignal("Combo"):Connect(hero))
 		table.insert(
 			connections,
@@ -550,6 +576,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 		setRibbons(false)
 		if dressing then
 			dressing.air(false)
+			dressing.sheathe()
 			dressing.finish()
 		end
 		for _, trail in ribbons do

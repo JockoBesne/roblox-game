@@ -9,17 +9,22 @@ Contrat lu par Controllers/FigureFx (repères de l'animation : Saut = le pied qu
     attribut Figure = seulement pour cette figure (JumpOverCourt ou RoueSautee) ;
   ParticleEmitter, attributs EmitCount et EmitDelay (secondes après l'éclat) ;
   Folder, attribut SnapDelay : à la fin de la roue, Arrival attend ce temps (il claque des doigts) ;
+  attribut NoGhosts : pas de copies du corps en vol ;
   Highlight : silhouette du corps, allumée au Saut, qui s'efface à l'Impact ;
-  Trail et Beam : allumés du Saut à l'Impact.
+  Trail et Beam : allumés du Saut à l'Impact ;
+  Part (arme), attribut Part = la main qui la tient, CFrame = sa place dans cette main : visible du Saut au Releve.
 Échelle : commun = ses rubans ; rare = + pendant le saut, réception et esquive ; épique = + départ et final ; légendaire et mythique = + le sol.
 Règle : le joueur doit toujours voir les balles. En l'air, rien de plein au milieu, moins de 0,4 s ; le grand final est derrière le corps,
 et FigureFx rend ses grandes images (immobiles, face à la caméra) transparentes sur l'écran de celui qui fait la figure."""
 import json
+import math
 import os
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 IMAGES = json.load(open(os.path.join(ICI, "images.json"), encoding="utf-8"))  # nom du dessin -> adresse Roblox
 SOL = -2.85
+# Studio recentre un objet publié : on lui rend sa place (milieu de armes.py). Nos fichiers d'essai gardent la leur.
+CENTRES = {n: c if "assetid" in IMAGES.get(n, "") else (0, 0, 0) for n, c in {"Lance": (0, 0, -0.675), "Estoc": (0, 0, -1.365)}.items()}
 CLAQUE = ((0, 0), (0.82, 0), (1, 1))  # net jusqu'au bout
 
 
@@ -91,11 +96,25 @@ def lien(classe, part, a, b, props, part2=None):
             {"name": classe, "className": classe, "attributes": {"Rojo_Target_Attachment0": i, "Rojo_Target_Attachment1": j}, "properties": dict(props, Enabled=False, LightInfluence=0)}]
 
 
-def ruban(part, a, b, c, c2=None, vie=0.3, img="RubanSoie1", br=1.4, le=0.25, fin=0.35, **plus):
+def ruban(part, a, b, c, c2=None, vie=0.3, img="RubanSoie1", br=1.4, le=0.25, fin=0.35, part2=None, **plus):
     """Ruban qui suit une main ou un pied, entre deux points de cette partie."""
     return lien("Trail", part, a, b, {
         "Texture": IMAGES[img], "TextureMode": "Stretch", "Lifetime": vie, "Color": degrade(c, c2), "Brightness": br, "LightEmission": le, "FaceCamera": False, "MinLength": 0.05,
-        "Transparency": suite(((0, 0), (0.6, 0.1), (1, 1))), "WidthScale": suite(((0, 1), (1, fin))), **plus})
+        "Transparency": suite(((0, 0), (0.6, 0.1), (1, 1))), "WidthScale": suite(((0, 1), (1, fin))), **plus}, part2)
+
+
+def arme(nom, vers, figure, glisse=0, part="RightHand"):
+    """Objet de armes.py tenu dans une main ; vers = où va la pointe, dans le repère de la main ; glisse = plus loin vers la pointe."""
+    z = [-x / math.hypot(*vers) for x in vers]
+    croix = lambda a, b: [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    x = croix((0, 1, 0) if abs(z[1]) < 0.9 else (1, 0, 0), z)
+    x = [v / math.hypot(*x) for v in x]
+    y = croix(z, x)
+    place = [-0.1 * (i == 1) - z[i] * glisse for i in range(3)]
+    return [{"name": nom, "className": "Part", "attributes": {"Part": part, "Figure": figure},
+             "properties": {"Size": [0.2, 0.2, 0.2], "CFrame": {"CFrame": {"position": [round(v, 4) for v in place], "orientation": [[round(x[i], 5), round(y[i], 5), round(z[i], 5)] for i in range(3)]}},
+                            "CanCollide": False, "CanTouch": False, "CanQuery": False, "Massless": True, "Transparency": 1, "Material": "SmoothPlastic"},
+             "children": [{"name": "Forme", "className": "SpecialMesh", "properties": {"MeshType": "FileMesh", "MeshId": IMAGES[nom], "TextureId": IMAGES["Armes1"], "Offset": list(CENTRES[nom])}}]}]
 
 
 def mains(c, c2=None, gauche=None, gauche2=None, large=0.34, **q):
@@ -114,8 +133,8 @@ def onde(nom, c, taille, vie=0.36, n=1, **q):
     return E(nom, "OndeChoc1", n=n, vie=(vie, vie), taille=((0, 0.6), (0.4, taille * 0.76), (1, taille)), plat=True, grille=4, c=c, rot=(-180, 180), **{"z": 0.6, "br": 2.5, "le": 0.5, **q})
 
 
-def nuage(c, **q):
-    return dict(dict(img="BrumeRare1", grille=4, ips=14, rot=(-180, 180), rs=(-80, 80), c=c, vie=(0.3, 0.5), vit=(5, 10), etal=(0, 180), drag=5, taille=((0, 0.45), (1, 1.2)), transp=((0, 0.2), (0.5, 0.4), (1, 1))), **q)
+def nuage(c, c2=None, **q):
+    return dict(dict(c2=c2, img="BrumeRare1", grille=4, ips=14, rot=(-180, 180), rs=(-80, 80), c=c, vie=(0.3, 0.5), vit=(5, 10), etal=(0, 180), drag=5, taille=((0, 0.45), (1, 1.2)), transp=((0, 0.2), (0.5, 0.4), (1, 1))), **q)
 
 
 # ------------------------------------------------------------------ COMMUNS : rien que des rubans et leur couleur
@@ -232,6 +251,67 @@ def surfeur():  # une planche de lumière sous les pieds, des embruns et de peti
     ])
 
 
+def pour(figure, enfants):
+    """Réserve ces enfants à une des deux figures."""
+    for x in enfants:
+        x.setdefault("attributes", {})["Figure"] = figure
+    return enfants
+
+
+SANS_FANTOMES = {"NoGhosts": True}  # le geste seul : pas de copies du corps derrière lui
+
+
+def valkyrie():  # une image par figure : elle plane lance en avant, ou tourne ailes ouvertes ; la lance finit toujours plantée
+    ACIER, FROID, OR = "eaf4ff", "7fc4ff", "ffe0a0"
+    plume = dict(img="PlumeAcier1", grille=2, fixe=True, br=1.25, le=0.1, rot=(-180, 180), rs=(-140, 140), transp=((0, 0), (0.7, 0), (1, 1)), drag=2.2, acc=-5, vie=(0.55, 0.95), taille=((0, 0.5, 0.15), (1, 0.4, 0.12)))
+    aile = lambda t, **q: dict(dict(img="AilesAcier1", grille=4, n=1, rot=(0, 0), br=1.2, le=0.05, transp=CLAQUE, taille=((0, t), (1, t))), **q)
+    plante = lambda x, z, fig: [  # la lance entre dans le sol
+        point("Arrival", (x, SOL, z), [
+            E("Fissures", "FissureSol1", n=1, vie=(0.95, 0.95), taille=((0, 0.8), (0.07, 3.1), (1, 3.2)), plat=True, z=0.4, rot=(-180, 180), transp=((0, 0), (0.6, 0), (1, 1))),
+            onde("Onde", FROID, 5.2, 0.4)], figure=fig),
+        point("Arrival", (x, -2.4, z), [
+            E("Etoile", "EclatDiamant1", n=1, vie=(0.24, 0.24), taille=((0, 3), (0.25, 2.4), (1, 0.05)), c="ffffff", c2=FROID, br=3, le=0.8, z=1.2),
+            E("Plumes", n=5, **dict(plume, vit=(8, 15), etal=(50, 180), vers="Top"))], figure=fig)]
+    lance = arme("Lance", (0, -1, 0), "JumpOverCourt") + arme("Lance", (1, 0, 0), "RoueSautee", glisse=-1.6)
+    return ("d6ecff", "eaf4ff", lance + pieds(ACIER, "4f8fd8", large=0.26, vie=0.2) + [
+        point("Start", (0, 1.3, 0.3), [E("Ailes", suit=True, **aile(4.3, vie=(0.72, 0.72), z=-1.1))]),
+        point("Start", (0, SOL, 0), [onde("Onde", FROID, 3.6)]),
+        point("Along", (0, 0, 0.3), [E("Plumes", rate=6, **dict(plume, vit=(1, 3), etal=180, vie=(0.4, 0.65)))]),
+        *plante(1.8, -3.0, "JumpOverCourt"), *plante(2.8, 0, "RoueSautee"),
+        point("Dodge", (0, -0.1, 0), [  # une aile de lames se referme devant la balle
+            E("Bouclier", "OndeChoc1", suit=True, n=1, vie=(0.3, 0.3), taille=((0, 0.8), (1, 3.4)), grille=4, c="d8efff", br=3, le=0.5, z=-0.6, rot=(-180, 180)),
+            E("Plumes", n=5, **dict(plume, vit=(9, 15), etal=180, drag=4))]),
+        point("Hero", (0, 2.7, 0.5), [  # les grandes ailes, et la lumière derrière elles
+            E("Gloire", "SoleilRoyal1", n=1, vie=(0.95, 0.95), taille=((0, 1.5), (0.14, 5.6), (1, 6.2)), c=OR, br=1.6, le=0.35, z=-3.4, rs=(30, 30), transp=((0, 0.2), (0.6, 0.35), (1, 1))),
+            E("GrandesAiles", suit=True, **aile(8.2, vie=(1.25, 1.25), z=-2.4, br=1.3))]),
+        point("Hero", (0, SOL, 0), [onde("GrandeOnde", "cfe9ff", 9.5, 0.6)]),
+    ], SANS_FANTOMES)
+
+
+def matador():  # la cape est un vrai drap tenu à deux mains, ou l'épée un trait ; aux dizaines de combo, le taureau charge
+    SANG, NUIT, OR = "e0141f", "3a0208", "ffd070"
+    passe = lambda t, **q: dict(dict(img="CapeSang1", grille=4, n=1, vie=(0.5, 0.5), taille=((0, t), (1, t)), transp=CLAQUE, br=1.25, le=0.05), **q)
+    petale = dict(img="PetaleRare1", grille=4, ips=22, c="d3101c", c2="6a040c", br=1.2, rot=(-180, 180), rs=(-200, 200), transp=((0, 0), (0.75, 0), (1, 1)), drag=3, acc=-7, taille=((0, 0.2), (0.15, 0.4, 0.12), (1, 0.32, 0.1)))
+    drap = dict(img="DrapSang1", br=1.15, le=0, fin=0.85, Transparency=suite(((0, 0), (0.75, 0), (1, 1))))
+    cape = pour("JumpOverCourt", ruban("LeftHand", (-0.3, -0.1, 0), (0.3, -0.1, 0), "ffffff", "9a9a9a", vie=0.1, part2="RightHand", **drap))  # d'une main à l'autre
+    flot = pour("RoueSautee", ruban("LeftHand", (-0.1, 0, 0), (-0.4, -1.35, 0.3), "ffffff", "9a9a9a", vie=0.15, **drap))
+    return ("ff4a4a", "7a0c14", arme("Estoc", (0, -1, 0), "RoueSautee") + cape + flot + [
+        point("Start", (0, SOL, 0), [onde("Onde", SANG, 3.3)]),
+        point("Along", (0, 0, 0.2), [E("Petales", rate=8, vie=(0.4, 0.65), vit=(1, 4), etal=180, **petale)]),
+        point("Arrival", (0, SOL, 0), [onde("OndeSombre", NUIT, 5.8, 0.46, z=0.45, br=1, le=0), onde("Onde", SANG, 5)]),
+        point("Arrival", (0, -2.3, 0), [E("Petales", n=8, vie=(0.6, 1), vit=(9, 16), etal=(45, 180), vers="Top", **petale)]),
+        point("Arrival", (0, 0.2, 0.2), [E("Cape", suit=True, **passe(3.6, vie=(0.62, 0.62), z=-1, rot=(200, 200)))], "UpperTorso", figure="JumpOverCourt"),
+        point("Arrival", (3.6, 0, -4.2), [E("Pointe", "EclatDiamant1", n=1, vie=(0.26, 0.26), taille=((0, 2.6), (0.25, 2), (1, 0.05)), c="fff1d0", br=3.5, le=0.8, z=1)], figure="RoueSautee"),
+        point("Dodge", (0, 0.1, 0), [  # olé
+            E("Bouclier", "OndeChoc1", suit=True, n=1, vie=(0.3, 0.3), taille=((0, 0.8), (1, 3.4)), grille=4, c="ff5a4a", br=3, le=0.5, z=-0.6, rot=(-180, 180)), E("Petales", n=5, vie=(0.4, 0.7), vit=(8, 13), etal=180, **petale)]),
+        point("Hero", (0, 2.4, 0.6), [
+            E("Fumee", "FumeeCendre1", n=3, vie=(0.9, 1.25), taille=((0, 1.5), (0.2, 4.6), (1, 6.4)), grille=4, c="5a1416", c2="140506", br=1, z=-3.6, rot=(-180, 180), vit=(1, 3), etal=180, transp=((0, 0.5), (0.12, 0.1), (0.6, 0.25), (1, 1))),
+            E("Taureau", "Taureau1", suit=True, n=1, vie=(1.15, 1.15), taille=((0, 4.4), (0.2, 5.6), (0.75, 6), (1, 7.4)), transp=((0, 0.4), (0.08, 0), (0.72, 0), (1, 1)), grille=4, br=1.35, le=0.05, z=-2.8),
+            E("Braises", n=12, **gouttes(c="ffd9a0", c2="ff3a14", br=3, le=0.9, acc=5, vit=(8, 18), z=-2.4, vie=(0.5, 0.95)))]),
+        point("Hero", (0, SOL, 0), [onde("GrandeOnde", "ff3a2a", 9.5, 0.58, br=3)]),
+    ], SANS_FANTOMES)
+
+
 # ------------------------------------------------------------------ LÉGENDAIRE : + les griffes creusent le sol
 def tigre():
     GLACE, BLEU = "e6f6ff", "3a9dff"
@@ -306,7 +386,7 @@ def eclipse():
 
 
 STYLES = {"Shinobi": shinobi, "FreeRunner": free_runner, "BBoy": bboy, "PerfectTen": perfect_ten, "CrashDummy": crash_dummy,
-          "MartialSpirit": martial, "PrimaDonna": prima, "ZeroGravity": gravite, "Showstopper": showstopper, "SkySurfer": surfeur, "TigerInstinct": tigre, "TotalEclipse": eclipse}
+          "MartialSpirit": martial, "PrimaDonna": prima, "ZeroGravity": gravite, "Showstopper": showstopper, "SkySurfer": surfeur, "TigerInstinct": tigre, "TotalEclipse": eclipse, "Valkyrie": valkyrie, "Matador": matador}
 
 if __name__ == "__main__":
     dossier = os.path.join(ICI, "..", "..", "assets", "Cosmetics", "Figures")
@@ -316,8 +396,8 @@ if __name__ == "__main__":
         modele = {"className": "Folder", "attributes": {"Color": {"Color3": rgb(c)}, "GhostColor": {"Color3": rgb(ombre)}, **(plus[0] if plus else {})}, "children": enfants}
         json.dump(modele, open(os.path.join(dossier, nom + ".model.json"), "w", encoding="utf-8", newline="\n"), indent="\t")
         compte = {}
-        for a in enfants:
+        for a in (a for a in enfants if a["className"] == "Attachment"):
             for e in a.get("children", ()):
                 compte[a["name"]] = compte.get(a["name"], 0) + e.get("attributes", {}).get("EmitCount", 0) + e["properties"]["Rate"] * 0.6
-        rubans = sum(a["className"] != "Attachment" for a in enfants)
+        rubans = sum(a["className"] in ("Trail", "Beam") for a in enfants)
         print(f"{nom:14} {rubans} rubans, " + (", ".join(f"{k} {v:.0f}" for k, v in compte.items()) or "aucune particule"))
