@@ -200,7 +200,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://112114923825317",
 						"Lifetime": {
 							"NumberRange": [
 								0.5,
@@ -860,7 +860,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 17,
-						"Texture": "",
+						"Texture": "rbxassetid://112114923825317",
 						"Lifetime": {
 							"NumberRange": [
 								0.42,
@@ -1855,7 +1855,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://112114923825317",
 						"Lifetime": {
 							"NumberRange": [
 								0.7,
