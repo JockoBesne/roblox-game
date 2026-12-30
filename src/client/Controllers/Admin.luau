@@ -14,6 +14,10 @@ local Cartoon = require(script.Parent.Cartoon)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PhoenixFx = require(script.Parent.PhoenixFx)
 local Place = require(ReplicatedStorage.Shared.Place)
+local PortalTour = require(script.Parent.PortalTour)
+local Sounds = require(script.Parent.Sounds)
+local Texts = require(ReplicatedStorage.Shared.Texts)
+local Tutorial = require(script.Parent.Tutorial)
 
 local MESSAGE_TIME = 6 -- secondes à l'écran
 local HIDE_EVERY = 0.2 -- secondes entre deux passages : aura ou accessoire arrivé après coup
@@ -44,6 +48,9 @@ end
 local function onShow(kind: string, value: any)
 	if kind == "message" then
 		Announcer.show(value, MESSAGE_TIME, Cartoon.VIOLET)
+	elseif kind == "coins" then
+		Announcer.show(string.format(Texts.ChestRefund, value), 3)
+		Sounds.play("Level")
 	elseif kind == "party" then
 		party(value)
 	elseif kind == "phoenix" and value and value.Character then
@@ -104,6 +111,34 @@ local function hideAdmins()
 	end
 end
 
+local guiding = false -- parcours du nouveau joueur en cours (flèches jusqu'au portail, tuto, première partie)
+
+-- Menu admin, au hub : rejoue le début du jeu. nil : le tuto seul ; 0 : comme un nouveau joueur ; 2 : la visite des portails.
+local function replay(stage: number?)
+	local me = Players.LocalPlayer
+	if me:GetAttribute("InTutorial") == true or me:GetAttribute("InQueue") == true then
+		return
+	elseif not stage then
+		Tutorial.play()
+		return
+	end
+	Net.fireServer("Admin", "tutorial", stage)
+	local limit = os.clock() + 5
+	while me:GetAttribute("Tutorial") ~= stage do
+		if os.clock() > limit then
+			return
+		end
+		task.wait()
+	end
+	if stage == 2 then
+		PortalTour.start()
+	elseif not guiding then
+		guiding = true
+		Tutorial.start()
+		guiding = false
+	end
+end
+
 function Admin.start()
 	Net.onClient("AdminShow", onShow)
 	task.spawn(hideAdmins)
@@ -117,6 +152,7 @@ function Admin.start()
 				Cartoon = Cartoon,
 				parent = playerGui,
 				match = Place == "Match",
+				replay = replay,
 				ask = function(name: string, value: any)
 					Net.fireServer("Admin", name, value)
 				end,

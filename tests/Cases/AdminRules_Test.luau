@@ -23,7 +23,17 @@ return function(t)
 		expect.truthy(valid("ball", "Fast"))
 		expect.truthy(valid("message", "Salut à tous"))
 		expect.truthy(valid("kick", -1))
-		expect.equal(valid("coins", 1000), false)
+		expect.truthy(valid("coins", 1000))
+		for _, amount in { 1001, 0, -5, 1.5, 0 / 0, math.huge, "100" } do
+			expect.equal(valid("coins", amount), false)
+		end
+		expect.truthy(valid("jump", 25))
+		expect.equal(valid("jump", 26), false)
+		expect.truthy(valid("card", "Phoenix"))
+		expect.equal(valid("card", "Nuke"), false)
+		expect.truthy(valid("tutorial", 0))
+		expect.equal(valid("tutorial", 3), false)
+		expect.equal(valid("nuke", nil), false)
 		expect.equal(valid(nil), false)
 		expect.equal(valid("god", 1), false)
 		expect.equal(valid("god", true, 1), false)
@@ -57,5 +67,27 @@ return function(t)
 			local waiting = state(phase)
 			expect.equal(RoundRules.skip(waiting, 30), waiting)
 		end
+	end)
+
+	t.test("aller à une vague : sur place dans la même arène, sinon par le trou noir", function()
+		local function state(phase, training)
+			return table.freeze({ phase = phase, wave = 3, endsAt = 50, won = false, arena = 1, training = training })
+		end
+		local same = RoundRules.jump(state("Wave"), 30, 5)
+		expect.equal(same.phase, "Intro")
+		expect.equal(same.wave, 5)
+		-- Le trou noir puis la découverte mènent à l'arène 5, vague 21.
+		local hole = RoundRules.jump(state("Wave"), 30, 21)
+		expect.equal(hole.phase, "Transition")
+		local counts = { players = 1, loaded = 1, alive = 1 }
+		local reveal = RoundRules.step(hole, hole.endsAt, counts)
+		expect.equal(reveal.arena, 5)
+		local intro = RoundRules.step(reveal, reveal.endsAt, counts)
+		expect.equal(intro.wave, 21)
+		for _, kept in { state("Lobby"), state("End"), state("Transition"), state("Wave", true) } do
+			expect.equal(RoundRules.jump(kept, 30, 21), kept)
+		end
+		local far = table.freeze({ phase = "Wave", wave = 12, endsAt = 50, won = false, arena = 3 })
+		expect.equal(RoundRules.jump(far, 30, 2), far)
 	end)
 end

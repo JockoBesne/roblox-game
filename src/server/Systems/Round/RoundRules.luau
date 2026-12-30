@@ -214,6 +214,22 @@ function RoundRules.skip(state: State, now: number): State
 	return if waiting then state else shortened(state, now)
 end
 
+-- Menu admin : aller à la vague `wave`, par le trou noir si elle se joue dans une autre arène. Sans effet à
+-- l'entraînement, hors d'une manche, ou pour revenir dans la 1re arène (le trou noir mène toujours à une suivante).
+function RoundRules.jump(state: State, now: number, wave: number): State
+	local c = Config.Round
+	if state.training or not RoundRules.isRunning(state.phase) then
+		return state
+	end
+	local arena = math.ceil(wave / c.WavesPerArena)
+	if arena == state.arena then
+		return phase(state, "Intro", wave, now + c.IntroDuration)
+	elseif arena < 2 or arena > #Config.Arena.Order then
+		return state
+	end
+	return moved(phase(state, "Transition", wave - 1, now + c.TransitionDuration), arena - 1)
+end
+
 -- Vrai pendant une manche (des joueurs sont dans l'arène).
 function RoundRules.isRunning(name: Types.Phase): boolean
 	return name == "Starting" or name == "Intro" or name == "Wave" or name == "Pause"
