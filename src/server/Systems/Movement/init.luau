@@ -128,6 +128,9 @@ local function keepOffField(player: Player, center: Vector3, radius: number)
 	end
 end
 
+-- Le serveur vient de déplacer ce joueur (menu admin) : ce n'est pas une triche.
+Movement.moved = restart
+
 function Movement.init()
 	local function onPlayerAdded(player: Player)
 		connections[player] = player.CharacterAdded:Connect(function()

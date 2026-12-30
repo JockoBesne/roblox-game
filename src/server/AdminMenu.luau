@@ -2,17 +2,25 @@
 -- Menu admin, exécuté chez l'admin : Systems/Admin copie ce module dans le PlayerGui des comptes de Testers seulement, et
 -- Controllers/Admin le lance. Il reste côté serveur pour que les autres joueurs ne le reçoivent jamais. Textes en
 -- français, sans traduction : seule l'équipe le voit.
--- Il ne fait que demander (kit.ask), sauf le vol, simulé ici comme tout déplacement.
+-- Il ne fait que demander (kit.ask), sauf le vol, simulé ici comme tout déplacement, et la caméra qui suit un joueur.
+-- Onglets : Moi (pouvoirs), Test, Partie (en partie seulement), Joueurs (modération), Tous (pièces, message, ambiance).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
-type Kit = { Cartoon: any, parent: Instance, match: boolean, ask: (name: string, value: any) -> () }
+type Kit = {
+	Cartoon: any,
+	parent: Instance,
+	match: boolean,
+	ask: (name: string, value: any) -> (),
+	replay: (stage: number?) -> (), -- début du jeu rejoué (hub)
+}
 
 local FLY_SPEED = 70 -- studs/s
 local MESSAGE_DELAY = 60 -- comme le serveur
+local MAX_COINS = 1000 -- comme le serveur (AdminRules)
 
 local me = Players.LocalPlayer
 local stopFlying: (() -> ())? = nil
@@ -113,7 +121,7 @@ return function(kit: Kit)
 	window.Visible = false
 	window.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(330, 520)
+	limit.MaxSize = Vector2.new(370, 540)
 	limit.Parent = window
 	Cartoon.paint(window, Cartoon.WINDOW)
 	Cartoon.corner(window, UDim.new(0, 14))
@@ -121,33 +129,61 @@ return function(kit: Kit)
 
 	local normal = Cartoon.button(window, "Normal", "Redevenir joueur normal", Cartoon.GREEN, 20)
 	normal.Position = UDim2.fromOffset(10, 10)
-	normal.Size = UDim2.new(1, -66, 0, 40)
+	normal.Size = UDim2.new(1, -66, 0, 38)
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 20)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -10, 0, 10)
-	close.Size = UDim2.fromOffset(40, 40)
+	close.Size = UDim2.fromOffset(38, 38)
 
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "List"
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.Position = UDim2.fromOffset(10, 58)
-	list.Size = UDim2.new(1, -16, 1, -66)
-	list.ScrollBarThickness = 5
-	list.CanvasSize = UDim2.new()
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.Parent = window
-	local order = Instance.new("UIListLayout")
-	order.SortOrder = Enum.SortOrder.LayoutOrder
-	order.Padding = UDim.new(0, 6)
-	order.Parent = list
+	-- Onglets : une page défilante chacun. title, grid… remplissent la dernière page ouverte par `tab`.
+	local tabs = Instance.new("Frame")
+	tabs.Name = "Tabs"
+	tabs.BackgroundTransparency = 1
+	tabs.Position = UDim2.fromOffset(10, 56)
+	tabs.Size = UDim2.new(1, -20, 0, 34)
+	tabs.Parent = window
+	local tabOrder = Instance.new("UIListLayout")
+	tabOrder.FillDirection = Enum.FillDirection.Horizontal
+	tabOrder.HorizontalFlex = Enum.UIFlexAlignment.Fill
+	tabOrder.SortOrder = Enum.SortOrder.LayoutOrder
+	tabOrder.Padding = UDim.new(0, 5)
+	tabOrder.Parent = tabs
+	local shown = "Moi"
+	local page: ScrollingFrame
+	local function tab(name: string)
+		local list = Instance.new("ScrollingFrame")
+		list.Name = name
+		list.BackgroundTransparency = 1
+		list.BorderSizePixel = 0
+		list.Position = UDim2.fromOffset(10, 96)
+		list.Size = UDim2.new(1, -16, 1, -104)
+		list.ScrollBarThickness = 5
+		list.CanvasSize = UDim2.new()
+		list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		list.ScrollingDirection = Enum.ScrollingDirection.Y
+		list.Parent = window
+		local order = Instance.new("UIListLayout")
+		order.SortOrder = Enum.SortOrder.LayoutOrder
+		order.Padding = UDim.new(0, 6)
+		order.Parent = list
+		page = list
 
-	local count = 0
+		local b = Cartoon.button(tabs, name, name, Cartoon.BLUE, 16)
+		b.LayoutOrder = #tabs:GetChildren()
+		b.Size = UDim2.fromScale(0.1, 1)
+		b.Activated:Connect(function()
+			shown = name
+			update()
+		end)
+		table.insert(refresh, function()
+			list.Visible = shown == name
+			Cartoon.paint(b, if shown == name then Cartoon.YELLOW else Cartoon.BLUE, true)
+		end)
+	end
+
 	local function place(item: GuiObject)
-		count += 1
-		item.LayoutOrder = count
-		item.Parent = list
+		item.LayoutOrder = #page:GetChildren()
+		item.Parent = page
 	end
 	local function title(text: string)
 		local holder = Instance.new("Frame")
@@ -158,7 +194,7 @@ return function(kit: Kit)
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		place(holder)
 	end
-	local function grid(columns: number): Frame
+	local function grid(columns: number, parent: Instance?): Frame
 		local holder = Instance.new("Frame")
 		holder.BackgroundTransparency = 1
 		holder.Size = UDim2.new(1, -10, 0, 0)
@@ -168,7 +204,11 @@ return function(kit: Kit)
 		cells.CellPadding = UDim2.fromOffset(6, 6)
 		cells.CellSize = UDim2.new(1 / columns, -6, 0, 38)
 		cells.Parent = holder
-		place(holder)
+		if parent then
+			holder.Parent = parent
+		else
+			place(holder)
+		end
 		return holder
 	end
 	local function button(parent: Instance, text: string, pair: any, act: (TextButton) -> ()): TextButton
@@ -178,6 +218,27 @@ return function(kit: Kit)
 			act(b)
 		end)
 		return b
+	end
+	-- Un 2e appui dans les 3 secondes confirme. `question` : texte affiché entre les deux, nil = rien à confirmer.
+	local function sure(parent: Instance, text: string, pair: any, question: () -> string?, act: (TextButton) -> ())
+		local asked: string? = nil
+		return button(parent, text, pair, function(b)
+			local ask = question()
+			if ask == nil or ask == asked then
+				asked = nil
+				Cartoon.setText(b, text)
+				act(b)
+				return
+			end
+			asked = ask
+			Cartoon.setText(b, ask)
+			task.delay(3, function()
+				if asked == ask then
+					asked = nil
+					Cartoon.setText(b, text)
+				end
+			end)
+		end)
 	end
 	-- Interrupteur : vert quand c'est allumé.
 	local function switch(parent: Instance, text: string, isOn: () -> boolean, set: (boolean) -> ())
@@ -208,13 +269,34 @@ return function(kit: Kit)
 		end)
 		ReplicatedStorage:GetAttributeChangedSignal(attribute):Connect(update)
 	end
-	local function once(parent: Instance, text: string, name: string, value: any)
-		button(parent, text, Cartoon.VIOLET, function()
+	local function once(parent: Instance, text: string, name: string, value: any, pair: any)
+		button(parent, text, pair or Cartoon.VIOLET, function()
 			kit.ask(name, value)
 		end)
 	end
+	local function input(name: string, hint: string): TextBox
+		local box = Instance.new("TextBox")
+		box.Name = name
+		box.Size = UDim2.new(1, -16, 0, 38)
+		box.BackgroundColor3 = Color3.new(1, 1, 1)
+		box.TextColor3 = Cartoon.INK
+		box.PlaceholderText = hint
+		box.Text = ""
+		box.FontFace = Cartoon.FONT
+		box.TextSize = 16
+		box.TextWrapped = true
+		box.ClearTextOnFocus = false
+		Cartoon.corner(box, UDim.new(0, 8))
+		place(box)
+		return box
+	end
+	local function number(player: Player, name: string): number
+		local value = player:GetAttribute(name)
+		return if typeof(value) == "number" then value else 0
+	end
 
-	title("MOI")
+	tab("Moi")
+	title("POUVOIRS")
 	local mine = grid(2)
 	power(mine, "Mode dieu", "god")
 	power(mine, "Voler", "fly", function(on)
@@ -226,44 +308,219 @@ return function(kit: Kit)
 	end)
 	power(mine, "Super vitesse", "speed")
 	power(mine, "Invisible", "hide")
+	title("MA TAILLE")
 	local sizes = grid(4)
 	for index, text in { "Mini", "Normal", "Grand", "Géant" } do
 		once(sizes, text, "size", index)
 	end
 
-	title("FAIRE APPARAÎTRE")
+	tab("Test")
+	local showStats = false
 	if kit.match then
-		local effects = grid(2)
-		once(effects, "Pluie de balles", "rain")
-		once(effects, "Tempête d'aura", "storm")
-		once(effects, "Phénix", "phoenix")
-		once(effects, "Fête", "party")
+		title("MES CŒURS")
+		local hearts = grid(2)
+		once(hearts, "+1 vie", "life", me.UserId, Cartoon.GREEN)
+		once(hearts, "Prendre une balle", "hit", nil, Cartoon.RED)
+		title("PRENDRE UNE CARTE")
+		local BonusData = require(ReplicatedStorage.Shared.BonusData) :: any
+		local pairs_ =
+			{ Common = Cartoon.BLUE, Rare = Cartoon.GREEN, Epic = Cartoon.VIOLET, Legendary = Cartoon.YELLOW }
+		local cards = grid(2)
+		for _, rarity in { "Legendary", "Epic", "Rare", "Common" } do
+			for _, bonus in BonusData.list do
+				if bonus.rarity == rarity then
+					once(cards, bonus.name, "card", bonus.id, pairs_[rarity])
+				end
+			end
+		end
+		once(grid(1), "Retirer toutes mes cartes", "nocards", nil, Cartoon.RED)
+	else
+		title("DÉBUT DU JEU")
+		local start = grid(1)
+		local function again(text: string, stage: number?)
+			button(start, text, Cartoon.VIOLET, function()
+				window.Visible = false
+				task.spawn(kit.replay, stage)
+			end)
+		end
+		again("Rejouer le tuto")
+		again("Refaire l'arrivée d'un nouveau joueur", 0)
+		again("Revoir la visite des portails", 2)
+		title("CADEAUX")
+		once(grid(1), "Remettre le cadeau et les défis du jour", "daily")
+	end
+	title("ÉCRAN")
+	switch(grid(1), "Afficher images/s et ping", function()
+		return showStats
+	end, function(on)
+		showStats = on
+	end)
+
+	if kit.match then
+		tab("Partie")
+		title("DÉROULÉ")
+		local flow = grid(2)
+		once(flow, "Passer l'étape", "skip")
+		shared(flow, "Canons arrêtés", "cannons", "AdminCannons")
+		once(flow, "Effacer les balles", "clear")
+		title("ALLER À LA VAGUE")
+		local waves = grid(3)
+		local arenas =
+			{ [5] = "Sport", [6] = "Forêt", [11] = "Néon", [16] = "Gladiator", [21] = "Inferno", [25] = "Fin" }
+		for _, wave in { 5, 6, 11, 16, 21, 25 } do
+			sure(waves, `{wave} {arenas[wave]}`, Cartoon.VIOLET, function()
+				return if #Players:GetPlayers() > 1 then "Coupe annulée ?" else nil
+			end, function()
+				kit.ask("jump", wave)
+			end)
+		end
+		title("BALLES")
 		local balls = grid(3)
 		local names = { Normal = "Normale", Rolling = "Roulante", Fast = "Rapide", Big = "Grosse", Bounce = "Rebond" }
 		for _, kind in { "Normal", "Rolling", "Fast", "Big", "Bounce" } do
 			once(balls, names[kind], "ball", kind)
 		end
-	else
-		once(grid(2), "Fête", "party")
+		once(balls, "Pluie", "rain")
 	end
 
-	title("POUR TOUT LE MONDE")
-	local everyone = grid(2)
-	shared(everyone, "Gravité réduite", "gravity", "AdminGravity")
-	shared(everyone, "Joueurs géants", "giants", "AdminGiants")
-	local box = Instance.new("TextBox")
-	box.Name = "Message"
-	box.Size = UDim2.new(1, -16, 0, 38)
-	box.BackgroundColor3 = Color3.new(1, 1, 1)
-	box.TextColor3 = Cartoon.INK
-	box.PlaceholderText = "Message à tout le serveur"
-	box.Text = ""
-	box.FontFace = Cartoon.FONT
-	box.TextSize = 16
-	box.TextWrapped = true
-	box.ClearTextOnFocus = false
-	Cartoon.corner(box, UDim.new(0, 8))
-	place(box)
+	tab("Joueurs")
+	title("TOUCHE UN JOUEUR")
+	local people = Instance.new("Frame")
+	people.Name = "People"
+	people.BackgroundTransparency = 1
+	people.Size = UDim2.fromScale(1, 0)
+	people.AutomaticSize = Enum.AutomaticSize.Y
+	local rows = Instance.new("UIListLayout")
+	rows.SortOrder = Enum.SortOrder.LayoutOrder
+	rows.Padding = UDim.new(0, 6)
+	rows.Parent = people
+	place(people)
+	local selected: Player? = nil
+	local watched: Player? = nil
+	local infos: { [Player]: TextLabel } = {}
+	local function watch(player: Player?)
+		watched = player
+		local character = (player or me).Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			local camera = workspace.CurrentCamera :: Camera
+			camera.CameraSubject = humanoid
+		end
+	end
+	local function info(player: Player): string
+		local parts = { `Niv. {number(player, "Level")}`, `{number(player, "Wallet")} pièces` }
+		if kit.match then
+			local playing = player:GetAttribute("Alive") == true
+			table.insert(parts, 1, if playing then `{number(player, "Lives")} cœur(s)` else "Éliminé")
+		end
+		if player:GetAttribute("AdminMuted") == true then
+			table.insert(parts, 1, "MUET")
+		end
+		return table.concat(parts, "  ·  ")
+	end
+	local function showPeople()
+		table.clear(infos)
+		for _, child in people:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		for _, player in Players:GetPlayers() do
+			local open = selected == player
+			local row = button(people, player.DisplayName, if open then Cartoon.YELLOW else Cartoon.BLUE, function()
+				selected = if selected == player then nil else player
+				showPeople()
+			end)
+			row.Size = UDim2.new(1, -16, 0, 46)
+			local name = row:FindFirstChild("Label") :: TextLabel
+			name.Position = UDim2.fromScale(0.5, 0.28)
+			name.Size = UDim2.fromScale(0.92, 0.4)
+			local detail = Cartoon.label(row, "Info", info(player), 13)
+			detail.AnchorPoint = Vector2.new(0.5, 0.5)
+			detail.Position = UDim2.fromScale(0.5, 0.66)
+			detail.Size = UDim2.fromScale(0.92, 0.32)
+			infos[player] = detail
+			if not open then
+				continue
+			end
+			local acts = grid(3, people)
+			acts.LayoutOrder = #people:GetChildren()
+			if kit.match then
+				once(acts, "+1 vie", "life", player.UserId, Cartoon.GREEN)
+			end
+			if player ~= me then
+				button(acts, if watched == player then "Ne plus regarder" else "Regarder", Cartoon.BLUE, function()
+					watch(if watched == player then nil else player)
+					showPeople()
+				end)
+				once(acts, "Aller le voir", "join", player.UserId, Cartoon.BLUE)
+				once(acts, "Faire venir", "bring", player.UserId, Cartoon.BLUE)
+				local muted = player:GetAttribute("AdminMuted") == true
+				button(acts, if muted then "Rendre la parole" else "Rendre muet", Cartoon.VIOLET, function()
+					kit.ask("mute", player.UserId)
+					task.delay(0.5, showPeople)
+				end)
+				for _, action in { { "kick", "Exclure" }, { "ban", "Bannir 1 jour" } } do
+					sure(acts, action[2], Cartoon.RED, function()
+						return "Sûr ?"
+					end, function()
+						kit.ask(action[1], player.UserId)
+					end)
+				end
+			end
+		end
+	end
+	Players.PlayerAdded:Connect(showPeople)
+	Players.PlayerRemoving:Connect(function(player)
+		if watched == player then
+			watch(nil)
+		end
+		if selected == player then
+			selected = nil
+		end
+		task.defer(showPeople)
+	end)
+	showPeople()
+
+	tab("Tous")
+	title("DONNER DES PIÈCES À TOUS")
+	local amount = input("Amount", `Pièces pour chacun, {MAX_COINS} au plus`)
+	amount:GetPropertyChangedSignal("Text"):Connect(function()
+		local digits = amount.Text:gsub("%D", "")
+		local wanted = if digits == "" then "" else tostring(math.min(tonumber(digits) :: number, MAX_COINS))
+		if amount.Text ~= wanted then
+			amount.Text = wanted
+		end
+	end)
+	local quick = grid(5)
+	for _, value in { 50, 100, 250, 500, 1000 } do
+		button(quick, tostring(value), Cartoon.BLUE, function()
+			amount.Text = tostring(value)
+		end)
+	end
+	local function coinsWait(): number
+		local free = ReplicatedStorage:GetAttribute("AdminCoinsAt")
+		return if typeof(free) == "number" then math.ceil(free - workspace:GetServerTimeNow()) else 0
+	end
+	local give = sure(grid(1), "Donner à tous", Cartoon.YELLOW, function()
+		local value = tonumber(amount.Text)
+		if not value or value < 1 then
+			return "Choisis d'abord un montant"
+		elseif coinsWait() > 0 then
+			return `Encore {coinsWait()} s`
+		end
+		return `Sûr ? {value} pièces × {#Players:GetPlayers()} joueur(s)`
+	end, function()
+		local value = tonumber(amount.Text)
+		if value and value >= 1 and coinsWait() <= 0 then
+			kit.ask("coins", value)
+			amount.Text = ""
+		end
+	end)
+	give.Name = "Give"
+
+	title("MESSAGE À TOUS")
+	local box = input("Message", "Message à tout le serveur")
 	local lastMessage = -MESSAGE_DELAY
 	local send = button(grid(1), "Envoyer le message", Cartoon.VIOLET, function(b)
 		local wait = math.ceil(MESSAGE_DELAY - (os.clock() - lastMessage))
@@ -284,82 +541,52 @@ return function(kit: Kit)
 			box.Text = box.Text:sub(1, (cut or 121) - 1)
 		end
 	end)
-
+	title("AMBIANCE")
+	local everyone = grid(2)
+	shared(everyone, "Gravité réduite", "gravity", "AdminGravity")
+	shared(everyone, "Joueurs géants", "giants", "AdminGiants")
+	once(everyone, "Fête", "party")
 	if kit.match then
-		title("PARTIE")
-		local game_ = grid(2)
-		once(game_, "Passer l'étape", "skip")
-		shared(game_, "Canons arrêtés", "cannons", "AdminCannons")
-		once(game_, "Effacer les balles", "clear")
+		once(everyone, "Tempête d'aura", "storm")
+		once(everyone, "Phénix", "phoenix")
 	end
 
-	title("JOUEURS")
-	local people = Instance.new("Frame")
-	people.Name = "People"
-	people.BackgroundTransparency = 1
-	people.Size = UDim2.new(1, -10, 0, 0)
-	people.AutomaticSize = Enum.AutomaticSize.Y
-	local rows = Instance.new("UIListLayout")
-	rows.Padding = UDim.new(0, 6)
-	rows.Parent = people
-	place(people)
-	local function showPeople()
-		for _, child in people:GetChildren() do
-			if child:IsA("Frame") then
-				child:Destroy()
-			end
-		end
-		for _, player in Players:GetPlayers() do
-			local row = Instance.new("Frame")
-			row.Name = player.Name
-			row.BackgroundTransparency = 1
-			row.Size = UDim2.new(1, 0, 0, 38)
-			local name = Cartoon.label(row, "Name", player.DisplayName, 15)
-			name.TextXAlignment = Enum.TextXAlignment.Left
-			name.Size = UDim2.fromScale(0.34, 1)
-			local x = 0.35
-			local function act(text: string, pair: any, run: (TextButton) -> ())
-				local b = button(row, text, pair, run)
-				b.Position = UDim2.fromScale(x, 0)
-				b.Size = UDim2.new(0.21, -4, 1, 0)
-				x += 0.21
-			end
-			if kit.match then
-				act("+1 vie", Cartoon.GREEN, function()
-					kit.ask("life", player.UserId)
-				end)
-			end
-			if player ~= me then
-				act("Aller", Cartoon.BLUE, function()
-					kit.ask("join", player.UserId)
-				end)
-				local sure = false
-				act("Exclure", Cartoon.RED, function(b)
-					if sure then
-						kit.ask("kick", player.UserId)
-						return
-					end
-					sure = true -- un 2e appui confirme
-					Cartoon.setText(b, "Sûr ?")
-					task.delay(3, function()
-						sure = false
-						Cartoon.setText(b, "Exclure")
-					end)
-				end)
-			end
-			row.Parent = people
-		end
-	end
-	Players.PlayerAdded:Connect(showPeople)
-	Players.PlayerRemoving:Connect(function()
-		task.defer(showPeople)
+	-- Images/s et ping, à côté du bouton ADMIN : restent affichés menu fermé.
+	local stats = Cartoon.label(bar, "Stats", "", 14)
+	stats.TextXAlignment = Enum.TextXAlignment.Left
+	stats.Position = UDim2.fromOffset(74, 0)
+	stats.Size = UDim2.new(0, 130, 1, 0)
+	table.insert(refresh, function()
+		stats.Visible = showStats
 	end)
-	showPeople()
+	local frames = 0
+	RunService.PreRender:Connect(function()
+		frames += 1
+	end)
+	task.spawn(function()
+		while true do
+			frames = 0
+			local passed = task.wait(1)
+			stats.Text = `{math.round(frames / passed)} im/s  {math.round(me:GetNetworkPing() * 1000)} ms`
+			if watched then
+				watch(watched) -- il a pu réapparaître
+			end
+			if window.Visible then
+				for player, label in infos do
+					label.Text = info(player)
+				end
+			end
+		end
+	end)
 
 	normal.Activated:Connect(function()
 		table.clear(own)
 		if stopFlying then
 			stopFlying()
+		end
+		if watched then
+			watch(nil)
+			showPeople()
 		end
 		kit.ask("normal", nil)
 		update()
@@ -373,6 +600,10 @@ return function(kit: Kit)
 	toggle.Activated:Connect(show)
 	close.Activated:Connect(show)
 	me.CharacterAdded:Connect(function(character)
+		if watched then
+			watched = nil -- Roblox lui a rendu sa caméra
+			showPeople()
+		end
 		if stopFlying then
 			stopFlying()
 		end

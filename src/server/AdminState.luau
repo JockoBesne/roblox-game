@@ -9,6 +9,8 @@ local AdminState = {
 	used = {} :: { [Player]: true? },
 	-- Étape passée ou canons arrêtés : cette Coupe n'entre dans les classements mondiaux pour personne.
 	cupTouched = false,
+	-- Vague choisie par un admin : cette Coupe ne compte pour personne (ni XP, ni victoire, ni arène, ni succès).
+	jumped = false,
 	cannonsStopped = false, -- Systems/Cannons
 }
 

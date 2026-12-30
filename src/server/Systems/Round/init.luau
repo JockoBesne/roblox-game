@@ -440,6 +440,13 @@ function Round.skip()
 	apply(RoundRules.skip(state, workspace:GetServerTimeNow()))
 end
 
+-- Menu admin : aller à une vague. Pas pendant qu'un joueur à terre décide (il n'est jamais emmené dans une autre arène).
+function Round.jump(wave: number)
+	if downCount() == 0 then
+		apply(RoundRules.jump(state, workspace:GetServerTimeNow(), wave))
+	end
+end
+
 -- Point d'apparition de la tribune de l'arène en cours (nil sans carte).
 function Round.tribuneSpawn(): BasePart?
 	return findPart("Arena", "Tribune", "TribuneSpawn")

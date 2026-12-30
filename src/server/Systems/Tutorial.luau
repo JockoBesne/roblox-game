@@ -13,6 +13,7 @@ local Check = require(ReplicatedStorage.Shared.Util.Check)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PlayerData = require(script.Parent.PlayerData)
 local Rules = require(ReplicatedStorage.Shared.Tutorial)
+local Testers = require(script.Parent.Parent.Testers)
 
 local Tutorial = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -41,14 +42,16 @@ function Tutorial.init()
 		if not done then
 			return
 		end
-		if step == "Skip" then
+		local counted = not Testers[player.UserId] -- essais de l'équipe : pas dans les statistiques
+		if counted and step == "Skip" then
 			Analytics.tutorialSkipped(player, state.done - 1)
-		else
+		elseif counted then
 			Analytics.tutorial(player, state.session, done, step)
 		end
 		state.done = done
 		progress[player] = state
 		if done == #Rules.steps then
+			progress[player] = nil -- le menu admin peut le remettre à faire
 			PlayerData.apply(player, function(data)
 				data.Tutorial = 1
 				return true
