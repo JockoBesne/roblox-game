@@ -327,6 +327,8 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
       à 60 min.
     - **Disques dorés** : un toutes les 10 à 15 s, à toucher (facultatif) : 3 répétitions, jusqu'à 8 en enchaînant les
       « Parfait ». Le 5e lance la **furie** : 10 s à double vitesse, chaque levée compte double. Ils ne donnent ni XP ni pièces.
+    - **Le show** (Paul, 30/12/2026) : tous les 10 « Parfait » d'affilée, l'arène s'éteint et les mascottes surgissent sous les projecteurs.
+      Une à 10, cinq à 50, une géante à 100 ; confettis dès 30, fontaines d'étincelles dès 60. Affichage seulement, aucun gain en plus.
     - **Pub facultative** *(pas encore active)* : +15 % de l'haltère en cours, proposée de temps en temps.
   - **Classement des vagues par arène** : à côté de la carte du portail, le top 100 des records de vagues infinies de cette
     arène (tous les temps), avec la place et le record du joueur.
