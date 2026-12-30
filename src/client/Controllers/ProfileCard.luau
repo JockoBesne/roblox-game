@@ -1,5 +1,5 @@
 --!strict
--- Carte du joueur (onglet CARTE de Controllers/Profile), comme une carte à collectionner : cadre aux couleurs du rang
+-- Carte du joueur (onglet CARTE de Controllers/Profile), comme une carte à collectionner : cadre orné (Controllers/CardFrame) du rang
 -- de son niveau ou de celui qu'il a choisi (Controllers/XPBar, attribut CardBorder), portrait, titre porté, 3 succès en vitrine et ses 3 meilleurs chiffres.
 -- Les cartes du top 3 de la semaine sont aussi en géant sur le podium du hub (Controllers/Podium).
 -- - new(parent, player) : remplit `parent` (proportions gardées) ; ses animations s'arrêtent quand il est détruit.
@@ -17,7 +17,9 @@ local TweenService = game:GetService("TweenService")
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Achievements = require(script.Parent.Achievements)
 local Badge = require(script.Parent.Badge)
+local CardFrame = require(script.Parent.CardFrame)
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
 local Sparkles = require(script.Parent.Sparkles)
@@ -27,6 +29,8 @@ local XPBar = require(script.Parent.XPBar)
 local T = Texts.Profile
 
 local ProfileCard = { RATIO = 0.7 } -- largeur / hauteur
+local SECRET: Cartoon.Pair = { Color3.fromHex("8b7bff"), Color3.fromHex("33207d") } -- ruban des succès secrets
+local FOOTER = { "MainCharacter", "Unstoppable", "LockedIn" } -- dessins des 3 chiffres (Controllers/Badge)
 
 export type Info = {
 	userId: number,
@@ -79,6 +83,14 @@ function ProfileCard.ribbon(parent: Instance, achievement: AchievementList.Achie
 	local ribbon = box(parent, "Ribbon")
 	local mythic = achievement ~= nil and achievement.tier == "Aura" and unlocked
 	local colors = if achievement and unlocked then Badge.LOOKS[achievement.tier].ring else Cartoon.GREY
+	if achievement and unlocked and achievement.tier == "Hidden" then
+		colors = SECRET -- son anneau est gris : on le croirait verrouillé
+	end
+	Cartoon.corner(ribbon, UDim.new(0.3, 0))
+	Cartoon.outline(ribbon, 3)
+	if achievement and unlocked then
+		Cartoon.glass(ribbon)
+	end
 	local paint = Cartoon.paint(ribbon, colors, not mythic)
 	if mythic then
 		paint.Color = Badge.RAINBOW
@@ -86,8 +98,6 @@ function ProfileCard.ribbon(parent: Instance, achievement: AchievementList.Achie
 		paint.Offset = Vector2.new(-0.25, 0)
 		loop(paint, 2, { Offset = Vector2.new(0.25, 0) }, true)
 	end
-	Cartoon.corner(ribbon, UDim.new(0.3, 0))
-	Cartoon.outline(ribbon, 3)
 	local text = Cartoon.label(ribbon, "Text", if achievement then Cartoon.upper(achievement.name) else T.NoTitle, 28)
 	place(text, 0.05, 0.12, 0.9, 0.66)
 	return ribbon
@@ -124,21 +134,33 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 
 	local frame = box(parent, "Card")
 	frame.AnchorPoint = Vector2.new(0.5, 0.5)
-	place(frame, 0.5, 0.5, 1, 1)
+	frame.BackgroundTransparency = 1
+	if podiumRim then
+		place(frame, 0.5, 0.5, 1, 1)
+	else
+		place(frame, 0.5, 0.535, 0.87, 0.87) -- autour : la place des ornements du cadre
+	end
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio = ProfileCard.RATIO
 	ratio.Parent = frame
-	local rimPaint = Cartoon.paint(frame, podiumRim or rim, false)
-	rimPaint.Rotation = 60
-	if rainbow and not podiumRim then
-		rimPaint.Color = Badge.RAINBOW
-		loop(rimPaint, 4, { Rotation = 420 })
+	local body: Frame
+	if podiumRim then
+		body = box(frame, "Body")
+		body.Size = UDim2.fromScale(1, 1)
+		Cartoon.paint(body, podiumRim, false).Rotation = 60
+		Cartoon.corner(body, UDim.new(0.07, 0))
+		Cartoon.outline(body, 4)
+	else
+		local small = workspace.CurrentCamera.ViewportSize.Y < 500
+		body = CardFrame.build(frame, Level.border(first.border, first.level), if small then "Lite" else "Full")
 	end
-	Cartoon.corner(frame, UDim.new(0.07, 0))
-	Cartoon.outline(frame, 4)
 
-	local inner = box(frame, "Inner")
-	place(inner, 0.035, 0.0245, 0.93, 0.951)
+	local inner = box(body, "Inner")
+	if podiumRim then
+		place(inner, 0.035, 0.0245, 0.93, 0.951)
+	else
+		place(inner, 0.05, 0.035, 0.9, 0.93)
+	end
 	Cartoon.paint(inner, { accent[2]:Lerp(Cartoon.WINDOW[1], 0.35), Cartoon.WINDOW[2] })
 	Cartoon.corner(inner, UDim.new(0.055, 0))
 	Cartoon.outline(inner, 2.5)
@@ -149,7 +171,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 	place(name, 0.05, 0.022, 0.62, 0.075)
 	local levelTag = box(inner, "Level")
 	place(levelTag, 0.7, 0.025, 0.25, 0.07)
-	local levelPaint = Cartoon.paint(levelTag, rim, true)
+	local levelPaint = Cartoon.paint(levelTag, if rainbow then accent else rim, true) -- dernier rang : bord blanc, texte illisible
 	if rainbow and podiumRim then -- le pourtour est pris par la place : l'arc-en-ciel passe sur le niveau
 		levelPaint.Color = Badge.RAINBOW
 		levelPaint.Rotation = 0
@@ -196,7 +218,6 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		local button = Instance.new("TextButton")
 		button.Name = `Slot{i}`
 		button.Text = ""
-		button.AutoButtonColor = false
 		button.Interactable = not locked
 		button.BorderSizePixel = 0
 		place(button, 0.05 + (i - 1) * 0.31, 0.635, 0.28, 0.2)
@@ -204,6 +225,7 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		Cartoon.paint(button, Cartoon.ROW)
 		Cartoon.corner(button, UDim.new(0.16, 0))
 		local ring = Cartoon.outline(button, 3)
+		Juice.button(button)
 		button.Activated:Connect(function()
 			pressed.fire(i)
 		end)
@@ -218,8 +240,10 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 		Cartoon.paint(cell, Cartoon.WINDOW)
 		Cartoon.corner(cell, UDim.new(0.3, 0))
 		Cartoon.outline(cell, 2)
+		local icon = Badge.icon(cell, FOOTER[i], if podiumRim then "Still" else nil)
+		place(icon, 0.19, 0.48, 1.05, 1.05)
 		footer[i] = Cartoon.label(cell, "Text", "", 22, Cartoon.YELLOW[1])
-		place(footer[i], 0.06, 0.16, 0.88, 0.68)
+		place(footer[i], 0.37, 0.16, 0.59, 0.68)
 	end
 
 	if podiumRim then -- lu de loin : tout est plus gros, et les chiffres sont sous leur symbole
@@ -238,13 +262,14 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 			place(slot.button, 0.04 + (i - 1) * 0.315, 0.59, 0.29, 0.195)
 			local cell = footer[i].Parent :: Frame
 			place(cell, 0.04 + (i - 1) * 0.315, 0.8, 0.29, 0.18)
-			place(footer[i], 0.04, 0.03, 0.92, 0.94)
+			place(cell:FindFirstChild("Icon") :: ImageLabel, 0.5, 0.27, 0.6, 0.6)
+			place(footer[i], 0.04, 0.5, 0.92, 0.46)
 			fill(footer[i])
 		end
 	end
 
 	-- Reflet qui traverse toute la carte, comme une carte brillante.
-	local shine = box(frame, "Shine")
+	local shine = box(body, "Shine")
 	shine.Size = UDim2.fromScale(1, 1)
 	shine.ZIndex = 3
 	Cartoon.corner(shine, UDim.new(0.07, 0))
@@ -305,10 +330,9 @@ function ProfileCard.draw(parent: GuiObject, read: () -> Info, podiumRim: Cartoo
 				slot.shown = id
 			end
 		end
-		local gap = if podiumRim then "\n" else " "
-		footer[1].Text = `🏆{gap}{XPBar.spaced(info.stats[1] or 0)}`
-		footer[2].Text = `🔥{gap}x{XPBar.spaced(info.stats[2] or 0)}`
-		footer[3].Text = `🌊{gap}{XPBar.spaced(info.stats[3] or 0)}`
+		footer[1].Text = XPBar.spaced(info.stats[1] or 0)
+		footer[2].Text = `x{XPBar.spaced(info.stats[2] or 0)}`
+		footer[3].Text = XPBar.spaced(info.stats[3] or 0)
 	end
 	refresh()
 

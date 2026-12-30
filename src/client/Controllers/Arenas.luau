@@ -7,6 +7,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
@@ -155,9 +156,9 @@ function Arenas.arch(parent: Instance, i: number, k: number): Frame
 		local mark = Cartoon.label(holder, "Unknown", "?", 200, Cartoon.MUTED, 3 * k)
 		mark.Position = UDim2.fromScale(0, 0.12)
 		mark.Size = UDim2.fromScale(1, 0.46)
-		local lock = Cartoon.label(holder, "Lock", "🔒", 200, nil, 0) -- comme les succès (Controllers/Badge)
-		lock.Position = UDim2.fromScale(0, 0.64)
-		lock.Size = UDim2.fromScale(1, 0.26)
+		local lock = Badge.icon(holder, "Lock", "Touch")
+		lock.Position = UDim2.fromScale(0.5, 0.77)
+		lock.Size = UDim2.fromScale(0.26, 0.26)
 	end
 	return holder
 end

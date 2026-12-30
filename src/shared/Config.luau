@@ -163,6 +163,18 @@ return {
 	-- Sons (Controllers/Sounds), entendus par le joueur seulement. Bibliothèque Pro Sound Effects de Roblox :
 	-- libre d'usage dans toutes les expériences. Speed : vitesse de lecture (plus haut = plus aigu).
 	Sounds = {
+		Ui = { -- menus (Controllers/Juice et Reward) : sons maison (art/sons/interface.py), un par action
+			UiPress = { Id = "rbxassetid://126637752842446", Volume = 0.35, Speed = 1 }, -- bouton
+			UiTab = { Id = "rbxassetid://94586460390834", Volume = 0.25, Speed = 1 }, -- onglet, case d'une liste
+			UiOpen = { Id = "rbxassetid://93611978336975", Volume = 0.4, Speed = 1 }, -- une fenêtre s'ouvre
+			UiClose = { Id = "rbxassetid://133587165534157", Volume = 0.35, Speed = 1 },
+			UiNope = { Id = "rbxassetid://90405060467301", Volume = 0.35, Speed = 1 }, -- bouton indisponible, pas assez de pièces
+			UiEquip = { Id = "rbxassetid://120155925155087", Volume = 0.45, Speed = 1 }, -- plus grave pour retirer
+			UiBuy = { Id = "rbxassetid://129847540038681", Volume = 0.45, Speed = 1 },
+			UiReward = { Id = "rbxassetid://130186644483905", Volume = 0.45, Speed = 1 }, -- la récompense surgit
+			UiCoins = { Id = "rbxassetid://126974054976518", Volume = 0.5, Speed = 1 }, -- les pièces arrivent au compteur
+			UiStars = { Id = "rbxassetid://133337793724814", Volume = 0.4, Speed = 1 }, -- les étoiles du passe arrivent
+		},
 		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- boules de la tribune (Controllers/TribuneDraw)
 		-- Combos (#362, Controllers/Combo et ComboEnd) : sons maison (art/sons/combos.py), famille « Rond » choisie par Gwendal.
 		-- Le numéro est le rang (ComboSteps.rank) : une ambiance par effet du compteur.

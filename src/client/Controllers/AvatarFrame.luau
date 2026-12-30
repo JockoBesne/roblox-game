@@ -27,7 +27,7 @@ local SPARKS = 5
 type Mode = "Full" | "Lite" | "Still" | "Mini" | "Ring"
 
 -- Écran affiché, et case dans la partie visible de sa liste : ailleurs, pas de flammes pour rien.
-local function onScreen(gui: GuiObject): boolean
+function AvatarFrame.onScreen(gui: GuiObject): boolean
 	local screen = gui:FindFirstAncestorOfClass("ScreenGui")
 	local list = gui:FindFirstAncestorOfClass("ScrollingFrame")
 	if not (screen and screen.Enabled) then
@@ -119,7 +119,7 @@ function AvatarFrame.build(parent: Instance, border: number, level: number?, mod
 			local i = math.random(1, 9)
 			while hearth.Parent do
 				task.wait(pause)
-				if not onScreen(hearth) then
+				if not AvatarFrame.onScreen(hearth) then
 					continue
 				end
 				i += 1

@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 local Arenas = require(script.Parent.Arenas)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local WaveBoard = require(script.Parent.WaveBoard)
@@ -139,7 +140,7 @@ local function build(gui: ScreenGui, i: number, onClose: () -> ())
 	local y = m.h - m.pad - m.button.h
 	local function idle(value: string, x: number, w: number)
 		local off = Cartoon.button(card, "Off", value, Cartoon.GREY, m.button.size)
-		off.AutoButtonColor = false
+		Juice.enable(off, false)
 		off.Selectable = false
 		place(off, x, y, w, m.button.h)
 	end
@@ -150,6 +151,7 @@ local function build(gui: ScreenGui, i: number, onClose: () -> ())
 		local function depart(id: string, value: string, colors: Cartoon.Pair, x: number, free: boolean)
 			local button = Cartoon.button(card, id, value, colors, m.button.size)
 			place(button, x, y, half, m.button.h)
+			Juice.shine(button, true)
 			button.Activated:Connect(function()
 				if not sent then
 					sent = function()
@@ -234,12 +236,24 @@ function PortalCard.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local current: number? = nil -- portail où se trouve le joueur
-	local function show(i: number?)
-		gui:ClearAllChildren()
-		if i then
-			build(gui, i, function()
-				gui:ClearAllChildren()
+	local function hide()
+		local card = gui:FindFirstChild("Card")
+		if card and card:IsA("GuiObject") then
+			card.Name = "Closing"
+			Juice.close(card, function()
+				card:Destroy()
 			end)
+		end
+	end
+	local function show(i: number?)
+		if i then
+			if not gui:FindFirstChild("Card") then
+				Juice.say("UiOpen")
+			end
+			gui:ClearAllChildren()
+			build(gui, i, hide)
+		else
+			hide()
 		end
 	end
 	-- Sauvegarde arrivée pendant que la carte est ouverte : une arène fermée peut devenir ouverte.
