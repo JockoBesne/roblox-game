@@ -21,6 +21,7 @@ local HubButtons = require(script.Parent.HubButtons)
 local ItemFilms = require(script.Parent.ItemFilms)
 local Juice = require(script.Parent.Juice)
 local PassArt = require(script.Parent.PassArt)
+local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local WhatsNew = require(ReplicatedStorage.Shared.WhatsNew)
@@ -72,10 +73,27 @@ function WhatsNewMenu.countdown(seconds: number): string
 	return string.format(INFO.InMinutes, minutes)
 end
 
--- « January 9, 2027 » dans la langue du compte ; vide si la date manque ou est mal écrite.
+-- Les dates veulent le code long : avec « fr » seul, Roblox répond en anglais.
+local DATES: { [string]: string } = {
+	en = "en-us",
+	fr = "fr-fr",
+	es = "es-es",
+	pt = "pt-br",
+	de = "de-de",
+	it = "it-it",
+	ru = "ru-ru",
+	zh = "zh-cn",
+	ko = "ko-kr",
+	ja = "ja-jp",
+	ar = "ar-001",
+}
+
+-- « January 9, 2027 » dans la langue choisie, sinon celle du compte ; vide si la date manque ou est mal écrite.
 local function dayText(day: string?): string
 	local date = if day then DateTime.fromIsoDate(day .. "T12:00:00Z") else nil
-	return if date then date:FormatUniversalTime("LL", LocalizationService.RobloxLocaleId) else ""
+	return if date
+		then date:FormatUniversalTime("LL", DATES[Settings.get().Language] or LocalizationService.RobloxLocaleId)
+		else ""
 end
 
 function WhatsNewMenu.start()
@@ -241,6 +259,8 @@ function WhatsNewMenu.start()
 	end
 
 	local opened = false
+	local session = 0 -- compte les ouvertures : l'horloge d'une ouverture finie s'arrête
+	local joined = false -- groupe rejoint, ou demande envoyée : ne plus proposer
 	local version = 1
 	local tick: () -> () = function() end -- remet l'évènement à l'heure, chaque seconde
 	local showTab: (Tab) -> ()
@@ -257,7 +277,7 @@ function WhatsNewMenu.start()
 
 	-- Bouton du groupe, seulement pour qui peut le rejoindre ; `room` : fait de la place au bouton.
 	local function groupButton(parent: Instance, room: (TextButton) -> ())
-		if game.CreatorType ~= Enum.CreatorType.Group then
+		if joined or game.CreatorType ~= Enum.CreatorType.Group then
 			return -- copie locale : pas de groupe
 		end
 		local ok, member = pcall(player.IsInGroupAsync, player, game.CreatorId)
@@ -275,7 +295,8 @@ function WhatsNewMenu.start()
 			local answered, status = pcall(GroupService.PromptJoinAsync, GroupService, game.CreatorId)
 			asking = false
 			if answered and status ~= Enum.GroupMembershipStatus.None then
-				join.Visible = false -- membre, ou demande envoyée
+				joined = true
+				join.Visible = false
 			end
 		end)
 	end
@@ -567,8 +588,10 @@ function WhatsNewMenu.start()
 			version = 1
 			showTab("News")
 			animate(true)
+			session += 1
+			local mine = session
 			task.spawn(function()
-				while opened do
+				while opened and session == mine do
 					task.wait(1)
 					tick()
 				end
