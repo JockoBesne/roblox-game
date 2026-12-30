@@ -742,7 +742,7 @@ vérifier avec de vrais joueurs.
 
 ### Le score et les records
 **Score d'une Coupe** (sans plafond, affiché en direct sous la vague avec la barre vers le palier suivant, puis au
-récap ; paliers : Bronze 5 000, Argent 10 000, Or 15 000, Aura 22 000, Mythique 200 000) :
+récap ; paliers : Bronze 10 000, Argent 25 000, Or 50 000, Aura 100 000, Mythique 200 000) :
 - 1 000 points par vague survécue
 - chaque figure validée = 10 × le combo en cours
 - à la vague 25 : 500 points par cœur restant
