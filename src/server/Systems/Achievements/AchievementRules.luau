@@ -34,8 +34,9 @@ local AchievementRules = {
 	SHOWCASE = 3, -- emplacements de la vitrine (Controllers/ProfileCard)
 }
 
--- Clés acceptées dans Progress : les compteurs de la liste, la série de victoires en cours et les Coupes du jour.
-local keys: { [string]: true } = { Streak = true, InCup = true, CupDay = true, DayCups = true }
+-- Clés acceptées dans Progress : les compteurs de la liste, la série de victoires en cours, les Coupes du jour et le
+-- cadeau du parcours du ciel (1 = pris).
+local keys: { [string]: true } = { Streak = true, InCup = true, CupDay = true, DayCups = true, SkyTrial = true }
 for _, achievement in Achievements.list do
 	keys[achievement.stat] = true
 end
@@ -85,6 +86,19 @@ function AchievementRules.record(data: Data, stat: string, value: number)
 	if keys[stat] then
 		data.Progress[stat] = math.max(data.Progress[stat] or 0, count(value))
 	end
+end
+
+function AchievementRules.hasSkyGift(data: Data): boolean
+	return (data.Progress.SkyTrial or 0) > 0
+end
+
+-- Cadeau du parcours du ciel : vrai seulement la première fois.
+function AchievementRules.takeSkyGift(data: Data): boolean
+	if AchievementRules.hasSkyGift(data) then
+		return false
+	end
+	AchievementRules.record(data, "SkyTrial", 1)
+	return true
 end
 
 -- Début d'une Coupe jouée. La précédente n'a pas été comptée (le joueur est parti en jouant encore) : la série de

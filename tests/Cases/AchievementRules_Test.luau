@@ -249,6 +249,15 @@ return function(t)
 		end
 	)
 
+	t.test("cadeau du parcours du ciel : une seule fois, gardé dans la sauvegarde", function()
+		local data = PlayerDataRules.template()
+		expect.falsy(AchievementRules.hasSkyGift(data))
+		expect.truthy(AchievementRules.takeSkyGift(data))
+		PlayerDataRules.sanitize(data)
+		expect.truthy(AchievementRules.hasSkyGift(data))
+		expect.falsy(AchievementRules.takeSkyGift(data))
+	end)
+
 	t.test("avancée : un compteur par succès, plafonné nulle part (l'interface plafonne)", function()
 		local data = PlayerDataRules.template()
 		AchievementRules.add(data, "Grazes", 2500)
