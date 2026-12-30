@@ -13,7 +13,7 @@ local AdminRules = {}
 AdminRules.sizes = { 0.4, 1, 2, 4 } -- minuscule, normal, grand, géant
 AdminRules.kinds = { "Normal", "Rolling", "Fast", "Big", "Bounce" }
 AdminRules.maxMessage = 120 -- octets
-AdminRules.maxCoins = 1000 -- par joueur et par envoi (demande de Paul : pas de fausse manip)
+AdminRules.maxCoins = 10000 -- par joueur et par envoi (demande de Paul)
 AdminRules.coinsDelay = 30 -- secondes entre deux envois sur un serveur
 
 export type Action = {

@@ -20,7 +20,7 @@ type Kit = {
 
 local FLY_SPEED = 70 -- studs/s
 local MESSAGE_DELAY = 60 -- comme le serveur
-local MAX_COINS = 1000 -- comme le serveur (AdminRules)
+local MAX_COINS = 10000 -- comme le serveur (AdminRules)
 
 local me = Players.LocalPlayer
 local stopFlying: (() -> ())? = nil
@@ -493,7 +493,7 @@ return function(kit: Kit)
 		end
 	end)
 	local quick = grid(5)
-	for _, value in { 50, 100, 250, 500, 1000 } do
+	for _, value in { 100, 500, 1000, 5000, MAX_COINS } do
 		button(quick, tostring(value), Cartoon.BLUE, function()
 			amount.Text = tostring(value)
 		end)
