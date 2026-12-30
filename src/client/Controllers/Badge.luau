@@ -1,73 +1,198 @@
 --!strict
--- Médaillon de succès animé, style cartoon (aperçu apercu-badges du 20/12/2026). Plus le succès est dur, plus il bouge :
--- - Bronze : reflet lent. Argent : reflet plus rapide. Or : reflet et étincelles.
--- - Aura (les plus durs) : anneau arc-en-ciel qui tourne, rayons, étincelles, médaillon qui flotte.
--- - Caché : sombre, « ? » tant qu'il n'est pas obtenu, reflet violet.
--- - Pas encore obtenu : gris, sans animation, cadenas.
+-- Médaille de succès : la forme du cadre dit la difficulté, le dessin et la couleur du fond changent à chaque succès.
+-- - Bronze : rond riveté. Argent : hexagone, reflet plus rapide. Or : laurier, étincelles.
+-- - Aura (les plus durs) : cristal ailé, rayons, étincelles, la médaille flotte.
+-- - Caché : octogone sombre, « ? » tant qu'il n'est pas obtenu.
+-- - Pas encore obtenu : même forme en gris, dessin éteint, cadenas, sans animation.
 -- Badge.new(parent, achievement, unlocked, secret, still?) : un cadre carré (taille au choix de l'appelant) ; ses
--- animations s'arrêtent quand il est détruit ; still : aucune animation (longues listes). Pas de init/start : une boîte à outils pour les écrans (AchievementsMenu).
--- Pictogrammes : emoji provisoires, à remplacer par les icônes de la planche (#155).
+-- animations s'arrêtent quand il est détruit ; still : aucune animation (longues listes).
+-- Badge.icon(parent, id) : le dessin seul (onglets, menus). Badge.empty(parent, id, texte) : liste vide, un dessin et une
+-- phrase. Pas de init/start : une boîte à outils pour les écrans.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local AchievementList = require(ReplicatedStorage.Shared.Achievements)
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
+local PassArt = require(script.Parent.PassArt)
 
 local Badge = {}
 
-type Look = { ring: Cartoon.Pair, core: Cartoon.Pair, shine: number?, sparks: number?, mythic: boolean? }
+-- Images : art/succes/exporter.py, mêmes ordres de cases.
+local FRAMES, FRAME_CELL = "rbxassetid://82447827455017", 256 -- cadres.png, 4 x 3
+-- dessins.png, 8 x 8, puis caches.png, 8 x 4
+local DRAWINGS, HIDDEN, CELL = "rbxassetid://103538549544335", "rbxassetid://99911862344307", 128
 
+type Look = {
+	ring: Cartoon.Pair,
+	frame: number,
+	core: number,
+	size: number,
+	shine: number,
+	sparks: number?,
+	mythic: boolean?,
+}
+
+-- ring : couleurs de la difficulté (aussi pour les cartes de joueur) ; frame et core : cases de cadres.png ;
+-- size : taille de la médaille dans sa case (le cristal dépasse un peu : ailes).
 local LOOKS: { [AchievementList.Tier]: Look } = {
 	Bronze = {
 		ring = { Color3.fromHex("f0a868"), Color3.fromHex("a8572a") },
-		core = { Color3.fromHex("c97a45"), Color3.fromHex("7a3d1c") },
+		frame = 0,
+		core = 9,
+		size = 1.12,
 		shine = 4,
 	},
 	Silver = {
 		ring = { Color3.fromHex("ffffff"), Color3.fromHex("9aa3b8") },
-		core = { Color3.fromHex("cfd6e6"), Color3.fromHex("6f7891") },
+		frame = 1,
+		core = 10,
+		size = 1.04,
 		shine = 3,
 	},
 	Gold = {
 		ring = { Color3.fromHex("fff38a"), Color3.fromHex("ffa51f") },
-		core = { Color3.fromHex("ffd23d"), Color3.fromHex("d97a0f") },
+		frame = 2,
+		core = 9,
+		size = 1.04,
 		shine = 2.4,
 		sparks = 3,
 	},
-	Aura = {
-		ring = Cartoon.VIOLET,
-		core = { Color3.fromHex("3d3170"), Color3.fromHex("140c2c") },
-		shine = 1.8,
-		sparks = 4,
-		mythic = true,
-	},
+	Aura = { ring = Cartoon.VIOLET, frame = 3, core = 9, size = 1.2, shine = 1.8, sparks = 4, mythic = true },
 	Hidden = {
 		ring = { Color3.fromHex("5e5a78"), Color3.fromHex("2a2444") },
-		core = { Color3.fromHex("2a2444"), Color3.fromHex("120d24") },
+		frame = 8,
+		core = 11,
+		size = 1.08,
 		shine = 3.5,
 	},
 }
-local LOCKED: Look = { ring = Cartoon.GREY, core = { Color3.fromHex("4a4470"), Color3.fromHex("2b2550") } }
+local LOCKED_FRAMES = 4 -- décalage vers les cadres gris
+local LOCKED_TINT = Color3.fromHex("6f68a0")
+local ICON = 0.52 -- part de la médaille prise par le dessin
+local LOCKED_CORE: Cartoon.Pair = { Color3.fromHex("5a5384"), Color3.fromHex("2b2550") }
+local SECRET_CORE: Cartoon.Pair = { Color3.fromHex("5a4a96"), Color3.fromHex("1a1238") }
 
 Badge.LOOKS = LOOKS
+-- Dessin de chaque rayon de la boutique et du vestiaire (Texts.ShopCategories).
+Badge.CATEGORIES = {
+	Chests = "Chest",
+	Trails = "Comet",
+	Auras = "Combo350",
+	Figures = "FirstFigure",
+	Counters = "Sharpshooter",
+	Emotes = "Unbothered",
+	Offers = "Day7",
+} :: { [string]: string }
 
-local ICONS: { [AchievementList.Family]: string } = {
-	Waves = "🌊",
-	Combo = "🔥",
-	Wins = "🏆",
-	Cups = "🥇",
-	Figures = "🤸",
-	Flawless = "💎",
-	Arenas = "🏟️",
-	Survival = "❤️",
-	Balls = "⚽",
-	Cards = "🃏",
-	Levels = "⭐",
-	Loyalty = "🎁",
-	Social = "👥",
-	Hidden = "👻",
+-- Succès dans l'ordre des dessins (64 dans dessins.png, la suite dans caches.png) : id, fond clair en haut,
+-- foncé en bas, mouvement du dessin (Juice.alive).
+local MEDALS = {
+	{ "Wave5", "9fe8ff", "2165d8", "Swing" },
+	{ "LockedIn", "9fe8ff", "2165d8", "Swing" },
+	{ "Wave15", "b0ffe6", "199e96", "Swing" },
+	{ "BuiltDifferent", "e6c8ff", "5d27bd", "Swing" },
+	{ "FinalBoss", "ff8a8a", "80112d", "Beat" },
+	{ "OnFire", "ffb36b", "b34b1a", "Flame" },
+	{ "Combo10", "ffc06b", "c05c19", "Flame" },
+	{ "Unstoppable", "ff9b6b", "c72736", "Flame" },
+	{ "AuraFarmer", "ffe08a", "d8751f", "Flame" },
+	{ "Combo35", "ffe9a0", "e06423", "Flame" },
+	{ "Combo50", "ffd9a0", "d22624", "Flame" },
+	{ "Combo75", "9fd8ff", "2139cb", "Flame" },
+	{ "Combo80", "c0fbff", "1385bd", "Flame" },
+	{ "Combo100", "fff6c0", "e69e1e", "Flame" },
+	{ "Combo150", "8f7bff", "34179a", "Turn" },
+	{ "Combo200", "6a5cb8", "2a1a73", "Beat" },
+	{ "Combo250", "7fa0ff", "232aa6", "Shake" },
+	{ "Combo300", "d0b0ff", "521c9e", "Swing" },
+	{ "Combo350", "f3b0ff", "6d16cb", "Flame" },
+	{ "Combo400", "9fe0ff", "3079eb", "Turn" },
+	{ "Combo450", "8fc4ff", "2b4cd2", "Float" },
+	{ "MainCharacter", "ffb0c0", "c71647", "Hop" },
+	{ "Wins10", "ffb0c0", "c71647", "Hop" },
+	{ "TheGOAT", "9fe0a0", "299a6b", "Swing" },
+	{ "Dynasty", "d0a0ff", "6f26c5", "Beat" },
+	{ "NPC", "b9c8ff", "3b4fbd", "Hop" },
+	{ "Veteran", "ffd9a0", "cb611f", "Swing" },
+	{ "FirstFigure", "ffe08a", "d8751f", "Turn" },
+	{ "Mixtape", "9ff0ff", "2084c0", "Swing" },
+	{ "FreestyleKing", "ffc0e8", "c534aa", "Hop" },
+	{ "Unbothered", "8fdcff", "216ad8", "Swing" },
+	{ "Flawless", "d9b0ff", "5d27bd", "Turn" },
+	{ "OldSchool", "ffb0b0", "b32f53", "Swing" },
+	{ "IntoTheWoods", "c4ff9f", "26a64f", "Swing" },
+	{ "CityLights", "8f7bff", "2b1b85", "Beat" },
+	{ "Gladiator", "ffb08a", "c03425", "Swing" },
+	{ "IntoTheFire", "ffb05a", "a61b2c", "Flame" },
+	{ "VampireSlayer", "ff9a8a", "8e0f28", "Shake" },
+	{ "GrandSlam", "8f9bff", "3728b3", "Turn" },
+	{ "Clutch", "ffc0d8", "d2327e", "Beat" },
+	{ "FullHouse", "ffe0f0", "b337b3", "Beat" },
+	{ "PlotArmor", "ffd08a", "c53425", "Beat" },
+	{ "Overtime", "9fd0ff", "335acb", "Shake" },
+	{ "JumpRope", "a8f0e0", "199e96", "Hop" },
+	{ "GhostMode", "a090e8", "422c9e", "Float" },
+	{ "CloseShave", "8fc8ff", "274fc0", "Turn" },
+	{ "MaxedOut", "d8ffc0", "269a82", "Swing" },
+	{ "Jackpot", "d9b0ff", "6b25d2", "Swing" },
+	{ "Royalty", "ffe08a", "d8751f", "Swing" },
+	{ "Level50", "8f9bff", "3728b3", "Hop" },
+	{ "TripleDigits", "ff9ab0", "b32875", "Hop" },
+	{ "BigLeagues", "b8d0ff", "394ccb", "Float" },
+	{ "InfiniteAura", "6a5cb8", "2a1a73", "Turn" },
+	{ "Day7", "ffd9a0", "d25f1f", "Shake" },
+	{ "ChallengeAccepted", "b0f0ff", "2084c0", "Shake" },
+	{ "FirstDrip", "ffc8e0", "d2397e", "Hop" },
+	{ "Collector", "c8b8ff", "5a39cb", "Hop" },
+	{ "CalledIt", "a8dcff", "2c68cb", "Beat" },
+	{ "Oracle", "9ff0e8", "1b83a6", "Beat" },
+	{ "SquadUp", "c4ff9f", "26a665", "Hop" },
+	{ "CrowdPleaser", "9fc8ff", "344fc0", "Beat" },
+	{ "Incoming", "d8ffb0", "39a64f", "Hop" },
+	{ "Sharpshooter", "ffe08a", "cb611f", "Beat" },
+	{ "ChaosAgent", "ffb05a", "b31a2a", "Shake" },
+	{ "Combo500", "8a7ac8", "3c2b85", "Turn" },
+	{ "HighlightReel", "ff9ab0", "b32860", "Hop" },
+	{ "CleanSheet", "a0ffa8", "23a64f", "Turn" },
+	{ "HatTrick", "ffb0b0", "b3284b", "Swing" },
+	{ "LightAsALeaf", "fff0a0", "b39e22", "Swing" },
+	{ "ForestFlow", "b0f0a0", "269a6b", "Hop" },
+	{ "PowerSurge", "ff9af0", "8420c0", "Shake" },
+	{ "Glitch", "ff9ad8", "9123a6", "Shake" },
+	{ "ThumbsUp", "ffd27a", "d25f1f", "Swing" },
+	{ "LastGladiator", "ff9a7a", "b32237", "Swing" },
+	{ "Fireproof", "9fd8ff", "334ccb", "Beat" },
+	{ "Bloodless", "ff7a8a", "8d1032", "Float" },
+	{ "Marathon", "ffd08a", "e06823", "Hop" },
+	{ "FastStart", "7f8fff", "271e92", "Dash" },
+	{ "CloseCall", "5a8ad8", "253b9e", "Beat" },
+	{ "TripleJump", "ffd9a0", "d2721f", "Hop" },
+	-- Menus : pas des succès, seulement leur dessin (Badge.icon)
+	{ "Lock", "ffffff", "ffffff", "Swing" },
+	{ "Graph", "ffffff", "ffffff", "Hop" },
+	{ "Globe", "ffffff", "ffffff", "Swing" },
+	{ "Frame", "ffffff", "ffffff", "Swing" },
+	{ "Bar", "ffffff", "ffffff", "Beat" },
+	{ "Portrait", "ffffff", "ffffff", "Beat" },
+	{ "Phoenix", "ffffff", "ffffff", "Float" },
+	{ "Impact", "ffffff", "ffffff", "Beat" },
+	{ "Ribbon", "ffffff", "ffffff", "Swing" },
+	{ "Medal", "ffffff", "ffffff", "Swing" },
+	{ "Chest", "ffffff", "ffffff", "Shake" },
+	{ "Comet", "ffffff", "ffffff", "Dash" },
+	{ "EmptyBox", "ffffff", "ffffff", "Hop" },
+	{ "Pie", "ffffff", "ffffff", "Turn" },
+	{ "Screen", "ffffff", "ffffff", "Hop" },
+	{ "Speaker", "ffffff", "ffffff", "Beat" },
 }
+local FIRST_SHEET = 64
+local drawings: { [string]: { index: number, colors: Cartoon.Pair, move: Juice.Move } } = {}
+for i, medal in MEDALS do
+	drawings[medal[1]] =
+		{ index = i - 1, colors = { Color3.fromHex(medal[2]), Color3.fromHex(medal[3]) }, move = medal[4] :: any }
+end
 
 Badge.RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
@@ -79,16 +204,46 @@ Badge.RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromHex("ff5a5a")),
 })
 
-local function circle(parent: Instance, name: string, size: number): Frame
-	local f = Instance.new("Frame")
-	f.Name = name
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromScale(0.5, 0.5)
-	f.Size = UDim2.fromScale(size, size)
-	f.BorderSizePixel = 0
-	f.Parent = parent
-	Cartoon.corner(f, UDim.new(0.5, 0))
-	return f
+local function picture(parent: Instance, name: string, sheet: string, cell: number, columns: number, index: number)
+	local image = Instance.new("ImageLabel")
+	image.Name = name
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = UDim2.fromScale(0.5, 0.5)
+	image.BackgroundTransparency = 1
+	image.Image = sheet
+	image.ImageRectOffset = Vector2.new(index % columns, index // columns) * cell
+	image.ImageRectSize = Vector2.one * cell
+	image.Parent = parent
+	return image
+end
+
+-- Dessin d'un succès sans sa médaille ("Lock" : le cadenas). Carré ; taille et place au choix de l'appelant.
+-- `pace` : rythme de son mouvement (Juice.alive), "Still" : aucun.
+function Badge.icon(parent: Instance, id: string, pace: (Juice.Pace | "Still")?): ImageLabel
+	local index = drawings[id].index
+	local second = index >= FIRST_SHEET
+	local sheet = if second then HIDDEN else DRAWINGS
+	local image = picture(parent, "Icon", sheet, CELL, 8, if second then index - FIRST_SHEET else index)
+	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	if pace ~= "Still" then
+		Juice.alive(image, drawings[id].move, pace)
+	end
+	return image
+end
+
+-- Liste vide : le dessin qui flotte sur des rayons, la phrase dessous. Remplit `parent`.
+function Badge.empty(parent: Instance, id: string, text: string): Frame
+	local holder = PassArt.box(parent, "Empty")
+	holder.Size = UDim2.fromScale(1, 1)
+	local rays = PassArt.sprite(holder, "Rays", { Cartoon.WHITE[1], Cartoon.VIOLET[1] }, 0.5, 0.36, 1.1)
+	rays.ImageTransparency = 0.75
+	Juice.spin(rays, 30)
+	local icon = Badge.icon(holder, id, "Often")
+	PassArt.place(icon, 0.5, 0.36, 0.5, 0.5)
+	local label = Cartoon.label(holder, "Text", text, 26, nil, 2)
+	label.TextWrapped = true
+	PassArt.place(label, 0.04, 0.72, 0.92, 0.26)
+	return holder
 end
 
 function Badge.new(
@@ -98,8 +253,9 @@ function Badge.new(
 	secret: boolean,
 	still: boolean?
 ): Frame
-	-- Trophée caché pas encore obtenu : son propre style sombre avec « ? » (pas le gris des verrouillés).
-	local look = if unlocked or secret then LOOKS[achievement.tier] else LOCKED
+	local look = LOOKS[achievement.tier]
+	local lit = unlocked or secret -- trophée caché pas encore obtenu : son propre style avec « ? », pas le gris des verrouillés
+	local mythic = look.mythic and lit
 	local tweens: { Tween } = {}
 	local function loop(target: Instance, seconds: number, goal: { [string]: any }, reverses: boolean?, delay: number?)
 		if still then
@@ -128,66 +284,51 @@ function Badge.new(
 	body.Size = UDim2.fromScale(1, 1)
 	body.Parent = holder
 
-	if look.mythic then
-		-- Rayons derrière le médaillon : barres fines dans un cadre qui tourne.
-		local rays = circle(body, "Rays", 1.45)
-		rays.BackgroundTransparency = 1
-		for i = 0, 8 do
-			local bar = Instance.new("Frame")
-			bar.AnchorPoint = Vector2.new(0.5, 0.5)
-			bar.Position = UDim2.fromScale(0.5, 0.5)
-			bar.Size = UDim2.fromScale(0.07, 1)
-			bar.Rotation = i * 20
-			bar.BorderSizePixel = 0
-			bar.BackgroundColor3 = Color3.new(1, 1, 1)
-			bar.Parent = rays
-			local fade = Instance.new("UIGradient") -- opaque au centre, transparent aux bouts
-			fade.Rotation = 90
-			fade.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(0.3, 0.55),
-				NumberSequenceKeypoint.new(0.5, 0.4),
-				NumberSequenceKeypoint.new(0.7, 0.55),
-				NumberSequenceKeypoint.new(1, 1),
-			})
-			fade.Parent = bar
+	if mythic and not still then
+		local rays = PassArt.sprite(body, "Rays", { Cartoon.WHITE[1], Cartoon.VIOLET[1] }, 0.5, 0.5, 1.75)
+		rays.ImageTransparency = 0.25
+		loop(rays, 9, { Rotation = -360 })
+	end
+
+	-- Cadre, fond coloré et dessin : trois images de deux planches, communes à toutes les médailles.
+	local grey = if lit then 0 else LOCKED_FRAMES
+	local ring = picture(body, "Ring", FRAMES, FRAME_CELL, 4, look.frame + grey)
+	ring.Size = UDim2.fromScale(look.size, look.size)
+	local core = picture(body, "Core", FRAMES, FRAME_CELL, 4, look.core)
+	local coreSize = look.size * (if look.mythic then 0.8 else 1) -- le cristal est dessiné d'un peu plus loin
+	core.Size = UDim2.fromScale(coreSize, coreSize)
+	local drawing = drawings[achievement.id]
+	local tint = Instance.new("UIGradient")
+	local colors = if secret
+		then SECRET_CORE
+		elseif not unlocked then LOCKED_CORE
+		elseif drawing then drawing.colors
+		else look.ring
+	tint.Color = ColorSequence.new(colors[1], colors[2])
+	tint.Rotation = 90
+	tint.Parent = core
+
+	if secret or not drawing then
+		local mark = Cartoon.label(body, "Icon", "?", 60, Cartoon.VIOLET[1], 3)
+		mark.AnchorPoint = Vector2.new(0.5, 0.5)
+		mark.Position = UDim2.fromScale(0.5, 0.5)
+		mark.Size = UDim2.fromScale(0.44, 0.44)
+		if not still then
+			Juice.alive(mark, "Swing")
 		end
-		loop(rays, 6, { Rotation = -360 })
-	end
-
-	local ring = circle(body, "Ring", 1)
-	Cartoon.outline(ring, 4)
-	if look.mythic then
-		ring.BackgroundColor3 = Color3.new(1, 1, 1)
-		local rainbow = Instance.new("UIGradient")
-		rainbow.Color = Badge.RAINBOW
-		rainbow.Parent = ring
-		loop(rainbow, 2.5, { Rotation = 360 })
 	else
-		Cartoon.paint(ring, look.ring, true)
+		local icon = Badge.icon(body, achievement.id, if still or not unlocked then "Still" else nil)
+		icon.Position = UDim2.fromScale(0.5, if achievement.badge then 0.47 else 0.5)
+		icon.Size = UDim2.fromScale(ICON * coreSize, ICON * coreSize)
+		if not unlocked then
+			icon.ImageColor3 = LOCKED_TINT
+		end
 	end
 
-	local core = circle(body, "Core", 0.74)
-	Cartoon.paint(core, look.core)
-	Cartoon.outline(core, 3)
-
-	local icon = Cartoon.label(
-		core,
-		"Icon",
-		if secret then "?" else ICONS[achievement.family],
-		60,
-		if secret then Cartoon.VIOLET[1] else nil,
-		if secret then 2 else 0
-	)
-	icon.AnchorPoint = Vector2.new(0.5, 0.5)
-	icon.Position = UDim2.fromScale(0.5, 0.5)
-	icon.Size = UDim2.fromScale(0.62, 0.62)
-	icon.TextTransparency = if unlocked or secret then 0 else 0.5
-
-	-- Reflet : bande claire qui traverse le cœur (disque du même rayon, seul son dégradé bouge).
-	if look.shine and not still then
-		local shine = circle(core, "Shine", 1)
-		shine.BackgroundColor3 = if achievement.tier == "Hidden" then Cartoon.VIOLET[1] else Color3.new(1, 1, 1)
+	-- Reflet : bande claire qui traverse le fond (même image, seul son dégradé bouge).
+	if lit and not still then
+		local shine = picture(body, "Shine", FRAMES, FRAME_CELL, 4, look.core)
+		shine.Size = core.Size
 		local band = Instance.new("UIGradient")
 		band.Rotation = 25
 		band.Transparency = NumberSequence.new({
@@ -212,7 +353,7 @@ function Badge.new(
 		pill.Parent = body
 		Cartoon.corner(pill, UDim.new(0.5, 0))
 		Cartoon.outline(pill, 2.5)
-		if look.mythic then
+		if mythic then
 			pill.BackgroundColor3 = Color3.new(1, 1, 1)
 			local slide = Instance.new("UIGradient")
 			slide.Color = Badge.RAINBOW
@@ -226,8 +367,8 @@ function Badge.new(
 			"Text",
 			achievement.badge,
 			28,
-			if look.mythic then nil else Cartoon.WINDOW[1],
-			if look.mythic then 1.5 else 0
+			if mythic then nil else Cartoon.WINDOW[1],
+			if mythic then 1.5 else 0
 		)
 		text.AnchorPoint = Vector2.new(0.5, 0.5)
 		text.Position = UDim2.fromScale(0.5, 0.5)
@@ -236,23 +377,22 @@ function Badge.new(
 
 	-- Étincelles qui apparaissent tour à tour autour du médaillon.
 	local spots = { Vector2.new(0.85, 0.1), Vector2.new(0.05, 0.3), Vector2.new(0.95, 0.7), Vector2.new(0.15, 0.85) }
-	for i = 1, if still then 0 else look.sparks or 0 do
-		local spark = Cartoon.label(body, "Spark", "✦", 40, if i % 2 == 0 then Cartoon.YELLOW[1] else nil, 0)
-		spark.AnchorPoint = Vector2.new(0.5, 0.5)
-		spark.Position = UDim2.fromScale(spots[i].X, spots[i].Y)
-		spark.Size = UDim2.fromScale(0.2, 0.2)
-		spark.TextTransparency = 1
-		loop(spark, 0.7, { TextTransparency = 0, Rotation = 45 }, true, 0.35 * i)
+	for i = 1, if lit and not still then look.sparks or 0 else 0 do
+		local pair = if i % 2 == 0 then Cartoon.YELLOW else Cartoon.WHITE
+		local spark = PassArt.sprite(body, "Star", pair, spots[i].X, spots[i].Y, 0.3)
+		spark.Name = "Spark"
+		spark.ImageTransparency = 1
+		loop(spark, 0.7, { ImageTransparency = 0, Rotation = 45 }, true, 0.35 * i)
 	end
 
-	if look.mythic then
+	if mythic then
 		body.Position = UDim2.fromScale(0, 0.02)
 		loop(body, 1.1, { Position = UDim2.fromScale(0, -0.03) }, true)
 	end
 	if not unlocked and not secret then
-		local lock = Cartoon.label(body, "Lock", "🔒", 40, nil, 0)
-		lock.AnchorPoint = Vector2.new(0.5, 0.5)
-		lock.Position = UDim2.fromScale(0.86, 0.14)
+		local lock = Badge.icon(body, "Lock", if still then "Still" else "Touch")
+		lock.Name = "Lock"
+		lock.Position = UDim2.fromScale(0.86, 0.16)
 		lock.Size = UDim2.fromScale(0.3, 0.3)
 	end
 

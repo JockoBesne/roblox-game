@@ -9,14 +9,16 @@ local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PassArt = require(script.Parent.PassArt)
+local Reward = require(script.Parent.Reward)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -26,7 +28,7 @@ local box, place = PassArt.box, PassArt.place
 local PINK: Cartoon.Pair = { Color3.fromHex("ff9bcb"), Color3.fromHex("e0458c") }
 local ARRIVAL_DELAY = 1 -- s entre deux vérifications ; il en faut deux avant d'ouvrir : le hub se montre d'abord
 
-type Day = { frame: Frame, border: UIStroke, scale: UIScale, done: Frame }
+type Day = { frame: Frame, border: UIStroke, scale: UIScale, done: Frame, art: Frame }
 
 local GiftMenu = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -56,8 +58,10 @@ function GiftMenu.start()
 	gui.DisplayOrder = 12 -- comme les autres menus du hub
 	gui.Parent = playerGui
 
-	local openButton = HubButtons.new(gui, "Gift", "🎁", PINK, compact)
+	local openButton = HubButtons.new(gui, "Gift", "", PINK, compact)
 	local setBadge = PassArt.badge(openButton)
+	local present = Badge.icon(openButton, "Day7")
+	place(present, 0.5, 0.45, 0.86, 0.86)
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
@@ -85,14 +89,13 @@ function GiftMenu.start()
 	local limit = Instance.new("UISizeConstraint")
 	limit.MaxSize = Vector2.new(900, 600)
 	limit.Parent = window
-	local windowScale = Instance.new("UIScale")
-	windowScale.Parent = window
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	local headerH = 0.15
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title, 44, nil, 3)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	place(title, 0.04, 0.16, 0.6, 0.66)
+	place(Badge.icon(header, "Day7"), 0.07, 0.5, 1.05, 1.05)
+	Cartoon.title(header, T.Title, 0.14, 0.5)
 	local purse = box(header, "Coins", Cartoon.ROW, true)
 	purse.AnchorPoint = Vector2.new(1, 0.5)
 	place(purse, 0.92, 0.5, 0.23, 0.6)
@@ -101,6 +104,10 @@ function GiftMenu.start()
 	PassArt.coin(purse, 0.18, 0.46, 0.72)
 	local purseText = Cartoon.label(purse, "Amount", "", 26, Cartoon.YELLOW[1])
 	place(purseText, 0.34, 0.16, 0.6, 0.6)
+	local counter = Reward.purse(purse, purseText, function()
+		local coins = player:GetAttribute("Wallet")
+		return if typeof(coins) == "number" then coins else nil
+	end)
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
 	close.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -132,7 +139,7 @@ function GiftMenu.start()
 		local done = PassArt.mark(card, "Done", "✓", Cartoon.GREEN)
 		place(done, 0.5, 0.48, 0.5, 0.5)
 		done.ZIndex = 3
-		days[i] = { frame = card, border = border, scale = scale, done = done }
+		days[i] = { frame = card, border = border, scale = scale, done = done, art = art }
 	end
 
 	local claim = Cartoon.button(window, "Claim", "", Cartoon.GREEN, 32)
@@ -144,6 +151,7 @@ function GiftMenu.start()
 
 	-- Redessine tout d'après les attributs et l'heure du serveur. Vrai si un cadeau attend.
 	local taken: number? = nil -- jours déjà pris au dernier dessin
+	local openedAt = 0 -- os.clock()
 	local function redraw(): boolean
 		local gift = read(player)
 		if not gift then
@@ -153,34 +161,41 @@ function GiftMenu.start()
 		local now = workspace:GetServerTimeNow()
 		local done, ready = Daily.giftState(gift.Streak, gift.Last, Daily.day(now))
 		setBadge(if ready then 1 else 0)
-		local coins = player:GetAttribute("Wallet")
-		purseText.Text = if typeof(coins) == "number" then XPBar.spaced(coins) else "…"
+		Juice.alive(present, if ready then "Shake" else "Swing", if ready then "Often" else nil)
+		counter.sync(not opened)
 		for i, day in days do
 			local current = ready and i == done + 1
 			day.done.Visible = i <= done
+			Juice.alive(day.art, if current then "Hop" else nil, "Often")
 			day.border.Color = if current then Cartoon.YELLOW[1] else Cartoon.INK
-			day.scale.Scale = if not current then 1 elseif i == #days then 1.02 else 1.05 -- jour 7, deux fois plus large
+			if os.clock() - openedAt > 1 then -- pas pendant la cascade d'ouverture
+				day.scale.Scale = if not current then 1 elseif i == #days then 1.02 else 1.05 -- jour 7, deux fois plus large
+			end
 			day.frame.ZIndex = if current then 2 else 1
 		end
 		Cartoon.paint(claim, if ready then Cartoon.GREEN else Cartoon.GREY, true)
-		claim.AutoButtonColor = ready
+		Juice.enable(claim, ready)
+		Juice.shine(claim, ready)
 		local minutes = math.max(math.ceil((Daily.day(now) * 86400 + 86400 - now) / 60), 0)
 		Cartoon.setText(claim, if ready then T.Claim else string.format(T.Next, minutes // 60, minutes % 60))
-		if window.Visible and taken and done == taken + 1 and not ready then
-			PassArt.fly(fx, days[done].frame, purse, 8, 0) -- vient d'être pris
+		if opened and taken and done == taken + 1 and not ready then
+			Reward.show(fx, days[done].frame, counter, { coins = Daily.gift[done] }) -- vient d'être pris
 		end
 		taken = done
 		return ready
 	end
 
 	local release: (() -> ())? = nil
-	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local function setOpen(visible: boolean)
-		if window.Visible == visible then
+		if opened == visible then
 			return
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		if visible then
+			window.Visible = true -- avant de dessiner : la taille des cases se mesure
+		else
+			animate(false)
+		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
@@ -188,8 +203,13 @@ function GiftMenu.start()
 				setOpen(false)
 			end)
 			redraw()
-			windowScale.Scale = 0.92
-			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
+			local cells: { GuiObject } = {}
+			for i, day in days do
+				cells[i] = day.frame
+			end
+			Juice.cascade(cells)
+			openedAt = os.clock()
+			animate(true)
 		else
 			local chosen = GuiService.SelectedObject
 			if chosen and chosen:IsDescendantOf(window) then

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -81,6 +82,7 @@ function QueueView.start()
 	local leaveCorner = Instance.new("UICorner")
 	leaveCorner.CornerRadius = UDim.new(0, 10)
 	leaveCorner.Parent = leave
+	Juice.button(leave)
 	leave.Activated:Connect(function()
 		Net.fireServer("LeaveQueue")
 	end)
