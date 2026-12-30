@@ -1165,6 +1165,9 @@ function Combo.colors(combo: number): (ColorSequence, ColorSequence)
 	return ColorSequence.new(tier.top, tier.middle), ColorSequence.new(tier.middle, tier.bottom)
 end
 
+-- Aussi pour les « Parfait » d'affilée de l'arène libre (Controllers/PerfectParty).
+Combo.paint = paint
+
 function Combo.start()
 	Players.PlayerRemoving:Connect(function(player)
 		views[player] = nil

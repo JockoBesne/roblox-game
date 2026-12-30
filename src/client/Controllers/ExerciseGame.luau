@@ -3,7 +3,8 @@
 -- - À chaque levée, des kilos sautent au-dessus de la tête (ExerciseGame.kilos), plus gros et violets en bonus.
 -- - De temps en temps (Config.Training.Free.HitEvery), un disque de fonte doré surgit : un anneau se referme dessus, on
 --   clique, tout explose. Anneau refermé et vert : « PARFAIT ! », et chaque parfait d'affilée rapporte plus. Rater un
---   bouton ne casse pas la série, cliquer trop tôt ou trop tard oui.
+--   bouton ne casse pas la série, cliquer trop tôt ou trop tard oui. Tous les 10, une fête de plus en plus grande
+--   (Controllers/PerfectParty).
 -- - Mode furie : pas de bouton, les bords de l'écran brûlent.
 -- - Nouvel haltère : grande annonce dorée et pluie d'étoiles.
 -- Affichage seulement : le serveur compte les orbes (Systems/Exercise). Appelé par Controllers/ExerciseView.
@@ -16,7 +17,9 @@ local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
+local ExerciseFx = require(script.Parent.ExerciseFx)
 local ExerciseGear = require(script.Parent.ExerciseGear)
+local PerfectParty = require(script.Parent.PerfectParty)
 local Reps = require(ReplicatedStorage.Shared.Util.Reps)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -228,7 +231,7 @@ end
 -- « +20 KG » qui saute, reste un instant, monte et s'efface. `boosted` : plus gros, dans la couleur du bonus.
 function ExerciseGame.kilos(amount: number, boosted: boolean)
 	local parent = root
-	if not parent then
+	if not parent or PerfectParty.left() > 0 then
 		return
 	end
 	side = -side
@@ -276,9 +279,11 @@ local function hit(parent: Frame, target: Orb, onHit: (boolean, number) -> ())
 	local reps = Reps.orb(streak)
 	local at = target.at
 	removeOrb()
+	PerfectParty.count(parent, streak)
+	local rank = PerfectParty.step(streak) -- tous les 10 : la fête remplace le mot, l'éclair et la note
 	-- Éclair violet sur tout l'écran.
 	local gui = screen
-	if gui then
+	if gui and rank == 0 then
 		local flash = Instance.new("Frame")
 		flash.Size = UDim2.fromScale(1, 1)
 		flash.BorderSizePixel = 0
@@ -294,9 +299,14 @@ local function hit(parent: Frame, target: Orb, onHit: (boolean, number) -> ())
 	spray(parent, at, VIOLET[1], 16, 620)
 	local text = if not perfect then T.Nice elseif streak > 1 then string.format(T.Streak, streak) else T.Perfect
 	local color = if perfect then Cartoon.YELLOW[1] else WHITE
-	word(parent, text, at - Vector2.new(0, 40), if perfect then 54 + math.min(streak, 6) * 4 else 42, color, 0.8)
+	if rank == 0 then
+		word(parent, text, at - Vector2.new(0, 40), if perfect then 54 + math.min(streak, 6) * 4 else 42, color, 0.8)
+	end
 	shake(if perfect then 12 else 6)
-	if perfect then
+	if rank > 0 then
+		local theme = Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number]
+		PerfectParty.play(rank, (ExerciseFx.reach(theme, gearTier)))
+	elseif perfect then
 		Sounds.exercise("Perfect", gearTier, Reps.tempo(gearTier) * 2 ^ (SCALE[math.min(streak, #SCALE)] / 12))
 	else
 		Sounds.exercise("Orb", gearTier)
@@ -416,8 +426,17 @@ end
 -- Un palier franchi : le nouvel haltère (son nom : `name`) sort de la lumière.
 function ExerciseGame.reveal(tier: number, name: string)
 	gearTier = tier
-	local parent = root
+	local parent, wait = root, PerfectParty.left()
 	if not parent then
+		return
+	end
+	if wait > 0 then
+		-- Une fête à la fois ; plusieurs haltères d'affilée : seul le dernier est annoncé.
+		task.delay(wait, function()
+			if root == parent and gearTier == tier then
+				ExerciseGame.reveal(tier, name)
+			end
+		end)
 		return
 	end
 	local pair = ExerciseGear.colors(tier)
@@ -484,6 +503,7 @@ function ExerciseGame.close()
 		border:Destroy()
 		border = nil
 	end
+	PerfectParty.stop()
 	root = nil
 	orb = nil
 	fury = false
@@ -518,13 +538,14 @@ function ExerciseGame.open(onHit: (boolean, number) -> ())
 	parent.BackgroundTransparency = 1
 	parent.ZIndex = 2
 	parent.Parent = gui
-	local view = workspace.CurrentCamera.ViewportSize
 	local scale = Instance.new("UIScale")
-	scale.Scale = math.min(1.2, view.X / 1000, view.Y / 700)
 	scale.Parent = parent
 	root, zoom = parent, scale
 	nextAt = os.clock() + FIRST
+	task.spawn(PerfectParty.preload)
 	connection = RunService.RenderStepped:Connect(function(dt)
+		local view = workspace.CurrentCamera.ViewportSize -- à chaque image : fenêtre agrandie, téléphone tourné
+		scale.Scale = math.min(1.2, view.X / 1000, view.Y / 700)
 		step(dt, onHit)
 	end)
 end
