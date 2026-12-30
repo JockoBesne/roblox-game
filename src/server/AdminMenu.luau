@@ -3,7 +3,8 @@
 -- Controllers/Admin le lance. Il reste côté serveur pour que les autres joueurs ne le reçoivent jamais. Textes en
 -- français, sans traduction : seule l'équipe le voit.
 -- Il ne fait que demander (kit.ask), sauf le vol, simulé ici comme tout déplacement, et la caméra qui suit un joueur.
--- Onglets : Moi (pouvoirs), Test, Partie (en partie seulement), Joueurs (modération), Tous (pièces, message, ambiance).
+-- Mode joueur : seulement le bouton pour passer en mode admin (attributs AdminMode et AdminCancelled du joueur,
+-- écrits par le serveur). Mode admin, les onglets : Moi (pouvoirs), Test, Partie (en partie seulement), Joueurs (modération), Tous (pièces, message, ambiance).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +21,7 @@ type Kit = {
 
 local FLY_SPEED = 70 -- studs/s
 local MESSAGE_DELAY = 60 -- comme le serveur
-local MAX_COINS = 1000 -- comme le serveur (AdminRules)
+local MAX_COINS = 10000 -- comme le serveur (AdminRules)
 
 local me = Players.LocalPlayer
 local stopFlying: (() -> ())? = nil
@@ -86,6 +87,9 @@ end
 return function(kit: Kit)
 	local Cartoon = kit.Cartoon
 	local own: { [string]: boolean } = {} -- pouvoirs sur soi allumés
+	local function isAdmin(): boolean
+		return me:GetAttribute("AdminMode") == true
+	end
 	local refresh: { () -> () } = {}
 	local function update()
 		for _, each in refresh do
@@ -116,7 +120,6 @@ return function(kit: Kit)
 	window.Name = "Window"
 	window.AnchorPoint = Vector2.new(0, 0.5)
 	window.Position = UDim2.new(0, 8, 0.5, 0)
-	window.Size = UDim2.fromScale(0.9, 0.94)
 	window.BorderSizePixel = 0
 	window.Visible = false
 	window.Parent = gui
@@ -127,9 +130,12 @@ return function(kit: Kit)
 	Cartoon.corner(window, UDim.new(0, 14))
 	Cartoon.outline(window, 3)
 
-	local normal = Cartoon.button(window, "Normal", "Redevenir joueur normal", Cartoon.GREEN, 20)
-	normal.Position = UDim2.fromOffset(10, 10)
-	normal.Size = UDim2.new(1, -66, 0, 38)
+	local mode = Cartoon.button(window, "Mode", "", Cartoon.GREEN, 20)
+	mode.Position = UDim2.fromOffset(10, 10)
+	mode.Size = UDim2.new(1, -66, 0, 38)
+	local note = Cartoon.label(window, "Note", "", 15)
+	note.Position = UDim2.fromOffset(12, 56)
+	note.Size = UDim2.new(1, -24, 0, 36)
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 20)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -10, 0, 10)
@@ -176,7 +182,7 @@ return function(kit: Kit)
 			update()
 		end)
 		table.insert(refresh, function()
-			list.Visible = shown == name
+			list.Visible = shown == name and isAdmin()
 			Cartoon.paint(b, if shown == name then Cartoon.YELLOW else Cartoon.BLUE, true)
 		end)
 	end
@@ -493,7 +499,7 @@ return function(kit: Kit)
 		end
 	end)
 	local quick = grid(5)
-	for _, value in { 50, 100, 250, 500, 1000 } do
+	for _, value in { 100, 500, 1000, 5000, MAX_COINS } do
 		button(quick, tostring(value), Cartoon.BLUE, function()
 			amount.Text = tostring(value)
 		end)
@@ -579,20 +585,52 @@ return function(kit: Kit)
 		end
 	end)
 
-	normal.Activated:Connect(function()
-		table.clear(own)
-		if stopFlying then
-			stopFlying()
+	-- Passer en mode admin pendant sa partie l'annule : un 2e appui dans les 3 secondes confirme.
+	local asked = 0
+	mode.Activated:Connect(function()
+		local admin = isAdmin()
+		-- RunStats : éliminé, sa Coupe n'est enregistrée qu'à la fin ou à son départ.
+		local inCup = me:GetAttribute("Alive") == true or me:GetAttribute("RunStats") ~= nil
+		local playing = kit.match and inCup and me:GetAttribute("AdminCancelled") ~= true
+		if not admin and playing and os.clock() - asked > 3 then
+			asked = os.clock()
+			Cartoon.setText(mode, "Annuler ma partie ?")
+			task.delay(3, update)
+			return
 		end
-		if watched then
-			watch(nil)
-			showPeople()
-		end
-		kit.ask("normal", nil)
-		update()
+		asked = 0
+		kit.ask("mode", not admin)
 	end)
-	table.insert(refresh, function() -- le bouton dit si un pouvoir est allumé, même menu fermé
-		Cartoon.paint(toggle, if next(own) then Cartoon.YELLOW else Cartoon.VIOLET, true)
+	table.insert(refresh, function() -- le bouton dit le mode et si un pouvoir est allumé, même menu fermé
+		local admin = isAdmin()
+		Cartoon.setText(toggle, if admin then "ADMIN" else "JOUEUR")
+		Cartoon.paint(
+			toggle,
+			if not admin then Cartoon.GREEN elseif next(own) then Cartoon.YELLOW else Cartoon.VIOLET,
+			true
+		)
+		Cartoon.setText(mode, if admin then "Redevenir joueur normal" else "Passer en mode admin")
+		Cartoon.paint(mode, if admin then Cartoon.GREEN else Cartoon.VIOLET, true)
+		window.Size = if admin then UDim2.fromScale(0.9, 0.94) else UDim2.new(0.9, 0, 0, 102)
+		tabs.Visible = admin
+		note.Visible = not admin
+		note.Text = if me:GetAttribute("AdminCancelled") == true
+			then "Cette partie reste annulée. La prochaine comptera."
+			else "Mode joueur : tes parties comptent, aucun pouvoir."
+	end)
+	me:GetAttributeChangedSignal("AdminCancelled"):Connect(update)
+	me:GetAttributeChangedSignal("AdminMode"):Connect(function()
+		if not isAdmin() then
+			table.clear(own)
+			if stopFlying then
+				stopFlying()
+			end
+			if watched then
+				watch(nil)
+				showPeople()
+			end
+		end
+		update()
 	end)
 	local function show()
 		window.Visible = not window.Visible

@@ -559,8 +559,8 @@ return {
 
 	-- Entraînement dans les arènes (#224), Server.Systems.Training. Seulement de l'XP, jamais de pièces ni de succès.
 	Training = {
-		-- AFK FARM (arène libre) : XP par minute, chiffres de Paul (29/12/2026).
-		AfkPerMinute = { Sport = 500, Forest = 1000, Neon = 1500, Gladiator = 2000, Inferno = 2500 } :: { [string]: number },
+		-- AFK FARM (arène libre) : XP par minute, chiffres de Paul (30/12/2026).
+		AfkPerMinute = { Sport = 1000, Forest = 2000, Neon = 3000, Gladiator = 4000, Inferno = 5000 } :: { [string]: number },
 		-- Vagues infinies : même XP qu'une Coupe (score × Level.ArenaMultiplier de l'arène). Au-delà de Endless.FromWave,
 		-- ce multiplicateur monte de EndlessBonus (comme ×5 → ×6 pour une Coupe gagnée en Inferno).
 		EndlessBonus = 1,

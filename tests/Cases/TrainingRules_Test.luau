@@ -6,7 +6,7 @@ return function(t)
 	local expect = t.expect
 
 	t.test("AFK : un versement de 30 s donne la moitié de l'XP par minute de l'arène", function()
-		for theme, xp in { Sport = 250, Forest = 500, Neon = 750, Gladiator = 1000, Inferno = 1250 } do
+		for theme, xp in { Sport = 500, Forest = 1000, Neon = 1500, Gladiator = 2000, Inferno = 2500 } do
 			local data = PlayerDataRules.template()
 			expect.equal(TrainingRules.afk(data, theme, 10), xp)
 			expect.equal(data.Training.Afk, 30)
@@ -17,12 +17,12 @@ return function(t)
 	t.test("60 min par jour et par activité, puis plus rien jusqu'au lendemain", function()
 		local data = PlayerDataRules.template()
 		for _ = 1, 120 do
-			expect.equal(TrainingRules.afk(data, "Sport", 10), 250)
+			expect.equal(TrainingRules.afk(data, "Sport", 10), 500)
 		end
 		expect.equal(TrainingRules.afk(data, "Sport", 10), 0)
-		expect.equal(data.XP, 30000)
+		expect.equal(data.XP, 60000)
 		expect.equal(TrainingRules.spend(data.Training, "Play", 10), true) -- sa propre limite
-		expect.equal(TrainingRules.afk(data, "Sport", 11), 250) -- minuit passé : le versement compte
+		expect.equal(TrainingRules.afk(data, "Sport", 11), 500) -- minuit passé : le versement compte
 		expect.equal(data.Training.Afk, 30)
 		expect.equal(data.Training.Play, 0)
 	end)
