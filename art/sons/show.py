@@ -58,11 +58,12 @@ def canon():
 def _(): return reverb(mix(2.4, c(0, canon(), 0.9), c(0.12, monte(canon(), 2), 0.8), c(0.1, grains(2.1, 190, 1200, 5000, 0.006, lambda u: (1 - u) ** 0.8), 0.32), c(0.15, noise(1.6, 900, 3800) * np.exp(-time(1.6) / 0.4), 0.14)), 1.0, 0.16)
 
 
-@son("Le show : effets", "ShowFountain", "Dès 60 : les fontaines d'étincelles s'allument, montent et pétillent", -28)
+@son("Le show : effets", "ShowFountain", "Dès 60 : les fontaines d'étincelles montent, un souffle chaud et un pétillement doux", -32)
 def _():
     d = 3.4
-    jet = forme(noise(d, 700, 5200), (0, 0), (0.12, 1), (0.5, 0.55), (2.4, 0.45), (d, 0))
-    return reverb(mix(d, c(0, forme(vent(0.7, lambda t: 350 * 2 ** (3 * np.clip(t / 0.4, 0, 1))), (0, 0), (0.35, 1), (0.7, 0)), 0.5), c(0, jet, 0.35), c(0.1, forme(crepite(d - 0.2, 260, 1200, 7000), (0, 1), (2.2, 0.8), (d - 0.2, 0)), 0.6), c(0, noise(0.3, 120, 900) * np.exp(-time(0.3) / 0.07), 0.4)), 1.0, 0.18)
+    jet = forme(noise(d, 260, 1500), (0, 0), (0.3, 1), (0.8, 0.6), (2.2, 0.45), (d, 0))
+    petille = filtre(forme(crepite(d - 0.2, 170, 500, 2600), (0, 0), (0.3, 1), (2.0, 0.7), (d - 0.2, 0)), 2600)
+    return reverb(mix(d, c(0, forme(vent(0.9, lambda t: 180 * 2 ** (2.2 * np.clip(t / 0.5, 0, 1))), (0, 0), (0.4, 1), (0.9, 0)), 0.5), c(0, jet, 0.45), c(0.1, petille, 0.4)), 1.2, 0.22)
 
 
 @son("Le show : lumières", "ShowEnd", "Fin : les mascottes replongent, les lumières de l'arène reviennent en montant", -27)
@@ -87,10 +88,17 @@ def _(): return reverb(mix(3.2, *suite((0, 4, 7, 12, 14, 16, 19, 24, 26, 28), ha
 def _(): return reverb(mix(2.6, *[c(0.05 * i, puce(s + 12, 0.12, 0.25), 0.45, 0.5 * (-1) ** i) for i, s in enumerate((0, 4, 7, 12, 16, 19, 24, 28))], *[c(0.45 + a, sum(robot(n, d, mot) for n in (0, 4, 7, 12)), 0.7) for a, d, mot in ((0, 0.22, "o"), (0.3, 0.8, "ae"))], c(0.45, sum(supersaw(n, 1.0, 4500, 0.4, 0.005, 0.2) for n in (0, 7, 12, 16)), 0.45), c(0.45, kick("club"), 0.8), c(0.75, kick("club"), 0.7), c(0.75, caisse("claps"), 0.4)), 1.4, 0.22)
 
 
-@son("Le show : l'arène réagit", "ShowCheerColisee", "The Colosseum : « HAOU ! HAOU ! HAOU ! », les boucliers et les pieds, puis la clameur", -22)
+@son("Le show : l'arène réagit", "ShowCheerColisee", "The Colosseum : la foule gronde, se lève et rugit d'une seule vague, deux « haou » au loin, puis elle retombe", -24)
 def _():
-    clameur = forme(foule_vive(1.6, 90, "rage", None, 0.6, 2.4, 0.5, rond=False), (0, 0), (0.3, 1), (1.0, 0.8), (2.6, 0))
-    return mix(3.8, *[x for i, t in enumerate((0, 0.3, 0.6)) for x in (c(t, pas_lourds(), 0.7), c(t, boucliers(), 0.3), c(t, haou(110), 0.75 + 0.1 * i))], c(1.05, clameur, 0.7))
+    d = 4.2
+    vague = lambda u: float(np.sin(np.pi * min(1, u * 1.15)) ** 0.8)  # elle monte, culmine, redescend
+    foule_ = foule_vive(3.4, 130, "rage", vague, 0.3, 2.6, 0.6, rond=False)[:, : int(SR * d)]
+    masse = foule(d) * np.sin(np.pi * np.clip(time(d) / d, 0, 1)) ** 1.2  # des milliers de voix derrière : le lien entre les cris
+    corps = filtre(niveau(foule_) + 0.35 * niveau(masse), lambda t: 900 + 2300 * np.sin(np.pi * np.clip(t / 3.6, 0, 1)))
+    loin = lambda: filtre(haou(110), 1700) * np.clip(time(1.0) / 0.09, 0, 1)
+    y = mix(d, c(0, corps, 1), *[c(t, loin(), v) for t, v in ((0.7, 0.4), (1.3, 0.5))], *[c(t, filtre(tambour(48, 1.0), 500), 0.35) for t in (0.7, 1.3)])
+    y = reverb(y, 2.6, 0.35)[:, int(SR * 0.2) :]  # sans le début presque muet
+    return forme(y, (0, 0), (0.06, 0.6), (0.35, 0.8), (1.0, 1), (2.2, 0.75), (d - 0.2, 0))
 
 
 @son("Le show : l'arène réagit", "ShowCheerInferno", "Inferno : l'orgue éclate, le vampire rit au fond, le chœur des enfers", -22)

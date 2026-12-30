@@ -1,5 +1,5 @@
 # Page d'écoute de l'AFK FARM : une musique par arène, les bruitages du show (PR 417), et le show joué en entier.
-#   python art/sons/ecoute.py art/sons/essais-ambiance     (lit tour7/, écrit tour7.html et js7/)
+#   python art/sons/ecoute.py art/sons/essais-ambiance     (lit tour7/ et tour8/, écrit tour8.html et js8/)
 # Chaque son est rangé dans un petit fichier .js chargé à la demande : la page s'ouvre d'un double-clic, sans serveur.
 import base64, json, os, sys
 
@@ -9,11 +9,11 @@ sys.dont_write_bytecode = True
 from afk import MUSIQUES
 
 vers = sys.argv[1]
-os.makedirs(os.path.join(vers, "js7"), exist_ok=True)
+os.makedirs(os.path.join(vers, "js8"), exist_ok=True)
 
 
 def range_(cle, chemin):
-    with open(os.path.join(vers, "js7", cle + ".js"), "w") as f:
+    with open(os.path.join(vers, "js8", cle + ".js"), "w") as f:
         f.write(f"recu({json.dumps(cle)},'{base64.b64encode(open(chemin, 'rb').read()).decode()}')")
 
 
@@ -26,9 +26,15 @@ for nom in ("Entrainement", "EntrainementBonus"):  # la musique d'AFK actuelle, 
     range_(nom, os.path.join(ICI, "ambiance", nom + ".wav"))
 for n in range(1, 14):  # jingles des paliers, déjà validés
     range_(f"Step{n}", os.path.join(ICI, "combos", f"Step{n}.wav"))
-effets = json.load(open(os.path.join(vers, "tour7", "liste.json"), encoding="utf-8"))
+lis = lambda tour: json.load(open(os.path.join(vers, tour, "liste.json"), encoding="utf-8"))
+refaits, avant = lis("tour8"), {e["nom"]: e for e in lis("tour7")}
+for nom in avant:
+    range_("v1_" + nom, os.path.join(vers, "tour7", nom + ".wav"))
+for e in refaits:
+    e["v1vol"] = avant[e["nom"]]["volume"]
+effets = refaits + [e for nom, e in avant.items() if nom not in {x["nom"] for x in refaits}]  # les autres : pour le show complet
 for e in effets:
-    range_(e["nom"], os.path.join(vers, "tour7", e["nom"] + ".wav"))
+    range_(e["nom"], os.path.join(vers, "tour8" if e in refaits else "tour7", e["nom"] + ".wav"))
 
 PAGE = r"""<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Aura Dodge, ambiance sonore</title>
 <style>
@@ -45,16 +51,16 @@ select{font:inherit;color:var(--texte);background:var(--ligne);border:0;border-r
 .sim{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}@media(max-width:640px){.l{grid-template-columns:auto 1fr}.l .b,.l input{grid-column:1/3;justify-content:flex-start}}
 </style><main>
 <h1>Aura Dodge : l’AFK FARM</h1>
-<p>Une musique par arène, et les sons du show des « Parfait » d’affilée. Commence par le show complet : tout y est au bon moment, avec le jingle de palier que tu as déjà validé. « Actuel » : la musique d’AFK d’aujourd’hui.</p>
+<p>Il ne reste que les deux sons refaits. « Avant » : la version que tu viens de refuser. Tu peux aussi les entendre dans le show : les fontaines à partir de x70, la foule du Colisée à tous les paliers.</p>
 <div class="barre"><button id="stop">Tout arrêter</button><label>Volume <input type="range" id="vol" min="0" max="1.6" step=".01" value="1"></label><label><input type="checkbox" id="tel"> Comme sur un téléphone</label><button class="p" id="copie">Copier mon avis</button><span id="etat" aria-live="polite"></span></div>
 <h2>Le show complet</h2><p>Choisis l’arène, puis un palier de « Parfait » d’affilée.</p><div class="sim"><select id="arene" aria-label="Arène">__OPT__</select><button class="p" data-r="1">x10</button><button class="p" data-r="3">x30</button><button class="p" data-r="5">x50</button><button class="p" data-r="7">x70</button><button class="p" data-r="10">x100, la géante</button><label><input type="checkbox" id="fond" checked> Avec la musique</label></div>
-<h2>Les musiques</h2><div id="mus"></div><div id="eff"></div></main>
+<div id="mus"></div><div id="eff"></div></main>
 <script>
 const MUS=__MUS__,EFF=__EFF__,$=i=>document.getElementById(i),C=new AudioContext(),brut={},buf={},attente={};
 const sortie=C.createGain(),f1=C.createBiquadFilter(),f2=C.createBiquadFilter(),mono=C.createGain();f1.type=f2.type='highpass';f1.frequency.value=f2.frequency.value=350;mono.channelCount=1;mono.channelCountMode='explicit';
 function route(){[sortie,f1,f2,mono].forEach(n=>n.disconnect());if($('tel').checked){sortie.connect(f1);f1.connect(f2);f2.connect(mono);mono.connect(C.destination)}else sortie.connect(C.destination)}route();
 window.recu=(k,d)=>{brut[k]=d;attente[k]&&attente[k]()};
-const charge=k=>buf[k]??=(async()=>{await new Promise((ok,non)=>{attente[k]=ok;const s=document.createElement('script');s.src='js7/'+k+'.js';s.onerror=non;document.head.append(s)});
+const charge=k=>buf[k]??=(async()=>{await new Promise((ok,non)=>{attente[k]=ok;const s=document.createElement('script');s.src='js8/'+k+'.js';s.onerror=non;document.head.append(s)});
  const b=await C.decodeAudioData(Uint8Array.from(atob(brut[k]),c=>c.charCodeAt(0)).buffer);delete brut[k];return b})();
 let fond=[],bruits=[],quel=null,tour=0;
 const couper=l=>{l.forEach(n=>{try{n.g.gain.setTargetAtTime(0,C.currentTime,.05);n.stop(C.currentTime+.3)}catch(e){}});l.length=0};
@@ -75,8 +81,8 @@ document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>show(+b.dataset.r
 async function effet(e,quoi=''){await C.resume();const b=await charge(quoi+e.nom);couper(bruits);lance(b,quoi==='avant_'?avantVol(e):quoi?e.v1vol:e.volume,e.boucle,bruits)}
 const force=b=>{let m=0;const d=b.getChannelData(0),p=4410;for(let i=0;i<d.length;i+=p/2){let s=0;for(let j=i;j<i+p&&j<d.length;j++)s+=d[j]*d[j];m=Math.max(m,s)}return Math.sqrt(m)};
 const memo={};const avantVol=e=>memo[e.nom]??1;async function pretAvant(e){const[a,n]=await Promise.all([charge('avant_'+e.nom),charge(e.nom)]);memo[e.nom]=e.volume*force(n)/force(a)}
-let avis={};try{avis=JSON.parse(localStorage.avisSons7||'{}')}catch(e){}const garde=()=>{try{localStorage.avisSons7=JSON.stringify(avis)}catch(e){}compte()};
-function compte(){const v=Object.values(avis);$('etat').textContent=`${v.filter(x=>x.v==='oui').length} validés, ${v.filter(x=>x.v==='non').length} à refaire, sur ${MUS.length+EFF.length}`}
+let avis={};try{avis=JSON.parse(localStorage.avisSons8||'{}')}catch(e){}const garde=()=>{try{localStorage.avisSons8=JSON.stringify(avis)}catch(e){}compte()};
+function compte(){const v=Object.values(avis);$('etat').textContent=`${v.filter(x=>x.v==='oui').length} validés, ${v.filter(x=>x.v==='non').length} à refaire, sur ${EFF.filter(e=>e.v1vol).length}`}
 function rang(id,nom,titre,dit,jouer,avant,v1){const l=document.createElement('div');l.className='l';l.id=id;const p=document.createElement('button');p.className='p';p.textContent='Écouter';p.onclick=jouer;
  const t=document.createElement('div'),h=document.createElement('b'),s=document.createElement('small');h.textContent=titre;s.textContent=dit;t.append(h,s);const b=document.createElement('div');b.className='b';
  if(avant){const a=document.createElement('button');a.textContent='Actuel';a.onclick=avant;b.append(a)}
@@ -84,16 +90,16 @@ function rang(id,nom,titre,dit,jouer,avant,v1){const l=document.createElement('d
  const note=document.createElement('input');note.placeholder='Ce qui gêne, en quelques mots (trop aigu, trop long, trop mou…)';note.setAttribute('aria-label','Ce qui gêne : '+titre);note.value=avis[nom]?.n||'';note.oninput=()=>{(avis[nom]??={}).n=note.value;garde()};
  const vs=[['oui','Je valide','o'],['non','À refaire','n']].map(([v,x,c])=>{const k=document.createElement('button');k.className='v '+c;k.textContent=x;k.onclick=()=>{const a=avis[nom]??={};a.v=a.v===v?undefined:v;maj();garde()};b.append(k);return[v,k]});
  const maj=()=>{vs.forEach(([v,k])=>k.setAttribute('aria-pressed',avis[nom]?.v===v));l.classList.toggle('non',avis[nom]?.v==='non')};maj();l.append(p,t,b,note);return l}
-for(const m of MUS)$('mus').append(rang('m_'+m.nom,m.nom,m.titre,m.dit,()=>musique(m),()=>musique(m,true),null));
-let cat=null;for(const e of EFF){if(e.cat!==cat){cat=e.cat;const h=document.createElement('h2');h.textContent=cat;$('eff').append(h)}
- const [a,...r]=e.dit.split(' : ');$('eff').append(rang('e_'+e.nom,e.nom,a,(r.join(' : ')||'')+(r.length?' ':'')+`(${e.nom}, ${String(e.duree).replace('.',',')} s)`,()=>effet(e),e.avant?async()=>{await pretAvant(e);effet(e,'avant_')}:null,e.v1?()=>effet(e,'v1_'):null))}
+for(const m of [])$('mus').append(rang('m_'+m.nom,m.nom,m.titre,m.dit,()=>musique(m),()=>musique(m,true),null));
+let cat=null;for(const e of EFF.filter(e=>e.v1vol)){if(e.cat!==cat){cat=e.cat;const h=document.createElement('h2');h.textContent=cat;$('eff').append(h)}
+ const [a,...r]=e.dit.split(' : ');$('eff').append(rang('e_'+e.nom,e.nom,a,(r.join(' : ')||'')+(r.length?' ':'')+`(${e.nom}, ${String(e.duree).replace('.',',')} s)`,()=>effet(e),e.avant?async()=>{await pretAvant(e);effet(e,'avant_')}:null,()=>effet(e,'v1_')))}
 $('stop').onclick=()=>{tour++;quel=null;couper(fond);couper(bruits);document.querySelectorAll('.l.on').forEach(x=>x.classList.remove('on'))};
-addEventListener('unhandledrejection',()=>$('etat').textContent='Son introuvable : ouvre tour7.html dans ton navigateur (Chrome, Edge), à côté de son dossier js7.');
+addEventListener('unhandledrejection',()=>$('etat').textContent='Son introuvable : ouvre tour8.html dans ton navigateur (Chrome, Edge), à côté de son dossier js8.');
 $('vol').oninput=()=>sortie.gain.value=$('vol').value;$('tel').onchange=route;
 $('copie').onclick=async()=>{const x=v=>Object.entries(avis).filter(([,a])=>a.v===v).map(([k,a])=>'- '+k+(v==='non'&&a.n?' : '+a.n:'')).join('\n')||'- aucun';const t=`Avis sur les sons\nValidés :\n${x('oui')}\nÀ refaire :\n${x('non')}`;
  try{await navigator.clipboard.writeText(t);$('etat').textContent='Avis copié : colle-le dans la conversation.'}catch(e){prompt('Copie ce texte :',t)}};
 compte();
 </script></html>"""
-with open(os.path.join(vers, "tour7.html"), "w", encoding="utf-8") as f:
-    f.write(PAGE.replace("__OPT__", "".join(f'<option value="{k}">{v}</option>' for k, v in ARENES.items())).replace("__MUS__", json.dumps(musiques, ensure_ascii=False)).replace("__EFF__", json.dumps([{k: e[k] for k in ("nom", "cat", "dit", "volume", "duree", "boucle", "avant")} for e in effets], ensure_ascii=False)))
-print(os.path.join(vers, "tour7.html"), len(musiques) + len(effets), "sons")
+with open(os.path.join(vers, "tour8.html"), "w", encoding="utf-8") as f:
+    f.write(PAGE.replace("__OPT__", "".join(f'<option value="{k}"{" selected" if k == "Colisee" else ""}>{v}</option>' for k, v in ARENES.items())).replace("__MUS__", json.dumps(musiques, ensure_ascii=False)).replace("__EFF__", json.dumps([{k: e.get(k) for k in ("nom", "cat", "dit", "volume", "duree", "boucle", "avant", "v1vol")} for e in effets], ensure_ascii=False)))
+print(os.path.join(vers, "tour8.html"), len(musiques) + len(effets), "sons")
