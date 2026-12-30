@@ -58,12 +58,12 @@ def canon():
 def _(): return reverb(mix(2.4, c(0, canon(), 0.9), c(0.12, monte(canon(), 2), 0.8), c(0.1, grains(2.1, 190, 1200, 5000, 0.006, lambda u: (1 - u) ** 0.8), 0.32), c(0.15, noise(1.6, 900, 3800) * np.exp(-time(1.6) / 0.4), 0.14)), 1.0, 0.16)
 
 
-@son("Le show : effets", "ShowFountain", "Dès 60 : les fontaines d'étincelles montent, un souffle chaud et un pétillement doux", -32)
-def _():
-    d = 3.4
-    jet = forme(noise(d, 260, 1500), (0, 0), (0.3, 1), (0.8, 0.6), (2.2, 0.45), (d, 0))
-    petille = filtre(forme(crepite(d - 0.2, 170, 500, 2600), (0, 0), (0.3, 1), (2.0, 0.7), (d - 0.2, 0)), 2600)
-    return reverb(mix(d, c(0, forme(vent(0.9, lambda t: 180 * 2 ** (2.2 * np.clip(t / 0.5, 0, 1))), (0, 0), (0.4, 1), (0.9, 0)), 0.5), c(0, jet, 0.45), c(0.1, petille, 0.4)), 1.2, 0.22)
+@son("Le show : effets", "ShowFountain", "Dès 60 : les fontaines s'allument d'un petit « fouf », puis quelques étincelles crépitent, sans souffle derrière", -34)
+def _():  # un souffle continu fait « mer » (Paul) : seulement des grains séparés, de plus en plus rares
+    d = 2.6
+    allume = mix(0.4, c(0, rond_(130, 300, 0.2, 0.06, 0.06), 0.8), c(0, noise(0.2, 250, 1600) * np.exp(-time(0.2) / 0.035), 0.4))
+    grain = lambda: filtre(crepite(0.05, 1, 700, 3200), 3200)
+    return reverb(mix(d, c(0, allume, 0.6), *[c(0.08 + 2.1 * rng.random() ** 1.6, grain(), rng.uniform(0.15, 0.6)) for _ in range(38)]), 0.7, 0.12)
 
 
 @son("Le show : lumières", "ShowEnd", "Fin : les mascottes replongent, les lumières de l'arène reviennent en montant", -27)
