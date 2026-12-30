@@ -10,6 +10,8 @@
 --   Attachments optionnels Along (un ou plusieurs) : accrochés au HumanoidRootPart, ils émettent pendant le dash.
 --   Attributs optionnels du Folder : Ghosts (nombre de copies fantômes laissées pendant le dash) et GhostColor.
 --   Avec Along, le Trail est facultatif.
+--   Attribut optionnel Grounded sur Start, Along ou Arrival : effet qui sort du sol, muet si le dash part en l'air.
+--   Model optionnel Leap : objets 3D qui bondissent sous les pieds pendant un dash en l'air (Controllers/TrailLeap).
 -- - Auras : Folder d'Attachments, chacun accroché à la partie R15 de son attribut Part (UpperTorso par défaut),
 --   ses ParticleEmitter émettent en continu, ou seulement les pieds au sol avec l'attribut Grounded (sol fissuré…) :
 --   ils s'effacent dès que le joueur saute. Un Model dedans : des objets animés (Controllers/AuraFx).
@@ -25,6 +27,7 @@ local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local AuraFx = require(script.Parent.AuraFx)
 local Ghosts = require(script.Parent.Ghosts)
 local Images = require(script.Parent.Images)
+local TrailLeap = require(script.Parent.TrailLeap)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
 local MAX_GHOSTS = 5
@@ -33,7 +36,7 @@ local AIR_CHECKS = 2 -- regards de suite sans sol avant d'effacer : une marche n
 local FLOOR_REACH = 0.5 -- studs sous les pieds encore comptés comme « au sol » (pentes, marches)
 local WAIT_PART = 10 -- secondes d'attente des parties du personnage
 
-type Burst = { point: Attachment, offset: CFrame }
+type Burst = { point: Attachment, offset: CFrame, grounded: boolean }
 
 export type Look = {
 	created: { Instance }, -- tout ce qu'on a créé, détruit au changement, à la réapparition ou au départ
@@ -45,6 +48,8 @@ export type Look = {
 	ghosts: number,
 	ghostColor: Color3,
 	along: { ParticleEmitter }, -- allumés seulement pendant le dash
+	leap: Model?, -- modèle qui bondit pendant un dash en l'air
+	inAir: boolean, -- le dash en cours est parti en l'air : ce qui sort du sol se tait
 	ground: { ParticleEmitter }, -- couches d'aura visibles seulement les pieds au sol
 	onFloor: boolean,
 	airChecks: number, -- regards de suite sans sol
@@ -82,8 +87,11 @@ local function clear(target: Player)
 	looks[target] = nil
 end
 
-local function emit(bursts: { Burst }, cframe: CFrame)
+local function emit(bursts: { Burst }, cframe: CFrame, inAir: boolean)
 	for _, burst in bursts do
+		if burst.grounded and inAir then
+			continue
+		end
 		burst.point.WorldCFrame = cframe * burst.offset
 		for _, child in burst.point:GetChildren() do
 			if child:IsA("ParticleEmitter") then
@@ -105,7 +113,11 @@ local function burstPoints(folder: Instance, name: string, root: BasePart, look:
 			local copy = source:Clone()
 			copy.Parent = if source:GetAttribute("Follow") then root else workspace.Terrain
 			table.insert(look.created, copy)
-			table.insert(bursts, { point = copy, offset = source.CFrame })
+			table.insert(bursts, {
+				point = copy,
+				offset = source.CFrame,
+				grounded = source:GetAttribute("Grounded") == true,
+			})
 		end
 	end
 	return bursts
@@ -135,6 +147,8 @@ local function addTrail(folder: Instance, root: BasePart, look: Look)
 	end
 	look.start = burstPoints(folder, "Start", root, look)
 	look.arrival = burstPoints(folder, "Arrival", root, look)
+	local leap = folder:FindFirstChild("Leap")
+	look.leap = if leap and leap:IsA("Model") then leap else nil
 	local ghosts, ghostColor = folder:GetAttribute("Ghosts"), folder:GetAttribute("GhostColor")
 	if typeof(ghosts) == "number" and ghosts == ghosts then
 		look.ghosts = math.clamp(ghosts, 0, MAX_GHOSTS)
@@ -164,7 +178,8 @@ function Cosmetics.setTrail(look: Look, on: boolean)
 		look.trail.Enabled = on
 	end
 	for _, emitter in look.along do
-		emitter.Enabled = on
+		local point = emitter.Parent
+		emitter.Enabled = on and not (look.inAir and point ~= nil and point:GetAttribute("Grounded") == true)
 	end
 end
 
@@ -185,6 +200,8 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 		created = {},
 		root = nil,
 		along = {},
+		leap = nil,
+		inAir = false,
 		ground = {},
 		onFloor = true,
 		airChecks = 0,
@@ -267,37 +284,6 @@ function Cosmetics.hasTrail(target: Player): boolean
 	return look ~= nil and look.root ~= nil
 end
 
--- Un dash de `duration` s avec la traînée de `look` : allumée, éclat au départ puis à l'arrivée.
-function Cosmetics.play(look: Look, character: Model, duration: number)
-	local root = look.root
-	if not root then
-		return
-	end
-	look.dashes += 1
-	local id = look.dashes
-	Cosmetics.setTrail(look, true)
-	emit(look.start, root.CFrame)
-	if look.ghosts > 0 then
-		Ghosts.play(character, root, look.ghostColor, look.ghosts, duration)
-	end
-	task.delay(duration, function()
-		if look.root ~= root then
-			return -- effets retirés entre-temps
-		end
-		emit(look.arrival, root.CFrame)
-		if look.dashes == id then
-			Cosmetics.setTrail(look, false)
-		end
-	end)
-end
-
-function Cosmetics.dash(target: Player, duration: number)
-	local look, character = looks[target], target.Character
-	if look and character then
-		Cosmetics.play(look, character, duration)
-	end
-end
-
 -- Vrai si le personnage a un sol sous les pieds. Un rayon plutôt que FloorMaterial : il vaut aussi pour les autres joueurs.
 local function onFloor(character: Model): boolean
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -312,6 +298,45 @@ local function onFloor(character: Model): boolean
 	params.RespectCanCollide = true -- une zone invisible n'est pas un sol
 	local reach = humanoid.HipHeight + root.Size.Y / 2 + FLOOR_REACH
 	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), params) ~= nil
+end
+
+-- Un dash de `duration` s avec la traînée de `look` : allumée, éclat au départ puis à l'arrivée.
+-- `ground` : au sol ou non, si on le sait déjà (l'aperçu de la boutique n'a pas de sol) ; sinon on regarde sous ses pieds.
+function Cosmetics.play(look: Look, character: Model, duration: number, ground: boolean?)
+	local root = look.root
+	if not root then
+		return
+	end
+	look.dashes += 1
+	local id = look.dashes
+	local inAir = if ground == nil then not onFloor(character) else not ground
+	look.inAir = inAir
+	Cosmetics.setTrail(look, true)
+	emit(look.start, root.CFrame, inAir)
+	if look.leap and inAir then
+		TrailLeap.play(look.leap, character, root, Config.Dash.Duration) -- pas `duration` : chez les autres, c'est le temps restant
+	end
+	if look.ghosts > 0 then
+		Ghosts.play(character, root, look.ghostColor, look.ghosts, duration)
+	end
+	task.delay(duration, function()
+		if look.root ~= root then
+			return -- effets retirés entre-temps
+		end
+		-- Dash au sol fini au-dessus du vide : rien ne sort du sol à l'arrivée (sauf le sosie de la boutique, sans sol).
+		local leftFloor = Players:GetPlayerFromCharacter(character) ~= nil and not onFloor(character)
+		emit(look.arrival, root.CFrame, inAir or leftFloor)
+		if look.dashes == id then
+			Cosmetics.setTrail(look, false)
+		end
+	end)
+end
+
+function Cosmetics.dash(target: Player, duration: number, ground: boolean?)
+	local look, character = looks[target], target.Character
+	if look and character then
+		Cosmetics.play(look, character, duration, ground)
+	end
 end
 
 -- Efface les couches Grounded en l'air, les ramène à l'atterrissage.

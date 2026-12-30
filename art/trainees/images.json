@@ -41,5 +41,16 @@
  "EclatEspace1": "rbxassetid://118200298739307",
  "FailleDroite1": "rbxassetid://112803279965036",
  "FailleGauche1": "rbxassetid://92986089550154",
- "GriffeEspace1": "rbxassetid://126875484092579"
+ "GriffeEspace1": "rbxassetid://126875484092579",
+ "CoteOsDroite1": "",
+ "CoteOsGauche1": "",
+ "ColonneOs1": "",
+ "CageOs1": "",
+ "EclatOs1": "",
+ "OsRampe1": "",
+ "LevCrane": "",
+ "LevMachoire": "",
+ "LevBuste": "",
+ "LevQueue": "",
+ "LevNageoires": ""
 }
