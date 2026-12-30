@@ -41,7 +41,7 @@ local function item(id: string, name: string, category: Category, rarity: Rarity
 end
 
 Catalog.items = {
-	-- Traînées de dash (9 ; la 10e, Blackout, est mythique : Catalog.reserved)
+	-- Traînées de dash (12 ; la 13e, Blackout, est mythique : Catalog.reserved)
 	item("InkStroke", "Ink Stroke", "Trails", "Common"),
 	item("PetalStorm", "Petal Storm", "Trails", "Common"),
 	item("Static", "Static", "Trails", "Common"),
@@ -51,6 +51,9 @@ Catalog.items = {
 	item("HeroLanding", "Hero Landing", "Trails", "Rare"),
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
+	item("GreatWave", "Great Wave", "Trails", "Epic"),
+	item("Thorns", "Thorns", "Trails", "Epic"),
+	item("Rift", "Rift", "Trails", "Epic"),
 	-- Auras, toutes de BBCypher
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("GhostFog", "Ghost Fog", "Auras", "Common"),
