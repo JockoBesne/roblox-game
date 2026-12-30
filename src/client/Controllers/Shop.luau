@@ -60,7 +60,6 @@ local TAB: { [string]: Cartoon.Pair } = {
 	Trails = Cartoon.BLUE,
 	Auras = Cartoon.VIOLET,
 	Figures = Cartoon.GREEN,
-	Counters = Cartoon.YELLOW,
 	Emotes = Cartoon.RED,
 	Chests = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
 	Offers = Cartoon.YELLOW,
@@ -70,7 +69,6 @@ local DRAWINGS: { [string]: { number } } = {
 	Trails = XPBar.COMET,
 	Auras = XPBar.EMBER,
 	Figures = XPBar.SWIRL,
-	Counters = XPBar.BOLT,
 	Emotes = XPBar.NOTE,
 }
 -- Lots et pièces : leur case dans la planche (art/monnaie/paquets.png, 3 x 2) et leur couleur, plus riche à chaque palier.
@@ -117,7 +115,7 @@ local BUYING_WAIT = 60 -- secondes : au plus, entre un paiement en Robux et l'ar
 local Shop = { Place = "Hub", RARITY = RARITY } -- hub seulement (Shared/Bootstrap)
 
 -- Ouvre la boutique. Remplie par start().
-function Shop.open() end
+function Shop.open(_category: Catalog.Category?) end
 
 local function box(parent: Instance, name: string, color: Color3, transparency: number): Frame
 	local f = Instance.new("Frame")
@@ -1042,7 +1040,7 @@ function Shop.start()
 	local prompt: ProximityPrompt? = nil
 	local removing: RBXScriptConnection? = nil
 
-	local function setOpen(visible: boolean)
+	local function setOpen(visible: boolean, category: Catalog.Category?)
 		if opened == visible then
 			return
 		end
@@ -1067,7 +1065,7 @@ function Shop.start()
 			end)
 			character.start()
 			counter.sync(true)
-			openTab(CHESTS :: any, nil) -- toujours ouverte sur les coffres ; interdits dans son pays : le premier autre onglet
+			openTab(category or CHESTS :: any, nil) -- sur les coffres, sauf demande du vestiaire ; interdits dans son pays : le premier autre onglet
 			animate(true)
 		else
 			character.stop()
@@ -1085,10 +1083,12 @@ function Shop.start()
 			end
 		end
 	end
-	function Shop.open()
-		setOpen(true)
+	function Shop.open(category: Catalog.Category?)
+		setOpen(true, category)
 	end
-	openButton.Activated:Connect(Shop.open)
+	openButton.Activated:Connect(function()
+		setOpen(true)
+	end)
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)
@@ -1165,7 +1165,9 @@ function Shop.start()
 	end
 	keys()
 	Settings.changed.connect(keys)
-	talk.Triggered:Connect(Shop.open)
+	talk.Triggered:Connect(function()
+		setOpen(true)
+	end)
 	talk.Parent = root
 	prompt = talk
 end

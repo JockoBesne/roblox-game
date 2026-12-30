@@ -239,7 +239,6 @@ return {
 		Trails = "TRAILS",
 		Auras = "AURAS",
 		Figures = "TRICKS",
-		Counters = "COUNTERS",
 		Emotes = "EMOTES",
 		Chests = "CHESTS", -- coffres (#172)
 		Offers = "OFFERS", -- offres en Robux, dernier onglet
@@ -265,7 +264,6 @@ return {
 		Trails = "A trail that follows every dash you make.",
 		Auras = "An aura that surrounds your character, in the hub and in the arena.",
 		Figures = "A new style for your tricks.",
-		Counters = "A new look for your combo counter.",
 		Emotes = "An emote to show off anywhere, even in the middle of a round.",
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)

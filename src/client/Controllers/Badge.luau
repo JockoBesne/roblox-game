@@ -81,7 +81,6 @@ Badge.CATEGORIES = {
 	Trails = "Comet",
 	Auras = "Combo350",
 	Figures = "FirstFigure",
-	Counters = "Sharpshooter",
 	Emotes = "Unbothered",
 	Offers = "Day7",
 } :: { [string]: string }

@@ -401,7 +401,6 @@ return {
 
 	["ShopCategories.Trails"] = "RASTROS",
 	["ShopCategories.Figures"] = "MANOBRAS",
-	["ShopCategories.Counters"] = "CONTADORES",
 
 	["ShopRarities.Common"] = "COMUM",
 	["ShopRarities.Rare"] = "RARO",
@@ -411,7 +410,6 @@ return {
 	["ShopDescriptions.Trails"] = "Um rastro que segue cada um dos seus dashes.",
 	["ShopDescriptions.Auras"] = "Uma aura em volta do seu personagem, no hub e na arena.",
 	["ShopDescriptions.Figures"] = "Um novo estilo para suas manobras.",
-	["ShopDescriptions.Counters"] = "Um novo visual para seu contador de combo.",
 	["ShopDescriptions.Emotes"] = "Um emote para mostrar em qualquer lugar, até no meio da rodada.",
 
 	["ShopCategories.Offers"] = "OFERTAS",
