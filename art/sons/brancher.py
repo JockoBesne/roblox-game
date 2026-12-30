@@ -37,7 +37,9 @@ for nom, volume in volumes.items():
         sans_place.append((nom, n))
 if "Spring" in numeros or essai:
     texte = texte.replace("Start = 0.1 }", "Start = 0 }")  # le nouveau « boïng » n'a pas de blanc au début
-if "Entrainement" in numeros or essai:  # la musique est passée de do à ré : le son du squat, gardé, monte d'un ton
-    texte = re.sub(r'(\bLift = \{ Id = "[^"]*", Volume = [0-9.]+, Speed = )1 ', r"\g<1>1.122 ", texte)
+if "Entrainement" in numeros or essai:  # la musique est passée de do à ré : les sons d'arène libre encore anciens (en do) montent d'un ton
+    for nom in "Lift Orb1 Orb2 Orb3 Perfect1 Perfect2 Perfect3 Fury1 Fury2 Fury3 Pop Blast Level".split():
+        if nom not in numeros and not (essai and nom in volumes):
+            texte = re.sub(r'(\b%s = \{ Id = "[^"]*", Volume = [0-9.]+, Speed = )1 ' % nom, r"\g<1>1.122 ", texte)
 open(config, "w", encoding="utf-8", newline="").write(texte)
 print(faits, "sons branchés sur", sum(not n.startswith("Ui") for n in volumes), "; sans place dans le jeu :", sans_place)
