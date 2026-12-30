@@ -36,7 +36,13 @@ function Settings.init()
 			return true
 		end)
 		local before = loaded[player] -- nil : sauvegarde pas chargée
-		if before and before ~= settings.Language and Place == "Hub" and player:GetAttribute("InQueue") ~= true and Queue.hold(player) then
+		if
+			before
+			and before ~= settings.Language
+			and Place == "Hub"
+			and player:GetAttribute("InQueue") ~= true
+			and Queue.hold(player)
+		then
 			restarting[player] = true
 			Travel.send(Config.Places.Hub, { player }, nil, "changement de langue")
 		end
