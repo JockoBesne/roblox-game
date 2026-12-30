@@ -7,7 +7,6 @@
 -- - Workspace.Hub.PlayNow : le grand vortex violet.
 -- Place : la pièce « Glow » (« Veil » pour PLAY NOW) de la carte. Un portail absent est ignoré.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Arenas = require(script.Parent.Arenas)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Images = require(script.Parent.Images)
 local PortalWindow = require(script.Parent.PortalWindow)
 local XPBar = require(script.Parent.XPBar)
 
@@ -102,7 +102,7 @@ local function preload()
 	for i in Config.Arena.Order do
 		table.insert(list, Arenas.image(holder, i))
 	end
-	ContentProvider:PreloadAsync(list)
+	Images.load(list)
 	holder:Destroy()
 end
 

@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Sounds = require(script.Parent.Sounds)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -67,6 +68,7 @@ local function onThrown(data: Types.TribuneThrown)
 		endsAt = data.landsAt + (if data.kind == "Frag" then t.FragWarn else t.ZoneTime),
 	}
 	table.insert(zones, zone)
+	Sounds.play(`TribuneThrow{data.kind}` :: any)
 
 	-- La balle 3D qui tournoie, encrée, avec deux rubans (cœur blanc, couleur large) et les particules de son élément.
 	local ball = TribuneBalls.build(data.kind)
@@ -117,6 +119,12 @@ local function onThrown(data: Types.TribuneThrown)
 			if ball.Parent and table.find(zones, zone) then
 				TribuneZones.impact(folder, data.at, data.kind)
 				TribuneZones.zone(folder, data.at, data.kind, zone.endsAt - zone.landsAt)
+				local during = generation
+				task.delay(if data.kind == "Fire" then t.FireIgnite else 0, function()
+					if during == generation then
+						Sounds.play(`Zone{data.kind}` :: any)
+					end
+				end)
 				if data.kind == "Frag" then
 					local mine = generation
 					task.delay(t.FragWarn, function()

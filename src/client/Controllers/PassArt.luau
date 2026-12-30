@@ -2,9 +2,8 @@
 -- Dessins du passe, des défis et du cadeau du jour (Controllers/PassMenu, DailyTab, GiftMenu), par-dessus Cartoon.
 -- Pas de init/start : une boîte à outils. Tout est en proportions du cadre parent.
 
-local TweenService = game:GetService("TweenService")
-
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
 
 local PassArt = {}
 
@@ -64,26 +63,11 @@ function PassArt.sprite(
 	return image
 end
 
--- Pièce d'or : tranche, cœur gravé d'une étoile, reflet.
-function PassArt.coin(parent: Instance, x: number, y: number, size: number): Frame
-	local rim = PassArt.box(parent, "Coin", Cartoon.YELLOW, true)
-	rim.AnchorPoint = Vector2.new(0.5, 0.5)
-	rim.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	PassArt.place(rim, x, y, size, size)
-	Cartoon.corner(rim, UDim.new(0.5, 0))
-	Cartoon.outline(rim, 2.5)
-	local core = PassArt.box(rim, "Core", { Color3.fromHex("ffb52b"), Color3.fromHex("ef8310") })
-	core.AnchorPoint = Vector2.new(0.5, 0.5)
-	PassArt.place(core, 0.5, 0.47, 0.7, 0.7)
-	Cartoon.corner(core, UDim.new(0.5, 0))
-	PassArt.sprite(core, "Star", { Color3.fromHex("fffbd6"), Color3.fromHex("ffe14d") }, 0.5, 0.5, 0.92)
-	local glint = PassArt.box(rim, "Glint")
-	glint.BackgroundColor3 = Color3.new(1, 1, 1)
-	glint.BackgroundTransparency = 0.25
-	glint.Rotation = -40
-	PassArt.place(glint, 0.1, 0.17, 0.26, 0.11)
-	Cartoon.corner(glint, UDim.new(0.5, 0))
-	return rim
+function PassArt.coin(parent: Instance, x: number, y: number, size: number): ImageLabel
+	local coin = Cartoon.coin(parent)
+	local side = size * 1.18 -- l'image compte le contour, `size` non
+	PassArt.place(coin, x, y, side, side)
+	return coin
 end
 
 -- Dessin d'une récompense en pièces : une pièce, ou une pile de trois pour les grands paliers.
@@ -121,51 +105,16 @@ function PassArt.badge(parent: GuiObject): (number) -> ()
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
 	dot.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	PassArt.place(dot, 0.97, 0.06, 0.6, 0.6)
+	Juice.alive(dot, "Beat", "Often")
 	dot.ZIndex = 5
 	Cartoon.corner(dot, UDim.new(0.5, 0))
 	Cartoon.outline(dot, 2)
 	local text = Cartoon.label(dot, "Count", "", 20, nil, 1.5)
 	PassArt.place(text, 0.1, 0.12, 0.8, 0.76)
+	text.ZIndex = 6 -- fenêtres en ZIndexBehavior Global : sinon derrière sa pastille
 	return function(count: number)
 		dot.Visible = count > 0
 		text.Text = tostring(count)
-	end
-end
-
--- Gerbe de récompenses dans `layer` (qui couvre toute la fenêtre), depuis `from` : les pièces vont vers `purse`, les
--- étoiles vers le haut.
-function PassArt.fly(layer: GuiObject, from: GuiObject, purse: GuiObject, coins: number, stars: number)
-	local origin = layer.AbsolutePosition
-	local start = from.AbsolutePosition + from.AbsoluteSize / 2 - origin
-	local target = purse.AbsolutePosition + purse.AbsoluteSize / 2 - origin
-	local size = layer.AbsoluteSize.Y * 0.055
-	for i = 1, coins + stars do
-		local angle = i / (coins + stars) * 2 * math.pi
-		local spread = start + Vector2.new(math.cos(angle), math.sin(angle)) * size * 1.7
-		local piece = PassArt.box(layer, "Piece")
-		piece.AnchorPoint = Vector2.new(0.5, 0.5)
-		piece.Position = UDim2.fromOffset(start.X, start.Y)
-		piece.Size = UDim2.fromOffset(size, size)
-		local isCoin = i <= coins
-		if isCoin then
-			PassArt.coin(piece, 0.5, 0.5, 1)
-		else
-			PassArt.sprite(piece, "Star", Cartoon.YELLOW, 0.5, 0.5, 1.3)
-		end
-		local out = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		TweenService:Create(piece, out, { Position = UDim2.fromOffset(spread.X, spread.Y) }):Play()
-		task.delay(0.25 + i * 0.03, function()
-			local goal = if isCoin then target else spread - Vector2.new(0, size * 2.5)
-			local tween = TweenService:Create(
-				piece,
-				TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-				{ Position = UDim2.fromOffset(goal.X, goal.Y), Size = UDim2.fromOffset(size * 0.4, size * 0.4) }
-			)
-			tween.Completed:Once(function()
-				piece:Destroy()
-			end)
-			tween:Play()
-		end)
 	end
 end
 

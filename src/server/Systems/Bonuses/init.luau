@@ -26,6 +26,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
+local Testers = require(script.Parent.Parent.Testers)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BonusRules = require(script.BonusRules)
 local Dash = require(script.Parent.Dash)
@@ -52,10 +53,10 @@ function Bonuses.count(player: Player, id: string): number
 	return mine and mine[id] or 0
 end
 
--- Petite amélioration due au niveau (0 à 0,15) ; 0 tant que la sauvegarde n'est pas chargée.
+-- Petite amélioration due au niveau (0 à 0,15) ; 0 tant que la sauvegarde n'est pas chargée, et pour l'équipe (Testers).
 local function levelBoost(player: Player): number
 	local level = player:GetAttribute("Level")
-	return if typeof(level) == "number" then Level.boost(level) else 0
+	return if typeof(level) == "number" and not Testers[player.UserId] then Level.boost(level) else 0
 end
 
 -- Vitesse, longueur et recharge du dash d'après les cartes, le niveau, les cœurs (Dos au mur) et l'Élan en cours.
@@ -271,6 +272,25 @@ local function onChoose(player: Player, id: string, chosen: number)
 	end
 	if next(offers) == nil then
 		Round.endPauseSoon()
+	end
+end
+
+-- Menu admin : une carte au choix, tout de suite. Sans effet hors jeu ou au cumul maximum. Cases joker pleines : la 1re
+-- est remplacée.
+function Bonuses.give(player: Player, id: string)
+	local bonus = BonusData.byId[id]
+	if bonus and Round.isPlaying(player) and Bonuses.count(player, id) < (bonus.max or math.huge) then
+		apply(player, id, 1)
+	end
+end
+
+-- Menu admin : toutes ses cartes retirées.
+function Bonuses.clear(player: Player)
+	if Round.isPlaying(player) then
+		reset(player)
+		player:SetAttribute("Shield", false)
+		player:SetAttribute("ShieldAt", 0)
+		player:SetAttribute("CoinMultiplier", 1)
 	end
 end
 

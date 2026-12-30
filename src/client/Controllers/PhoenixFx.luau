@@ -10,11 +10,11 @@
 -- L'oiseau : trois plaques tournées vers la caméra de chacun (un corps, deux ailes qui battent). Images dessinées par
 -- art/cartes-bonus/effets/phenix.py, déjà en couleur.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local RunService = game:GetService("RunService")
 
 local Ballistics = require(game:GetService("ReplicatedStorage").Shared.Util.Ballistics)
+local Images = require(script.Parent.Images)
 
 local PhoenixFx = {}
 
@@ -300,7 +300,7 @@ function PhoenixFx.prepare()
 		end
 	end
 	task.spawn(function()
-		ContentProvider:PreloadAsync(list)
+		Images.load(list)
 	end)
 end
 

@@ -48,7 +48,7 @@ local function publish(player: Player, won: boolean)
 	local state = Round.getState()
 	mine.Time = if startedAt then math.max(0, math.floor(workspace:GetServerTimeNow() - startedAt)) else 0
 	local score = number(player, "Score")
-	local admin = AdminState.used[player] == true -- pouvoir admin utilisé : rien n'est gagné
+	local admin = AdminState.used[player] == true or AdminState.jumped -- pouvoir admin utilisé : rien n'est gagné
 	-- Sauvegarde pas encore chargée (encore verrouillée par l'ancien serveur) : record et arène inconnus, pas de mention.
 	local loaded = player:GetAttribute("BestScore") ~= nil
 	player:SetAttribute(
