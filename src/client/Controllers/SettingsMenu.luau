@@ -6,7 +6,8 @@
 --   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
 -- - AFFICHAGE : langue (liste déroulante ; au hub, le choix ferme le menu et le jeu redémarre, Server/Systems/Settings),
 --   éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
--- - SON : volume des effets.
+-- - SON : volume général, puis celui de chaque famille de sons (Shared/Util/Settings.mixes) : on entend un exemple à
+--   chaque changement ; toucher le pourcentage coupe la famille, ou la remet comme avant.
 -- Ouverture : roue dentée en haut à droite, collée aux pièces, ou la touche « Ouvrir les réglages » (P, croix haut).
 -- Les changements partent au serveur à la fermeture (SaveSettings, Systems/Settings) et reviennent par l'attribut
 -- Settings (Controllers/Settings). Menu ouvert : le joueur ne bouge plus (Freeze) ; à la manette, B le ferme.
@@ -26,6 +27,7 @@ local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
 local Settings = require(script.Parent.Settings)
+local Sounds = require(script.Parent.Sounds)
 local TouchButtons = require(script.Parent.TouchButtons)
 local SettingsRules = require(ReplicatedStorage.Shared.Util.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -62,6 +64,7 @@ local MOUSE: { [Enum.UserInputType]: string } = {
 }
 local RESTART_DELAY = 0.6 -- s : le relâchement du clic qui vient d'être choisi ne relance pas une capture
 local CAPTURE_DELAY = 0.2 -- s : l'appui qui lance la capture n'est pas pris pour la nouvelle touche
+local SAVING = 2 -- s, temps laissé à une sauvegarde pour revenir du serveur
 local LANGUAGE_ROW = 42 -- px : un choix de la liste des langues
 local DIM = 0.55 -- transparence d'un onglet inactif
 local TAB_COLORS: { [string]: Cartoon.Pair } =
@@ -353,6 +356,7 @@ function SettingsMenu.start()
 		return SettingsRules.assign(kind, map, action, key)
 	end
 
+	local kept: { [string]: number } = {} -- ligne coupée → son volume d'avant, à remettre
 	local function stepper(
 		order: number,
 		name: string,
@@ -361,21 +365,57 @@ function SettingsMenu.start()
 		step: number,
 		set: (number) -> (),
 		min: number?,
-		max: number?
+		max: number?,
+		mutes: boolean? -- le pourcentage est un bouton : couper, remettre
 	)
 		local controls = row(body, order, name, text)
 		local minus = button(controls, "Down", "-", Cartoon.BLUE, 42)
 		minus.LayoutOrder = 1
-		local shown = label(`{math.round(value * 100)}%`, 20, Cartoon.YELLOW[1], 1.5)
-		shown.Size = UDim2.fromOffset(70, ROW - 12)
-		shown.LayoutOrder = 2
-		shown.Parent = controls
+		local toggle = if mutes then button(controls, "Mute", "", Cartoon.VIOLET, 76) else nil
+		local shown = if toggle
+			then toggle:FindFirstChild("Label") :: TextLabel
+			else label("", 20, Cartoon.YELLOW[1], 1.5)
+		if toggle then
+			toggle.LayoutOrder = 2
+		else
+			shown.Size = UDim2.fromOffset(70, ROW - 12)
+			shown.LayoutOrder = 2
+			shown.Parent = controls
+		end
+		-- Sur place, sans refaire la liste : elle est longue, et on appuie souvent de suite.
+		local function show()
+			shown.Text = if toggle and value == 0 then T.Off else `{math.round(value * 100)}%`
+			if toggle then
+				Cartoon.paint(toggle, if value == 0 then Cartoon.GREY else Cartoon.VIOLET, true)
+			end
+		end
+		show()
+		if toggle then
+			toggle.Activated:Connect(function()
+				if not opened then
+					return -- fenêtre en train de se fermer : déjà sauvegardé
+				end
+				if value > 0 then
+					kept[name] = value
+					value = 0
+				else
+					value = kept[name] or 1
+				end
+				set(value)
+				show()
+			end)
+		end
 		local plus = button(controls, "Up", "+", Cartoon.BLUE, 42)
 		plus.LayoutOrder = 3
 		for b, sign in { [minus] = -1, [plus] = 1 } do
 			b.Activated:Connect(function()
-				set(math.clamp(math.round((value + sign * step) / step) * step, min or 0, max or 1))
-				refresh()
+				if not opened then
+					return
+				end
+				local next = math.clamp(math.round((value + sign * step) / step) * step, min or 0, max or 1)
+				value = math.round(next * 100) / 100 -- 0,3 et non 0,30000000000000004
+				set(value)
+				show()
 			end)
 		end
 	end
@@ -526,6 +566,30 @@ function SettingsMenu.start()
 		end)
 	end
 
+	local function soundRows()
+		stepper(1, "Volume", T.Volume, draft.Volume, STEP, function(v)
+			draft.Volume = v
+			Sounds.preview(draft, "Combo")
+		end, 0, 1, true)
+		local order = 1
+		for _, group in SettingsRules.mixes do
+			order += 1
+			local section = label((T.MixGroups :: any)[group.Name], 20, Cartoon.YELLOW[1], 2)
+			section.Name = "Group" .. group.Name
+			section.Size = UDim2.new(1, 0, 0, 30)
+			section.TextXAlignment = Enum.TextXAlignment.Left
+			section.LayoutOrder = order
+			section.Parent = body
+			for _, mix in group.Mixes do
+				order += 1
+				stepper(order, "Mix" .. mix, (T.Mixes :: any)[mix], draft.Mix[mix], STEP, function(v)
+					draft.Mix[mix] = v
+					Sounds.preview(draft, mix)
+				end, 0, 1, true)
+			end
+		end
+	end
+
 	local tabButtons: { [string]: TextButton } = {}
 	for i, name in { "Controls", "Display", "Sound" } do
 		local b = Cartoon.button(tabsFrame, name, (T.Tabs :: any)[name], TAB_COLORS[name], 20)
@@ -579,9 +643,7 @@ function SettingsMenu.start()
 		elseif tab == "Display" then
 			displayRows(0)
 		else
-			stepper(1, "Volume", T.Volume, draft.Volume, STEP, function(v)
-				draft.Volume = v
-			end)
+			soundRows()
 		end
 		if selectedPath then
 			for _, d in body:GetDescendants() do
@@ -603,15 +665,20 @@ function SettingsMenu.start()
 	end
 
 	reset.Activated:Connect(function()
+		if not opened then
+			return
+		end
 		local language = draft.Language
 		draft = SettingsRules.default()
 		draft.Language = language -- sinon « Par défaut » redémarrerait le jeu
+		Sounds.preview(draft)
 		capture = nil
 		message = ""
 		refresh()
 	end)
 
 	local release: (() -> ())? = nil
+	local sentAt = -math.huge -- os.clock() de la dernière sauvegarde envoyée
 	local editing = false -- boutons en cours de déplacement : la touche Réglages ne fait rien
 	local function setOpen(visible: boolean, save: boolean?)
 		if editing or opened == visible then
@@ -627,7 +694,9 @@ function SettingsMenu.start()
 		capture = nil
 		message = ""
 		if visible then
-			draft = Settings.get()
+			if os.clock() - sentAt > SAVING then -- sinon l'attribut n'est peut-être pas revenu : garder ce qu'on a envoyé
+				draft = Settings.get()
+			end
 			listing = false
 			release = Freeze.hold("SettingsOpen", function()
 				-- B peut être le bouton qu'on choisit : capture en cours, ou finie à l'instant par ce même appui.
@@ -648,6 +717,7 @@ function SettingsMenu.start()
 				release = nil
 			end
 			if save or not same(draft, Settings.get()) then
+				sentAt = os.clock()
 				Net.fireServer("SaveSettings", HttpService:JSONEncode(draft))
 			end
 		end
@@ -744,6 +814,7 @@ function SettingsMenu.start()
 	Settings.changed.connect(function()
 		if opened then
 			refresh() -- les touches du déplacement apparaissent quand les scripts de Roblox sont prêts
+			task.defer(Sounds.preview, draft) -- après Sounds, qui remet les volumes sauvegardés au même signal
 		end
 	end)
 

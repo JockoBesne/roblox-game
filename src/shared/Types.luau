@@ -145,7 +145,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- SetEmote(slot: number, id: string) -- entier de 1 à 5 et Check.string ; emplacement ouvert, emote possédée ; hub
 -- BuyEmoteSlot(slot: number) -- entier de 1 à 5 ; seulement le premier emplacement fermé, prix de Config.EmoteSlots ; hub
 -- PlayAgain()               -- sans argument (Check.none) ; hub : entre dans la file, comme le portail PLAY NOW
--- SaveSettings(json: string) -- Check.string (1000 octets max), puis Util/Settings.decode ; hub et partie
+-- SaveSettings(json: string) -- Check.string (Util/Settings.MAX_JSON), puis Util/Settings.decode ; hub et partie
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
 -- SetShowcase(slot: number, id: string) -- entier de 1 à 3 et Check.string ; succès débloqué, ou "" pour vider ; hub
 -- SetBorder(field: string, border: number) -- "CardBorder", "BarBorder" ou "AvatarBorder" ; niveau de Level.borders atteint, ou 0 ; hub
