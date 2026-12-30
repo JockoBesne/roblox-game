@@ -936,20 +936,20 @@ puis à la bonne catégorie, où l'objet est en premier avec l'étiquette « NOU
 Style visuel : effets d'énergie inspirés des codes de l'anime (lignes de vitesse, images rémanentes, foudre,
 « réveil » de puissance), sans reprendre le nom ni l'effet d'une série existante. Noms en anglais, comme les titres.
 
-**74 objets, en pyramide** (compte du 29/12/2026) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
+**77 objets, en pyramide** (compte du 30/12/2026) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
 de légendaires (elles ne valent que si elles sont rares).
 
 | Catégorie | Commun | Rare | Épique | Légendaire | Mythique | Total |
 |---|---|---|---|---|---|---|
-| Traînées | 5 | 3 | 1 | 1 | 0 | 10 |
+| Traînées | 5 | 3 | 4 | 1 | 0 | 13 |
 | Auras | 15 | 10 | 7 | 3 | 1 | 36 |
 | Figures | 5 | 3 | 2 | 1 | 1 | 12 |
 | Emotes | 7 | 5 | 3 | 1 | 0 | 16 |
-| **Total** | **32** | **21** | **13** | **6** | **2** | **74** |
+| **Total** | **32** | **21** | **16** | **6** | **2** | **77** |
 
 | Où les obtenir | Nombre |
 |---|---|
-| Boutique en pièces | 63 : 32 communs, 20 rares, 10 épiques, Tiger Instinct |
+| Boutique en pièces | 66 : 32 communs, 20 rares, 13 épiques, Tiger Instinct |
 | Achat direct en Robux | 8 : 3 épiques, 4 légendaires, l'aura mythique Eclipse |
 | Offre de bienvenue | 1 : Frost Aura |
 | Passe Or, palier 30 | 1 : King's Aura |
@@ -958,7 +958,7 @@ de légendaires (elles ne valent que si elles sont rares).
 Les tableaux ci-dessous datent du premier catalogue de 30 objets et gardent les règles et les descriptions. La liste
 complète et à jour est dans `Shared/Catalog`.
 
-**Traînées de dash** (catégorie vedette, 10 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
+**Traînées de dash** (catégorie vedette, 13 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
 
 | Rareté | Moments couverts |
 |---|---|
