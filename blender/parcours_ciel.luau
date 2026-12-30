@@ -766,27 +766,7 @@ for _, placed in done do
 	table.insert(report, placed.note)
 end
 
--- Cadeau au sommet, au-dessus de l'appui : donné par Systems/SkyTrial, caché une fois pris (Controllers/SkyTrial).
-local gift = Instance.new("Model")
-gift.Name = "Gift"
-local function wrap(size: Vector3, at: CFrame, color: string)
-	local part = Instance.new("Part")
-	part.Size, part.CFrame, part.Color = size, at, Color3.fromHex(color)
-	part.Material = if color == "FFC83D" then Enum.Material.Neon else Enum.Material.SmoothPlastic
-	part.Anchored, part.CastShadow = true, false
-	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-	part.Parent = gift
-end
-local heart = CFrame.new(top + Vector3.new(0, 9, 0))
-wrap(Vector3.new(4, 3, 4), heart, "7B3FE4")
-wrap(Vector3.new(4.4, 1, 4.4), heart * CFrame.new(0, 1.9, 0), "9A5CFF")
-wrap(Vector3.new(0.8, 4.02, 4.5), heart * CFrame.new(0, 0.5, 0), "FFC83D")
-wrap(Vector3.new(4.5, 4.02, 0.8), heart * CFrame.new(0, 0.5, 0), "FFC83D")
-for _, side in { -1, 1 } do
-	wrap(Vector3.new(1.8, 0.9, 0.7), heart * CFrame.new(side * 0.9, 3, 0) * CFrame.Angles(0, 0, side * 0.5), "FFC83D")
-end
-gift.WorldPivot = heart
-gift.Parent = trial
+-- Le dernier objet est remplacé ensuite par l'île et son coffre : blender/parcours_sommet.luau.
 
 -- Dalle de départ, dans le vide. Hors de Steps : elle porte aussi celui qui saute du muret.
 local slab = Instance.new("Part")

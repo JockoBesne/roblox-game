@@ -414,6 +414,7 @@ return {
 	["ShopCategories.Emotes"] = "表情动作",
 	["ShopCategories.Offers"] = "优惠",
 	["ChestTap"] = "点击！",
+	["SkyChestOpen"] = "打开",
 	["ShopRarities.Mythic"] = "神话",
 	["ChestContinue"] = "点击继续",
 	["ShopCategories.Chests"] = "宝箱",

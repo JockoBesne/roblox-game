@@ -407,6 +407,7 @@ return {
 
 	["ShopCategories.Offers"] = "OFFRES",
 	["ChestTap"] = "TOUCHE !",
+	["SkyChestOpen"] = "OUVRIR",
 	["ShopRarities.Mythic"] = "MYTHIQUE",
 	["ChestContinue"] = "TOUCHE POUR CONTINUER",
 	["ShopCategories.Chests"] = "COFFRES",

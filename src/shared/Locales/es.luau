@@ -418,6 +418,7 @@ return {
 
 	["ShopCategories.Offers"] = "OFERTAS",
 	["ChestTap"] = "¡TOCA!",
+	["SkyChestOpen"] = "ABRIR",
 	["ShopRarities.Mythic"] = "MÍTICO",
 	["ChestContinue"] = "TOCA PARA CONTINUAR",
 	["ShopCategories.Chests"] = "COFRES",

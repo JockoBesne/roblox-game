@@ -268,6 +268,7 @@ return {
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
 	ChestTap = "TAP!",
+	SkyChestOpen = "OPEN", -- coffre au sommet du parcours du ciel
 	ChestRefund = "+%d COINS", -- il avait déjà tout de cette rareté
 	ChestMythicFound = "%s found a mythic item: %s!", -- à tout le serveur (pseudo, objet)
 	ChestContinue = "TAP TO CONTINUE",

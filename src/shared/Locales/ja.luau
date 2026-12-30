@@ -414,6 +414,7 @@ return {
 	["ShopCategories.Emotes"] = "エモート",
 	["ShopCategories.Offers"] = "オファー",
 	["ChestTap"] = "タップ！",
+	["SkyChestOpen"] = "開ける",
 	["ShopRarities.Mythic"] = "ミシック",
 	["ChestContinue"] = "タップして続ける",
 	["ShopCategories.Chests"] = "宝箱",

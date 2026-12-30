@@ -406,6 +406,7 @@ return {
 	["ShopCategories.Emotes"] = "EMOTES",
 	["ShopCategories.Offers"] = "ANGEBOTE",
 	["ChestTap"] = "TIPPEN!",
+	["SkyChestOpen"] = "ÖFFNEN",
 	["ShopRarities.Mythic"] = "MYTHISCH",
 	["ChestContinue"] = "TIPPEN ZUM FORTFAHREN",
 	["ShopCategories.Chests"] = "TRUHEN",

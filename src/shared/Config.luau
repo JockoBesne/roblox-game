@@ -428,9 +428,11 @@ return {
 	-- Danse de César dans sa loge (Controllers/ScubaDance), publiée au nom du groupe. Vide : il reste debout.
 	CesarAnimation = "rbxassetid://106035137075540",
 
+	-- Coffre gratuit au bout du parcours du ciel, une seule fois (Systems/SkyTrial). Provisoire, à valider avec Gwendal.
+	SkyTrial = { Chest = "EpicChest" },
+
 	-- Roue d'emotes : Free emplacements offerts, puis un prix en pièces par emplacement en plus (5 en tout au plus,
 	-- Util/Equipped.EMOTE_SLOTS). Prix provisoires, à fixer avec Gwendal.
-	SkyTrial = { Coins = 1000 }, -- cadeau au bout du parcours du hub, une seule fois (Systems/SkyTrial)
 	EmoteSlots = { Free = 3, Prices = { 2000, 6000 } },
 
 	-- Emotes de la boutique (#160), jouées par Controllers/Emotes : Intro une fois, puis Loop tant que le joueur ne bouge pas.

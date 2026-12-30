@@ -4,14 +4,11 @@
 -- (chez ce joueur seulement), jusqu'à ce qu'il se pose. Tombé dans le vide ou sur un toit, il est ramené au point d'arrivée.
 
 -- Essais : avec l'attribut Checkpoints sur SkyTrial (éteint par défaut), une chute ramène au dernier objet touché.
--- Cadeau du sommet (SkyTrial.Gift) : donné par le serveur (attribut SkyGift), il éclate et disparaît chez ce joueur.
+-- Le coffre du sommet : Controllers/SkyChest.
 
-local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
-
-local Sounds = require(script.Parent.Sounds)
 
 local SkyTrial = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -31,61 +28,12 @@ local function stepUnder(root: BasePart, steps: Instance): Instance?
 	return nil
 end
 
-local function showGift(gift: Model)
-	local at = gift:GetPivot()
-	local turning = RunService.Heartbeat:Connect(function()
-		local now = os.clock()
-		gift:PivotTo(at * CFrame.new(0, math.sin(now * 2) * 0.4, 0) * CFrame.Angles(0, now, 0))
-	end)
-	local before = player:GetAttribute("SkyGift")
-	local function update()
-		local taken = player:GetAttribute("SkyGift")
-		if taken == true then
-			turning:Disconnect()
-			if before == false then
-				Sounds.play("ChestOpen4")
-				local burst = Instance.new("Part")
-				burst.Transparency, burst.Anchored, burst.Size = 1, true, Vector3.one
-				burst.CanCollide, burst.CanTouch, burst.CanQuery = false, false, false
-				burst.CFrame = at
-				local stars = Instance.new("ParticleEmitter")
-				stars.Enabled = false
-				stars.Color = ColorSequence.new(Color3.fromHex("FFC83D"), Color3.fromHex("9A5CFF"))
-				stars.Lifetime, stars.Speed = NumberRange.new(0.8, 1.6), NumberRange.new(10, 24)
-				stars.SpreadAngle, stars.Acceleration = Vector2.new(180, 180), Vector3.new(0, -20, 0)
-				stars.Size, stars.LightEmission = NumberSequence.new(0.9, 0), 0.6
-				stars.Parent = burst
-				burst.Parent = Workspace
-				stars:Emit(50)
-				Debris:AddItem(burst, 2)
-			end
-			gift:Destroy()
-		end
-		before = taken
-	end
-	update()
-	if gift.Parent then
-		local connection: RBXScriptConnection? = nil
-		connection = player:GetAttributeChangedSignal("SkyGift"):Connect(function()
-			update()
-			if not gift.Parent and connection then
-				connection:Disconnect()
-			end
-		end)
-	end
-end
-
 function SkyTrial.start()
 	local hub = Workspace:WaitForChild("Hub", 10)
 	local trial = hub and hub:WaitForChild("SkyTrial", 10)
 	local steps = trial and trial:WaitForChild("Steps", 10)
 	if not steps then
 		return
-	end
-
-	local gift = trial and trial:FindFirstChild("Gift")
-	if gift and gift:IsA("Model") then
-		showGift(gift)
 	end
 
 	local function toSpawn(character: Model, root: BasePart)

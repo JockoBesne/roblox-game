@@ -414,6 +414,7 @@ return {
 	["ShopCategories.Emotes"] = "التعبيرات",
 	["ShopCategories.Offers"] = "العروض",
 	["ChestTap"] = "اضغط!",
+	["SkyChestOpen"] = "افتح",
 	["ShopRarities.Mythic"] = "خرافي",
 	["ChestContinue"] = "اضغط للمتابعة",
 	["ShopCategories.Chests"] = "الصناديق",
