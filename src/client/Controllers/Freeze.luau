@@ -9,6 +9,7 @@
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
 local ContextActionService = game:GetService("ContextActionService")
+local GamepadService = game:GetService("GamepadService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
@@ -116,6 +117,9 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		apply()
 		if holds == 0 then
 			ProximityPromptService.Enabled = true
+			if Players.LocalPlayer:GetAttribute("ExerciseSince") == nil then
+				GamepadService:DisableGamepadCursor() -- ouvert (R3) pour ce menu : il garderait le stick
+			end
 		end
 	end
 end

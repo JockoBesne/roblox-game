@@ -236,6 +236,7 @@ local function build(): View
 			Sounds.loop("ReviveHeart", 0, 0.2)
 			release()
 			veil.Modal = false
+			GuiService.SelectedObject = nil -- avant de les désactiver : sinon le bouton voisin prend le stick de la manette
 			buy.Interactable, refuse.Interactable = false, false
 			local wait = 0
 			if revived then
