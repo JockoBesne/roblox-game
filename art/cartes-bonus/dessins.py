@@ -1,7 +1,7 @@
 # Dessins des 6 cartes de l'issue 227 (600x400, bords adoucis), dans le style des autres.
 # Usage : python art/cartes-bonus/dessins.py [noms], puis ouvrir http://localhost:8765 dans un navigateur :
 # la page dessine les images et les renvoie ici, et le script s'arrete quand elles sont toutes enregistrees.
-import json, math, os, sys
+import base64, json, math, os, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 ICI = os.path.dirname(os.path.abspath(__file__))
@@ -30,9 +30,13 @@ def eclat(x, y, r, couleur="#fff3c4"):
     q = r * 0.22
     return f'<path d="M{x} {y-r}L{x+q} {y-q}L{x+r} {y}L{x+q} {y+q}L{x} {y+r}L{x-q} {y+q}L{x-r} {y}L{x-q} {y-q}Z" fill="{couleur}"/>'
 
+# La piece du jeu, la meme partout ; r : rayon, contour compris (45,3 sur les 100 du dessin, posees au milieu de 256 px).
+with open(os.path.join(ICI, "..", "monnaie", "piece.png"), "rb") as f:
+    PIECE = base64.b64encode(f.read()).decode()
+
 def piece(x, y, r):
-    return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="url(#or)" stroke="{NOIR}" stroke-width="7"/>'
-            f'<circle cx="{x}" cy="{y}" r="{r*0.66}" fill="none" stroke="#c77a1c" stroke-width="4"/>' + eclat(x, y, r * 0.36, "#fff6d6"))
+    c = r * 256 / 248 / 0.453
+    return f'<image href="data:image/png;base64,{PIECE}" x="{x-c/2:.1f}" y="{y-c/2:.1f}" width="{c:.1f}" height="{c:.1f}"/>'
 
 def etoile(x, y, r, creux, pointes, **a):
     pts = []
@@ -85,7 +89,7 @@ def sans_faute():
                 + '<circle cx="300" cy="236" r="70" fill="#ffc83a" stroke="#c77a1c" stroke-width="6"/>'
                 + f'<path d="M264 238L291 266L340 210" fill="none" stroke="{NOIR}" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>'
                 + '<path d="M264 238L291 266L340 210" fill="none" stroke="#fff" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>')
-    return fond("#a56a10") + ruban + medaille + piece(132, 262, 34) + piece(468, 262, 34) + piece(160, 142, 22) + piece(440, 142, 22) + eclat(92, 186, 18) + eclat(508, 186, 18)
+    return fond("#a56a10") + ruban + medaille + piece(132, 262, 38) + piece(468, 262, 38) + piece(160, 142, 26) + piece(440, 142, 26) + eclat(92, 186, 18) + eclat(508, 186, 18)
 
 def filet():
     # Mailles : 3 rangees de points sur une courbe qui pend au milieu, reliees en croix.
