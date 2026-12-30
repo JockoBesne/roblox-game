@@ -5,6 +5,7 @@ return {
 	["Ready"] = "准备…",
 	["Go"] = "开始！",
 	["Wave"] = "第%d波",
+	["ScoreTag"] = "得分",
 	["WaveTag"] = "波次",
 	["TitleMark"] = "！",
 	["NextRoundIn"] = "%d秒后开始",

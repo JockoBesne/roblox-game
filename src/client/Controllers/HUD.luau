@@ -3,6 +3,8 @@
 -- - en haut à gauche, mon portrait dans sa bordure (Controllers/AvatarFrame), mes cœurs, et mes cartes
 --   Joker dessous (Controllers/JokerCards) ;
 -- - en haut au centre, le médaillon de la vague, le minuteur et la barre du temps, qui prend feu à la fin ;
+--   dessous, mon score : il défile et bondit à chaque gain, et sa barre monte vers le palier suivant du récap
+--   (Config.Recap.Tiers.Score, Bronze → Mythique), dont il prend la couleur ;
 -- - en haut à droite, les pièces (Controllers/CoinPill) ; en bas au centre, la jauge ronde du dash.
 -- Affichage seulement : RoundView branche ces fonctions sur l'état publié par le serveur.
 -- Les coins du bas restent libres : joystick et boutons mobiles. Dessins déjà publiés (XPBar, Flipbook).
@@ -21,7 +23,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Flipbook = require(script.Parent.Flipbook)
 local JokerCards = require(script.Parent.JokerCards)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local RecapTiers = require(ReplicatedStorage.Shared.Util.RecapTiers)
+local RunSummary = require(script.Parent.RunSummary)
 local Settings = require(script.Parent.Settings)
+local Sounds = require(script.Parent.Sounds)
 local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
@@ -52,11 +57,28 @@ local WAVE = Vector2.new(336, 52)
 local MEDAL = 84
 local TIME_BAR = 262
 local DASH = 92
+local SCORE = Vector2.new(236, 40)
+local SCORE_TOP = 86 -- sous le médaillon de la vague
 
-local OUT = Enum.EasingDirection.Out
+local OUT, IN = Enum.EasingDirection.Out, Enum.EasingDirection.In
 local BACK = Enum.EasingStyle.Back
 
 type Heart = { image: ImageLabel, tint: UIGradient, scale: UIScale }
+
+type ScoreGui = {
+	root: Frame,
+	scale: UIScale,
+	outline: UIStroke,
+	amount: TextLabel,
+	amountScale: UIScale,
+	fill: Frame,
+	chip: Frame,
+	chipName: TextLabel,
+	chipScale: UIScale,
+	gain: TextLabel,
+	gainStroke: UIStroke,
+	gainScale: UIScale,
+}
 
 type Gui = {
 	screen: ScreenGui,
@@ -78,6 +100,7 @@ type Gui = {
 	timeTrack: Frame,
 	timeFill: Frame,
 	timeFire: ImageLabel,
+	score: ScoreGui,
 	coins: CoinPill.Pill,
 	dash: Frame,
 	dashScale: UIScale,
@@ -100,16 +123,24 @@ local shownWave = -1
 local shownLeft = -1 -- secondes affichées par le minuteur
 local timerMax: number? = nil -- durée de l'étape en cours, pour la barre du temps restant
 local shownCoins = -1
-local countedCoins = 0 -- valeur affichée pendant le défilement
-local countToken = 0
+local shownScore = -1
+local shownTier = -1
+local gainSum, lastGain = 0, -math.huge -- gains de score rapprochés : ils s'additionnent dans le même « +N »
+local GAIN_CHAIN = 1 -- seconde
 local lastGainFx = -math.huge -- les gains de pièces peuvent arriver en rafale : effets au plus toutes les 0,3 s
 local COUNT_UP = 0.45 -- secondes : le compteur défile jusqu'au nouveau total
 local shownStored = -1
 local shownCharges = -1
 local shownDash = -1
 
-local function tween(object: Instance, time: number, props: { [string]: any }, style: Enum.EasingStyle?): Tween
-	local t = TweenService:Create(object, TweenInfo.new(time, style or Enum.EasingStyle.Quad, OUT), props)
+local function tween(
+	object: Instance,
+	time: number,
+	props: { [string]: any },
+	style: Enum.EasingStyle?,
+	direction: Enum.EasingDirection?
+): Tween
+	local t = TweenService:Create(object, TweenInfo.new(time, style or Enum.EasingStyle.Quad, direction or OUT), props)
 	t:Play()
 	return t
 end
@@ -151,6 +182,32 @@ local function plate(f: Frame, colors: Cartoon.Pair, radius: UDim, ink: number, 
 end
 
 local ROUND = UDim.new(0.5, 0)
+
+-- Compteur qui défile jusqu'à sa nouvelle valeur (`animate`) ou la prend tout de suite.
+local function counter(): (TextLabel, number, boolean) -> ()
+	local shown, token = 0, 0
+	return function(label, goal, animate)
+		token += 1
+		if not animate then
+			shown = goal
+			label.Text = XPBar.spaced(goal)
+			return
+		end
+		local mine, from, startAt = token, shown, os.clock()
+		task.spawn(function()
+			while token == mine do
+				local t = math.min((os.clock() - startAt) / COUNT_UP, 1)
+				shown = math.floor(from + (goal - from) * t)
+				label.Text = XPBar.spaced(shown)
+				if t >= 1 then
+					break
+				end
+				RunService.Heartbeat:Wait()
+			end
+		end)
+	end
+end
+local countCoins, countScore = counter(), counter()
 
 -- Souffle d'énergie qui part du centre d'un élément et se dissipe.
 local function blast(parent: Frame, colors: Cartoon.Pair, size: number)
@@ -314,6 +371,64 @@ local function buildWave(screen: ScreenGui): any
 	}
 end
 
+-- Mon score, sous la vague : « SCORE » et le nombre ; à cheval dessous, la barre vers le palier suivant ; au coin,
+-- l'étiquette du palier atteint ; à droite, le gain « +N ».
+local function buildScore(wave: Frame): ScoreGui
+	local root = group(wave, "Score", WAVE.X / 2, SCORE_TOP + SCORE.Y / 2, SCORE.X, SCORE.Y, 3)
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	local back = box(root, "Plate", 0, 0, SCORE.X, SCORE.Y, 1)
+	plate(back, Cartoon.WINDOW, UDim.new(0, 15), 3)
+	local tag = Cartoon.label(back, "Tag", Texts.ScoreTag, 18, Cartoon.YELLOW[1], 2)
+	tag.Position = UDim2.fromOffset(12, 6)
+	tag.Size = UDim2.fromOffset(58, 24)
+	tag.ZIndex = 2
+	local amount = Cartoon.label(back, "Amount", "0", 32, WHITE, 2.5)
+	amount.AnchorPoint = Vector2.new(0.5, 0.5)
+	amount.Position = UDim2.fromOffset(150, 17)
+	amount.Size = UDim2.fromOffset(148, 33)
+	amount.ZIndex = 3
+
+	local track = box(root, "TierBar", 18, SCORE.Y - 6, SCORE.X - 36, 12, 2)
+	plate(track, pair("171030", "241a47"), ROUND, 3)
+	local fill = box(track, "Fill", 0, 0, 0, 0, 1)
+	Cartoon.corner(fill, ROUND)
+
+	local chip = box(root, "Tier", SCORE.X - 2, 1, 72, 21, 4)
+	chip.AnchorPoint = Vector2.new(0.5, 0.5)
+	chip.Rotation = 6
+	chip.Visible = false
+	Cartoon.corner(chip, UDim.new(0.4, 0))
+	Cartoon.outline(chip, 2.5)
+	local chipName = Cartoon.label(chip, "Text", "", 15, WHITE, 1.5)
+	chipName.AnchorPoint = Vector2.new(0.5, 0.5)
+	chipName.Position = UDim2.fromScale(0.5, 0.48)
+	chipName.Size = UDim2.fromScale(0.88, 0.84)
+
+	local gain = Cartoon.label(root, "Gain", "", 28, Cartoon.YELLOW[1], 2.5)
+	gain.AnchorPoint = Vector2.new(0, 0.5)
+	gain.Size = UDim2.fromOffset(100, 30)
+	gain.TextXAlignment = Enum.TextXAlignment.Left
+	gain.TextTransparency = 1
+	gain.Rotation = -4
+	gain.ZIndex = 5
+	local gainStroke = gain:FindFirstChildOfClass("UIStroke") :: UIStroke
+	gainStroke.Transparency = 1
+	return {
+		root = root,
+		scale = scaleOf(root),
+		outline = back:FindFirstChildOfClass("UIStroke") :: UIStroke,
+		amount = amount,
+		amountScale = scaleOf(amount),
+		fill = fill,
+		chip = chip,
+		chipName = chipName,
+		chipScale = scaleOf(chip),
+		gain = gain,
+		gainStroke = gainStroke,
+		gainScale = scaleOf(gain),
+	}
+end
+
 -- Une moitié de la jauge : un disque entier, coupé par sa boîte, dont un dégradé net cache une moitié.
 -- Tourner le dégradé fait avancer la partie pleine dans le sens des aiguilles d'une montre.
 local function makeHalf(parent: Instance, name: string, right: boolean): (UIGradient, Frame)
@@ -427,6 +542,7 @@ local function build(screen: ScreenGui): Gui
 			ui[key] = value
 		end
 	end
+	ui.score = buildScore(ui.wave)
 	local coins = CoinPill.build(screen)
 	ui.coins = coins
 
@@ -665,8 +781,9 @@ function HUD.setCoins(coins: number)
 	if amount == shownCoins then
 		return
 	end
-	countToken += 1
-	if shownCoins >= 0 and amount > shownCoins and visible then
+	local gained = shownCoins >= 0 and amount > shownCoins and visible
+	countCoins(ui.coins.amount, amount, gained)
+	if gained then
 		-- Gain : le compteur défile, la pièce saute et lâche des étincelles dorées.
 		if os.clock() - lastGainFx > 0.3 then
 			lastGainFx = os.clock()
@@ -676,24 +793,93 @@ function HUD.setCoins(coins: number)
 			tween(ui.coins.coin, 0.5, { Rotation = 0 }, BACK)
 			Sparkles.burst(ui.coins.coin, Vector2.new(0.5, 0.5), Cartoon.YELLOW, 4)
 		end
-		local token = countToken
-		local from, startAt = countedCoins, os.clock()
-		task.spawn(function()
-			while countToken == token do
-				local t = math.min((os.clock() - startAt) / COUNT_UP, 1)
-				countedCoins = math.floor(from + (amount - from) * t)
-				ui.coins.amount.Text = XPBar.spaced(countedCoins)
-				if t >= 1 then
-					break
-				end
-				RunService.Heartbeat:Wait()
-			end
-		end)
-	else
-		countedCoins = amount
-		ui.coins.amount.Text = XPBar.spaced(amount)
 	end
 	shownCoins = amount
+end
+
+function HUD.showScore(shown: boolean)
+	ensureGui().score.root.Visible = shown
+end
+
+-- Étiquette, contour et barre à la couleur du palier (0 = aucun ; 5 = Mythique, arc-en-ciel).
+local function paintTier(score: ScoreGui, tier: number)
+	local pairsOf = RunSummary.TIER_PAIRS
+	score.chip.Visible = tier > 0
+	score.outline.Color = if tier > 0 then pairsOf[tier][2] else Cartoon.INK
+	Cartoon.paint(score.fill, pairsOf[math.min(tier + 1, #pairsOf)], true)
+	if tier > 0 then
+		score.chipName.Text = Texts.RecapTiers[tier]
+		Cartoon.paint(score.chip, pairsOf[tier], true)
+	end
+	local rainbow = tier == #pairsOf
+	for _, part in { score.chip, score.fill } do
+		local paint = part:FindFirstChildOfClass("UIGradient")
+		if paint then
+			paint.Rotation = if rainbow then 0 else 90 -- remis droit à la partie suivante
+			if rainbow then
+				paint.Color = RunSummary.RAINBOW
+			end
+		end
+	end
+end
+
+function HUD.setScore(value: number)
+	local ui = ensureGui()
+	local score = ui.score
+	local amount = math.max(0, math.floor(clean(value)))
+	if amount == shownScore then
+		return
+	end
+	local gain = amount - shownScore
+	local gained = shownScore >= 0 and gain > 0 and visible
+	shownScore = amount
+	countScore(score.amount, amount, gained)
+
+	-- Barre : du palier atteint au suivant ; pleine au Mythique.
+	local tiers = Config.Recap.Tiers.Score
+	local tier = RecapTiers.of(tiers, amount)
+	local from, to = tiers[tier] or 0, tiers[tier + 1]
+	local part = if to then (amount - from) / (to - from) else 1
+	local tierUp = tier > shownTier and gained
+	if tier ~= shownTier then
+		shownTier = tier
+		paintTier(score, tier)
+		score.fill.Size = UDim2.fromScale(0.06, 1) -- la barre repart du début
+	end
+	tween(score.fill, COUNT_UP, { Size = UDim2.fromScale(math.max(part, 0.06), 1) }) -- pas sous sa hauteur (arrondis)
+
+	if not gained then
+		return
+	end
+	local now = os.clock()
+	gainSum = if now - lastGain < GAIN_CHAIN then gainSum + gain else gain
+	lastGain = now
+	local big = gain >= Config.Score.PerWave -- vague survécue
+	pop(score.amountScale, if big then 1.5 else 1.25)
+	score.amount.TextColor3 = Cartoon.YELLOW[1]
+	tween(score.amount, 0.6, { TextColor3 = WHITE })
+
+	-- « +N » qui jaillit à droite, puis monte et s'efface.
+	score.gain.Text = "+" .. XPBar.spaced(gainSum)
+	score.gain.Position = UDim2.fromOffset(SCORE.X + 12, SCORE.Y / 2 + 8)
+	score.gain.TextTransparency, score.gainStroke.Transparency = 0, 0
+	pop(score.gainScale, if big then 1.7 else 1.4)
+	tween(score.gain, GAIN_CHAIN, { Position = UDim2.fromOffset(SCORE.X + 12, SCORE.Y / 2 - 4) })
+	tween(score.gain, GAIN_CHAIN, { TextTransparency = 1 }, Enum.EasingStyle.Exponential, IN)
+	tween(score.gainStroke, GAIN_CHAIN, { Transparency = 1 }, Enum.EasingStyle.Exponential, IN)
+
+	if tierUp then
+		-- Nouveau palier : la plaque bondit dans un souffle à sa couleur, et l'étiquette claque.
+		local colors = RunSummary.TIER_PAIRS[tier]
+		pop(score.scale, 1.3)
+		pop(score.chipScale, 2.2)
+		blast(score.root, colors, 1.4) -- pas plus : il cacherait les balles
+		Sparkles.burst(score.root, Vector2.new(0.5, 0.5), colors, 6)
+		Sounds.play("UiStars")
+	elseif big then
+		pop(score.scale, 1.12)
+		Sparkles.burst(score.root, Vector2.new(0.6, 0.5), Cartoon.YELLOW, 6)
+	end
 end
 
 -- Jauge du dash : `stored` charges pleines sur `charges`, et avancement (0 à 1) de celle qui se remplit

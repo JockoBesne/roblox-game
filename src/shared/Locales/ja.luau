@@ -5,6 +5,7 @@ return {
 	["Ready"] = "よーい…",
 	["Go"] = "スタート！",
 	["Wave"] = "ウェーブ %d",
+	["ScoreTag"] = "スコア",
 	["WaveTag"] = "ウェーブ",
 	["TitleMark"] = "！",
 	["NextRoundIn"] = "%d秒後に開始",

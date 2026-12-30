@@ -10,6 +10,7 @@ return {
 	-- Vagues et pauses
 	Wave = "Wave %d",
 	Joker = "JOKER", -- case vide d'une carte joker
+	ScoreTag = "SCORE", -- en haut de l'écran, sous la vague
 	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
 	ThousandsSeparator = ",", -- 12,500 : un seul caractère, sans accent
 	DecimalSeparator = ".", -- 4.9 : un seul caractère
