@@ -166,7 +166,10 @@ local function startCup()
 			progress(player, AchievementRules.startCup)
 		end
 	end
-	cupSize = #playing
+	cupSize = 0
+	for _, player in playing do
+		cupSize += if AdminState.used[player] then 0 else 1 -- comme `alive` (waveSurvived) : un admin n'est pas un adversaire
+	end
 	task.spawn(checkFriends, playing)
 end
 

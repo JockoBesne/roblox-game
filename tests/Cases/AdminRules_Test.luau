@@ -18,7 +18,8 @@ return function(t)
 	t.test("demandes admin : seulement un pouvoir connu, avec sa valeur", function()
 		local valid = AdminRules.valid
 		expect.truthy(valid("god", true))
-		expect.truthy(valid("normal", nil))
+		expect.truthy(valid("mode", true))
+		expect.equal(valid("mode", nil), false)
 		expect.truthy(valid("size", 4))
 		expect.truthy(valid("ball", "Fast"))
 		expect.truthy(valid("message", "Salut à tous"))
@@ -37,7 +38,6 @@ return function(t)
 		expect.equal(valid(nil), false)
 		expect.equal(valid("god", 1), false)
 		expect.equal(valid("god", true, 1), false)
-		expect.equal(valid("normal", 1), false)
 		expect.equal(valid("size", 0 / 0), false)
 		expect.equal(valid("size", 5), false)
 		expect.equal(valid("ball", "Nuke"), false)
@@ -45,6 +45,35 @@ return function(t)
 		expect.equal(valid("message", string.rep("a", 121)), false)
 		expect.equal(valid("message", "\255"), false)
 		expect.equal(valid("kick", math.huge), false)
+	end)
+
+	t.test("mode admin : refusé aux joueurs, et aucun pouvoir en mode joueur", function()
+		local allowed = AdminRules.allowed
+		for name, action in AdminRules.actions do
+			local inMatch = not action.hub
+			for _, admin in { true, false } do
+				expect.equal(allowed(name, false, admin, inMatch), false) -- pas un compte de l'équipe : jamais rien
+			end
+			expect.equal(allowed(name, true, false, inMatch), name == "mode") -- mode joueur : seulement en changer
+			expect.equal(allowed(name, true, true, inMatch), true)
+		end
+		expect.truthy(allowed("mode", true, false, false)) -- au hub aussi
+		expect.equal(allowed("rain", true, true, false), false) -- partie seulement
+		expect.equal(allowed("daily", true, true, true), false) -- hub seulement
+		expect.equal(allowed("nuke", true, true, true), false)
+	end)
+
+	t.test("partie annulée par le mode admin, comptée en mode joueur", function()
+		local cancelled = AdminRules.cancelled
+		expect.equal(cancelled(false, false, true), false) -- joueur du début à la fin : tout compte
+		expect.equal(cancelled(false, true, true), true) -- passé admin en pleine partie
+		expect.equal(cancelled(true, false, true), true) -- redevenu joueur : celle-ci reste annulée
+		expect.equal(cancelled(true, false, false), false) -- la suivante compte
+		expect.equal(cancelled(false, true, false), true) -- admin avant le départ : la partie à venir est annulée
+	end)
+
+	t.test("mode joueur au départ, gardé dans la sauvegarde", function()
+		expect.equal(require(Server.Systems.PlayerData.PlayerDataRules).template().AdminMode, false)
 	end)
 
 	t.test("en vie : un admin ne retient pas la Coupe des autres, mais peut jouer seul", function()

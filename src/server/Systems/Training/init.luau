@@ -21,6 +21,7 @@ local Leaderboards = require(script.Parent.Leaderboards)
 local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
+local Testers = require(script.Parent.Parent.Testers)
 local TrainingRules = require(script.TrainingRules)
 
 local TICK = 0.5 -- secondes
@@ -44,8 +45,12 @@ local unpaid: { [Player]: number } = {} -- secondes jouées pas encore comptées
 local function finish(player: Player)
 	local run = runs[player]
 	runs[player] = nil
-	if run and run.Best >= 1 then
-		Leaderboards.submitWave(player.UserId, Config.Arena.Order[run.Arena], run.Best)
+	if not run or AdminState.used[player] then
+		return -- mode admin : partie annulée
+	end
+	local best = if Testers[player.UserId] then run.Wave else run.Best -- ancien record de l'équipe : voir Testers
+	if best >= 1 then
+		Leaderboards.submitWave(player.UserId, Config.Arena.Order[run.Arena], best)
 	end
 end
 
