@@ -3,7 +3,8 @@
 -- S'ouvre une seule fois par joueur, gratuitement, avec les chances du coffre Config.SkyTrial.Chest. L'invite de Roblox est
 -- créée ici : son déclenchement arrive au serveur, sans remote. L'ouverture est jouée par Controllers/SkyChest.
 -- Sauvegarde : Progress.SkyTrial (1 = pris). Attribut du Player : SkyGift (Shared/Types).
--- ponytail: un tricheur qui se téléporte au sommet ouvre aussi ce coffre (une fois) ; suivre les étapes s'il vaut plus.
+-- ponytail: un tricheur qui se téléporte au sommet ouvre aussi ce coffre (une fois), et il donne un légendaire : suivre les
+-- étapes du parcours ici si on en voit.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -39,8 +40,9 @@ local function open(player: Player)
 		local before = data.Coins
 		drawn = ChestRules.draw(data, chest, rng)
 		if not drawn then -- il a déjà tout
-			data.Coins += chest.refund
-			drawn = { rarity = chest.rarity, item = nil, coins = chest.refund }
+			local coins = Config.SkyTrial.Coins
+			data.Coins += coins
+			drawn = { rarity = chest.rarity, item = nil, coins = coins }
 		end
 		if data.Coins > before then
 			Analytics.coinsEarned(player, data.Coins - before, data.Coins, "Parcours")

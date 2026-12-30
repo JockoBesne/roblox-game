@@ -428,8 +428,9 @@ return {
 	-- Danse de César dans sa loge (Controllers/ScubaDance), publiée au nom du groupe. Vide : il reste debout.
 	CesarAnimation = "rbxassetid://106035137075540",
 
-	-- Coffre gratuit au bout du parcours du ciel, une seule fois (Systems/SkyTrial). Provisoire, à valider avec Gwendal.
-	SkyTrial = { Chest = "EpicChest" },
+	-- Coffre gratuit au bout du parcours du ciel, une seule fois (Systems/SkyTrial). Coins : pour celui qui a déjà
+	-- tout ce qu'il contient. Provisoire, à valider avec Gwendal.
+	SkyTrial = { Chest = "LegendaryChest", Coins = 1500 },
 
 	-- Roue d'emotes : Free emplacements offerts, puis un prix en pièces par emplacement en plus (5 en tout au plus,
 	-- Util/Equipped.EMOTE_SLOTS). Prix provisoires, à fixer avec Gwendal.

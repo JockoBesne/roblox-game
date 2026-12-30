@@ -34,10 +34,7 @@ local STAR = "rbxasset://textures/particles/sparkles_main.dds"
 local WAVE = "rbxassetid://105870742326979" -- onde de choc, 4 × 4 images (art/trainees/OndeChoc1.png)
 local CORONA = "rbxassetid://140319658232366" -- couronne de lumière (art/coffres/Eclipse.png)
 local WHITE, NIGHT = Color3.new(1, 1, 1), Color3.fromHex("5b3f9e")
-local ROCK = { -- robe du coffre quand la lumière devient or, puis rouge
-	[4] = { Obsidian = Color3.fromHex("c9861c"), Claw = Color3.fromHex("fff0c8") },
-	[5] = { Obsidian = Color3.fromHex("16040a"), Claw = Color3.fromHex("8c1220") },
-}
+local PLAIN = { Gold = true, Deep = true, Ivory = true, Inside = true, Rock = true } -- gardent leur couleur ; le reste prend celle de la lumière
 local TAPS = ChestClimb.TAPS
 local NOTES = { 0, 2, 4, 7, 9, 12, 14, 16, 19 } -- demi-tons, comme dans ChestOpening
 local OPENS: { Sounds.Name } = { "ChestOpen1", "ChestOpen2", "ChestOpen3", "ChestOpen4", "ChestOpen5" }
@@ -46,6 +43,7 @@ local CALM, HUSH = 0.6, 0.9 -- après le 5e coup, puis tout s'éteint
 local WIDE, DIVE = 2.9, 0.45 -- plan large, puis la caméra plonge dans le coffre
 local BACK = 0.8 -- retour au joueur
 local OPEN = math.rad(112) -- couvercle levé
+local FOLD, DROOP = math.rad(28), math.rad(24) -- ailes repliées vers l'avant et baissées, coffre fermé
 local REST = 0.3 -- taille des cristaux au repos
 local MOUTH = 3.6 -- hauteur de la bouche du coffre
 local TALL = 600 -- colonne de lumière
@@ -134,32 +132,34 @@ type Stage = {
 	body: Model,
 	lid: Model,
 	hinge: CFrame, -- depuis home
+	wings: { { model: Model, joint: CFrame, side: number } }, -- joint : depuis home ; side : 1 = vers +X
 	spires: { Model },
 	rays: { BasePart },
 	shard: BasePart, -- petit cristal lumineux, copié pour les éclats
-	painted: { { part: BasePart, color: Color3, kind: string } },
+	painted: { { part: BasePart, color: Color3 } },
 }
 
 local function pose(stage: Stage, offset: CFrame, angle: number)
 	stage.body:PivotTo(stage.home * offset)
 	stage.lid:PivotTo(stage.home * offset * stage.hinge * CFrame.Angles(angle, 0, 0))
+	local shut = 1 - angle / OPEN -- les ailes se déplient avec le couvercle
+	for _, wing in stage.wings do
+		local turn = CFrame.Angles(0, wing.side * FOLD * shut, 0) * CFrame.Angles(0, 0, wing.side * DROOP * shut)
+		wing.model:PivotTo(stage.home * offset * wing.joint * turn)
+	end
 end
 
-local function paint(stage: Stage, color: Color3?, level: number)
+local function paint(stage: Stage, color: Color3)
 	for _, p in stage.painted do
-		local coat = ROCK[level] and ROCK[level][p.kind]
-		if p.kind == "Obsidian" or p.kind == "Claw" then
-			p.part.Color = coat or p.color
-		else
-			p.part.Color = if color then p.color:Lerp(color, 0.8) else p.color
-		end
+		p.part.Color = p.color:Lerp(color, 0.8)
 	end
 end
 
 local function read(chest: Instance): Stage?
 	local body, lid = chest:WaitForChild("Body", 10), chest:WaitForChild("Lid", 10)
 	local spires, rays = chest:WaitForChild("Spires", 10), chest:WaitForChild("Rays", 10)
-	if not (body and body:IsA("Model") and lid and lid:IsA("Model") and spires and rays) then
+	local wings = chest:WaitForChild("Wings", 10)
+	if not (body and body:IsA("Model") and lid and lid:IsA("Model") and spires and rays and wings) then
 		return nil
 	end
 	local home = body:GetPivot()
@@ -168,6 +168,7 @@ local function read(chest: Instance): Stage?
 		body = body,
 		lid = lid,
 		hinge = home:ToObjectSpace(lid:GetPivot()),
+		wings = {},
 		spires = {},
 		rays = {},
 		shard = (spires:WaitForChild("1"):WaitForChild("Sommet_SpireLight") :: BasePart):Clone(),
@@ -177,10 +178,14 @@ local function read(chest: Instance): Stage?
 		stage.spires[i] = spires:WaitForChild(tostring(i)) :: Model
 		stage.rays[i] = rays:WaitForChild(tostring(i)) :: BasePart
 	end
+	for name, side in { Right = 1, Left = -1 } do
+		local model = wings:WaitForChild(name) :: Model
+		table.insert(stage.wings, { model = model, joint = home:ToObjectSpace(model:GetPivot()), side = side })
+	end
 	for _, part in chest:GetDescendants() do
 		local kind = if part:IsA("BasePart") then string.match(part.Name, "(%u%l+)$") else nil
-		if kind and part:IsA("BasePart") and kind ~= "Gold" and kind ~= "Rock" and kind ~= "Inside" then
-			table.insert(stage.painted, { part = part, color = part.Color, kind = kind })
+		if kind and part:IsA("BasePart") and not PLAIN[kind] then
+			table.insert(stage.painted, { part = part, color = part.Color })
 		end
 	end
 	return stage
@@ -378,7 +383,7 @@ local function show(stage: Stage, opening: ChestOpening.Opening, finished: () ->
 			fire(shock, 1, color)
 			shake += 0.4
 		end
-		paint(stage, color, level)
+		paint(stage, color)
 		fire(ring, 1, color, WHITE)
 		fire(flare, 1, color)
 		fire(sparks, 12 + 6 * taps, WHITE, color)

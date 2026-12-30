@@ -2,16 +2,16 @@
 -- À lancer dans Studio (Edit) après avoir importé blender/sommet.fbx (File › Import 3D, options par défaut). Relançable.
 -- Contrat avec le code (Controllers/SkyChest, Systems/SkyTrial), sous Workspace.Hub.SkyTrial :
 --   Steps.<37_…>  l'île, solide (Marble, Stone) et le coffre plein (Block) ; attributs des sauts comme les autres objets
---   Chest.Body, Chest.Lid (pivots : pied du coffre, charnière), Chest.Lock (l'invite), Chest.Spires.1-5, Chest.Rays.1-5
+--   Chest.Body, Chest.Lid, Chest.Wings.Left / .Right (pivots : pied du coffre, charnières), Chest.Lock (l'invite), Chest.Spires.1-5, Chest.Rays.1-5
 local ServerStorage = game:GetService("ServerStorage")
 local trial = workspace.Hub.SkyTrial
 
 local METAL, NEON, SMOOTH = Enum.Material.Metal, Enum.Material.Neon, Enum.Material.SmoothPlastic
 local LOOK: { [string]: { any } } = {
-	Obsidian = { "3c1f78", SMOOTH, 0.12 },
-	Claw = { "8d84b4", METAL, 0 },
-	Inside = { "0d0716", SMOOTH, 0 },
-	Crack = { "b04dff", NEON, 0 },
+	Ivory = { "f3e6cb", SMOOTH, 0.05 },
+	Deep = { "b8690f", METAL, 0 },
+	Gem = { "ff5a14", NEON, 0 },
+	Inside = { "3a0a10", SMOOTH, 0 },
 	Amethyst = { "9a4dff", SMOOTH, 0.18 },
 	Marble = { "e9e2f7", Enum.Material.Marble, 0 },
 	Gold = { "f2c14e", METAL, 0 },
@@ -21,7 +21,8 @@ local LOOK: { [string]: { any } } = {
 	Violet = { "9a4dff", SMOOTH, 0.18 },
 	Light = { "d9a8ff", NEON, 0 },
 }
-local HINGE = Vector3.new(0, 1.08 * 3.2, 1.55 / 2 * 3.2) -- sommet.py : hauteur de la caisse, demi-profondeur
+local HINGE = Vector3.new(0, 1.06 * 3.2, 1.52 / 2 * 3.2) -- sommet.py : hauteur de la caisse, demi-profondeur
+local WING = Vector3.new(1.22 * 3.2, 0.72 * 3.2, 0.1 * 3.2) -- épaule d'une aile, du côté +X
 local FLOOR = 1.12 -- dessus de l'estrade
 local RADIUS = 11
 local GAP, RISE = 24.2, 10.6 -- le dernier saut, de bord à bord (kind « mid »)
@@ -156,8 +157,16 @@ local function group(name: string, at: CFrame, prefix: string, kinds: { string }
 	model.Parent = parent
 	return model
 end
-group("Body", foot, "Chest", { "Obsidian", "Claw", "Inside", "Crack", "Amethyst" }, chest)
-group("Lid", foot * CFrame.new(HINGE), "Lid", { "Obsidian", "Claw", "Amethyst" }, chest)
+group("Body", foot, "Chest", { "Ivory", "Gold", "GoldDeep", "Inside" }, chest)
+group("Lid", foot * CFrame.new(HINGE), "Lid", { "Ivory", "Gold", "GoldDeep", "FireGem" }, chest)
+local wings = Instance.new("Folder")
+wings.Name = "Wings"
+for _, name in { "WingLeft", "WingRight" } do -- l'import retourne X : le vrai côté se lit sur le maillage
+	local side = math.sign(sources["Sommet_" .. name .. "Gold"].Position.X - origin.X)
+	local joint = foot * CFrame.new(WING * Vector3.new(side, 1, 1))
+	group(if side > 0 then "Right" else "Left", joint, name, { "Ivory", "Gold", "GoldDeep" }, wings)
+end
+wings.Parent = chest
 local lock = Instance.new("Part")
 lock.Name, lock.Size, lock.CFrame = "Lock", Vector3.one, foot * CFrame.new(0, 3.6, -3.4)
 lock.Transparency, lock.Anchored, lock.CanCollide, lock.CanTouch, lock.CanQuery = 1, true, false, false, false

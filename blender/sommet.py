@@ -1,8 +1,8 @@
-# Sommet du parcours du ciel : l'île flottante et le grand coffre d'obsidienne à ouvrir (celui de la boutique, violet).
-#   blender -b -P blender/sommet.py -- <dossier de travail> [--preview]
+# Sommet du parcours du ciel : l'île flottante et le grand coffre à ouvrir (le légendaire de la boutique : ivoire, or, couronne, ailes).
+#   blender -b -P blender/sommet.py -- <dossier de travail> [--preview [--ouvert]]
 # Écrit blender/sommet.fbx. Posé par blender/parcours_sommet.luau, animé par Controllers/SkyChest.
 # 1 unité = 1 stud, avant vers -Y. Une couleur par maillage : Sommet_<Morceau><Couleur>. Dessus de l'île à z = 0 ; les
-# morceaux du coffre et le cristal ont leur origine au sol (coffre) ou sur la charnière (couvercle).
+# morceaux du coffre et le cristal ont leur origine au sol (coffre) ou sur la charnière (couvercle, ailes).
 import math
 import os
 import random
@@ -20,7 +20,22 @@ _add, _lathe, _tube, _curve = add, lathe, tube, curve
 add = lambda bm, mat, m=None, bevel=0.0, smooth=True, segs=1: _add(bm, mat, m, bevel, smooth, 1)  # noqa: E731
 lathe = lambda prof, mat, m=None, segs=40, bevel=0.0, smooth=True: _lathe(prof, mat, m, min(segs, 48 if segs > 40 else 14), bevel, smooth)  # noqa: E731
 tube = lambda pts, r0, r1, mat, m=None, segs=12: _tube(pts, r0, r1, mat, m, min(segs, 7))  # noqa: E731
-curve = lambda pts, k=6: _curve(pts, 4)  # noqa: E731
+curve = lambda pts, k=6: _curve(pts, min(k, 4) if k > 3 else 1)  # noqa: E731
+_arc, _slab, _gem = arc, slab, gem
+arc = lambda d, h, n=24, k=1.0, z=0.0: _arc(d, h, min(n, 16), k, z)  # noqa: E731
+slab = lambda contour, ep, mat, m=None, bevel=0.0, smooth=True: _slab(contour, ep, mat, m, bevel if ep > 0.03 else 0, smooth)  # noqa: E731
+
+
+def gem(r, h, mat, m, sides=8, crown=0.55):
+    o = _gem(r, h, mat, m, sides, crown)
+    o.modifiers.clear()
+    return o
+
+
+def ball(c, r, mat, flat=1.0, m=None):
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=5, radius=r)
+    return add(bm, mat, at(*c) @ (m or Matrix()) @ Matrix.Diagonal((1, 1, flat, 1)))
 
 
 def anneau(r0, r1, z0, z1, mat, segs=48, bevel=0.0):
@@ -96,9 +111,14 @@ def cristal():
     return g
 
 
-racine, lid, _ = epic()
-corps = next(o for o in racine.children if o.name == "Epic_body")
+racine, lid, ailes = legendary()
+corps = next(o for o in racine.children if o.name == "Legendary_body")
 morceaux = {"Chest": (corps, racine, GROS), "Lid": (lid, lid, GROS)}
+for aile, s in ailes:  # s = 1 : du côté +X
+    morceaux["WingRight" if s > 0 else "WingLeft"] = (aile, aile, GROS)
+bpy.context.view_layer.update()
+CHARNIERE = {nom: g.matrix_world.translation * GROS for nom, (g, _, _) in morceaux.items()}
+dans_ailes = {o for aile, _ in ailes for o in aile.children_recursive}
 g = ile()
 morceaux["Island"] = (g, g, 1)
 g = cristal()
@@ -111,7 +131,7 @@ for nom, (groupe, repere, k) in morceaux.items():
     par = {}
     base = Matrix.Scale(k, 4) @ repere.matrix_world.inverted()
     for o in groupe.children_recursive:
-        if o.type != "MESH":
+        if o.type != "MESH" or nom == "Chest" and o in dans_ailes:
             continue
         ev = o.evaluated_get(dep)
         me = bpy.data.meshes.new_from_object(ev)
@@ -123,14 +143,12 @@ for nom, (groupe, repere, k) in morceaux.items():
             bm.from_mesh(me)
         bmesh.ops.triangulate(bm, faces=bm.faces)
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=0.002)
-        me = bpy.data.meshes.new(f"Sommet_{nom}{'Vein' if couleur == 'InsideViolet' else couleur}")
-        if couleur == "InsideViolet":
-            me.name = f"Sommet_{nom}Inside"
+        me = bpy.data.meshes.new(f"Sommet_{nom}{'Inside' if couleur == 'InsideRed' else couleur}")
         bm.to_mesh(me)
         bm.free()
         me.materials.clear()
         me.materials.append(meshes[0].materials[0])
-        lisse = nom in ("Chest", "Lid") and couleur == "Claw" or couleur == "Gold"
+        lisse = couleur in ("Gold", "GoldDeep", "Ivory")
         if lisse:
             me.shade_smooth()
             me.set_sharp_from_angle(angle=math.radians(38))
@@ -144,7 +162,7 @@ for nom, (groupe, repere, k) in morceaux.items():
         lo, hi = [min(c[i] for c in co) for i in range(3)], [max(c[i] for c in co) for i in range(3)]
         # centre de la boîte, avant vers -Z comme dans Roblox : (x, z, y)
         print("MESH", me.name, "tri", len(me.polygons), "taille", [round(hi[i] - lo[i], 3) for i in (0, 2, 1)], "centre", [round(v, 3) for v in ((lo[0] + hi[0]) / 2, (lo[2] + hi[2]) / 2, (lo[1] + hi[1]) / 2)])
-print("TOTAL", total, "charnière", [round(v * GROS, 3) for v in lid.matrix_world.translation])
+print("TOTAL", total, "charnières", {nom: [round(v, 3) for v in c] for nom, c in CHARNIERE.items()})
 
 for o in list(bpy.data.objects):
     if o not in sortie:
@@ -153,11 +171,15 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.fbx(filepath=os.path.join(ICI, "sommet.fbx"), use_selection=True, object_types={"MESH"}, mesh_smooth_type="FACE", add_leaf_bones=False, bake_anim=False)
 
 if "--preview" in argv:
-    H = 1.08 * GROS
+    OUVERT = 112 if "--ouvert" in argv else 0  # couvercle levé, ailes dépliées
     for o in sortie:
         if "_Lid" in o.name:
-            o.location = (0, 1.55 / 2 * GROS, H + 1.12)
-            o.rotation_euler.x = -math.radians(0)
+            o.location = CHARNIERE["Lid"] + V((0, 0, 1.12))
+            o.rotation_euler.x = -math.radians(OUVERT)
+        elif "_Wing" in o.name:  # mêmes angles que Controllers/SkyChest
+            cote, u = 1 if "Right" in o.name else -1, 1 - OUVERT / 112
+            o.location = CHARNIERE[o.name.split("_")[1][: 9 if cote > 0 else 8]] + V((0, 0, 1.12))
+            o.rotation_euler = (0, cote * math.radians(-24 * u), cote * math.radians(-28 * u))
         elif "_Chest" in o.name:
             o.location.z = 1.12
         elif "_Spire" in o.name:
@@ -178,5 +200,5 @@ if "--preview" in argv:
     for i, (p, vers) in enumerate((((20, -34, 13), (0, 0, -1)), ((7, -15, 7), (0, 0, 4.5)))):
         c.location = p
         c.rotation_euler = (V(vers) - V(p)).to_track_quat("-Z", "Y").to_euler()
-        scene.render.filepath = os.path.join(SORTIE, f"sommet_{i}.png")
+        scene.render.filepath = os.path.join(SORTIE, f"sommet_{OUVERT}_{i}.png")
         bpy.ops.render.render(write_still=True)
