@@ -94,7 +94,7 @@ end
 -- Change des compteurs (`apply`, facultatif), débloque ce qui est atteint, et publie si besoin (`refresh` : publier
 -- l'avancée même sans déblocage).
 local function progress(player: Player, apply: ((PlayerDataRules.Data) -> ())?, refresh: boolean?)
-	if apply and (Round.isTraining() or AdminState.used[player]) then
+	if apply and (Round.isTraining() or AdminState.used[player] or AdminState.jumped) then
 		return -- entraînement ou pouvoir admin utilisé : rien ne compte pour les succès
 	end
 	PlayerData.update(player, function(data)

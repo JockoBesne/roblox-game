@@ -274,6 +274,25 @@ local function onChoose(player: Player, id: string, chosen: number)
 	end
 end
 
+-- Menu admin : une carte au choix, tout de suite. Sans effet hors jeu ou au cumul maximum. Cases joker pleines : la 1re
+-- est remplacée.
+function Bonuses.give(player: Player, id: string)
+	local bonus = BonusData.byId[id]
+	if bonus and Round.isPlaying(player) and Bonuses.count(player, id) < (bonus.max or math.huge) then
+		apply(player, id, 1)
+	end
+end
+
+-- Menu admin : toutes ses cartes retirées.
+function Bonuses.clear(player: Player)
+	if Round.isPlaying(player) then
+		reset(player)
+		player:SetAttribute("Shield", false)
+		player:SetAttribute("ShieldAt", 0)
+		player:SetAttribute("CoinMultiplier", 1)
+	end
+end
+
 function Bonuses.init()
 	local function onPlayerAdded(player: Player)
 		connections[player] = {
