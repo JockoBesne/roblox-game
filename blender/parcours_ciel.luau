@@ -3,7 +3,7 @@
 -- Un fouillis d'objets d'entraînement (ReplicatedStorage.Assets.Training) agrandis ou réduits, posés sans régularité.
 -- À coller dans la barre de commande Studio, dans une copie du hub synchronisée avec Rojo. Relançable : refait tout.
 -- Contrat avec Controllers/SkyTrial : SkyTrial.Steps = les objets (ils ne portent plus un joueur qui tombe).
--- SkyTrial.Gift = le cadeau du sommet (Systems/SkyTrial).
+-- À lancer ensuite : blender/parcours_sommet.luau (l'île du sommet et son coffre).
 -- Aucun point de sauvegarde : une chute ramène sur la place (attribut Bottom = hauteur où le vide ramène le joueur).
 -- Walls remplace Decor.Barrier (même mur invisible autour de la place) avec un seul passage, derrière le point d'arrivée :
 -- depuis les portails, on ne peut pas rejoindre la suite du parcours.

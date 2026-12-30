@@ -25,12 +25,6 @@ local rng = Random.new()
 local function publish(player: Player)
 	PlayerData.apply(player, function(data)
 		player:SetAttribute("SkyGift", AchievementRules.hasSkyGift(data))
-		-- TEST, à retirer avec les checkpoints : sans sauvegarde, le tuto couperait l'invite à chaque essai.
-		local trial = Workspace:FindFirstChild("SkyTrial", true)
-		if trial and trial:GetAttribute("Checkpoints") == true and data.Tutorial ~= 3 then
-			data.Tutorial = 3
-			return true
-		end
 		return false
 	end)
 end
