@@ -5,9 +5,10 @@
 -- coffre (Controllers/ChestOpening), touché et éliminé (attributs InvincibleUntil et Alive écrits par le serveur).
 --   Sounds.play(name, speedFactor?) : rejoue le son depuis le début (ou depuis Start) ; speedFactor multiplie sa vitesse.
 --   Sounds.burst(name, pitch?) : sons serrés (tirs), sans se couper. Sounds.loop(name, gain, seconds) : boucle qui monte ou s'éteint.
--- Le volume des effets (menu Réglages) règle aussi tous les autres sons du décor et des personnages, dont ceux que
--- Roblox ajoute aux autres personnages (saut, atterrissage, course, chute) : groupe « Effets ». Sur son propre
--- personnage, ceux-là sont muets : nos sons de gestes les remplacent.
+--   Sounds.preview(data, mix?) : menu Réglages ouvert, fait entendre des réglages pas encore sauvegardés.
+-- Volumes du menu Réglages : le général, fois celui de la famille du son (Shared/Util/Settings.mixes). Les sons
+-- classiques (Sound) suivent aussi : emotes, et bruits que Roblox ajoute aux autres personnages (saut, course, chute).
+-- Sur son propre personnage, ces bruits-là sont muets : nos sons de gestes les remplacent.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +18,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Settings = require(script.Parent.Settings)
+local SettingsRules = require(ReplicatedStorage.Shared.Util.Settings)
 
 export type Name =
 	"UiPress"
@@ -135,6 +137,9 @@ local gains: { [Name]: number } = { MusicHot = 0 } -- part du volume, si ce n'es
 local tempo = 1 -- vitesse de la musique, donc sa hauteur : les notes jouées par-dessus la suivent
 local effects = Instance.new("SoundGroup")
 effects.Name = "Effets"
+local characters = Instance.new("SoundGroup") -- dans Effets : le volume général s'y ajoute
+characters.Name = "Personnages"
+characters.Parent = effects
 local muted = Instance.new("SoundGroup") -- sons de Roblox remplacés par les nôtres
 muted.Name = "Muet"
 muted.Volume = 0
@@ -144,16 +149,56 @@ local fades: { [string]: Tween } = {} -- volumes en train de changer (fade)
 -- Sons qui se suivent de très près : plusieurs lecteurs à tour de rôle, pour ne pas couper le précédent.
 local VOICES: { [string]: number } = { CannonFire = 4, CannonFast = 3, CannonBig = 2, BallBounce = 3, BallPop = 2 }
 local turns: { [string]: number } = {}
+local fired: { [string]: number } = {} -- os.clock() du dernier de ces sons
+local CROWDED, QUIETEST = 0.6, 0.4 -- plus rapprochés que ça (s), ils baissent, jusqu'à cette part de leur volume
 local speaker: AudioDeviceOutput
 
-local function make(output: AudioDeviceOutput, name: Name, setting: Setting, start: number?)
+-- Famille de chaque son dans le menu Réglages : celle de son groupe dans Config.Sounds (Sounds.init), sauf ceux-ci.
+local FAMILIES: { [string]: string } = {
+	Music = "Music",
+	MusicHot = "Music",
+	CannonFire = "Balls",
+	CannonFast = "Balls",
+	CannonBig = "Balls",
+	BallBounce = "Balls",
+	BallPop = "Balls",
+	BallsClear = "Balls",
+	ShieldBlock = "Hits",
+	CardsDeal = "Cards",
+	CardPick = "Cards",
+	MatchFound = "Menus",
+	PortalEnter = "Menus",
+}
+local families: { [string]: string } = {}
+-- Son joué quand on règle une famille ; les autres s'entendent déjà (musique, menus) ou n'ont pas d'exemple.
+local SAMPLES: { [string]: string } = {
+	Combo = "ComboHit1",
+	Balls = "CannonFire",
+	Hits = "Hit",
+	Rounds = "WaveStart",
+	Cards = "CardPick",
+	Tribune = "TribuneUp1",
+	Scenes = "HoleWhoosh",
+	Character = "MoveDash",
+	Chests = "ChestKnock",
+	Training = "Orb1",
+}
+local current: SettingsRules.Data = SettingsRules.default()
+
+-- Part du volume d'un son laissée par le menu Réglages.
+local function level(name: string): number
+	return current.Volume * (current.Mix[families[name]] or 1)
+end
+
+local function make(output: AudioDeviceOutput, name: Name, setting: Setting, family: string, start: number?)
 	if setting.Id == "" then
 		return -- son pas encore importé : Sounds.play ne joue rien
 	end
 	local player = Instance.new("AudioPlayer")
 	player.Name = name
 	player.Asset = setting.Id
-	player.Volume = setting.Volume
+	families[name] = FAMILIES[string.match(name, "^(.-)_%d+$") or name] or family
+	player.Volume = setting.Volume * level(name)
 	player.Parent = output
 	local wire = Instance.new("Wire")
 	wire.SourceInstance = player
@@ -183,7 +228,16 @@ end
 function Sounds.burst(name: Name, pitch: number?)
 	local turn = (turns[name] or 0) % (VOICES[name] or 1) + 1
 	turns[name] = turn
-	Sounds.play((if turn == 1 then name else `{name}_{turn}`) :: any, pitch)
+	local voice: Name = (if turn == 1 then name else `{name}_{turn}`) :: any
+	local player = players[voice]
+	if player then
+		-- Dernières vagues : les tirs s'enchaînent, chacun plus doux, pour ne pas couvrir le reste.
+		local now = os.clock()
+		gains[voice] = math.clamp((now - (fired[name] or 0)) / CROWDED, QUIETEST, 1)
+		fired[name] = now
+		player.Volume = settings[voice].Volume * level(voice) * gains[voice]
+		Sounds.play(voice, pitch)
+	end
 end
 
 function Sounds.stop(name: Name)
@@ -207,7 +261,7 @@ function Sounds.move(move: Move, loud: number?, pitch: number?)
 	end
 	local spread = if move == "Step" then 0.07 else 0.03
 	gains[name] = loud or 1
-	player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
+	player.Volume = settings[name].Volume * level(name) * gains[name]
 	Sounds.play(name, (pitch or 1) * (1 + (math.random() * 2 - 1) * spread))
 end
 
@@ -219,7 +273,7 @@ function Sounds.moment(name: Name, mine: boolean)
 			return -- celui d'un autre ne coupe pas le mien
 		end
 		gains[name] = if mine then 1 else Config.Sounds.Legendary[name].Others
-		player.Volume = settings[name].Volume * Settings.get().Volume * gains[name]
+		player.Volume = settings[name].Volume * level(name) * gains[name]
 		Sounds.play(name)
 	end
 end
@@ -260,7 +314,7 @@ local function fade(name: Name, gain: number, seconds: number)
 	gains[name] = gain
 	local player = players[name]
 	if player then
-		local volume = settings[name].Volume * Settings.get().Volume * gain
+		local volume = settings[name].Volume * level(name) * gain
 		local tween = TweenService:Create(player, TweenInfo.new(seconds), { Volume = volume })
 		fades[name] = tween
 		tween:Play()
@@ -273,7 +327,7 @@ function Sounds.loop(any: string, gain: number, seconds: number)
 	local name: Name = any :: any
 	local background = Config.Sounds.Background[any]
 	if gain > 0 and not players[name] and background then
-		make(speaker, name, background)
+		make(speaker, name, background, if any:sub(1, 7) == "Musique" then "Music" else "Ambience")
 	end
 	local player = players[name]
 	if not player then
@@ -361,22 +415,33 @@ function Sounds.exercise(name: "Orb" | "Perfect" | "Fury", tier: number, speedFa
 	Sounds.play((name .. force) :: any, speedFactor)
 end
 
--- Volume des effets du menu Réglages (0 à 1), multiplié par le volume de chaque son (Config.Sounds).
-local applied: number? = nil
-local function applyVolume()
-	local volume = Settings.get().Volume
-	if volume == applied then
-		return -- un autre réglage a changé : ne pas couper les fondus
+-- Volumes du menu Réglages, fois celui de chaque son (Config.Sounds).
+local function applyVolumes(data: SettingsRules.Data)
+	local before = current
+	current = data
+	for key, player in players do
+		local name: any = key
+		local family = families[name]
+		if data.Volume ~= before.Volume or data.Mix[family] ~= before.Mix[family] then -- sinon, ne pas couper les fondus
+			if fades[name] then
+				fades[name]:Cancel() -- il finirait à l'ancien volume
+				fades[name] = nil
+			end
+			player.Volume = settings[name].Volume * level(name) * (gains[name] or 1)
+		end
 	end
-	applied = volume
-	for _, tween in fades do
-		tween:Cancel() -- il finirait à l'ancien volume
+	effects.Volume = data.Volume
+	characters.Volume = data.Mix.Character
+end
+
+function Sounds.preview(data: SettingsRules.Data, mix: string?)
+	local copy = table.clone(data) -- le menu continue de changer le sien
+	copy.Mix = table.clone(data.Mix)
+	applyVolumes(copy)
+	local sample = mix and SAMPLES[mix]
+	if sample then
+		Sounds.play(sample :: any)
 	end
-	table.clear(fades)
-	for name, player in players do
-		player.Volume = settings[name :: Name].Volume * volume * (gains[name :: Name] or 1)
-	end
-	effects.Volume = volume
 end
 
 function Sounds.init()
@@ -384,52 +449,68 @@ function Sounds.init()
 	output.Name = "JeuSons"
 	output.Parent = SoundService
 	speaker = output
-	make(output, "Milestone", Config.Sounds.Milestone)
-	make(output, "Hit", Config.Sounds.Hit)
-	make(output, "Eliminated", Config.Sounds.Eliminated)
-	make(output, "Spring", Config.Sounds.Spring, Config.Sounds.Spring.Start)
-	make(output, "Growl", Config.Sounds.Growl)
-	make(output, "AuraBoom", Config.Sounds.AuraBoom)
-	make(output, "MoggedTitle", Config.Sounds.MoggedTitle)
-	make(output, "Flop", Config.Sounds.Flop)
-	make(output, "Glug", Config.Sounds.Glug)
-	make(output, "HoleRumble", Config.Sounds.HoleRumble)
-	make(output, "HoleWhoosh", Config.Sounds.HoleWhoosh)
-	make(output, "HoleBoom", Config.Sounds.HoleBoom)
+	applyVolumes(Settings.get())
 	local sounds = Config.Sounds
-	for _, group in { sounds.Combo, sounds.Exercise, sounds.Chest, sounds.Ui, sounds.Round, sounds.Tribune } do
+	make(output, "Milestone", sounds.Milestone, "Tribune")
+	make(output, "Hit", sounds.Hit, "Hits")
+	make(output, "Eliminated", sounds.Eliminated, "Hits")
+	make(output, "Spring", sounds.Spring, "Character", sounds.Spring.Start)
+	make(output, "Growl", sounds.Growl, "Scenes")
+	make(output, "AuraBoom", sounds.AuraBoom, "Scenes")
+	make(output, "MoggedTitle", sounds.MoggedTitle, "Scenes")
+	make(output, "Flop", sounds.Flop, "Scenes")
+	make(output, "Glug", sounds.Glug, "Scenes")
+	make(output, "HoleRumble", sounds.HoleRumble, "Scenes")
+	make(output, "HoleWhoosh", sounds.HoleWhoosh, "Scenes")
+	make(output, "HoleBoom", sounds.HoleBoom, "Scenes")
+	local groups: { [string]: { [string]: Setting } } = {
+		Combo = sounds.Combo,
+		Training = sounds.Exercise,
+		Chests = sounds.Chest,
+		Menus = sounds.Ui,
+		Rounds = sounds.Round,
+		Tribune = sounds.Tribune,
+	}
+	for family, group in groups do
 		for name, setting in group do
-			make(output, name :: any, setting)
+			make(output, name :: any, setting, family)
 			for i = 2, VOICES[name] or 1 do
-				make(output, `{name}_{i}` :: any, setting)
+				make(output, `{name}_{i}` :: any, setting, family)
 			end
 		end
 	end
-	for name, setting in Config.Sounds.Legendary do
-		make(output, name :: any, { Id = setting.Id, Volume = setting.Volume, Speed = setting.Speed })
+	for name, setting in sounds.Legendary do
+		make(output, name :: any, { Id = setting.Id, Volume = setting.Volume, Speed = setting.Speed }, "Cards")
 	end
-	for move, setting in Config.Sounds.Moves do
-		make(output, `Move{move}` :: any, setting)
+	for move, setting in sounds.Moves do
+		make(output, `Move{move}` :: any, setting, "Character")
 	end
-	for style, setting in Config.Sounds.FigureStyles do
-		make(output, `Figure{style}` :: any, setting)
+	for style, setting in sounds.FigureStyles do
+		make(output, `Figure{style}` :: any, setting, "Character")
 	end
-	applyVolume()
 end
 
--- Sons classiques (Sound) du jeu : dans le groupe Effets, sauf s'ils ont déjà le leur, et ceux que nos gestes remplacent.
+-- Sons classiques (Sound) du jeu : dans un de nos groupes, sauf s'ils ont déjà le leur. Ceux que nos gestes
+-- remplacent se taisent.
 local function adopt(instance: Instance)
+	local mine = Players.LocalPlayer.Character
+	local emote = instance:GetAttribute("Quand") ~= nil -- une de ses couches (Controllers/EmoteFx)
+	local group = if emote
+		then characters
+		elseif not REPLACED[instance.Name] then effects
+		elseif mine and instance:IsDescendantOf(mine) then muted
+		else characters
 	if instance:IsA("Sound") and instance.SoundGroup == nil then
-		local mine = Players.LocalPlayer.Character
-		local replaced = REPLACED[instance.Name] and mine ~= nil and instance:IsDescendantOf(mine)
-		instance.SoundGroup = if replaced then muted else effects
+		instance.SoundGroup = group
 	end
 end
 
 function Sounds.start()
 	effects.Parent = SoundService
 	muted.Parent = SoundService
-	Settings.changed.connect(applyVolume)
+	Settings.changed.connect(function()
+		applyVolumes(Settings.get())
+	end)
 	for _, instance in workspace:GetDescendants() do
 		adopt(instance)
 	end
