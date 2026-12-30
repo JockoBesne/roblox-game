@@ -577,7 +577,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	local warm: { ImageLabel } = {}
 	local function keepReady(image: string)
 		local dot = picture(gui, "Ready", image, 0)
-		dot.Size = UDim2.fromOffset(1, 1)
+		dot.AnchorPoint, dot.Size = Vector2.zero, UDim2.fromOffset(1, 1)
 		table.insert(warm, dot)
 	end
 	for _, skin in skins do

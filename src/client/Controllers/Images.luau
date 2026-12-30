@@ -16,7 +16,8 @@ local Images = {}
 
 local FIRST, LONGEST = 0.5, 30 -- s avant le deuxième essai ; doublé à chaque échec, sans dépasser LONGEST
 local EVERY = 0.5 -- s entre deux contrôles
-local SWEEP = 2 -- s entre deux passages sur l'écran et le décor, seulement si une image a changé d'adresse
+local SWEEP = 2 -- s entre deux passages sur l'écran, seulement si une image a changé d'adresse
+local MOST = 20 -- essais : au-delà (8 minutes), l'image est vraiment refusée
 local PROPERTY: { [string]: string } = {
 	ImageLabel = "Image",
 	ImageButton = "Image",
@@ -49,7 +50,7 @@ end
 
 function Images.wanted(image: string): string
 	local id = numberOf(image)
-	if id and Images.failed(image) then
+	if id and (tries[id] or 0) < MOST and Images.failed(image) then
 		local try, at = tries[id] or 0, retryAt[id]
 		if not at then
 			retryAt[id] = os.clock() + math.min(FIRST * 2 ^ try, LONGEST)
@@ -61,6 +62,7 @@ function Images.wanted(image: string): string
 	return address(image)
 end
 
+-- Un effet peut remettre l'ancienne adresse à chaque image du jeu : il passe alors par Images.wanted (AuraStormFx).
 -- Retient l'image d'un objet et lui donne la bonne adresse.
 local function fix(object: Instance)
 	local property = PROPERTY[object.ClassName]
@@ -118,7 +120,11 @@ function Images.start()
 	local screen = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local assets = ReplicatedStorage:WaitForChild("Assets")
 	for _, root in { screen, Workspace, assets } :: { Instance } do
-		root.DescendantAdded:Connect(fix)
+		root.DescendantAdded:Connect(function(object)
+			if PROPERTY[object.ClassName] then
+				task.defer(fix, object) -- beaucoup reçoivent leur image juste après avoir été placés
+			end
+		end)
 		fixAll(root)
 	end
 	local swept = 0
@@ -136,16 +142,15 @@ function Images.start()
 			end
 		end
 		if #again > 0 then
-			swept = 0 -- corrigé tout de suite à l'écran
 			task.spawn(function()
 				ContentProvider:PreloadAsync(again)
 			end)
-		end
-		if next(tries) and os.clock() - swept >= SWEEP then -- un écran a pu remettre l'ancienne adresse
-			swept = os.clock()
-			fixAll(assets)
 			fixAll(screen)
 			fixAll(Workspace)
+			fixAll(assets)
+		elseif next(tries) and os.clock() - swept >= SWEEP then -- un écran a pu remettre l'ancienne adresse
+			swept = os.clock()
+			fixAll(screen)
 		end
 	end
 end

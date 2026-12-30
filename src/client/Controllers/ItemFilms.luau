@@ -106,10 +106,8 @@ local POSTER_ORDER = string.split(
 
 local ItemFilms = {}
 
-local RETRY = 3 -- s avant de redemander ce qui a raté
-
 -- Télécharge tout d'avance, dans l'ordre de la boutique et un film à la fois : les images fixes, puis les films. Ce qui a raté
--- est redemandé jusqu'à ce que ça marche. Appelé par la boutique au hub.
+-- est redemandé par Controllers/Images. Appelé par la boutique au hub.
 function ItemFilms.preload()
 	local queue = table.clone(POSTERS)
 	for _, category in Catalog.categories do
@@ -119,16 +117,8 @@ function ItemFilms.preload()
 			end
 		end
 	end
-	while #queue > 0 do
-		local missed = {}
-		for _, image in queue do
-			Images.load({ image })
-			if Images.failed(image) then
-				table.insert(missed, image)
-			end
-		end
-		queue = missed
-		task.wait(RETRY)
+	for _, image in queue do
+		Images.load({ image })
 	end
 end
 

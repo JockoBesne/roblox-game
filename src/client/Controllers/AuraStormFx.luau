@@ -304,7 +304,7 @@ local function poseArc(arc: Arc, age: number, body: Vector3)
 	local wide = math.clamp(long * 0.2, ARC_MIN, ARC_MAX) * (1 - 0.55 * fade ^ 2)
 	local clear = NumberSequence.new(math.max(0, fade - 0.6) / 0.4)
 	for i, beam in arc.beams do -- le tronc, puis un fil plus mince qui s'enroule autour
-		beam.Texture = if (flick + i) % 2 == 0 then IMAGES.bolt1 else IMAGES.bolt2
+		beam.Texture = Images.wanted(if (flick + i) % 2 == 0 then IMAGES.bolt1 else IMAGES.bolt2)
 		local side = if (flick // 2 + i) % 2 == 0 then 1 else -1
 		local bend = long * (if i == 1 then 0.1 else 0.22) * side
 		beam.CurveSize0, beam.CurveSize1 = bend, -bend

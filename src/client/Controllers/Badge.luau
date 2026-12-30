@@ -7,7 +7,7 @@
 -- Badge.new(parent, achievement, unlocked, secret, still?) : un cadre carré (taille au choix de l'appelant) ; ses
 -- animations s'arrêtent quand il est détruit ; still : aucune animation (longues listes).
 -- Badge.icon(parent, id) : le dessin seul (onglets, menus). Badge.empty(parent, id, texte) : liste vide, un dessin et une
--- phrase. Pas de init/start : une boîte à outils pour les écrans.
+-- phrase. Une boîte à outils pour les écrans ; start() ne fait que télécharger les planches.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
