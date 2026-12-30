@@ -318,9 +318,9 @@ local function begin()
 			recede() -- un palier a pu être franchi pendant l'attente
 			ExerciseGame.setTier(tier)
 			ExerciseGame.open(onHit)
+			Sounds.music(true, theme()) -- avant onFury, qui ajoute sa seconde couche
 			onFury() -- relancé en pleine furie : elle continue
 			ExerciseAd.open()
-			Sounds.music(true)
 		end
 	end)
 end
