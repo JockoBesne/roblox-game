@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Arenas = require(script.Parent.Arenas)
 local Cartoon = require(script.Parent.Cartoon)
+local Freeze = require(script.Parent.Freeze)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -241,6 +242,7 @@ function PortalCard.start()
 		local card = gui:FindFirstChild("Card")
 		if card and card:IsA("GuiObject") then
 			card.Name = "Closing"
+			Freeze.freeStick(card)
 			Juice.close(card, function()
 				card:Destroy()
 			end)

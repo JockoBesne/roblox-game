@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Freeze = require(script.Parent.Freeze)
 local Music = require(script.Parent.Music)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -204,6 +205,7 @@ function Recap.hide()
 	if not gui then
 		return
 	end
+	Freeze.freeStick(gui)
 	local panel = gui:FindFirstChild("Panel")
 	local scale = panel and panel:FindFirstChildOfClass("UIScale")
 	if not scale then

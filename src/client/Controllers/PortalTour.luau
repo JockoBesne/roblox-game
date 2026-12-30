@@ -149,6 +149,7 @@ local function tour(portals: Instance, base: BasePart, sport: BasePart, undo: { 
 	gui.DisplayOrder = 10 -- au-dessus de la carte du portail, sous les réglages
 	gui.Parent = player:WaitForChild("PlayerGui")
 	table.insert(undo, function()
+		Freeze.freeStick(gui) -- « Passer » pendant que le bouton « Essayer » est sélectionné
 		gui:Destroy()
 	end)
 	local skipped = false

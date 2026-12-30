@@ -6,7 +6,6 @@
 -- cartes dessinées par Controllers/CardFace, animées par Controllers/CardReveal.
 
 local ContentProvider = game:GetService("ContentProvider")
-local GamepadService = game:GetService("GamepadService")
 local GuiService = game:GetService("GuiService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -20,6 +19,7 @@ local CardFace = require(script.Parent.CardFace)
 local CardReveal = require(script.Parent.CardReveal)
 local Cartoon = require(script.Parent.Cartoon)
 local Flipbook = require(script.Parent.Flipbook)
+local Freeze = require(script.Parent.Freeze)
 local Sounds = require(script.Parent.Sounds)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -35,23 +35,13 @@ local BonusCards = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
 local gui: ScreenGui? = nil
 
--- Manette : rend le stick au personnage. À faire avant de désactiver ou de détruire un bouton sélectionné : sinon Roblox
--- sélectionne le bouton voisin (Réglages) et le stick navigue dans l'écran au lieu de faire courir.
-local function freeStick()
-	GuiService.SelectedObject = nil
-	GamepadService:DisableGamepadCursor() -- curseur (R3) qui a servi à cliquer sur la carte
-end
-
 local function close()
 	local screen = gui
 	if not screen then
 		return
 	end
 	gui = nil
-	local selected = GuiService.SelectedObject
-	if selected and selected:IsDescendantOf(screen) then
-		GuiService.SelectedObject = nil
-	end
+	Freeze.freeStick(screen)
 	screen:Destroy()
 end
 
@@ -341,7 +331,7 @@ local function open(offer: Types.BonusOffer)
 	-- Le choix part tout de suite ; l'écran se ferme après une courte animation.
 	local function send(id: string, slot: number, group: { CardFace.Face }, chosenFace: CardFace.Face?)
 		Net.fireServer("ChooseBonus", id, slot)
-		freeStick()
+		Freeze.freeStick(screen)
 		if id ~= "" then
 			Sounds.play("CardPick")
 		end
@@ -360,7 +350,7 @@ local function open(offer: Types.BonusOffer)
 			return
 		end
 		chosen = true
-		freeStick()
+		Freeze.freeStick(screen)
 		skip:Destroy()
 		send("", 0, faces, nil) -- id vide : le serveur ne donne rien
 	end)
@@ -386,7 +376,7 @@ local function open(offer: Types.BonusOffer)
 				return
 			end
 			chosen = true
-			freeStick()
+			Freeze.freeStick(screen)
 			skip:Destroy()
 			local held = BonusData.heldJokers(Players.LocalPlayer)
 			if not BonusData.isJoker(bonus) or table.find(held, "") then

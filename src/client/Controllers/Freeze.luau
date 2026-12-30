@@ -6,10 +6,12 @@
 -- Pareil pendant l'exercice de l'arène libre (attribut ExerciseSince) : le personnage est figé.
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   Freeze.held() : un menu est ouvert.
+--   Freeze.freeStick(gui) : à la fermeture d'un écran, rend le stick de la manette au personnage.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
 
 local ContextActionService = game:GetService("ContextActionService")
 local GamepadService = game:GetService("GamepadService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
@@ -85,6 +87,23 @@ function Freeze.held(): boolean
 	return holds > 0
 end
 
+-- Curseur de la manette (R3) : ouvert, il garde le stick. Laissé si un menu est ouvert ou pendant l'exercice.
+local function closeCursor()
+	if holds == 0 and Players.LocalPlayer:GetAttribute("ExerciseSince") == nil then
+		GamepadService:DisableGamepadCursor()
+	end
+end
+
+-- À appeler avant de désactiver ou de détruire les boutons de `gui` : si l'un d'eux est sélectionné, Roblox sélectionne
+-- sinon le bouton voisin, et le stick navigue dans l'écran au lieu de faire courir.
+function Freeze.freeStick(gui: Instance)
+	local selected = GuiService.SelectedObject
+	if selected and selected:IsDescendantOf(gui) then
+		GuiService.SelectedObject = nil
+	end
+	closeCursor()
+end
+
 function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	holds += 1
 	apply()
@@ -117,9 +136,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		apply()
 		if holds == 0 then
 			ProximityPromptService.Enabled = true
-			if Players.LocalPlayer:GetAttribute("ExerciseSince") == nil then
-				GamepadService:DisableGamepadCursor() -- ouvert (R3) pour ce menu : il garderait le stick
-			end
+			closeCursor()
 		end
 	end
 end
