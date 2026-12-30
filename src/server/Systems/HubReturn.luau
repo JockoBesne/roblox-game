@@ -122,10 +122,16 @@ function HubReturn.init()
 	Travel.onFailed(function(player)
 		leaving[player] = nil
 		player:SetAttribute("ReplayFailedAt", workspace:GetServerTimeNow())
-		if Round.isCancelled() then -- pas de bouton pour réessayer : on le fait pour lui
+		local cancelled = Round.isCancelled()
+		if cancelled or isPublicServer() then -- pas de bouton pour réessayer : on le fait pour lui
 			task.delay(RETRY_DELAY, function()
 				if player.Parent == Players then
-					toHub({ player }, false, "entraînement introuvable", true)
+					toHub(
+						{ player },
+						false,
+						if cancelled then "entraînement introuvable" else "serveur de partie public",
+						cancelled
+					)
 				end
 			end)
 		end

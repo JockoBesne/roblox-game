@@ -79,6 +79,7 @@ Catalog.items = {
 	item("BlackIce", "Black Ice", "Auras", "Epic"),
 	item("AbyssCall", "Abyss Call", "Auras", "Epic"),
 	item("Sagittarius", "Sagittarius", "Auras", "Epic"),
+	item("Medusa", "Medusa", "Auras", "Epic"),
 	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
