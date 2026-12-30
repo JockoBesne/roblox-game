@@ -65,6 +65,7 @@ local function read(): { Slot }
 	end
 	return slots
 end
+DailyTab.read = read -- aussi pour le panneau de recherche (Controllers/QueuePanel)
 
 local function ready(slot: Slot): boolean
 	return not slot.claimed and slot.progress >= slot.challenge.goal
