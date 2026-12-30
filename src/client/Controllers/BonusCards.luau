@@ -19,6 +19,7 @@ local CardFace = require(script.Parent.CardFace)
 local CardReveal = require(script.Parent.CardReveal)
 local Cartoon = require(script.Parent.Cartoon)
 local Flipbook = require(script.Parent.Flipbook)
+local Freeze = require(script.Parent.Freeze)
 local Sounds = require(script.Parent.Sounds)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -40,10 +41,7 @@ local function close()
 		return
 	end
 	gui = nil
-	local selected = GuiService.SelectedObject
-	if selected and selected:IsDescendantOf(screen) then
-		GuiService.SelectedObject = nil
-	end
+	Freeze.freeStick(screen)
 	screen:Destroy()
 end
 
@@ -333,6 +331,7 @@ local function open(offer: Types.BonusOffer)
 	-- Le choix part tout de suite ; l'écran se ferme après une courte animation.
 	local function send(id: string, slot: number, group: { CardFace.Face }, chosenFace: CardFace.Face?)
 		Net.fireServer("ChooseBonus", id, slot)
+		Freeze.freeStick(screen)
 		if id ~= "" then
 			Sounds.play("CardPick")
 		end
@@ -351,6 +350,7 @@ local function open(offer: Types.BonusOffer)
 			return
 		end
 		chosen = true
+		Freeze.freeStick(screen)
 		skip:Destroy()
 		send("", 0, faces, nil) -- id vide : le serveur ne donne rien
 	end)
@@ -376,6 +376,7 @@ local function open(offer: Types.BonusOffer)
 				return
 			end
 			chosen = true
+			Freeze.freeStick(screen)
 			skip:Destroy()
 			local held = BonusData.heldJokers(Players.LocalPlayer)
 			if not BonusData.isJoker(bonus) or table.find(held, "") then

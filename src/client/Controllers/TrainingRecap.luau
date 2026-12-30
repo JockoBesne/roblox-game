@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Freeze = require(script.Parent.Freeze)
 local Music = require(script.Parent.Music)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -101,6 +102,7 @@ end
 local function onRun()
 	shownCount += 1
 	if current then
+		Freeze.freeStick(current)
 		current:Destroy()
 		current = nil
 	end

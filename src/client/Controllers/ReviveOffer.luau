@@ -236,6 +236,7 @@ local function build(): View
 			Sounds.loop("ReviveHeart", 0, 0.2)
 			release()
 			veil.Modal = false
+			Freeze.freeStick(gui)
 			buy.Interactable, refuse.Interactable = false, false
 			local wait = 0
 			if revived then
