@@ -178,8 +178,8 @@ local function read(chest: Instance): Stage?
 		stage.spires[i] = spires:WaitForChild(tostring(i)) :: Model
 		stage.rays[i] = rays:WaitForChild(tostring(i)) :: BasePart
 	end
-	for name, side in { Right = 1, Left = -1 } do
-		local model = wings:WaitForChild(name) :: Model
+	for _, side in { 1, -1 } do
+		local model = wings:WaitForChild(if side > 0 then "Right" else "Left") :: Model
 		table.insert(stage.wings, { model = model, joint = home:ToObjectSpace(model:GetPivot()), side = side })
 	end
 	for _, part in chest:GetDescendants() do
