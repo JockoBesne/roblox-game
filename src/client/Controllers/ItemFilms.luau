@@ -90,7 +90,7 @@ local FILMS: { [string]: string } = {
 
 -- Image fixe de chaque objet, visible tout de suite : deux planches légères, 6 colonnes × 9 rangées, dans cet ordre
 -- (nouvel objet : à la fin ; art/boutique/affiches.py).
-local POSTERS = { "", "" }
+local POSTERS = { "rbxassetid://96978133644124", "rbxassetid://122717362966382" }
 local POSTER_COLUMNS, POSTER_COUNT, POSTER_CELL = 6, 54, Vector2.new(170, 113)
 local POSTER_ORDER = string.split(
 	"AboveYou AbyssCall AuraFarmer BBoy BassDrop BattleAura BlackIce Chainbound Clap CleanCut CosmicHaze "
@@ -146,13 +146,11 @@ function ItemFilms.preload()
 	while #queue > 0 do
 		local missed = {}
 		for _, image in queue do
-			if image ~= "" then
-				local photo = Instance.new("ImageLabel")
-				photo.Image = wanted(image)
-				ContentProvider:PreloadAsync({ photo })
-				if ContentProvider:GetAssetFetchStatus(photo.Image) ~= Enum.AssetFetchStatus.Success then
-					table.insert(missed, image)
-				end
+			local photo = Instance.new("ImageLabel")
+			photo.Image = wanted(image)
+			ContentProvider:PreloadAsync({ photo })
+			if ContentProvider:GetAssetFetchStatus(photo.Image) ~= Enum.AssetFetchStatus.Success then
+				table.insert(missed, image)
 			end
 		end
 		queue = missed
@@ -182,7 +180,7 @@ function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel
 	end
 	local poster = layer("Poster", parent, POSTER_CELL)
 	local place = (table.find(POSTER_ORDER, id) or 0) - 1
-	local sheet = if place >= 0 then POSTERS[place // POSTER_COUNT + 1] else ""
+	local sheet = if place >= 0 then POSTERS[place // POSTER_COUNT + 1] else nil
 	local cell = place % POSTER_COUNT
 	poster.ImageRectOffset = Vector2.new(cell % POSTER_COLUMNS, cell // POSTER_COLUMNS) * POSTER_CELL
 	local label = layer("Film", poster, CELL)
@@ -203,7 +201,7 @@ function ItemFilms.show(parent: GuiObject, id: string, corner: UDim): ImageLabel
 	task.spawn(function()
 		while label.Parent do
 			local shown = near()
-			if shown and sheet ~= "" then
+			if shown and sheet then
 				poster.Image = wanted(sheet)
 			end
 			label.Image = if shown then wanted(film) else ""
