@@ -290,7 +290,9 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
 - **File d'attente de 20 s** : on continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
-  réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran : « Départ dans X s ».
+  réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran (30/12/2026) : un
+  tourbillon à l'entrée, puis un panneau avec les 12 places, le compte à rebours et des infos qui changent (prochain but,
+  cartes bonus, défi du jour, conseils, champion de la semaine), et un écran de départ qui montre la première arène.
 - **Menu de gauche** (choisi par Paul, 27/12/2026) : PASS, MA CARTE, SHOP et SUCCÈS l'un sous l'autre, chacun avec son
   pictogramme, puis deux petites tuiles. **AIDE** ouvre « Comment jouer ? » (règles, touches, bonus, combos).
   **TON AVIS** ouvre la fenêtre d'avis de Roblox : on lit les réponses dans le Creator Hub, Audience › Feedback.

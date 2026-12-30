@@ -42,11 +42,23 @@ return {
 		Inferno = "Inferno",
 	},
 
-	-- Hub : file d'attente (#130). QueueSearching attend 2 nombres : joueurs dans la file, puis maximum.
-	QueueSearching = "Finding players… %d/%d",
+	-- Hub : file d'attente (#130)
 	QueueStartsIn = "Starting in %d s",
 	QueueLeave = "Leave",
 	TravelFailed = "Couldn't start, try again",
+	-- Entrée dans le portail, panneau de recherche et départ (Controllers/QueuePortal et QueuePanel)
+	Queue = {
+		Enter = "THE CUP AWAITS!",
+		Searching = "FINDING PLAYERS",
+		Ready = "GET READY!", -- 3 dernières secondes
+		Go = "LET'S GO!",
+		First = "First stop: %s", -- nom de l'arène (ArenaNames)
+		Goal = "YOUR NEXT GOAL",
+		Card = "BONUS CARD",
+		Challenge = "DAILY CHALLENGE",
+		Tip = "TIP",
+		Champion = "CHAMPION OF THE WEEK",
+	},
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Play again",
