@@ -884,7 +884,7 @@ local function play()
 	end
 	cue(AT.Title, function()
 		flash(s, 0.18, GOLD_TINT)
-		Sounds.play("AuraBoom", 1.25)
+		Sounds.play("MoggedTitle")
 		showTitle(s, gui)
 		if head and head:IsA("BasePart") then -- éclat dans le regard
 			emitter(point(s, head, Vector3.new(0.22, 0.12, -0.62)), STAR, {

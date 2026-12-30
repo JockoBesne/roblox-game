@@ -15,6 +15,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local ArenaTitle = require(script.Parent.ArenaTitle)
 local Arenas = require(script.Parent.Arenas)
 local BlackHole = require(script.Parent.BlackHole)
+local Music = require(script.Parent.Music)
 local PortalWindow = require(script.Parent.PortalWindow)
 local Sounds = require(script.Parent.Sounds)
 
@@ -133,6 +134,8 @@ local function showName(seconds: number)
 	local name = Texts.ArenaNames[theme()]
 	if name then
 		ArenaTitle.show(theme(), name, seconds)
+		Sounds.play(`Arrive{theme()}` :: any)
+		Music.duck(seconds)
 	end
 end
 

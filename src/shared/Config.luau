@@ -175,7 +175,72 @@ return {
 			UiCoins = { Id = "rbxassetid://126974054976518", Volume = 0.5, Speed = 1 }, -- les pièces arrivent au compteur
 			UiStars = { Id = "rbxassetid://133337793724814", Volume = 0.4, Speed = 1 }, -- les étoiles du passe arrivent
 		},
-		Graze = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- boules de la tribune (Controllers/TribuneDraw)
+		-- Sons maison validés par Paul le 30/12/2026 (art/sons/ambiance). Id vide : pas encore publié, il ne joue rien.
+		-- Numéros et volumes écrits par art/sons/brancher.py, ici et pour les sons déjà en jeu qu'ils remplacent.
+		Round = {
+			CannonFire = { Id = "", Volume = 0.13, Speed = 1 }, -- un canon tire (Controllers/Balls)
+			CannonFast = { Id = "", Volume = 0.16, Speed = 1 }, -- balle rapide
+			CannonBig = { Id = "", Volume = 0.24, Speed = 1 }, -- grosse balle
+			BallBounce = { Id = "", Volume = 0.12, Speed = 1 }, -- une roulante touche le sol
+			BallPop = { Id = "", Volume = 0.29, Speed = 1 }, -- une balle éclate sur un joueur
+			BallsClear = { Id = "", Volume = 0.3, Speed = 1 }, -- fin de vague, elles éclatent toutes
+			CountTick3 = { Id = "", Volume = 0.27, Speed = 1 }, -- départ : 3 (Controllers/RoundView)
+			CountTick2 = { Id = "", Volume = 0.33, Speed = 1 }, -- 2
+			CountTick1 = { Id = "", Volume = 0.44, Speed = 1 }, -- 1
+			CountGo = { Id = "", Volume = 0.42, Speed = 1 }, -- partez !
+			WaveStart = { Id = "", Volume = 0.43, Speed = 1 }, -- « Vague N »
+			WaveClear = { Id = "", Volume = 0.35, Speed = 1 }, -- vague survécue
+			Coins = { Id = "", Volume = 0.34, Speed = 1 }, -- pièces de la vague
+			HeartUp = { Id = "", Volume = 0.33, Speed = 1 }, -- un cœur revient
+			ShieldBlock = { Id = "", Volume = 0.43, Speed = 1 }, -- la bulle simple arrête une balle
+			CardsDeal = { Id = "", Volume = 0.57, Speed = 1 }, -- les trois cartes arrivent (Controllers/BonusCards)
+			CardPick = { Id = "", Volume = 0.43, Speed = 1 }, -- carte choisie
+			LastOne = { Id = "", Volume = 0.5, Speed = 1 }, -- dernier survivant (Controllers/Crown)
+			Victory = { Id = "", Volume = 0.46, Speed = 1 }, -- récap d'une Coupe gagnée
+			Defeat = { Id = "", Volume = 0.31, Speed = 1 }, -- récap d'une Coupe perdue
+			LevelUp = { Id = "", Volume = 0.48, Speed = 1 }, -- niveau gagné (Controllers/XPBar)
+			ReviveHeart = { Id = "", Volume = 0.31, Speed = 1 }, -- seconde chance : le cœur bat, en boucle
+			ReviveYes = { Id = "", Volume = 0.54, Speed = 1 }, -- relevé
+			ArriveSport = { Id = "", Volume = 0.44, Speed = 1 }, -- son nom apparaît (Controllers/Transition)
+			ArriveForest = { Id = "", Volume = 0.33, Speed = 1 },
+			ArriveNeon = { Id = "", Volume = 0.47, Speed = 1 },
+			ArriveGladiator = { Id = "", Volume = 0.77, Speed = 1 },
+			ArriveInferno = { Id = "", Volume = 0.72, Speed = 1 },
+			MatchFound = { Id = "", Volume = 0.52, Speed = 1 }, -- hub : la file part (Controllers/QueueView)
+			PortalEnter = { Id = "", Volume = 0.31, Speed = 1 }, -- hub : on passe un portail
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Tribune : tirage (Controllers/TribuneDraw), lancer et zone (Controllers/TribuneThrow).
+		Tribune = {
+			TribuneTick = { Id = "rbxassetid://9126013639", Volume = 0.6, Speed = 1 }, -- roulette et charge
+			TribuneUp1 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.02 }, -- la rareté monte : rare
+			TribuneUp2 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.14 }, -- la rareté monte : épique
+			TribuneUp3 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.26 }, -- la rareté monte : légendaire
+			TribuneUp4 = { Id = "rbxassetid://9126072453", Volume = 0.8, Speed = 1.38 }, -- la rareté monte : mythique
+			TribuneThrowSlow = { Id = "", Volume = 0.47, Speed = 1 }, -- lancer, un son par balle
+			TribuneThrowIce = { Id = "", Volume = 0.41, Speed = 1 },
+			TribuneThrowFrag = { Id = "", Volume = 0.42, Speed = 1 },
+			TribuneThrowFire = { Id = "", Volume = 0.6, Speed = 1 },
+			ZoneSlow = { Id = "", Volume = 0.38, Speed = 1 }, -- elle touche le sol
+			ZoneIce = { Id = "", Volume = 0.29, Speed = 1 },
+			ZoneFrag = { Id = "", Volume = 0.36, Speed = 1 }, -- tic-tac de FragWarn, puis elle éclate
+			ZoneFire = { Id = "", Volume = 0.36, Speed = 1 }, -- quand le feu prend
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Fond sonore en boucle (Controllers/Music) : une musique et un bruit de lieu, chargés seulement quand ils servent.
+		Background = {
+			MusiqueHub = { Id = "", Volume = 0.4, Speed = 1 },
+			MusiqueStade = { Id = "", Volume = 0.4, Speed = 1 },
+			MusiqueForet = { Id = "", Volume = 0.4, Speed = 1 },
+			MusiqueNeon = { Id = "", Volume = 0.4, Speed = 1 },
+			MusiqueColisee = { Id = "", Volume = 0.4, Speed = 1 },
+			MusiqueInferno = { Id = "", Volume = 0.4, Speed = 1 },
+			AmbianceHub = { Id = "", Volume = 0.03, Speed = 1 },
+			AmbianceStade = { Id = "", Volume = 0.09, Speed = 1 },
+			AmbianceForet = { Id = "", Volume = 0.03, Speed = 1 },
+			AmbianceNeon = { Id = "", Volume = 0.08, Speed = 1 },
+			AmbianceColisee = { Id = "", Volume = 0.1, Speed = 1 },
+			AmbianceInferno = { Id = "", Volume = 0.1, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		Themes = { Sport = "Stade", Forest = "Foret", Neon = "Neon", Gladiator = "Colisee", Inferno = "Inferno" } :: { [string]: string },
 		-- Combos (#362, Controllers/Combo et ComboEnd) : sons maison (art/sons/combos.py), famille « Rond » choisie par Gwendal.
 		-- Le numéro est le rang (ComboSteps.rank) : une ambiance par effet du compteur.
 		Combo = {
@@ -244,6 +309,7 @@ return {
 		-- qui s'éteignent, glouglou quand il coule.
 		Growl = { Id = "rbxassetid://9114628321", Volume = 0.8, Speed = 0.8 },
 		AuraBoom = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1 },
+		MoggedTitle = { Id = "rbxassetid://1837830050", Volume = 0.8, Speed = 1.25 }, -- « MOGGED » tombe à l'écran
 		Flop = { Id = "rbxassetid://9125449274", Volume = 0.7, Speed = 0.8 },
 		Glug = { Id = "rbxassetid://9117645162", Volume = 0.8, Speed = 0.8 },
 		-- Trou noir entre deux arènes (Controllers/BlackHole, Controllers/Transition) : sons maison, art/sons/trou_noir.py.

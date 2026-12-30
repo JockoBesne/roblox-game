@@ -17,6 +17,7 @@ local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Robux = require(ReplicatedStorage.Shared.Robux)
 local ShinyText = require(script.Parent.ShinyText)
+local Sounds = require(script.Parent.Sounds)
 local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
@@ -223,6 +224,7 @@ local function build(): View
 	end)
 
 	gui.Parent = player:WaitForChild("PlayerGui")
+	Sounds.loop("ReviveHeart", 1, 0.2)
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		GuiService.SelectedObject = buy
 	end
@@ -231,6 +233,7 @@ local function build(): View
 		gui = gui,
 		close = function(revived: boolean)
 			ended = true
+			Sounds.loop("ReviveHeart", 0, 0.2)
 			release()
 			veil.Modal = false
 			buy.Interactable, refuse.Interactable = false, false
@@ -238,6 +241,7 @@ local function build(): View
 			if revived then
 				-- Le cœur se remplit et éclate, puis la fenêtre s'en va : il est déjà invincible.
 				wait = 0.3
+				Sounds.play("ReviveYes")
 				seconds.Text = ""
 				tween(level, TweenInfo.new(0.2, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(1, 1) })
 				tween(beat, OPEN, { Scale = 1.3 })

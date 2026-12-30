@@ -19,6 +19,7 @@ local CardFace = require(script.Parent.CardFace)
 local CardReveal = require(script.Parent.CardReveal)
 local Cartoon = require(script.Parent.Cartoon)
 local Flipbook = require(script.Parent.Flipbook)
+local Sounds = require(script.Parent.Sounds)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -332,6 +333,9 @@ local function open(offer: Types.BonusOffer)
 	-- Le choix part tout de suite ; l'écran se ferme après une courte animation.
 	local function send(id: string, slot: number, group: { CardFace.Face }, chosenFace: CardFace.Face?)
 		Net.fireServer("ChooseBonus", id, slot)
+		if id ~= "" then
+			Sounds.play("CardPick")
+		end
 		CardReveal.pick(group, chosenFace, smallScreen)
 		task.delay(CardReveal.PICK, function()
 			if gui == screen then
@@ -394,6 +398,7 @@ local function open(offer: Types.BonusOffer)
 	end
 
 	screen.Parent = playerGui
+	Sounds.play("CardsDeal")
 
 	-- Manette : la carte du milieu est présélectionnée, le stick passe d'une carte à l'autre, A valide.
 	-- Le stick reste sur les cartes (pas de saut vers les boutons du reste de l'écran).

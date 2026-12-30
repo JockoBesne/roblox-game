@@ -15,6 +15,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Sounds = require(script.Parent.Sounds)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -659,6 +660,7 @@ end
 
 -- Montée de niveau : éclair et gerbe de particules qui partent du médaillon, une seule fois.
 local function burst(bar: Frame, level: number)
+	Sounds.play("LevelUp")
 	local look = RANKS[Level.rank(level) + 1]
 	local function fling(sprite: Sprite, size: number, seconds: number, goal: { [string]: any })
 		local grain = XPBar.picture(bar, sprite, MEDAL, size, 14, look.accent)

@@ -17,6 +17,7 @@ local Announcer = require(script.Parent.Announcer)
 local Cartoon = require(script.Parent.Cartoon)
 local HUD = require(script.Parent.HUD)
 local Recap = require(script.Parent.Recap)
+local Sounds = require(script.Parent.Sounds)
 local TribuneDraw = require(script.Parent.TribuneDraw)
 
 local RoundView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -48,8 +49,16 @@ local function announce(current: string)
 		-- Les annonces ont leurs fondus : durées raccourcies pour finir avant l'étape suivante.
 		Announcer.show(Texts.Ready, Config.Round.StartingDuration * 0.4)
 		Announcer.show(Texts.Go, Config.Round.StartingDuration * 0.2, Cartoon.GREEN)
+		-- Trois coups pendant « Prêt… », puis le départ avec « Partez ! » (après le fondu de 0,2 s de l'Announcer).
+		local step = (Config.Round.StartingDuration * 0.4 + 0.2) / 3
+		for i, name: Sounds.Name in { "CountTick3", "CountTick2", "CountTick1", "CountGo" } :: { Sounds.Name } do
+			task.delay((i - 1) * step, Sounds.play, name)
+		end
 	elseif current == "Intro" then
 		Announcer.show(string.format(Texts.Wave, wave), Config.Round.IntroDuration * 0.6)
+		Sounds.play("WaveStart")
+	elseif current == "Pause" then
+		Sounds.play("WaveClear")
 	end -- End gagnée : « Arène vaincue ! » est dans la scène de Controllers/Mogged
 	if current == "Starting" or current == "Lobby" then
 		Recap.hide() -- nouvelle Coupe : le récap de la précédente part
@@ -79,7 +88,26 @@ local function onRoundChanged()
 	lastPhase = current
 end
 
+local livesShown = 0
+local coinsShown = 0
+
+-- Pièces de la vague survécue : après la fanfare. En pleine vague (carte Frôleur…), pas de son.
+local function onCoinsChanged()
+	local coins = number(player, "Coins")
+	HUD.setCoins(coins)
+	if coins > coinsShown and phase() ~= "Wave" and playing() then
+		task.delay(1.5, Sounds.play, "Coins" :: Sounds.Name)
+	end
+	coinsShown = coins
+end
+
 local function onLivesChanged()
+	-- Un cœur de plus. De 0 à 1 : Phénix ou seconde chance, qui ont leur son.
+	local lives = number(player, "Lives")
+	if livesShown > 0 and lives > livesShown and playing() and phase() ~= "Starting" and phase() ~= "Lobby" then
+		Sounds.play("HeartUp")
+	end
+	livesShown = lives
 	HUD.setLives(number(player, "Lives"), number(player, "MaxLives"))
 end
 
@@ -133,9 +161,7 @@ function RoundView.start()
 	ReplicatedStorage:GetAttributeChangedSignal("EndsAt"):Connect(onRoundChanged)
 	player:GetAttributeChangedSignal("Lives"):Connect(onLivesChanged)
 	player:GetAttributeChangedSignal("MaxLives"):Connect(onLivesChanged)
-	player:GetAttributeChangedSignal("Coins"):Connect(function()
-		HUD.setCoins(number(player, "Coins"))
-	end)
+	player:GetAttributeChangedSignal("Coins"):Connect(onCoinsChanged)
 	player:GetAttributeChangedSignal("Alive"):Connect(onAliveChanged)
 	player:GetAttributeChangedSignal("RunStats"):Connect(onRunStats)
 

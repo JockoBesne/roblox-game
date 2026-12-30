@@ -10,11 +10,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Juice = require(script.Parent.Juice)
+local Sounds = require(script.Parent.Sounds)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local TICK = 0.2 -- secondes entre deux mises à jour du compte à rebours
 local FAILED_SHOWN = 5 -- secondes
+local CALL = 2 -- secondes avant le départ : l'appel « la Coupe est prête »
 local WIDTH = 340 -- pixels
 local RIGHT = 205 -- pixels gardés à droite de la barre : pièces et roue dentée (Controllers/Wallet, SettingsMenu)
 
@@ -88,6 +90,7 @@ function QueueView.start()
 	end)
 
 	local failedAt: unknown, failedUntil = nil, 0
+	local wasQueued, called = player:GetAttribute("InQueue") == true, false
 	while true do
 		local inQueue = player:GetAttribute("InQueue") == true
 		-- Lu en boucle : l'attribut peut être posé avant que ce contrôleur démarre (retour d'une partie).
@@ -97,6 +100,11 @@ function QueueView.start()
 		end
 		local failed = not inQueue and os.clock() < failedUntil
 		panel.Visible = inQueue or failed
+		if inQueue and not wasQueued then
+			Sounds.play("PortalEnter")
+			called = false
+		end
+		wasQueued = inQueue
 		startsIn.Visible = inQueue
 		leave.Visible = inQueue
 		if failed then
@@ -111,6 +119,10 @@ function QueueView.start()
 				Config.Queue.MaxPlayers
 			)
 			local left = if typeof(endsAt) == "number" then endsAt - workspace:GetServerTimeNow() else 0
+			if typeof(endsAt) == "number" and endsAt > 0 and left <= CALL and not called then
+				called = true
+				Sounds.play("MatchFound")
+			end
 			startsIn.Text = string.format(Texts.QueueStartsIn, math.max(0, math.ceil(left)))
 		end
 		task.wait(TICK)
