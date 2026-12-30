@@ -538,6 +538,7 @@ function PerfectParty.play(rank: number, reach: number)
 	local stay = STAY + STAY_MORE * rank
 	busyUntil = os.clock() + stay
 	Sounds.tuned(`ComboStep{ComboSteps.rank(combo)}` :: any, 1, true)
+	local speed = Sounds.tuned(if rank == #CAST then "ShowStart3" elseif rank >= 5 then "ShowStart2" else "ShowStart1")
 	Camera.kick(5 + rank)
 	dim(0.6 + 0.03 * rank, 0.15)
 	headline(Texts.ComboStreaks[combo], colors, rank)
@@ -575,7 +576,7 @@ function PerfectParty.play(rank: number, reach: number)
 		local source = list[i]
 		if source then
 			local middle = place.x == 0
-			local wait = if middle then 0.65 else 0.15 + 0.4 * math.abs(place.x)
+			local wait = if middle then 0.65 / (if rank == #CAST then speed else 1) else 0.15 + 0.4 * math.abs(place.x)
 			local at = ground + (if middle then ahead * behind else ahead * back + side * (place.x * wide * fit))
 			local height = place.h * (if middle then giant else tall * fit)
 			local phase = if rank >= OLA then place.x * math.pi / 2 else 0
@@ -584,10 +585,31 @@ function PerfectParty.play(rank: number, reach: number)
 					enter(source, at, height, stay - wait, color, phase)
 					if middle then
 						Camera.kick(3 + rank)
+						if rank < #CAST then -- la géante : déjà dans ShowStart3
+							Sounds.tuned("ShowMiddle")
+						end
+					else
+						Sounds.burst("ShowPop", 1 + 0.06 * (i - 1), true)
 					end
 				end
 			end)
 		end
+	end
+	local arena = Config.Arena.Order[ReplicatedStorage:GetAttribute("Arena") :: number]
+	local cheer = `ShowCheer{Config.Sounds.Themes[arena]}`
+	for name, at in
+		{
+			ShowConfetti = if rank >= RAIN then 0.45 else nil,
+			ShowFountain = if rank >= FOUNTAIN then 1 else nil,
+			[cheer] = 1,
+			ShowEnd = stay - 0.35,
+		} :: { [any]: number }
+	do
+		task.delay(at, function()
+			if token == mine then
+				Sounds.tuned(name)
+			end
+		end)
 	end
 	if rank >= RAIN then
 		local top = CFrame.lookAlong(ground + ahead * (behind + 4) + Vector3.new(0, screenTall * 0.6, 0), ahead)
@@ -621,6 +643,9 @@ end
 
 function PerfectParty.stop()
 	token += 1
+	for name in Config.Sounds.Show do
+		Sounds.stop(name :: any)
+	end
 	busyUntil = 0
 	clear()
 	if counter then

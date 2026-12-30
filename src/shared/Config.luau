@@ -337,6 +337,36 @@ return {
 			Music = { Id = "rbxassetid://71839331356754", Volume = 0.32, Speed = 1 }, -- en boucle
 			MusicHot = { Id = "rbxassetid://75561226739514", Volume = 0.32, Speed = 1 }, -- en plus, en bonus
 		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Musique de l'arène libre propre à chaque arène (nom : Themes), en deux couches comme Exercise.Music et MusicHot, qui
+		-- jouent tant que les deux Id sont vides. 0,6 s par temps (Training.Free.Beat). Source : art/sons/afk.py.
+		Afk = {
+			AfkStade = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkStadeHot = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkForet = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkForetHot = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkNeon = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkNeonHot = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkColisee = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkColiseeHot = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkInferno = { Id = "", Volume = 0.32, Speed = 1 },
+			AfkInfernoHot = { Id = "", Volume = 0.32, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
+		-- Show des « Parfait » d'affilée (Controllers/PerfectParty). Source : art/sons/show.py.
+		Show = {
+			ShowStart1 = { Id = "", Volume = 0.32, Speed = 1 }, -- x10 à x40 : l'arène s'éteint
+			ShowStart2 = { Id = "", Volume = 0.355, Speed = 1 }, -- x50 à x90
+			ShowStart3 = { Id = "", Volume = 0.506, Speed = 1 }, -- x100 : la géante tombe à 0,65 s
+			ShowPop = { Id = "", Volume = 0.21, Speed = 1 }, -- chaque mascotte
+			ShowMiddle = { Id = "", Volume = 0.398, Speed = 1 }, -- celle du milieu, de x30 à x90
+			ShowConfetti = { Id = "", Volume = 0.195, Speed = 1 }, -- dès x30
+			ShowFountain = { Id = "", Volume = 0.084, Speed = 1 }, -- dès x60
+			ShowEnd = { Id = "", Volume = 0.179, Speed = 1 }, -- les lumières reviennent
+			ShowCheerStade = { Id = "", Volume = 0.304, Speed = 1 }, -- l'arène réagit (nom : Themes)
+			ShowCheerForet = { Id = "", Volume = 0.229, Speed = 1 },
+			ShowCheerNeon = { Id = "", Volume = 0.228, Speed = 1 },
+			ShowCheerColisee = { Id = "", Volume = 0.263, Speed = 1 },
+			ShowCheerInferno = { Id = "", Volume = 0.346, Speed = 1 },
+		} :: { [string]: { Id: string, Volume: number, Speed: number } },
 		-- Cartes bonus légendaires (Sounds.moment) : sons maison, sources art/sons/legendaires.py. Entendus par tout le
 		-- serveur, moins fort chez les autres joueurs (Others : leur part du volume). Publiés au nom du groupe.
 		Legendary = {

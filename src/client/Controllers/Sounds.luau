@@ -113,6 +113,19 @@ export type Name =
 	| "ZoneIce"
 	| "ZoneFrag"
 	| "ZoneFire"
+	| "ShowStart1"
+	| "ShowStart2"
+	| "ShowStart3"
+	| "ShowPop"
+	| "ShowMiddle"
+	| "ShowConfetti"
+	| "ShowFountain"
+	| "ShowEnd"
+	| "ShowCheerStade"
+	| "ShowCheerForet"
+	| "ShowCheerNeon"
+	| "ShowCheerColisee"
+	| "ShowCheerInferno"
 
 export type Move =
 	"Jump"
@@ -135,6 +148,8 @@ local settings: { [Name]: Setting } = {}
 local starts: { [Name]: number } = {} -- départ dans le fichier (s), si le son commence par un blanc
 local gains: { [Name]: number } = { MusicHot = 0 } -- part du volume, si ce n'est pas 1
 local tempo = 1 -- vitesse de la musique, donc sa hauteur : les notes jouées par-dessus la suivent
+local songs = 0 -- numéro de la musique d'arène libre demandée
+local LOADING = 10 -- s : au-delà, elle part même si une couche n'est pas chargée
 local effects = Instance.new("SoundGroup")
 effects.Name = "Effets"
 local characters = Instance.new("SoundGroup") -- dans Effets : le volume général s'y ajoute
@@ -147,7 +162,8 @@ local REPLACED: { [string]: boolean } = { Running = true, Jumping = true, Landin
 local cuts: { [string]: Tween } = {} -- gestes en train de s'éteindre
 local fades: { [string]: Tween } = {} -- volumes en train de changer (fade)
 -- Sons qui se suivent de très près : plusieurs lecteurs à tour de rôle, pour ne pas couper le précédent.
-local VOICES: { [string]: number } = { CannonFire = 4, CannonFast = 3, CannonBig = 2, BallBounce = 3, BallPop = 2 }
+local VOICES: { [string]: number } =
+	{ CannonFire = 4, CannonFast = 3, CannonBig = 2, BallBounce = 3, BallPop = 2, ShowPop = 4 }
 local turns: { [string]: number } = {}
 local fired: { [string]: number } = {} -- os.clock() du dernier de ces sons
 local CROWDED, QUIETEST = 0.6, 0.4 -- plus rapprochés que ça (s), ils baissent, jusqu'à cette part de leur volume
@@ -198,7 +214,7 @@ local function make(output: AudioDeviceOutput, name: Name, setting: Setting, fam
 	player.Name = name
 	player.Asset = setting.Id
 	families[name] = FAMILIES[string.match(name, "^(.-)_%d+$") or name] or family
-	player.Volume = setting.Volume * level(name)
+	player.Volume = setting.Volume * level(name) * (gains[name] or 1)
 	player.Parent = output
 	local wire = Instance.new("Wire")
 	wire.SourceInstance = player
@@ -225,7 +241,8 @@ function Sounds.has(name: Name): boolean
 	return if players[name] then true else false
 end
 
-function Sounds.burst(name: Name, pitch: number?)
+-- `steady` : même volume, même très rapprochés.
+function Sounds.burst(name: Name, pitch: number?, steady: boolean?)
 	local turn = (turns[name] or 0) % (VOICES[name] or 1) + 1
 	turns[name] = turn
 	local voice: Name = (if turn == 1 then name else `{name}_{turn}`) :: any
@@ -233,7 +250,7 @@ function Sounds.burst(name: Name, pitch: number?)
 	if player then
 		-- Dernières vagues : les tirs s'enchaînent, chacun plus doux, pour ne pas couvrir le reste.
 		local now = os.clock()
-		gains[voice] = math.clamp((now - (fired[name] or 0)) / CROWDED, QUIETEST, 1)
+		gains[voice] = if steady then 1 else math.clamp((now - (fired[name] or 0)) / CROWDED, QUIETEST, 1)
 		fired[name] = now
 		player.Volume = settings[voice].Volume * level(voice) * gains[voice]
 		Sounds.play(voice, pitch)
@@ -241,9 +258,11 @@ function Sounds.burst(name: Name, pitch: number?)
 end
 
 function Sounds.stop(name: Name)
-	local player = players[name]
-	if player then
-		player:Stop()
+	for i = 1, VOICES[name] or 1 do
+		local player = players[(if i == 1 then name else `{name}_{i}`) :: any]
+		if player then
+			player:Stop()
+		end
 	end
 end
 
@@ -354,27 +373,51 @@ function Sounds.loop(any: string, gain: number, seconds: number)
 end
 
 -- Musique de l'arène libre, en boucle tant que l'exercice dure : deux couches jouées ensemble, la seconde muette hors bonus.
-function Sounds.music(on: boolean)
-	for _, name: Name in { "Music", "MusicHot" } :: { Name } do
-		local player = players[name]
-		if player then
-			player.Looping = true
-			if on then
-				Sounds.play(name, tempo)
-			else
-				player:Stop()
+-- `theme` : arène, pour sa propre musique (Config.Sounds.Afk) ; la musique commune tant qu'elle n'est pas publiée.
+function Sounds.music(on: boolean, theme: string?)
+	if on then
+		local song = `Afk{Config.Sounds.Themes[theme or ""] or ""}`
+		local base, hot = Config.Sounds.Afk[song], Config.Sounds.Afk[`{song}Hot`]
+		local own = base ~= nil and hot ~= nil and base.Id ~= "" and hot.Id ~= ""
+		for name: Name, setting in
+			{
+				Music = if own then base else Config.Sounds.Exercise.Music,
+				MusicHot = if own then hot else Config.Sounds.Exercise.MusicHot,
+			} :: { [any]: Setting }
+		do
+			local player = players[name]
+			if player and settings[name] ~= setting then
+				settings[name] = setting
+				player.Asset = setting.Id
+				player.Volume = setting.Volume * level(name) * (gains[name] or 1)
 			end
 		end
+	end
+	songs += 1
+	local mine = songs
+	local base, hot = players["Music" :: Name], players["MusicHot" :: Name]
+	for _, player in { base, hot } :: { AudioPlayer } do
+		player:Stop()
+		player.Looping = true
+	end
+	if on then
+		task.spawn(function()
+			-- Lancées ensemble une fois chargées : les recaler en route laisserait 0,05 s d'écart, qui s'entend.
+			local giveUp = os.clock() + LOADING
+			while (base and not base.IsReady or hot and not hot.IsReady) and os.clock() < giveUp do
+				task.wait()
+			end
+			if songs == mine then
+				Sounds.play("Music", tempo)
+				Sounds.play("MusicHot", tempo)
+			end
+		end)
 	end
 	Sounds.heat(false)
 end
 
 -- Bonus ou furie : la seconde couche s'ajoute (batterie serrée, basse saturée, arpèges).
 function Sounds.heat(on: boolean)
-	local base, hot = players["Music" :: Name], players["MusicHot" :: Name]
-	if on and base and hot and math.abs(base.TimePosition - hot.TimePosition) > 0.01 then
-		hot.TimePosition = base.TimePosition
-	end
 	fade("MusicHot", if on then 1 else 0, if on then 0.08 else 0.5)
 end
 
@@ -398,8 +441,8 @@ function Sounds.beat(): number?
 		else nil
 end
 
--- Son accordé à la musique. `loud` : elle s'efface un instant pour lui laisser la place.
-function Sounds.tuned(name: Name, speedFactor: number?, loud: boolean?)
+-- Son accordé à la musique ; renvoie la vitesse de celle-ci. `loud` : elle s'efface un instant pour lui laisser la place.
+function Sounds.tuned(name: Name, speedFactor: number?, loud: boolean?): number
 	Sounds.play(name, (speedFactor or 1) * tempo)
 	if loud then
 		fade("Music", 0.4, 0.03)
@@ -407,6 +450,7 @@ function Sounds.tuned(name: Name, speedFactor: number?, loud: boolean?)
 			fade("Music", 1, 0.6)
 		end)
 	end
+	return tempo
 end
 
 -- Son de l'arène libre à la force de l'haltère n° `tier` (Config.Sounds.Exercise).
@@ -465,13 +509,15 @@ function Sounds.init()
 	make(output, "HoleBoom", sounds.HoleBoom, "Scenes")
 	local groups: { [string]: { [string]: Setting } } = {
 		Combo = sounds.Combo,
-		Training = sounds.Exercise,
 		Chests = sounds.Chest,
 		Menus = sounds.Ui,
 		Rounds = sounds.Round,
 		Tribune = sounds.Tribune,
+		Training = sounds.Exercise,
+		Show = sounds.Show, -- réglé avec Training
 	}
-	for family, group in groups do
+	for key, group in groups do
+		local family = if key == "Show" then "Training" else key
 		for name, setting in group do
 			make(output, name :: any, setting, family)
 			for i = 2, VOICES[name] or 1 do
