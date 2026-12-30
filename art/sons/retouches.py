@@ -246,31 +246,73 @@ def _():
     return niveau(foule_vive(D, 65, "joie", fete, 1.0, 1.2, 0.25)) * 0.8 + niveau(evenements(D, L_, 1.3, 0.25), 0.95)
 
 
-@son("Ambiances", "AmbianceColisee", "Colisée : une foule bestiale, très grave, qui gronde sous la terre, martèle et réclame du sang", -28, boucle=True)
-def _():
-    grave = lambda x, k: np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)  # même voix, gorge de géant : plus lente et plus basse
-    vague = lambda u: 0.45 + 0.55 * max(0, np.sin(TAU * (3 * u - 0.1))) ** 1.3
-    betes = [np.tanh(1.6 * grave(cri("rage"), rng.uniform(0.34, 0.5))) for _ in range(30)]
-    meute = np.zeros((2, int(SR * D)))
-    for _ in range(int(50 * D)):
-        u = rng.random()
-        if rng.random() < vague(u):
-            ajoute(meute, u * D, betes[rng.integers(30)], rng.uniform(0.2, 0.6) * (0.4 + 0.6 * vague(u)), bord(0.95))
-    cri_ = np.zeros((2, int(SR * 1.8)))  # cri de guerre poussé tous ensemble
-    for _ in range(45):
-        ajoute(cri_, abs(rng.normal(0.02, 0.03)), grave(cri("hey"), rng.uniform(0.3, 0.44)), rng.uniform(0.4, 1), bord())
-    cri_ = np.tanh(1.8 * niveau(cri_))
-    def fauve(k):
-        d = 2.2
+# Colisée : ne pas ralentir des voix pour les rendre graves, la foule devient molle (Paul, 30/12/2026). De vrais hommes à voix
+# basse, à vitesse normale, et très nombreux.
+@lru_cache(None)
+def hommes(sorte):
+    banque = []
+    for _ in range(40):
+        f, k = rng.uniform(68, 125), rng.uniform(0.78, 0.92)
+        d = rng.uniform(0.25, 0.4) if sorte == "hou" else rng.uniform(0.45, 1.3)
         u = np.linspace(0, 1, int(SR * d))
-        return gorge(np.interp(u, (0, 0.2, 1), (70, 115, 42)) * k, d, "oao", 1.0, 0.9, 0.7) * np.sin(np.pi * u) ** 0.5
+        h = f * (1.5 - 0.5 * u) if sorte == "hou" else f * 1.5 * (0.8 + 0.6 * np.sin(np.pi * np.clip(u * 1.15, 0, 1)) ** 0.6 - 0.2 * u)
+        banque.append(niveau(gorge(h, d, "ou" if sorte == "hou" else ("ua", "oa", "ae", "ao", "a")[rng.integers(5)], rng.uniform(0.45, 0.95), 0.25, k)))
+    return banque
+
+
+def arene(combien, energie):  # gradins pleins : des milliers de voix d'hommes qui se recouvrent, quelques-unes tout près
+    y, banque = np.zeros((2, int(SR * D))), hommes("cri")
+    loin = [filtre(b, 1100) for b in banque]
+    for _ in range(int(combien * D)):
+        u = rng.random()
+        e = energie(u)
+        if rng.random() < 0.3 + 0.7 * e:
+            pres = rng.random() < 0.12
+            b, r = (banque if pres else loin)[rng.integers(40)], rng.uniform(0.9, 1.12)
+            ajoute(y, u * D, np.interp(np.arange(0, len(b) - 1, r), np.arange(len(b)), b), (0.6 if pres else 0.32) * rng.uniform(0.5, 1) * (0.4 + 0.6 * e), bord(0.95))
+    masse = bruit_rond(D, 90, 420) * houle(D, (5, 9, 14, 23), 0.4)  # le grondement commun, sous les voix
+    return niveau(reverb(y, 1.6, 0.3, rond=True)) + niveau(masse, 0.3)
+
+
+@lru_cache(None)
+def hou():  # les gradins crient d'un seul coup
+    y = np.zeros((2, int(SR * 0.7)))
+    for _ in range(70):
+        ajoute(y, abs(rng.normal(0.02, 0.02)), hommes("hou")[rng.integers(40)], rng.uniform(0.4, 1), bord(0.95))
+    return np.tanh(1.5 * niveau(y))
+
+
+pieds = lambda: mix(0.7, c(0, tambour(46, 0.6), 1), *[c(abs(rng.normal(0, 0.018)), filtre(choc(0.2, rng.uniform(0.7, 1.2), 0.4), 900), 0.25) for _ in range(12)])  # des milliers de pieds sur la pierre
+bouffee = lambda n: lambda u: 0.45 + 0.55 * max(0, np.sin(TAU * (n * u - 0.1)))
+
+
+@son("Ambiances", "AmbianceColiseeA", "Colisée A, la clameur : des gradins pleins qui hurlent sans arrêt, par grandes vagues", -28, boucle=True)
+def _():
+    return arene(170, bouffee(5))
+
+
+@son("Ambiances", "AmbianceColiseeB", "Colisée B, l'appel au combat : la même foule, qui tape des pieds et crie « HOU ! HOU ! HOU ! » en rythme rapide", -28, boucle=True)
+def _():
     L_ = []
-    for b in (0, 8, 16):  # boum boum HOU ! de plus en plus serré
-        L_ += [(b + x, tambour(38, 1.4), 0.9, 0) for x in (0, 0.5, 2, 2.5, 4, 4.5, 5, 5.5)] + [(b + x, cri_, 1.1, 0) for x in (1, 3, 6)]
-    L_ += [(t, fauve(k), 0.9, s) for t, k, s in ((6.8, 0.75, -0.5), (14.7, 0.6, 0.5), (22.6, 0.8, -0.2))]
-    fond = bruit_rond(D, 45, 170) * houle(D, (3, 6, 7), 0.5)  # la pierre qui vibre
-    y = niveau(reverb(meute, 2.6, 0.35, rond=True)) + niveau(evenements(D, L_, 2.6, 0.3), 0.95) + niveau(fond, 0.35)
-    return filtre(np.concatenate([y, y, y], 1), 1500)[:, y.shape[1] : 2 * y.shape[1]] + 0.12 * y  # plus d'aigu de foule ; au milieu de trois tours : la boucle reste fermée
+    for b in range(0, 24, 4):  # 120 à la minute : boum boum HOU, boum boum HOU, HOU HOU HOU
+        L_ += [(b + x, pieds(), 0.8, 0) for x in (0, 0.25, 1, 1.25, 2, 2.25, 2.5, 2.75, 3)] + [(b + x, hou(), 1.0, 0) for x in (0.5, 1.5, 3, 3.25, 3.5)]
+    return arene(120, lambda u: 0.55 + 0.45 * ((u * 6) % 1 > 0.85)) * 0.75 + niveau(evenements(D, L_, 1.6, 0.28), 0.9)
+
+
+@son("Ambiances", "AmbianceColiseeC", "Colisée C, le coup de grâce : pieds qui accélèrent, « HOU ! », puis la foule explose de joie", -28, boucle=True)
+def _():
+    L_ = []
+    for b in (0, 8, 16):
+        t, pas = 0.0, 0.5
+        while t < 3.4:  # les pieds accélèrent
+            L_.append((b + t, pieds(), 0.5 + 0.12 * t, 0))
+            t, pas = t + pas, max(0.13, pas * 0.86)
+        L_ += [(b + 3.5, hou(), 1.3, 0), (b + 3.5, tambour(40, 1.2), 1.0, 0)]
+        L_ += [(b + 3.6 + rng.uniform(0, 2.6), hommes("cri")[rng.integers(40)], rng.uniform(0.35, 0.7), bord(0.8)) for _ in range(30)]
+    def monte_(u):
+        x = (u * 3) % 1 * 8
+        return 0.35 + 0.1 * x if x < 3.5 else max(0.35, 1.0 - 0.14 * (x - 3.5))
+    return arene(170, monte_) + niveau(evenements(D, L_, 1.6, 0.28), 0.75)
 
 
 @son("Ambiances", "AmbianceInferno", "Les enfers : plaintes au loin, murmures, chaînes, un cœur sous la pierre", -29, boucle=True)
