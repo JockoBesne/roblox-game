@@ -811,11 +811,12 @@ local function paintTier(score: ScoreGui, tier: number)
 		score.chipName.Text = Texts.RecapTiers[tier]
 		Cartoon.paint(score.chip, pairsOf[tier], true)
 	end
-	if tier == #pairsOf then
-		for _, part in { score.chip, score.fill } do
-			local paint = part:FindFirstChildOfClass("UIGradient")
-			if paint then
-				paint.Rotation = 0
+	local rainbow = tier == #pairsOf
+	for _, part in { score.chip, score.fill } do
+		local paint = part:FindFirstChildOfClass("UIGradient")
+		if paint then
+			paint.Rotation = if rainbow then 0 else 90 -- remis droit à la partie suivante
+			if rainbow then
 				paint.Color = RunSummary.RAINBOW
 			end
 		end
