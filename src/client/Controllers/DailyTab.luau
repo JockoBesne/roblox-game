@@ -145,14 +145,21 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 		-- Haut coloré : rayons et pictogramme ; bas sombre : le défi.
 		local top = box(card, "Top")
 		top.ClipsDescendants = true
-		place(top, 0, 0, 1, 0.42)
+		-- Téléphone : moins de couleur en haut, pour un bouton assez haut pour un doigt.
+		place(top, 0, 0, 1, if compact then 0.3 else 0.42)
 		local rays = PassArt.sprite(top, "Rays", Cartoon.WHITE, 0.5, 0.55, 1.9)
 		rays.ImageTransparency = 0.72
 		Juice.spin(rays, 24)
 		local medal = box(card, "Medal", Cartoon.WHITE, true)
 		medal.AnchorPoint = Vector2.new(0.5, 0.5)
 		medal.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		place(medal, 0.5, 0.235, 0.29, 0.29)
+		place(
+			medal,
+			0.5,
+			if compact then 0.16 else 0.235,
+			if compact then 0.24 else 0.29,
+			if compact then 0.24 else 0.29
+		)
 		Cartoon.corner(medal, UDim.new(0.5, 0))
 		Cartoon.outline(medal, line)
 		local icon: ImageLabel? = nil
@@ -168,15 +175,15 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 		place(tagText, 0.08, 0.14, 0.84, 0.72)
 
 		local body = box(card, "Body", Cartoon.ROW)
-		place(body, 0.035, 0.42, 0.93, 0.56)
+		place(body, 0.035, if compact then 0.3 else 0.42, 0.93, if compact then 0.68 else 0.56)
 		Cartoon.corner(body, UDim.new(0, if compact then 9 else 16))
 		Cartoon.outline(body, 2.5)
 		local description = Cartoon.label(body, "Description", "", 30, nil, 2)
 		description.TextWrapped = true
-		place(description, 0.05, 0.05, 0.9, 0.24)
+		place(description, 0.05, 0.04, 0.9, if compact then 0.21 else 0.24)
 
 		local bar = box(body, "Progress", Cartoon.WINDOW)
-		place(bar, 0.06, 0.34, 0.88, 0.12)
+		place(bar, 0.06, if compact then 0.28 else 0.34, 0.88, 0.12)
 		Cartoon.corner(bar, UDim.new(0.5, 0))
 		Cartoon.outline(bar, 2.5)
 		local fill = box(bar, "Fill", pair, true)
@@ -187,7 +194,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 
 		local reward = (Daily.rewards :: any)[difficulty]
 		local rewards = box(body, "Rewards")
-		place(rewards, 0.05, 0.53, 0.9, 0.16)
+		place(rewards, 0.05, if compact then 0.44 else 0.53, 0.9, 0.16)
 		local list = Instance.new("UIListLayout")
 		list.FillDirection = Enum.FillDirection.Horizontal
 		list.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -205,7 +212,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 		place(Badge.icon(xp, "Level50"), 0.17, 0.48, 0.95, 0.95)
 
 		local claim = Cartoon.button(body, "Claim", "", Cartoon.GREEN, 28)
-		place(claim, 0.08, 0.76, 0.84, 0.2)
+		place(claim, 0.08, if compact then 0.65 else 0.76, 0.84, if compact then 0.31 else 0.2)
 		claim.Activated:Connect(function()
 			local slot = read()[i]
 			if slot and ready(slot) then
