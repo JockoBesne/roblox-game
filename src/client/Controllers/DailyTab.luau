@@ -12,6 +12,7 @@ local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Juice = require(script.Parent.Juice)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local PassArt = require(script.Parent.PassArt)
@@ -71,6 +72,21 @@ local function ready(slot: Slot): boolean
 	return not slot.claimed and slot.progress >= slot.challenge.goal
 end
 
+-- Défi de la semaine publié par le serveur ; nil tant qu'il n'est pas chargé.
+local function readWeek(): Slot?
+	local raw = Players.LocalPlayer:GetAttribute("Weekly")
+	local ok, data = pcall(HttpService.JSONDecode, HttpService, if typeof(raw) == "string" then raw else "")
+	if not ok or typeof(data) ~= "table" or typeof(data.Week) ~= "number" then
+		return nil
+	end
+	local challenge = Daily.weekOf(data.Week)
+	return {
+		challenge = challenge,
+		progress = math.min(data.Progress or 0, challenge.goal),
+		claimed = data.Claimed == true,
+	}
+end
+
 -- Défis réussis à récupérer (pastilles de notification).
 function DailyTab.ready(): number
 	local count = 0
@@ -78,6 +94,10 @@ function DailyTab.ready(): number
 		if ready(slot) then
 			count += 1
 		end
+	end
+	local week = readWeek()
+	if week and ready(week) then
+		count += 1
 	end
 	return count
 end
@@ -117,7 +137,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 	for i, difficulty in Daily.difficulties do
 		local pair = COLORS[difficulty]
 		local card = box(page, difficulty, pair)
-		place(card, (i - 1) * 0.3433, 0.17, 0.3134, 0.82)
+		place(card, (i - 1) * 0.3433, 0.15, 0.3134, 0.62)
 		Cartoon.corner(card, UDim.new(0, if compact then 12 else 22))
 		Cartoon.outline(card, line)
 		card.Visible = false
@@ -226,8 +246,78 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 		cards[i] = { frame = card, update = update }
 	end
 
+	-- Bandeau du défi de la semaine, sous les trois cartes.
+	local week = box(page, "Week", Cartoon.VIOLET)
+	place(week, 0, 0.8, 1, 0.195)
+	Cartoon.corner(week, UDim.new(0, if compact then 12 else 20))
+	Cartoon.outline(week, line)
+	week.Visible = false
+	local inner = box(week, "Body", Cartoon.ROW)
+	place(inner, 0.01, 0.08, 0.98, 0.84)
+	Cartoon.corner(inner, UDim.new(0, if compact then 9 else 15))
+	local heading = Cartoon.label(inner, "Heading", T.Weekly, 24, Cartoon.YELLOW[1], 2)
+	heading.TextXAlignment = Enum.TextXAlignment.Left
+	place(heading, 0.02, 0.08, 0.27, 0.34)
+	local left = Cartoon.label(inner, "Left", "", 18, Cartoon.MUTED, 0)
+	left.TextXAlignment = Enum.TextXAlignment.Right
+	place(left, 0.3, 0.1, 0.24, 0.3)
+	local goalText = Cartoon.label(inner, "Description", "", 30, nil, 2)
+	goalText.TextXAlignment = Enum.TextXAlignment.Left
+	place(goalText, 0.02, 0.48, 0.27, 0.42)
+	local weekBar = box(inner, "Progress", Cartoon.WINDOW)
+	place(weekBar, 0.3, 0.52, 0.24, 0.34)
+	Cartoon.corner(weekBar, UDim.new(0.5, 0))
+	Cartoon.outline(weekBar, 2.5)
+	local weekFill = box(weekBar, "Fill", Cartoon.VIOLET, true)
+	Cartoon.corner(weekFill, UDim.new(0.5, 0))
+	local weekCount = Cartoon.label(weekBar, "Count", "", 20, nil, 2)
+	place(weekCount, 0, 0.1, 1, 0.8)
+	local prize = chip(inner, 1, 0.1, tostring(Daily.weeklyReward.coins))
+	place(prize, 0.56, 0.25, 0.1, 0.5)
+	place(prize:FindFirstChild("Text") :: TextLabel, 0.44, 0.2, 0.5, 0.6)
+	PassArt.coin(prize, 0.23, 0.5, 0.72)
+	local prizeXp = chip(inner, 2, 0.12, string.format(T.XP, Daily.weeklyReward.xp))
+	place(prizeXp, 0.67, 0.25, 0.12, 0.5)
+	place(prizeXp:FindFirstChild("Text") :: TextLabel, 0.3, 0.2, 0.66, 0.6)
+	place(Badge.icon(prizeXp, "Level50"), 0.15, 0.48, 0.95, 0.95)
+	local weekClaim = Cartoon.button(inner, "Claim", "", Cartoon.GREEN, 28)
+	place(weekClaim, 0.805, 0.16, 0.18, 0.66)
+	weekClaim.Activated:Connect(function()
+		local slot = readWeek()
+		if slot and ready(slot) then
+			Net.fireServer("ClaimChallenge", #Daily.difficulties + 1)
+		end
+	end)
+	local lastWeek: Slot? = nil
+	local function updateWeek()
+		local slot = readWeek()
+		week.Visible = slot ~= nil
+		if not slot then
+			return
+		end
+		local done = ready(slot)
+		goalText.Text = slot.challenge.description
+		weekCount.Text = `{slot.progress} / {slot.challenge.goal}`
+		local share = slot.progress / slot.challenge.goal
+		weekFill.Visible = share > 0
+		TweenService:Create(weekFill, TweenInfo.new(0.5), { Size = UDim2.fromScale(math.max(share, 0.08), 1) }):Play()
+		Cartoon.paint(
+			weekClaim,
+			if done then Cartoon.GREEN elseif slot.claimed then Cartoon.ROW else Cartoon.GREY,
+			true
+		)
+		Cartoon.setText(weekClaim, if done then T.Claim elseif slot.claimed then "✓ " .. T.Done else T.Running)
+		Juice.enable(weekClaim, done)
+		Juice.shine(weekClaim, done)
+		if lastWeek and lastWeek.challenge == slot.challenge and slot.claimed and not lastWeek.claimed then
+			celebrate(weekClaim, Daily.weeklyReward.coins, 0)
+		end
+		lastWeek = slot
+	end
+
 	return {
 		update = function()
+			updateWeek()
 			local slots = read()
 			for i, card in cards do
 				local slot = slots[i]
@@ -243,6 +333,9 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 			local now = workspace:GetServerTimeNow()
 			local minutes = math.max(math.ceil((Daily.day(now) * 86400 + 86400 - now) / 60), 0)
 			timerText.Text = string.format(T.Reset, minutes // 60, minutes % 60)
+			local ends = ((Leaderboard.week(now) + 1) * 7 - 3) * 86400 -- lundi 0 h UTC
+			local hours = math.max(math.ceil((ends - now) / 3600), 0)
+			left.Text = string.format(T.WeeklyReset, hours // 24, hours % 24)
 		end,
 	}
 end

@@ -13,8 +13,8 @@ return function(t)
 		return table.find(list, id) ~= nil
 	end
 
-	t.test("liste : 80 succès, ids uniques, familles connues, 14 titres, cachés dans leur famille", function()
-		expect.equal(#AchievementList.list, 80)
+	t.test("liste : 82 succès, ids uniques, familles connues, 15 titres, cachés dans leur famille", function()
+		expect.equal(#AchievementList.list, 82)
 		local families = {}
 		for _, family in AchievementList.families do
 			families[family.id] = true
@@ -31,7 +31,7 @@ return function(t)
 				titles += 1
 			end
 		end
-		expect.equal(titles, 14)
+		expect.equal(titles, 15)
 	end)
 
 	t.test("vitrine : succès débloqués seulement, sans doublon, échange de place, vider", function()

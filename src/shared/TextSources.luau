@@ -13,4 +13,5 @@ return {
 	TrophyFamilies = Achievements.families,
 	BonusCards = BonusData.list,
 	DailyChallenges = Daily.challenges,
+	WeeklyChallenges = Daily.weekly,
 } :: { [string]: { [any]: any } }
