@@ -980,4 +980,8 @@ return {
 	["Trophies.Weekender.description"] = "Schließe 1 Wochenaufgabe ab",
 	["Trophies.WeekWarrior.name"] = "Wochenkrieger",
 	["Trophies.WeekWarrior.description"] = "Schließe 4 Wochenaufgaben ab",
+	["Gift.Code"] = "GESCHENKCODE",
+	["Gift.CodeOk"] = "+%d MÜNZEN!",
+	["Gift.CodeUsed"] = "SCHON BENUTZT",
+	["Gift.CodeUnknown"] = "UNBEKANNTER CODE",
 } :: { [string]: string }

@@ -988,4 +988,8 @@ return {
 	["Trophies.Weekender.description"] = "完成1个每周挑战",
 	["Trophies.WeekWarrior.name"] = "本周勇士",
 	["Trophies.WeekWarrior.description"] = "完成4个每周挑战",
+	["Gift.Code"] = "礼包码",
+	["Gift.CodeOk"] = "+%d金币！",
+	["Gift.CodeUsed"] = "已使用过",
+	["Gift.CodeUnknown"] = "无效的礼包码",
 } :: { [string]: string }

@@ -988,4 +988,8 @@ return {
 	["Trophies.Weekender.description"] = "週間チャレンジを1回達成",
 	["Trophies.WeekWarrior.name"] = "週の戦士",
 	["Trophies.WeekWarrior.description"] = "週間チャレンジを4回達成",
+	["Gift.Code"] = "ギフトコード",
+	["Gift.CodeOk"] = "+%dコイン！",
+	["Gift.CodeUsed"] = "使用済み",
+	["Gift.CodeUnknown"] = "不明なコード",
 } :: { [string]: string }

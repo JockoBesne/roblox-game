@@ -691,6 +691,10 @@ return {
 		Day = "DAY %d",
 		Claim = "CLAIM",
 		Next = "Next gift in %dh %02dm",
+		Code = "GIFT CODE",
+		CodeOk = "+%d COINS!",
+		CodeUsed = "ALREADY USED",
+		CodeUnknown = "UNKNOWN CODE",
 	},
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)

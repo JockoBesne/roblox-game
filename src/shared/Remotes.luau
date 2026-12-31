@@ -36,6 +36,7 @@ export type Name =
 	| "SetBorder"
 	| "ClaimGift"
 	| "ClaimChallenge"
+	| "RedeemCode"
 	| "BuyPass"
 	| "ClaimPass"
 	| "ClaimPassAll"
@@ -78,6 +79,7 @@ local directions: { [Name]: Direction } = {
 	SetBorder = "ToServer", -- hub : choisir la bordure de sa carte ou de sa barre d'XP
 	ClaimGift = "ToServer", -- hub : récupérer le cadeau de connexion du jour
 	ClaimChallenge = "ToServer", -- hub : récupérer la récompense d'un défi du jour réussi
+	RedeemCode = "ToServer", -- hub : utiliser un code cadeau
 	BuyPass = "ToServer", -- hub : acheter la voie Or du passe de saison, en pièces
 	ClaimPass = "ToServer", -- hub : récupérer une case du passe (palier, voie Or ou non)
 	ClaimPassAll = "ToServer", -- hub : récupérer toutes les cases prêtes du passe
