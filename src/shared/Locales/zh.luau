@@ -714,6 +714,9 @@ return {
 
 	["Group.Join"] = "加入群组",
 	["Group.Bonus"] = "金币 +%d%%",
+	["Almost.Record"] = "就差一点！距离你的纪录还差波数：%d",
+	["Almost.Arena"] = "就差一点！距离下一个竞技场还差波数：%d",
+	["Almost.Next"] = "下一个目标：第%d波",
 	["Invite.Button"] = "邀请好友",
 	["Invite.Bonus"] = "经验 +%d%%",
 

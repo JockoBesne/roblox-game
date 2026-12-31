@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Almost = require(game:GetService("ReplicatedStorage").Shared.Util.Almost)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RecapTiers = require(ReplicatedStorage.Shared.Util.RecapTiers)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -164,6 +165,29 @@ function RunSummary.news(content: Instance, run: any, order: number, left: boole
 	end
 	if run.NewArena == true then
 		table.insert(lines, Texts.HubRecapNewArena)
+	end
+	local best = game:GetService("Players").LocalPlayer:GetAttribute("BestWave")
+	local wave, won = run.Wave, run.Won == true
+	local goal: TextLabel? = nil
+	if typeof(wave) == "number" then
+		local kind, gap = Almost.goal(wave, won, if typeof(best) == "number" then best else 0)
+		if kind then
+			local text = string.format((Texts.Almost :: any)[kind], gap)
+			local l = Cartoon.label(content, "Goal", Cartoon.upper(text), 26, Cartoon.GREEN[1], 2.5)
+			l.LayoutOrder = order + #lines
+			l.Size = UDim2.fromScale(0.9, 0.045)
+			goal = l
+		end
+	end
+	if goal then
+		if left then
+			goal.TextXAlignment = Enum.TextXAlignment.Left
+		end
+		-- Bat doucement : c'est la raison de rejouer.
+		local scale = Instance.new("UIScale")
+		scale.Parent = goal
+		local beat = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+		game:GetService("TweenService"):Create(scale, beat, { Scale = 1.06 }):Play()
 	end
 	for index, line in lines do
 		local l = Cartoon.label(content, "News", Cartoon.upper(line), 30, Cartoon.YELLOW[1], 2.5)

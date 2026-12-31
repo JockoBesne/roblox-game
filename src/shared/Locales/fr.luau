@@ -685,6 +685,9 @@ return {
 
 	["Group.Join"] = "REJOINS LE GROUPE",
 	["Group.Bonus"] = "+%d %% DE PIÈCES",
+	["Almost.Record"] = "SI PRÈS ! Vagues avant ton record : %d",
+	["Almost.Arena"] = "SI PRÈS ! Vagues avant la prochaine arène : %d",
+	["Almost.Next"] = "Prochain objectif : vague %d",
 	["Invite.Button"] = "INVITE DES AMIS",
 	["Invite.Bonus"] = "+%d %% D'XP",
 
