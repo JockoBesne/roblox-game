@@ -330,6 +330,7 @@ return {
 	["Training.Streak"] = "PARFAIT x%d !",
 	["Training.AdBonus"] = "+%d %%",
 	["Training.AdWatch"] = "Regarde une pub pour progresser plus vite",
+	["Training.Treasure"] = "TRÉSOR TROUVÉ ! %d/%d",
 	["Training.FreeLimit"] = "XP du jour au maximum : l'haltère continue !",
 	["Training.Idle"] = "Toujours là ? Touche l'écran pour rester",
 
@@ -799,6 +800,7 @@ return {
 	["Trophies.FullHouse.description"] = "Avoir 4 cœurs en même temps",
 	["Trophies.PlotArmor.description"] = "Renaître avec Phénix",
 	["Trophies.Overtime.description"] = "Survivre à 3 vagues en dernier survivant, dans la même Coupe",
+	["Trophies.TreasureHunter.description"] = "Trouver les 5 objets cachés dans le décor des 5 arènes",
 	["Trophies.JumpRope.description"] = "Sauter 100 balles roulantes",
 	["Trophies.GhostMode.description"] = "Traverser une balle en dash (carte Fantôme)",
 	["Trophies.CloseShave.description"] = "Frôler 1 000 balles",

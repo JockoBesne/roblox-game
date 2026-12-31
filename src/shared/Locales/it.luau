@@ -341,6 +341,7 @@ return {
 	["Training.Nice"] = "BENE!",
 	["Training.Streak"] = "PERFETTO x%d!",
 	["Training.AdWatch"] = "Guarda una pubblicità per allenarti più in fretta",
+	["Training.Treasure"] = "TESORO TROVATO! %d/%d",
 	["Training.FreeLimit"] = "XP del giorno al massimo: continua a sollevare!",
 	["Training.Idle"] = "Ci sei ancora? Tocca lo schermo per restare",
 
@@ -820,6 +821,7 @@ return {
 	["Trophies.FullHouse.description"] = "Abbi 4 cuori contemporaneamente",
 	["Trophies.PlotArmor.description"] = "Rinasci con Fenice",
 	["Trophies.Overtime.description"] = "Sopravvivi a 3 ondate come ultimo superstite nella stessa Coppa",
+	["Trophies.TreasureHunter.description"] = "Trova i 5 oggetti nascosti nello scenario delle 5 arene",
 	["Trophies.JumpRope.description"] = "Salta 100 palle rotolanti",
 	["Trophies.GhostMode.description"] = "Attraversa una palla in scatto (carta Fantasma)",
 	["Trophies.CloseShave.description"] = "Schiva 1.000 palle per un soffio",

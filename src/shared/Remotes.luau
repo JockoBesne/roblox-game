@@ -19,6 +19,7 @@ export type Name =
 	| "EnterTraining"
 	| "LeaveMatch"
 	| "ExerciseHit"
+	| "FindTreasure"
 	| "WatchAd"
 	| "DrawBall"
 	| "ThrowBall"
@@ -65,6 +66,7 @@ local directions: { [Name]: Direction } = {
 	EnterTraining = "ToServer", -- hub : partir s'entraîner dans une arène débloquée, vagues infinies ou arène libre (carte du portail)
 	LeaveMatch = "ToServer", -- partie : repartir au hub sans la file : entraînement, éliminé ou spectateur (bouton HUB)
 	ExerciseHit = "ToServer", -- arène libre : un orbe cliqué (parfait ou non)
+	FindTreasure = "ToServer", -- arène libre : l'objet caché de l'arène touché (trophée Treasure Hunter)
 	WatchAd = "ToServer", -- arène libre : voir la pub proposée (carte « +15 % »)
 	Buy = "ToServer", -- hub : acheter un objet de la boutique en pièces
 	Equip = "ToServer", -- hub : équiper un objet possédé

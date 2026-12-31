@@ -78,6 +78,7 @@ export type Stat =
 	| "Bloodless"
 	| "CloseCall"
 	| "TripleJump"
+	| "TreasureHunter" -- arènes dont l'objet caché est trouvé (AchievementRules.findTreasure)
 
 export type Achievement = {
 	id: string,
@@ -892,6 +893,15 @@ local list: { Achievement } = {
 		description = "Clear 3 rolling balls in a single jump",
 		stat = "TripleJump",
 		goal = 1,
+	},
+	{
+		id = "TreasureHunter",
+		family = "Hidden",
+		tier = "Hidden",
+		name = "Treasure Hunter",
+		description = "Find the 5 objects hidden across the 5 arenas",
+		stat = "TreasureHunter",
+		goal = 5,
 	},
 }
 

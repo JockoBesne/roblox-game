@@ -342,6 +342,7 @@ return {
 	["Training.Nice"] = "GUT!",
 	["Training.Streak"] = "PERFEKT x%d!",
 	["Training.AdWatch"] = "Sieh dir eine Werbung an, um schneller zu trainieren",
+	["Training.Treasure"] = "SCHATZ GEFUNDEN! %d/%d",
 	["Training.FreeLimit"] = "Tages-XP am Maximum: Weiter stemmen!",
 	["Training.Idle"] = "Noch da? Tippe auf den Bildschirm, um zu bleiben",
 
@@ -821,6 +822,7 @@ return {
 	["Trophies.FullHouse.description"] = "Hab 4 Herzen gleichzeitig",
 	["Trophies.PlotArmor.description"] = "Werde mit Phönix wiedergeboren",
 	["Trophies.Overtime.description"] = "Überlebe 3 Wellen als letzter Überlebender in einem Cup",
+	["Trophies.TreasureHunter.description"] = "Finde die 5 versteckten Objekte in den 5 Arenen",
 	["Trophies.JumpRope.description"] = "Spring über 100 rollende Bälle",
 	["Trophies.GhostMode.description"] = "Dashe durch einen Ball (Geist-Karte)",
 	["Trophies.CloseShave.description"] = "Weiche 1.000 Bällen knapp aus",

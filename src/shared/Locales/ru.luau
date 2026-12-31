@@ -352,6 +352,7 @@ return {
 	["Training.Nice"] = "ХОРОШО!",
 	["Training.Streak"] = "ИДЕАЛЬНО x%d!",
 	["Training.AdWatch"] = "Посмотри рекламу, чтобы тренироваться быстрее",
+	["Training.Treasure"] = "СОКРОВИЩЕ НАЙДЕНО! %d/%d",
 	["Training.FreeLimit"] = "XP на сегодня максимум: продолжай качаться!",
 	["Training.Idle"] = "Ты ещё здесь? Коснись экрана, чтобы остаться",
 
@@ -831,6 +832,7 @@ return {
 	["Trophies.FullHouse.description"] = "Имей 4 сердца одновременно",
 	["Trophies.PlotArmor.description"] = "Возродись с Фениксом",
 	["Trophies.Overtime.description"] = "Переживи 3 волны последним выжившим в одном Кубке",
+	["Trophies.TreasureHunter.description"] = "Найди 5 предметов, спрятанных на 5 аренах",
 	["Trophies.JumpRope.description"] = "Перепрыгни 100 катящихся мячей",
 	["Trophies.GhostMode.description"] = "Пройди рывком сквозь мяч (карта «Призрак»)",
 	["Trophies.CloseShave.description"] = "Увернись впритирку от 1000 мячей",

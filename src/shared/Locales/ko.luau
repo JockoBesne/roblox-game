@@ -349,6 +349,7 @@ return {
 	["Training.Nice"] = "좋아!",
 	["Training.Streak"] = "완벽 x%d!",
 	["Training.AdWatch"] = "광고를 보고 더 빨리 훈련하세요",
+	["Training.Treasure"] = "보물 발견! %d/%d",
 	["Training.FreeLimit"] = "오늘 XP 최대: 계속 들어 올리세요!",
 	["Training.Idle"] = "아직 계신가요? 화면을 터치하면 계속돼요",
 
@@ -828,6 +829,7 @@ return {
 	["Trophies.FullHouse.description"] = "하트 4개 동시에 보유",
 	["Trophies.PlotArmor.description"] = "불사조로 부활",
 	["Trophies.Overtime.description"] = "컵 한 번에서 마지막 생존자로 웨이브 3회 생존",
+	["Trophies.TreasureHunter.description"] = "아레나 5곳에 숨겨진 물건 5개 찾기",
 	["Trophies.JumpRope.description"] = "구르는 공 100개 뛰어넘기",
 	["Trophies.GhostMode.description"] = "대시로 공 통과하기 (유령 카드)",
 	["Trophies.CloseShave.description"] = "공 1,000개 아슬아슬하게 피하기",

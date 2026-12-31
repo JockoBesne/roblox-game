@@ -350,6 +350,7 @@ return {
 	["Training.Nice"] = "不错！",
 	["Training.Streak"] = "完美 x%d！",
 	["Training.AdWatch"] = "观看广告，训练更快",
+	["Training.Treasure"] = "找到宝藏！%d/%d",
 	["Training.FreeLimit"] = "今日经验已满：继续举！",
 	["Training.Idle"] = "还在吗？点击屏幕继续",
 
@@ -829,6 +830,7 @@ return {
 	["Trophies.FullHouse.description"] = "同时拥有4颗心",
 	["Trophies.PlotArmor.description"] = "用凤凰重生",
 	["Trophies.Overtime.description"] = "在同一场杯赛中作为最后幸存者撑过3波",
+	["Trophies.TreasureHunter.description"] = "找到藏在5个竞技场场景中的5件物品",
 	["Trophies.JumpRope.description"] = "跳过100个滚球",
 	["Trophies.GhostMode.description"] = "冲刺穿过一个球（幽灵卡）",
 	["Trophies.CloseShave.description"] = "惊险躲过1,000个球",

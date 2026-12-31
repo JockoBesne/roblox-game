@@ -77,6 +77,7 @@ return {
 		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
 		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
+		Treasure = "TREASURE FOUND! %d/%d", -- objet caché touché : trouvés, à trouver
 		FuryCount = "%d/%d", -- orbes touchés avant la furie
 		-- Par arène ouverte (Config.Training.Free.Arenas) : un nom par palier de Free.Tiers, plus le premier.
 		-- Modèles : assets/Training/<Theme>.rbxm.

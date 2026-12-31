@@ -13,8 +13,8 @@ return function(t)
 		return table.find(list, id) ~= nil
 	end
 
-	t.test("liste : 80 succès, ids uniques, familles connues, 14 titres, cachés dans leur famille", function()
-		expect.equal(#AchievementList.list, 80)
+	t.test("liste : 81 succès, ids uniques, familles connues, 14 titres, cachés dans leur famille", function()
+		expect.equal(#AchievementList.list, 81)
 		local families = {}
 		for _, family in AchievementList.families do
 			families[family.id] = true
@@ -32,6 +32,21 @@ return function(t)
 			end
 		end
 		expect.equal(titles, 14)
+	end)
+
+	t.test("trésors : un par arène, compté une fois, trophée au cinquième, gardés par le nettoyage", function()
+		local order = require(ReplicatedStorage.Shared.Config).Arena.Order
+		local data = PlayerDataRules.template()
+		expect.falsy(AchievementRules.findTreasure(data, "Inconnue"))
+		for i, theme in order do
+			expect.falsy(has(AchievementRules.unlock(data, 1), "TreasureHunter"))
+			expect.truthy(AchievementRules.findTreasure(data, theme))
+			expect.falsy(AchievementRules.findTreasure(data, theme)) -- déjà trouvé
+			PlayerDataRules.sanitize(data)
+			expect.truthy(AchievementRules.hasTreasure(data, theme))
+			expect.equal(AchievementRules.stat(data, "TreasureHunter"), i)
+		end
+		expect.truthy(has(AchievementRules.unlock(data, 1), "TreasureHunter"))
 	end)
 
 	t.test("vitrine : succès débloqués seulement, sans doublon, échange de place, vider", function()

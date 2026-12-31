@@ -5,13 +5,15 @@
 -- - Achievements : id → date du déblocage (os.time). Un succès débloqué ne se perd jamais, même retiré de la liste.
 -- - Progress : compteurs des succès (Shared/Achievements.Stat), Streak (victoires de suite en cours), InCup
 --   (1 = une Coupe commencée pas encore comptée : partir en cours de Coupe casse la série), CupDay et DayCups (jour,
---   Shared/Daily.day, de la dernière Coupe comptée, et Coupes comptées ce jour-là).
+--   Shared/Daily.day, de la dernière Coupe comptée, et Coupes comptées ce jour-là), Treasure<Theme> (1 = objet
+--   caché de cette arène trouvé, Systems/Treasure).
 -- - Title : id du succès dont le joueur porte le titre ("" = aucun).
 -- - Showcase : les SHOWCASE succès mis en vitrine sur sa carte ("" = emplacement vide).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Achievements = require(ReplicatedStorage.Shared.Achievements)
+local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 
 -- Ce que les succès lisent de la sauvegarde (PlayerDataRules.Data en a plus).
@@ -39,12 +41,28 @@ local keys: { [string]: true } = { Streak = true, InCup = true, CupDay = true, D
 for _, achievement in Achievements.list do
 	keys[achievement.stat] = true
 end
+for _, theme in Config.Arena.Order do
+	keys["Treasure" .. theme] = true
+end
 
 local function count(value: unknown): number
 	if typeof(value) ~= "number" or value ~= value or value < 0 or value == math.huge then
 		return 0
 	end
 	return math.min(math.floor(value :: number), MAX)
+end
+
+-- Objet caché de l'arène `theme` : déjà trouvé ? Et le trouver (vrai si ça change quelque chose).
+function AchievementRules.hasTreasure(data: Data, theme: string): boolean
+	return data.Progress["Treasure" .. theme] == 1
+end
+
+function AchievementRules.findTreasure(data: Data, theme: string): boolean
+	if not table.find(Config.Arena.Order, theme) or AchievementRules.hasTreasure(data, theme) then
+		return false
+	end
+	data.Progress["Treasure" .. theme] = 1
+	return true
 end
 
 -- Valeur d'un compteur. Calculés d'après la sauvegarde : ce qu'elle garde déjà (les joueurs d'avant les succès les
@@ -63,6 +81,12 @@ function AchievementRules.stat(data: Data, stat: Achievements.Stat): number
 			owned += 1
 		end
 		return owned
+	elseif stat == "TreasureHunter" then
+		local found = 0
+		for _, theme in Config.Arena.Order do
+			found += if AchievementRules.hasTreasure(data, theme) then 1 else 0
+		end
+		return found
 	end
 	local saved = data.Progress[stat] or 0
 	if stat == "Wave" then

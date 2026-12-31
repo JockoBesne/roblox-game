@@ -58,6 +58,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    limite d'XP du jour atteinte), ExerciseEnergy (number : orbes dans la jauge),
 --                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
+--                                    TreasureHere (boolean : objet caché de cette arène trouvé), Treasures (number :
+--                                    objets trouvés, sur 5) ; Systems/Treasure.
 --   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
 --                                    FirstSeen (number : première visite, os.time),
 --                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée,
@@ -138,6 +140,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 --                             joueur ni en file ni déjà en partance ; hub
 -- LeaveMatch()              -- sans argument (Check.none) ; en entraînement, ou comme Replay : ne pas être en train de jouer
 -- ExerciseHit(perfect: boolean) -- pendant l'exercice, un toutes les 10 s au plus
+-- FindTreasure()            -- sans argument (Check.none) ; arène libre, objet de cette arène pas encore trouvé
 -- WatchAd()                 -- sans argument (Check.none) ; arène libre, pas à la limite du jour, haltère à remplir
 -- Buy(id: string)           -- Check.string ; objet du catalogue (Shared/Catalog), prix repris du catalogue
 -- Equip(id: string)         -- Check.string ; objet possédé ; remplace celui de sa catégorie
