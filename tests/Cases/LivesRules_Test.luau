@@ -39,17 +39,16 @@ return function(t)
 		expect.falsy(LivesRules.exposed("Pause", 99, 100))
 	end)
 
-	t.test("un personnage mort qui attend de réapparaître ne peut plus être touché", function()
-		local character = Instance.new("Model")
-		expect.falsy(LivesRules.dead(nil))
-		expect.falsy(LivesRules.dead(character)) -- sans Humanoid (supprimé par un tricheur) : il reste touchable
-		local humanoid = Instance.new("Humanoid")
-		humanoid.Parent = character
-		expect.falsy(LivesRules.dead(character))
-		humanoid.Health = 0
-		expect.truthy(LivesRules.dead(character))
-		character:Destroy()
-	end)
+	t.test(
+		"le corps qui a payé sa mort d'un cœur n'en perd pas d'autre ; mort avant la vague, il reste touchable",
+		function()
+			local body, reborn = Instance.new("Model"), Instance.new("Model")
+			expect.truthy(LivesRules.spared(body, body))
+			expect.falsy(LivesRules.spared(nil, body)) -- mort pendant l'intro : rien payé
+			expect.falsy(LivesRules.spared(body, reborn)) -- réapparu
+			expect.falsy(LivesRules.spared(nil, nil))
+		end
+	)
 
 	t.test("une touche retire une vie et rend invincible", function()
 		local counted, lives, untilTime = LivesRules.hit(3, 0, 100)

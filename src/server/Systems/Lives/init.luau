@@ -36,6 +36,9 @@ local Lives = {
 	ghostPassed = Signal.new() :: Signal.Signal<Player>,
 }
 
+-- Personnage mort sans balle pendant une vague, jusqu'à ce qu'il réapparaisse (LivesRules.spared).
+local paidBody: { [Player]: Model } = {}
+
 local function number(player: Player, name: string): number
 	local value = player:GetAttribute(name)
 	return if typeof(value) == "number" then value else 0
@@ -133,8 +136,8 @@ local function hit(player: Player): (HitOutcome | "Down")?
 	if AdminState.god[player] or now < number(player, "InvincibleUntil") then
 		return nil
 	end
-	if LivesRules.dead(player.Character) then
-		return nil -- mort sans balle : il a déjà payé un cœur (forfeit), son corps n'en perd pas d'autre
+	if LivesRules.spared(paidBody[player], player.Character) then
+		return nil -- mort sans balle pendant une vague (forfeit) : son corps ne perd pas d'autre cœur
 	end
 	-- Bonus Fantôme : les balles traversent pendant le dash (seule invincibilité de dash, GAME.md section 5).
 	if player:GetAttribute("Ghost") == true and now < number(player, "DashingUntil") then
@@ -193,11 +196,12 @@ end
 -- Bonus Vie en plus : +1 cœur, jamais au-dessus de Config.Lives.Max.
 -- Mort sans balle (réinitialisation du personnage) pendant une vague : un cœur de moins, sinon c'est une échappatoire.
 -- Ni bouclier, ni invincibilité, ni seconde chance : le joueur l'a choisi.
-local function forfeit(player: Player)
+local function forfeit(player: Player, character: Model)
 	local state = Round.getState()
 	if not LivesRules.exposed(state.phase, workspace:GetServerTimeNow(), state.endsAt) then
 		return
 	end
+	paidBody[player] = character
 	if not Round.isPlaying(player) or AdminState.god[player] then
 		return
 	end
@@ -216,7 +220,7 @@ local function watchDeath(player: Player)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(function()
-				forfeit(player)
+				forfeit(player, character)
 			end)
 		end
 	end
@@ -269,6 +273,9 @@ function Lives.init()
 	for _, player in Players:GetPlayers() do
 		onPlayerAdded(player)
 	end
+	Players.PlayerRemoving:Connect(function(player)
+		paidBody[player] = nil
+	end)
 	Round.onPhaseChanged(onPhaseChanged)
 
 	-- Studio seulement : permet de simuler une touche pendant les tests (MCP execute_luau côté serveur :

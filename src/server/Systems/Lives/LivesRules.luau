@@ -31,10 +31,10 @@ function LivesRules.exposed(phase: string, now: number, endsAt: number): boolean
 	return phase == "Wave" and now < endsAt
 end
 
--- Vrai si ce personnage est mort et attend de réapparaître. Sans Humanoid : faux, un client peut supprimer le sien.
-function LivesRules.dead(character: Model?): boolean
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health <= 0
+-- Vrai si le corps du joueur est celui qui a déjà payé sa mort d'un cœur (`paid`). Mort avant la vague : il n'a rien payé
+-- et reste touchable, sinon se réinitialiser juste avant offrirait quelques secondes à l'abri.
+function LivesRules.spared(paid: Model?, character: Model?): boolean
+	return paid ~= nil and paid == character
 end
 
 -- Une touche à l'heure `now` : renvoie (touche comptée ?, vies restantes, fin d'invincibilité).
