@@ -424,6 +424,8 @@ return {
 			Combo = "Combo counter",
 			Coins = "Coins (hub)",
 		},
+		Effects = "Effects", -- particules, lumières (Controllers/Quality)
+		EffectsModes = { auto = "AUTO", high = "HIGH", low = "LOW" },
 		CameraFx = "Camera effects",
 		Volume = "Master volume",
 		MixGroups = { -- onglet SON, Shared/Util/Settings.mixes
