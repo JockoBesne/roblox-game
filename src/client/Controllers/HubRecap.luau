@@ -43,8 +43,9 @@ local function show(run: any)
 	-- Fenêtre au centre : les coins bas restent libres (joystick et boutons sur téléphone).
 	local _, content, scale = RunSummary.window(gui, Texts.HubRecapTitle, Cartoon.YELLOW)
 	local compact = gui.AbsoluteSize.Y < 500 -- téléphone : barre plus haute, pour rester lisible
-	RunSummary.grid(content, run, 1, if compact then 0.52 else 0.56)
-	RunSummary.news(content, run, 2)
+	-- La grille rétrécit d'autant que les nouveautés et le « presque ! » prennent de place.
+	local lines = RunSummary.news(content, run, 2)
+	RunSummary.grid(content, run, 1, (if compact then 0.52 else 0.56) - 0.05 * lines)
 
 	-- Barre de niveau du joueur (la même qu'au hub), qui se remplit de l'XP de cette Coupe.
 	local xp = count(player:GetAttribute("XP"))

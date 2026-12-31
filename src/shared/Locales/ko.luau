@@ -714,6 +714,9 @@ return {
 
 	["Group.Join"] = "그룹 가입하기",
 	["Group.Bonus"] = "코인 +%d%%",
+	["Almost.Record"] = "아깝다! 최고 기록까지 남은 웨이브: %d",
+	["Almost.Arena"] = "아깝다! 다음 경기장까지 남은 웨이브: %d",
+	["Almost.Next"] = "다음 목표: 웨이브 %d",
 	["Invite.Button"] = "친구 초대",
 	["Invite.Bonus"] = "XP +%d%%",
 

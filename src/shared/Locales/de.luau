@@ -707,6 +707,9 @@ return {
 
 	["Group.Join"] = "GRUPPE BEITRETEN",
 	["Group.Bonus"] = "+%d %% MÜNZEN",
+	["Almost.Record"] = "SO KNAPP! Wellen bis zu deinem Rekord: %d",
+	["Almost.Arena"] = "SO KNAPP! Wellen bis zur nächsten Arena: %d",
+	["Almost.Next"] = "Nächstes Ziel: Welle %d",
 	["Invite.Button"] = "FREUNDE EINLADEN",
 	["Invite.Bonus"] = "+%d %% XP",
 

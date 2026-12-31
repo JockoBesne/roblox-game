@@ -715,6 +715,9 @@ return {
 
 	["Group.Join"] = "グループに参加",
 	["Group.Bonus"] = "コイン +%d%%",
+	["Almost.Record"] = "おしい！自己ベストまでのウェーブ数：%d",
+	["Almost.Arena"] = "おしい！次のアリーナまでのウェーブ数：%d",
+	["Almost.Next"] = "次の目標：ウェーブ%d",
 	["Invite.Button"] = "フレンドを招待",
 	["Invite.Bonus"] = "XP +%d%%",
 

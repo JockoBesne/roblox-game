@@ -706,6 +706,9 @@ return {
 
 	["Group.Join"] = "UNISCITI AL GRUPPO",
 	["Group.Bonus"] = "+%d%% MONETE",
+	["Almost.Record"] = "CI SEI QUASI! Ondate al tuo record: %d",
+	["Almost.Arena"] = "CI SEI QUASI! Ondate alla prossima arena: %d",
+	["Almost.Next"] = "Prossimo obiettivo: ondata %d",
 	["Invite.Button"] = "INVITA AMICI",
 	["Invite.Bonus"] = "+%d%% XP",
 

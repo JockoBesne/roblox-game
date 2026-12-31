@@ -715,6 +715,9 @@ return {
 
 	["Group.Join"] = "انضم إلى المجموعة",
 	["Group.Bonus"] = "+%d%% عملات",
+	["Almost.Record"] = "اقتربت! موجات حتى رقمك القياسي: %d",
+	["Almost.Arena"] = "اقتربت! موجات حتى الساحة التالية: %d",
+	["Almost.Next"] = "الهدف التالي: الموجة %d",
 	["Invite.Button"] = "ادعُ أصدقاءك",
 	["Invite.Bonus"] = "+%d%% XP",
 

@@ -717,6 +717,9 @@ return {
 
 	["Group.Join"] = "ВСТУПИ В ГРУППУ",
 	["Group.Bonus"] = "+%d%% МОНЕТ",
+	["Almost.Record"] = "ПОЧТИ! Волн до рекорда: %d",
+	["Almost.Arena"] = "ПОЧТИ! Волн до следующей арены: %d",
+	["Almost.Next"] = "Следующая цель: волна %d",
 	["Invite.Button"] = "ПОЗВАТЬ ДРУЗЕЙ",
 	["Invite.Bonus"] = "+%d%% ОПЫТА",
 

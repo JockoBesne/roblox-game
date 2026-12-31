@@ -68,7 +68,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
 --                                    clé par emplacement, Util/Equipped.EMOTE_SLOTS), EmoteSlots (number :
 --                                    emplacements d'emotes ouverts, 3 à 5), XP
---                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
+--                                    (number), Level (number), BestScore (number), BestWave (number), Settings (string : JSON, Util/Settings.Data ; touches et
 --                                    volume du menu Réglages), CardBorder, BarBorder et AvatarBorder (number : niveau de la
 --                                    bordure choisie, 0 = celle de son niveau ; Util/Level.border). Voir Systems/PlayerData
 --                                    et Systems/Shop.
