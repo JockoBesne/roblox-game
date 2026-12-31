@@ -64,6 +64,7 @@ Daily.challenges = {
 
 -- Défi de la semaine (lundi 0 h UTC, Leaderboard.week) : le même pour tous, chacun son tour dans l'ordre. Le finir
 -- compte pour les succès Weekender et Week Warrior (le titre).
+-- La sauvegarde ne garde que l'avancée : changer la liste, son ordre ou un `stat` seulement avec une publication du lundi.
 Daily.weekly = {
 	{ id = "Week_Grazes", difficulty = "Weekly", stat = "Grazes", goal = 400, description = "Dodge 400 balls" },
 	{ id = "Week_Figures", difficulty = "Weekly", stat = "Figures", goal = 120, description = "Land 120 tricks" },
