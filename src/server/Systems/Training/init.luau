@@ -22,6 +22,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
 local Testers = require(script.Parent.Parent.Testers)
+local PlayerDataRules = require(script.Parent.PlayerData.PlayerDataRules)
 local TrainingRules = require(script.TrainingRules)
 
 local TICK = 0.5 -- secondes
@@ -65,6 +66,7 @@ local function pay(player: Player, run: Run, wave: number)
 		run.Paid += points
 		run.Limit = TrainingRules.limited(data.Training, "Play", Daily.day(os.time()))
 		local xp = if run.Limit then 0 else TrainingRules.waveXP(run.Arena, wave, points)
+		xp = PlayerDataRules.withFriend(xp, player:GetAttribute("FriendBoost") == true)
 		run.XP += xp
 		Level.gain(data, xp)
 		return xp > 0

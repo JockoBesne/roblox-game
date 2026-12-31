@@ -59,6 +59,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
+--                                    FriendBoost (boolean : un ami sur le serveur, +10 % d'XP, Systems/Friends),
 --                                    FirstSeen (number : première visite, os.time),
 --                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée,
 --                                    3 = portails expliqués),
@@ -67,7 +68,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
 --                                    clé par emplacement, Util/Equipped.EMOTE_SLOTS), EmoteSlots (number :
 --                                    emplacements d'emotes ouverts, 3 à 5), XP
---                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
+--                                    (number), Level (number), BestScore (number), BestWave (number), Settings (string : JSON, Util/Settings.Data ; touches et
 --                                    volume du menu Réglages), CardBorder, BarBorder et AvatarBorder (number : niveau de la
 --                                    bordure choisie, 0 = celle de son niveau ; Util/Level.border). Voir Systems/PlayerData
 --                                    et Systems/Shop.
