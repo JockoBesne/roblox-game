@@ -13,6 +13,7 @@ export type Data = {
 	Volume: number, -- volume général, 0 à 1
 	Mix: { [string]: number }, -- famille de sons (Settings.mixes) → son volume, 0 à 1, multiplié par le général
 	Show: { [string]: boolean }, -- élément (Settings.shows) → affiché
+	Effects: string, -- Settings.effects : qualité des effets (Controllers/Quality)
 	CameraFx: number, -- force des effets de caméra (dash, figures), 0 à 1
 	Mouse: number, -- sensibilité de la souris, Settings.MOUSE_MIN à MOUSE_MAX (1 : celle de Roblox)
 	-- Boutons tactiles déplacés (Controllers/TouchButtons) : action → { x, y } en tailles du bouton de saut.
@@ -25,6 +26,7 @@ local Settings = {}
 -- Ordre d'affichage dans le menu. Interact : parler au vendeur (boutique). Menu : ouvrir les réglages.
 Settings.keyActions = { "Forward", "Back", "Left", "Right", "Jump", "Dash", "Figure", "Emote", "Interact", "Menu" }
 Settings.padActions = { "Jump", "Dash", "Figure", "Emote", "Interact", "Menu" }
+Settings.effects = { "auto", "high", "low" } -- ordre du menu ; auto : Basse si le jeu rame (Util/Quality)
 Settings.shows = { "Controls", "Combo", "Coins" }
 -- Familles de sons, par groupe et dans l'ordre du menu. Quel son va dans laquelle : Controllers/Sounds.
 Settings.mixes = {
@@ -187,6 +189,7 @@ function Settings.default(): Data
 		Volume = 1,
 		Mix = mix,
 		Show = { Controls = true, Combo = true, Coins = true },
+		Effects = "auto",
 		CameraFx = 1,
 		Mouse = 1,
 		Touch = {},
@@ -258,6 +261,9 @@ function Settings.clean(raw: unknown): Data
 				result.Mix[name] = t.Mix[name]
 			end
 		end
+	end
+	if table.find(Settings.effects, t.Effects) then
+		result.Effects = t.Effects
 	end
 	if between(t.CameraFx, 0, 1) then
 		result.CameraFx = t.CameraFx

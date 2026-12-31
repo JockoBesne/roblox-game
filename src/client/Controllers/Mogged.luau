@@ -21,6 +21,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local ComboFx = require(script.Parent.ComboFx)
 local Freeze = require(script.Parent.Freeze)
 local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 local Recap = require(script.Parent.Recap)
 local Settings = require(script.Parent.Settings)
 local SixSeven = require(script.Parent.SixSeven)
@@ -296,6 +297,7 @@ end
 
 -- Braises et fumée qui jaillissent de derrière les gradins quand il coule.
 local function splash(s: Scene, giant: Giant, count: number)
+	count = Quality.count(count)
 	local holder = Instance.new("Part")
 	holder.Anchored, holder.Transparency = true, 1
 	holder.CanCollide, holder.CanTouch, holder.CanQuery = false, false, false

@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 local Sounds = require(script.Parent.Sounds)
 
 local ArenaKingFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -229,12 +230,12 @@ local function play(target: Player)
 		if t >= LAND and not landed then
 			landed = true
 			wave(at)
-			fountain:Emit(if mine then 22 else 14)
-			stars:Emit(8)
+			fountain:Emit(if mine then 22 else Quality.count(14))
+			stars:Emit(if mine then 8 else Quality.count(8))
 		end
 		if t >= LEAVE + 0.15 and not left then
 			left = true
-			stars:Emit(16)
+			stars:Emit(if mine then 16 else Quality.count(16))
 		end
 	end
 	step()
