@@ -126,7 +126,7 @@ end
 local function keepOffField(player: Player, center: Vector3, radius: number)
 	local root = parts(player)
 	local tribune = Round.tribuneSpawn()
-	if root and tribune and MovementRules.onField(root.Position, center, radius) then
+	if root and tribune and MovementRules.trespassing(root, center, radius) then
 		moveTo(player, root, tribune.Position + Vector3.new(0, 3, 0), "sur le terrain sans jouer")
 	end
 end
