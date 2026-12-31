@@ -19,6 +19,7 @@ local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PassArt = require(script.Parent.PassArt)
 local Reward = require(script.Parent.Reward)
+local TweenService = game:GetService("TweenService")
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -143,7 +144,27 @@ function GiftMenu.start()
 	end
 
 	local claim = Cartoon.button(window, "Claim", "", Cartoon.GREEN, 32)
-	place(claim, 0.22, 0.835, 0.56, 0.13)
+	place(claim, 0.03, 0.835, 0.46, 0.13)
+
+	-- Code cadeau, à côté : la case, puis OK. La réponse s'affiche dans la case.
+	local field = box(window, "Code", Cartoon.ROW)
+	place(field, 0.52, 0.835, 0.3, 0.13)
+	Cartoon.corner(field, UDim.new(0.3, 0))
+	Cartoon.outline(field, if compact then 2.5 else 4)
+	local input = Instance.new("TextBox")
+	input.Name = "Input"
+	input.BackgroundTransparency = 1
+	input.ClearTextOnFocus = false
+	input.FontFace = (claim:FindFirstChild("Label") :: TextLabel).FontFace
+	input.Text = ""
+	input.PlaceholderText = T.Code
+	input.PlaceholderColor3 = Cartoon.MUTED
+	input.TextColor3 = Cartoon.WHITE[1]
+	input.TextScaled = true
+	place(input, 0.07, 0.24, 0.86, 0.52)
+	input.Parent = field
+	local send = Cartoon.button(window, "Send", "OK", Cartoon.BLUE, 32)
+	place(send, 0.84, 0.835, 0.13, 0.13)
 
 	local fx = box(window, "Fx")
 	fx.Size = UDim2.fromScale(1, 1)
@@ -222,6 +243,42 @@ function GiftMenu.start()
 			end
 		end
 	end
+	local function redeem()
+		if input.Text ~= "" then
+			Net.fireServer("RedeemCode", string.sub(input.Text, 1, 32))
+		end
+	end
+	send.Activated:Connect(redeem)
+	input.FocusLost:Connect(function(entered)
+		if entered then
+			redeem()
+		end
+	end)
+	input.Focused:Connect(function()
+		input.PlaceholderText = T.Code
+		input.PlaceholderColor3 = Cartoon.MUTED
+	end)
+	player:GetAttributeChangedSignal("CodeResult"):Connect(function()
+		local raw = player:GetAttribute("CodeResult")
+		local ok, result = pcall(HttpService.JSONDecode, HttpService, if typeof(raw) == "string" then raw else "")
+		if not ok or typeof(result) ~= "table" then
+			return
+		end
+		local won = result.S == "Ok"
+		input.Text = ""
+		input.PlaceholderText = if won
+			then string.format(T.CodeOk, result.C)
+			elseif result.S == "Used" then T.CodeUsed
+			else T.CodeUnknown
+		input.PlaceholderColor3 = if won then Cartoon.YELLOW[1] else Cartoon.RED[1]
+		if won then
+			Reward.show(fx, send, counter, { coins = result.C })
+		else -- la case dit non
+			field.Rotation = -3
+			TweenService:Create(field, TweenInfo.new(0.45, Enum.EasingStyle.Elastic), { Rotation = 0 }):Play()
+		end
+	end)
+
 	openButton.Activated:Connect(function()
 		setOpen(true)
 	end)
