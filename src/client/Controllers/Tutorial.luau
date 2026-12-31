@@ -3,19 +3,22 @@
 -- passé, 2 = première partie lancée, 3 = portails expliqués (la suite du tuto : Controllers/PortalTour).
 -- 1. Hub, premier passage : flèches vers PLAY NOW, menus cachés. Le portail lance le tuto.
 -- 2. Le tuto se joue SANS changer de place : le stade Sport (Assets.Tutorial.Stadium, copié de la place Partie) est posé
---    loin du hub, chez ce joueur seulement. Quatre gestes : esquiver, sauter, dasher, faire une figure. Sauf pour
---    l'esquive, la balle s'arrête presque devant le joueur et attend le bon geste : impossible d'être trop tard.
+--    loin du hub, chez ce joueur seulement. Six étapes : la caméra et le curseur, esquiver, sauter, double saut,
+--    dasher, faire une figure. La balle du saut, du dash et de la figure s'arrête presque devant le joueur et attend
+--    le bon geste : impossible d'être trop tard. La caméra et le double saut se font sans balle.
 --    Touché = la même balle revient. Aucune vie, aucune récompense : le serveur (Systems/Tutorial) note seulement les
 --    étapes.
--- 3. Retour au hub : menus, cadeau du jour (Controllers/GiftMenu), flèches jusqu'au premier départ.
+-- 3. Retour au hub : où sont les réglages, la boutique et l'aide (Controllers/TutorialSpots), menus, cadeau du jour (Controllers/GiftMenu), flèches jusqu'au premier départ.
 -- Tutorial.play() le rejoue depuis l'aide (Controllers/HelpMenu). L'écran est dans Controllers/TutorialView.
 
+local GamepadService = game:GetService("GamepadService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Animations = require(script.Parent.Animations)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
@@ -31,57 +34,29 @@ local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TutorialArrows = require(script.Parent.TutorialArrows)
+local TutorialSpots = require(script.Parent.TutorialSpots)
 local TutorialView = require(script.Parent.TutorialView)
 local Types = require(ReplicatedStorage.Shared.Types)
 local WaveParty = require(script.Parent.WaveParty)
 
 local T = Texts.Tutorial
 
--- action : touche des Réglages. hold : distance (studs) où la balle attend le geste. side : elle vise à côté du joueur,
--- à cette distance. combo : compteur affiché une fois réussi.
+-- Balle d'une étape. hold : distance (studs) où elle attend le geste. side : elle vise à côté du joueur, à cette distance.
+type Ball = { kind: Types.BallKind, speed: number, hold: number?, side: number }
+-- action : touche des Réglages. line : phrase sous l'ordre ; nice : sous « Bien joué ». combo : compteur affiché une fois
+-- réussi. Une balle, ou bien practice : le geste seul.
 type Step = {
 	name: string,
-	action: string?,
-	kind: Types.BallKind,
-	speed: number,
-	hold: number?,
-	side: number,
-	combo: number,
+	action: string,
+	line: string?,
+	nice: string?,
+	combo: number?,
 	colors: Cartoon.Pair,
+	ball: Ball?,
+	practice: ((TutorialView.View) -> boolean)?, -- vrai : geste fait ; faux : temps écoulé
 }
-local STEPS: { Step } = {
-	{ name = "Move", kind = "Normal", speed = 24, side = 0, combo = 1, colors = Cartoon.YELLOW },
-	{
-		name = "Jump",
-		action = "Jump",
-		kind = "Rolling",
-		speed = 42,
-		hold = 10,
-		side = 0,
-		combo = 2,
-		colors = Cartoon.GREEN,
-	},
-	{
-		name = "Dash",
-		action = "Dash",
-		kind = "Normal",
-		speed = 48,
-		hold = 14,
-		side = 5,
-		combo = 3,
-		colors = Cartoon.BLUE,
-	},
-	{
-		name = "Trick",
-		action = "Figure",
-		kind = "Normal",
-		speed = 48,
-		hold = 16,
-		side = 5.5,
-		combo = 5,
-		colors = Cartoon.VIOLET,
-	},
-}
+local PRACTICE_MAX = 20 -- s : un geste sans balle jamais fait (première personne, manette sans R3…) ne bloque pas le tuto
+local TURN = math.rad(60) -- rotation de caméra demandée
 local JUMP_TOP = 0.26 -- s entre l'appui et le haut du saut : la balle passe dessous à ce moment-là
 local FAR = Vector3.new(4000, 0, 0) -- loin du hub ; chacun sa place, pour ne pas croiser un autre nouveau joueur
 local SLOTS, SLOT_GAP = 40, 600
@@ -226,12 +201,12 @@ local nextId = -1 -- négatifs : jamais ceux du serveur
 
 -- Tire la balle du geste demandé. Vrai si elle est passée sans toucher (faux aussi si le joueur passe le tuto).
 -- `focus(vrai)` : elle attend le geste.
-local function shoot(stadium: Model, step: Step, focus: (boolean) -> ()): boolean
+local function shoot(stadium: Model, name: string, ball: Ball, focus: (boolean) -> ()): boolean
 	local center, radius = Ballistics.arena()
 	local muzzle, light = pickCannon(stadium)
 	if light then
 		local rest = light.Color
-		light.Color = Config.Balls.Colors[step.kind]
+		light.Color = Config.Balls.Colors[ball.kind]
 		Sounds.play("Pop", 0.8)
 		pause(0.6)
 		light.Color = rest
@@ -242,22 +217,22 @@ local function shoot(stadium: Model, step: Step, focus: (boolean) -> ()): boolea
 	end
 
 	local ground = center.Y + Config.Balls.Radius
-	local height = if step.kind == "Rolling" then ground else center.Y + Config.Balls.ChestHeight
+	local height = if ball.kind == "Rolling" then ground else center.Y + Config.Balls.ChestHeight
 	local position = Vector3.new(muzzle.X, center.Y + Config.Balls.ChestHeight, muzzle.Z)
 	local approach = flat(start.Position - position).Unit
-	local aside = Vector3.new(-approach.Z, 0, approach.X) * step.side
+	local aside = Vector3.new(-approach.Z, 0, approach.X) * ball.side
 	local id = nextId
 	nextId -= 1
 	local now = workspace:GetServerTimeNow()
 	local data: Types.BallFired = {
 		id = id,
-		kind = step.kind,
+		kind = ball.kind,
 		origin = position,
 		direction = approach,
-		speed = step.speed,
+		speed = ball.speed,
 		firedAt = now,
 		expiresAt = now + 1000,
-		floorY = if step.kind == "Rolling" then ground else nil,
+		floorY = if ball.kind == "Rolling" then ground else nil,
 	}
 	-- Repart de l'endroit où elle est, dans une nouvelle direction : Controllers/Balls relit `data` à chaque image.
 	local function steer(direction: Vector3, speed: number)
@@ -274,16 +249,16 @@ local function shoot(stadium: Model, step: Step, focus: (boolean) -> ()): boolea
 			jumped = jumped or new == Enum.HumanoidStateType.Jumping
 		end)
 	local function acted(): boolean
-		if step.name == "Jump" then
+		if name == "Jump" then
 			return jumped
-		elseif step.name == "Dash" then
+		elseif name == "Dash" then
 			return Dash.active()
 		end
 		return Figures.leaping()
 	end
 
 	local held = false
-	local released = step.hold == nil
+	local released = ball.hold == nil
 	local result = false
 	while not stopped do
 		RunService.Heartbeat:Wait()
@@ -321,19 +296,19 @@ local function shoot(stadium: Model, step: Step, focus: (boolean) -> ()): boolea
 		-- Avant le geste : la balle suit le joueur, puis l'attend presque à l'arrêt.
 		local toward = flat(root.Position + aside - position)
 		local distance = toward.Magnitude
-		local hold = step.hold :: number
+		local hold = ball.hold :: number
 		local direction = if distance > 1e-3 then toward.Unit else approach
 		if position.Y > height + 0.01 then
 			direction = (direction * 6 + Vector3.new(0, height - position.Y, 0)).Unit -- la roulante tombe vite au sol
 		end
 		if distance > hold then
 			jumped = false -- un saut trop tôt ne compte pas
-			steer(direction, step.speed)
+			steer(direction, ball.speed)
 		elseif acted() then
 			released = true
 			focus(false)
-			local speed = step.speed
-			if step.name == "Jump" then
+			local speed = ball.speed
+			if name == "Jump" then
 				-- Sous les pieds quand il est au plus haut, qu'il avance ou recule.
 				speed = math.max(distance / JUMP_TOP + root.AssemblyLinearVelocity:Dot(direction), 20)
 			end
@@ -357,16 +332,156 @@ local function shoot(stadium: Model, step: Step, focus: (boolean) -> ()): boolea
 	return result and not stopped
 end
 
+-- Gestes sans balle -----------------------------------------------------------------------------------------------
+
+type Phase = { action: string, line: string, done: (angle: number) -> boolean }
+
+-- Caméra qui suit la souris (clic droit, Controllers/Camera) : Roblox bloque alors le curseur.
+local function mouseLocked(): boolean
+	return UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter
+end
+
+local function mouseFree(): boolean
+	return not mouseLocked()
+end
+
+local function cursorShown(): boolean
+	return GamepadService.GamepadCursorEnabled
+end
+
+local function cursorHidden(): boolean
+	return not cursorShown()
+end
+
+local function turned(angle: number): boolean
+	return angle >= TURN
+end
+
+local function lookPhases(input: Enum.PreferredInput): { Phase }
+	if input == Enum.PreferredInput.Touch then
+		return { { action = "Turn", line = T.LookTouch, done = turned } }
+	elseif input == Enum.PreferredInput.Gamepad then
+		return {
+			{ action = "Turn", line = T.LookStick, done = turned },
+			{ action = "Cursor", line = T.CursorOn, done = cursorShown },
+			{ action = "Cursor", line = T.CursorOff, done = cursorHidden },
+		}
+	end
+	return {
+		{ action = "Cursor", line = T.LookMouse, done = mouseLocked },
+		{ action = "Turn", line = T.LookTurn, done = turned },
+		{ action = "Cursor", line = T.LookBack, done = mouseFree },
+	}
+end
+
+-- Tourner la caméra, et passer de la caméra au curseur puis revenir.
+local function practiceLook(view: TutorialView.View): boolean
+	local stop = os.clock() + PRACTICE_MAX
+	local device: Enum.PreferredInput? = nil
+	local phases: { Phase } = {}
+	local index, angle = 1, 0
+	local done = false
+	local last = flat(workspace.CurrentCamera.CFrame.LookVector)
+	local function show()
+		angle = 0
+		view.title(T.Look, Cartoon.BLUE, phases[index].line)
+		view.prompt(phases[index].action)
+	end
+	while not stopped and os.clock() < stop do
+		local input = UserInputService.PreferredInput
+		if input ~= device then -- aussi quand il passe du clavier à la manette : on reprend avec elle
+			device, phases, index = input, lookPhases(input), 1
+			show()
+		end
+		task.wait()
+		local look, root = flat(workspace.CurrentCamera.CFrame.LookVector), rootPart()
+		if root and flat(root.AssemblyLinearVelocity).Magnitude < 2 then -- en courant, la caméra peut tourner seule
+			angle += look:Angle(last)
+		end
+		last = look
+		if phases[index].done(angle) then
+			index += 1
+			if index > #phases then
+				done = true
+				break
+			end
+			Sounds.play("Pop", 1 + 0.15 * index)
+			stop = os.clock() + PRACTICE_MAX -- chaque geste a son temps
+			show()
+		end
+	end
+	GamepadService:DisableGamepadCursor() -- laissé ouvert, il garderait le stick
+	return done
+end
+
+local function practiceDouble(): boolean
+	local stop = os.clock() + PRACTICE_MAX
+	while not stopped and os.clock() < stop do
+		if Animations.isPlaying("SaltoAvant") then
+			return true
+		end
+		task.wait()
+	end
+	return false
+end
+
 -- Le tuto --------------------------------------------------------------------------------------------------------
 
--- Les quatre gestes, puis la fête.
+local STEPS: { Step } = {
+	{ name = "Look", action = "Turn", practice = practiceLook, colors = Cartoon.BLUE },
+	{
+		name = "Move",
+		action = "Move",
+		line = T.MoveLine,
+		nice = T.ComboLine,
+		ball = { kind = "Normal", speed = 24, side = 0 },
+		combo = 1,
+		colors = Cartoon.YELLOW,
+	},
+	{
+		name = "Jump",
+		action = "Jump",
+		line = T.JumpLine,
+		ball = { kind = "Rolling", speed = 42, hold = 10, side = 0 },
+		combo = 2,
+		colors = Cartoon.GREEN,
+	},
+	{
+		name = "Double",
+		action = "Double",
+		line = T.DoubleLine,
+		practice = practiceDouble,
+		combo = 2, -- pas de balle, mais le compteur ne retombe pas
+		colors = Cartoon.GREEN,
+	},
+	{
+		name = "Dash",
+		action = "Dash",
+		line = T.DashLine,
+		ball = { kind = "Normal", speed = 48, hold = 14, side = 5 },
+		combo = 3,
+		colors = Cartoon.BLUE,
+	},
+	{
+		name = "Trick",
+		action = "Figure",
+		line = T.TrickLine,
+		ball = { kind = "Normal", speed = 48, hold = 16, side = 5.5 },
+		combo = 5,
+		colors = Cartoon.VIOLET,
+	},
+}
+
+-- Les étapes, puis la fête.
 local function lesson(stadium: Model, view: TutorialView.View, focus: (boolean) -> ())
 	for index, step in STEPS do
 		local order = (T :: any)[step.name]
 		view.progress(index - 1)
-		view.title(order, step.colors)
-		view.prompt(step.action or "Move")
-		while not shoot(stadium, step, focus) do
+		view.title(order, step.colors, step.line)
+		view.prompt(step.action)
+		local done = not step.practice or step.practice(view)
+		local ball = step.ball
+		while ball and not shoot(stadium, step.name, ball, focus) do
 			if stopped then
 				return
 			end
@@ -374,24 +489,31 @@ local function lesson(stadium: Model, view: TutorialView.View, focus: (boolean) 
 			if not pause(0.9) then
 				return
 			end
-			view.title(order, step.colors)
+			view.title(order, step.colors, step.line)
+		end
+		if stopped then
+			return
 		end
 		view.prompt(nil)
 		view.progress(index)
-		view.title(T.Nice, Cartoon.GREEN)
+		if done then
+			view.title(T.Nice, Cartoon.GREEN, step.nice)
+		end
 		-- Le compteur de combo du jeu (Controllers/Combo) ; ces attributs ne quittent pas l'écran du joueur.
-		player:SetAttribute("ComboUntil", workspace:GetServerTimeNow() + 30)
-		player:SetAttribute("Combo", step.combo)
+		if step.combo then
+			player:SetAttribute("ComboUntil", workspace:GetServerTimeNow() + 30)
+			player:SetAttribute("Combo", step.combo)
+		end
 		Net.fireServer("Tutorial", step.name)
-		if not pause(1) then
+		if not pause(if step.nice then 2.2 else 1) then
 			return
 		end
 	end
-	view.title(T.Ready, Cartoon.YELLOW)
+	view.title(T.Ready, Cartoon.YELLOW, T.ReadyLine)
 	Sounds.play("Level")
 	task.spawn(WaveParty.play)
 	Animations.play("Victory")
-	pause(2.4)
+	pause(3.2)
 end
 
 function Tutorial.play()
@@ -402,7 +524,7 @@ function Tutorial.play()
 	running, stopped = true, false
 	player:SetAttribute("InTutorial", true)
 	Net.fireServer("Tutorial", "Start")
-	local view = TutorialView.new(function()
+	local view = TutorialView.new(#STEPS, function()
 		stopped = true
 	end)
 	-- Tout ce qui est à défaire à la fin. Une erreur ne doit jamais laisser un nouveau joueur coincé dans le stade.
@@ -472,6 +594,9 @@ function Tutorial.play()
 	Net.fireServer("Tutorial", if ok and not stopped then "Done" else "Skip")
 	view.uncover()
 	view.destroy()
+	if ok and not stopped and not Freeze.held() then -- réglages restés ouverts : pas de voile par-dessus
+		TutorialSpots.show()
+	end
 	player:SetAttribute("InTutorial", nil)
 	running = false
 end

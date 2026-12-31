@@ -353,10 +353,18 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
 - **Tuto des nouveaux joueurs** *(Sortie, #352)* : on apprend en faisant, presque sans texte.
   1. **Première arrivée** : des flèches au sol mènent au portail PLAY NOW (« START HERE! »). Les boutons du hub sont
      cachés, sauf les réglages, et le cadeau du jour ne s'ouvre pas encore. Le joueur part seul, sans attendre la file.
-  2. **Quatre gestes, 30 s au plus**, dans l'arène Sport : esquiver, sauter, dasher, faire une figure. La touche demandée
-     est mise en avant avec une petite flèche. On ne peut pas perdre, et un bouton « Skip » est toujours visible.
-  3. **Retour au hub** : le cadeau du jour s'ouvre, les boutons apparaissent, et les flèches ramènent au portail pour une
-     première partie avec les autres.
+  2. **Six étapes, environ 45 s**, dans l'arène Sport : regarder autour, esquiver, sauter, double saut, dasher, faire une
+     figure. La touche demandée (celle choisie par le joueur, ou le bouton de sa manette) est mise en avant et s'anime
+     comme le geste à faire. Sous l'ordre, une phrase courte donne une seule règle : les cœurs, le combo, la balle qui
+     roule, la recharge du dash, le bonus des figures, puis les cartes bonus. On ne peut pas perdre, et un bouton
+     « Skip » est toujours visible.
+     - **Regarder autour**. À la souris : clic droit, la caméra suit la souris ; nouveau clic droit, le curseur revient. À la
+       manette : stick droit pour tourner, puis clic du stick droit (R3) pour le curseur qui clique sur les boutons, et R3
+       pour le ranger. Au téléphone : glisser un doigt. Rien au bout de 20 s, on passe à la suite.
+  3. **Retour au hub, « c'est ici ! »** : l'écran s'assombrit sauf un bouton entouré d'un halo, avec une bulle. D'abord les
+     **réglages** (changer ses touches, ou placer ses boutons au téléphone), puis la **boutique** et l'**aide**. Rien ne
+     s'ouvre. Un clic passe au suivant, sinon il vient tout seul après 5,5 s. Ensuite le cadeau du jour s'ouvre et les
+     flèches ramènent au portail pour une première partie avec les autres.
   4. **Après cette première partie** : la caméra s'élève au-dessus des portails, puis descend vers celui du Stade. Deux
      cartes expliquent **Vagues infinies** et **AFK FARM** (gagner de l'XP même sans jouer). Des flèches mènent au
      portail et montrent le bouton AFK FARM. « Skip » reste visible, et le cadeau du jour passe après.

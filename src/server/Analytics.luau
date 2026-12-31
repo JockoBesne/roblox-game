@@ -96,16 +96,17 @@ function Analytics.onboarding(player: Player, stepName: string)
 end
 
 -- Étape du tuto (Shared/Tutorial.steps), à part du parcours ci-dessus : ses étapes sont déjà numérotées en ligne.
+-- « 2 » : depuis les étapes Look et Double. Nouveau nom à chaque fois que la liste change, sinon les chiffres se mélangent.
 function Analytics.tutorial(player: Player, session: string, step: number, stepName: string)
 	send("tuto", function()
-		AnalyticsService:LogFunnelStepEvent(player, "Tutoriel", session, step, stepName)
+		AnalyticsService:LogFunnelStepEvent(player, "Tutoriel2", session, step, stepName)
 	end)
 end
 
 -- Tuto passé avec le bouton : `done` = gestes réussis avant.
 function Analytics.tutorialSkipped(player: Player, done: number)
 	send("tuto passé", function()
-		AnalyticsService:LogCustomEvent(player, "TutorielPasse", done)
+		AnalyticsService:LogCustomEvent(player, "TutorielPasse2", done)
 	end)
 end
 
