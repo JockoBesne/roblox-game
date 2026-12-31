@@ -415,7 +415,6 @@ return {
 	["ShopNotEnough"] = "コイン不足",
 	["ShopEquip"] = "装備",
 	["ShopUnequip"] = "外す",
-	["ShopStateBuy"] = "購入",
 	["ShopStateOwned"] = "所持",
 	["ShopStateEquipped"] = "装備中",
 	["ShopCategories.Trails"] = "トレイル",

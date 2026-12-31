@@ -245,7 +245,6 @@ return {
 	ShopNotEnough = "NOT ENOUGH COINS",
 	ShopEquip = "EQUIP",
 	ShopUnequip = "UNEQUIP",
-	ShopStateBuy = "Buy",
 	ShopStateOwned = "Owned",
 	ShopStateEquipped = "Equipped",
 	ShopCategories = {

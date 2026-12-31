@@ -399,7 +399,6 @@ return {
 	["ShopNotEnough"] = "PAS ASSEZ DE PIÈCES",
 	["ShopEquip"] = "ÉQUIPER",
 	["ShopUnequip"] = "RETIRER",
-	["ShopStateBuy"] = "Acheter",
 	["ShopStateOwned"] = "Obtenu",
 	["ShopStateEquipped"] = "Équipé",
 
