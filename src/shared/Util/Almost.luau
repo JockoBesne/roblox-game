@@ -13,14 +13,15 @@ function Almost.goal(wave: number, won: boolean, best: number): (string?, number
 	if won then
 		return nil, 0
 	end
-	local record = best - wave
-	if record >= 1 and record <= CLOSE then
-		return "Record", record
-	end
 	local per = Config.Round.WavesPerArena
 	local first = math.ceil(wave / per) * per + 1 -- première vague de l'arène suivante
-	if first <= Config.Round.FinalWave and first - wave <= CLOSE then
-		return "Arena", first - wave
+	local arena = if first <= Config.Round.FinalWave then first - wave else math.huge
+	local record = if best > wave then best - wave else math.huge
+	-- Le plus proche des deux ; à égalité, le record.
+	if record <= CLOSE and record <= arena then
+		return "Record", record
+	elseif arena <= CLOSE then
+		return "Arena", arena
 	end
 	return "Next", math.min(wave + 1, Config.Round.FinalWave)
 end

@@ -158,7 +158,7 @@ end
 
 -- Nouveautés de la Coupe (record, arène), en gros texte jaune, rangées `order` et suivantes du contenu.
 -- `left` : écrites à gauche, quand la droite est prise (bulle des Tribunes, Controllers/Recap).
-function RunSummary.news(content: Instance, run: any, order: number, left: boolean?)
+function RunSummary.news(content: Instance, run: any, order: number, left: boolean?): number
 	local lines = {}
 	if run.NewRecord == true then
 		table.insert(lines, Texts.HubRecapNewRecord)
@@ -170,7 +170,7 @@ function RunSummary.news(content: Instance, run: any, order: number, left: boole
 	local wave, won = run.Wave, run.Won == true
 	local goal: TextLabel? = nil
 	if typeof(wave) == "number" then
-		local kind, gap = Almost.goal(wave, won, if typeof(best) == "number" then best else 0)
+		local kind, gap = Almost.goal(wave, won, if typeof(best) == "number" and run.NewRecord ~= true then best else 0)
 		if kind then
 			local text = string.format((Texts.Almost :: any)[kind], gap)
 			local l = Cartoon.label(content, "Goal", Cartoon.upper(text), 26, Cartoon.GREEN[1], 2.5)
@@ -180,14 +180,21 @@ function RunSummary.news(content: Instance, run: any, order: number, left: boole
 		end
 	end
 	if goal then
-		if left then
+		if left then -- la bulle des Tribunes occupe la moitié droite
 			goal.TextXAlignment = Enum.TextXAlignment.Left
+			local padding = Instance.new("UIPadding")
+			padding.PaddingRight = UDim.new(0.45, 0)
+			padding.Parent = goal
 		end
 		-- Bat doucement : c'est la raison de rejouer.
 		local scale = Instance.new("UIScale")
 		scale.Parent = goal
 		local beat = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
-		game:GetService("TweenService"):Create(scale, beat, { Scale = 1.06 }):Play()
+		local tween = game:GetService("TweenService"):Create(scale, beat, { Scale = 1.06 })
+		tween:Play()
+		goal.Destroying:Connect(function()
+			tween:Cancel()
+		end)
 	end
 	for index, line in lines do
 		local l = Cartoon.label(content, "News", Cartoon.upper(line), 30, Cartoon.YELLOW[1], 2.5)
@@ -197,6 +204,7 @@ function RunSummary.news(content: Instance, run: any, order: number, left: boole
 			l.TextXAlignment = Enum.TextXAlignment.Left
 		end
 	end
+	return #lines + (if goal then 1 else 0)
 end
 
 -- Bande claire qui traverse la ligne (même forme arrondie, seul son dégradé bouge).
