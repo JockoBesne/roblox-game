@@ -33,6 +33,24 @@ return function(t)
 		expect.equal(LivesRules.withPerks(2, true, true), 2.5)
 	end)
 
+	t.test("un cœur ne se perd que pendant la vague, plus une fois son temps écoulé", function()
+		expect.truthy(LivesRules.exposed("Wave", 99, 100))
+		expect.falsy(LivesRules.exposed("Wave", 100, 100)) -- dernière vague finie, on attend un joueur à terre
+		expect.falsy(LivesRules.exposed("Pause", 99, 100))
+	end)
+
+	t.test("un personnage mort qui attend de réapparaître ne peut plus être touché", function()
+		local character = Instance.new("Model")
+		expect.falsy(LivesRules.dead(nil))
+		expect.falsy(LivesRules.dead(character)) -- sans Humanoid (supprimé par un tricheur) : il reste touchable
+		local humanoid = Instance.new("Humanoid")
+		humanoid.Parent = character
+		expect.falsy(LivesRules.dead(character))
+		humanoid.Health = 0
+		expect.truthy(LivesRules.dead(character))
+		character:Destroy()
+	end)
+
 	t.test("une touche retire une vie et rend invincible", function()
 		local counted, lives, untilTime = LivesRules.hit(3, 0, 100)
 		expect.truthy(counted)

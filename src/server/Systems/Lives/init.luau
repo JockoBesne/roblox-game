@@ -126,15 +126,15 @@ end
 -- Une balle touche le joueur. Renvoie ce que la touche a fait, nil si elle n'a pas compté (voir Lives.hit). "Down" : à
 -- terre, hitTaken part plus tard (settle).
 local function hit(player: Player): (HitOutcome | "Down")?
-	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
+	local state, now = Round.getState(), workspace:GetServerTimeNow()
+	if not LivesRules.exposed(state.phase, now, state.endsAt) or not Round.isPlaying(player) then
 		return nil -- on ne perd de vie que pendant une vague
 	end
-	if AdminState.god[player] then
+	if AdminState.god[player] or now < number(player, "InvincibleUntil") then
 		return nil
 	end
-	local now = workspace:GetServerTimeNow()
-	if now < number(player, "InvincibleUntil") or now >= Round.getState().endsAt then
-		return nil -- vague finie : la dernière peut attendre un joueur à terre (Systems/Revive), les autres ont survécu
+	if LivesRules.dead(player.Character) then
+		return nil -- mort sans balle : il a déjà payé un cœur (forfeit), son corps n'en perd pas d'autre
 	end
 	-- Bonus Fantôme : les balles traversent pendant le dash (seule invincibilité de dash, GAME.md section 5).
 	if player:GetAttribute("Ghost") == true and now < number(player, "DashingUntil") then
@@ -194,7 +194,11 @@ end
 -- Mort sans balle (réinitialisation du personnage) pendant une vague : un cœur de moins, sinon c'est une échappatoire.
 -- Ni bouclier, ni invincibilité, ni seconde chance : le joueur l'a choisi.
 local function forfeit(player: Player)
-	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) or AdminState.god[player] then
+	local state = Round.getState()
+	if not LivesRules.exposed(state.phase, workspace:GetServerTimeNow(), state.endsAt) then
+		return
+	end
+	if not Round.isPlaying(player) or AdminState.god[player] then
 		return
 	end
 	local lives = math.max(number(player, "Lives") - 1, 0)
