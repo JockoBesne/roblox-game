@@ -39,7 +39,7 @@ local WHITE = Color3.new(1, 1, 1)
 local VIOLET, LIGHT, DEEP = Color3.fromHex("8b4dff"), Color3.fromHex("d9c2ff"), Color3.fromHex("2a1263")
 local W, H = 640, 190 -- mesures du panneau (px, avant mise à l'échelle)
 -- Bord droit du menu de gauche sur téléphone : px, plus une part de la hauteur de l'écran.
-local MENU, MENU_WIDTH = 24, 0.833
+local MENU, MENU_WIDTH = 24, 0.763
 local LEFT = 168 -- début de la colonne de droite
 local WIDTH = W - LEFT - 18
 local MEDAL = 164 -- diamètre du petit portail

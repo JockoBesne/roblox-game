@@ -1,5 +1,6 @@
 --!strict
--- Hub : bouton « inviter un ami », à côté de SHOP, avec le bonus d'XP qu'il rapporte. Il ouvre la fenêtre de Roblox.
+-- Hub : bouton « inviter un ami » du menu de gauche, avec le bonus d'XP qu'il rapporte (coché quand un ami est là).
+-- Il ouvre la fenêtre de Roblox.
 -- Affichage seulement : le bonus est donné par le serveur (Systems/Friends). Caché si Roblox refuse les invitations.
 
 local Players = game:GetService("Players")
@@ -13,6 +14,8 @@ local Juice = require(script.Parent.Juice)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local T = Texts.Invite
+
+local TURQUOISE: Cartoon.Pair = { Color3.fromHex("45e0d0"), Color3.fromHex("0f8fa8") } -- la seule couleur libre du menu
 
 local InviteButton = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
@@ -33,21 +36,21 @@ function InviteButton.start()
 	gui.DisplayOrder = 11 -- sous les menus du hub : leur voile le couvre
 	gui.Parent = player:WaitForChild("PlayerGui")
 
-	local button = HubButtons.new(gui, "Invite", T.Button, Cartoon.GREEN, workspace.CurrentCamera.ViewportSize.Y < 500)
-	button.SizeConstraint = Enum.SizeConstraint.RelativeXY
-	button.AnchorPoint, button.Position = Vector2.new(0, 0.5), UDim2.fromScale(1.08, 0.5)
-	button.Size = UDim2.fromScale(1.3, 1)
-	-- Comme les autres boutons du menu : le pictogramme à gauche, qui dépasse un peu, puis les deux lignes de texte.
+	local button = HubButtons.new(gui, "Invite", T.Button, TURQUOISE, workspace.CurrentCamera.ViewportSize.Y < 500)
+	-- Deux lignes à la place d'une : le texte du bouton en haut, le bonus en dessous.
 	local invite = button:FindFirstChild("Label") :: TextLabel
-	invite.Parent = nil
-	local icon = HubButtons.icon(button, "Heart")
-	icon.Position, icon.Size = UDim2.fromScale(0.11, 0.42), UDim2.fromScale(1.3, 1.3)
-	invite.Parent = button -- après l'icône : le texte passe dessus
-	invite.Position, invite.Size = UDim2.fromScale(0.6, 0.28), UDim2.fromScale(0.72, 0.4)
+	invite.Position, invite.Size = UDim2.fromScale(0.64, 0.29), UDim2.fromScale(0.66, 0.4)
 	local percent = math.round(Config.Level.FriendBonus * 100)
-	local bonus = Cartoon.label(button, "Bonus", string.format(T.Bonus, percent), 48, Cartoon.YELLOW[1])
+	local bonus = Cartoon.label(button, "Bonus", "", 48, Cartoon.YELLOW[1])
 	bonus.AnchorPoint = Vector2.new(0.5, 0.5)
-	bonus.Position, bonus.Size = UDim2.fromScale(0.6, 0.66), UDim2.fromScale(0.72, 0.42)
+	bonus.Position, bonus.Size = UDim2.fromScale(0.64, 0.68), UDim2.fromScale(0.66, 0.4)
+	-- Un ami est là (Systems/Friends) : le bonus compte, on le dit.
+	local function refresh()
+		local text = string.format(T.Bonus, percent)
+		bonus.Text = if player:GetAttribute("FriendBoost") then `✓ {text}` else text
+	end
+	player:GetAttributeChangedSignal("FriendBoost"):Connect(refresh)
+	refresh()
 	Juice.shine(button, true)
 
 	button.Activated:Connect(function()
