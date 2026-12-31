@@ -34,17 +34,17 @@ local PIECES = {
 	{ "Pics", -16.87, 61.95, -126.27, 658.16, 728.1, 338.87 },
 }
 local LOOK: { [string]: { any } } = {
-	Mountain = { "2A2020", Enum.Material.Basalt },
+	Mountain = { "423130", Enum.Material.Basalt },
 	MountainLava = { "FF6A1A", Enum.Material.Neon },
 	Crane = { "7A675A", Enum.Material.Slate },
 	CraneDents = { "D8C6A4", Enum.Material.SmoothPlastic },
-	CraneCornes = { "2A2024", Enum.Material.Basalt },
+	CraneCornes = { "403238", Enum.Material.Basalt },
 	CraneLave = { "FF6A1A", Enum.Material.Neon },
 	CraneYeux = { "FFB02E", Enum.Material.Neon },
-	Griffes = { "1C151B", Enum.Material.Basalt },
+	Griffes = { "352932", Enum.Material.Basalt },
 	GriffesLave = { "FF5A14", Enum.Material.Neon },
-	Chaines = { "3A2E2C", Enum.Material.CorrodedMetal },
-	Pics = { "241B1D", Enum.Material.Basalt },
+	Chaines = { "4E3F3C", Enum.Material.CorrodedMetal },
+	Pics = { "3B2D2F", Enum.Material.Basalt },
 }
 
 local sources = ServerStorage:FindFirstChild("DecorSources") or Instance.new("Folder")

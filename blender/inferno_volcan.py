@@ -186,7 +186,7 @@ def skull():
     inferno.ico(lava, (0, 6, 8), (19, 10, 11), sub=2)  # gorge en feu
     out_ = []
     for name, bm, color, smooth in (("Crane", head, "7A675A", True), ("CraneDents", teeth, "D8C6A4", False),
-                                    ("CraneCornes", horns, "2A2024", False), ("CraneLave", lava, "FF6A1A", True),
+                                    ("CraneCornes", horns, "403238", False), ("CraneLave", lava, "FF6A1A", True),
                                     ("CraneYeux", eyes, "FFB02E", True)):
         bm.transform(frame)
         out_.append(inferno.finish("Inferno_" + name, bm, color, recenter=False, smooth=smooth))
@@ -271,9 +271,9 @@ def claws():
             done += step
     bmesh.ops.recalc_face_normals(chain, faces=chain.faces)
     bmesh.ops.recalc_face_normals(rock, faces=rock.faces)
-    return [inferno.finish("Inferno_Griffes", rock, "1C151B", recenter=False),
+    return [inferno.finish("Inferno_Griffes", rock, "352932", recenter=False),
             inferno.finish("Inferno_GriffesLave", hot, "FF5A14", recenter=False),
-            inferno.finish("Inferno_Chaines", chain, "3A2E2C", recenter=False)]
+            inferno.finish("Inferno_Chaines", chain, "4E3F3C", recenter=False)]
 
 
 def spikes():
@@ -298,7 +298,7 @@ def spikes():
             t = q + (d * 0.22 + out * 0.25) * h + Vector((0, 0, h))
             horn(bm, [q, q.lerp(t, 0.4) + d * -1, q.lerp(t, 0.75), t], h * 0.16, 5, 0.65, 0, 1, 0.4, k * 2.3 + deg)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return [inferno.finish("Inferno_Pics", bm, "241B1D", recenter=False)]
+    return [inferno.finish("Inferno_Pics", bm, "3B2D2F", recenter=False)]
 
 
 def main():
