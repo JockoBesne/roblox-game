@@ -628,6 +628,8 @@ return {
 		Running = "IN PROGRESS",
 		Done = "CLAIMED",
 		Hint = "Every wave you survive also gives %d star for your pass!",
+		Weekly = "WEEKLY CHALLENGE",
+		WeeklyReset = "%dd %02dh left",
 	},
 
 	-- Hub : cadeau de connexion (Controllers/GiftMenu)

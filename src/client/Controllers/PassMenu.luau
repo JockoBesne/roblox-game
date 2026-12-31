@@ -803,7 +803,7 @@ function PassMenu.start()
 
 	-- Une récompense change plusieurs attributs à la fois : un seul redessin pour tous.
 	local queued = false
-	for _, name in { "Pass", "Wallet", "Challenges", "Owned" } do
+	for _, name in { "Pass", "Wallet", "Challenges", "Weekly", "Owned" } do
 		player:GetAttributeChangedSignal(name):Connect(function()
 			if not queued then
 				queued = true

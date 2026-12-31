@@ -61,6 +61,7 @@ export type Stat =
 	| "RoyalWins" -- victoires avec Roi de l'arène
 	| "DailyGift" -- jour du cadeau de connexion (record)
 	| "DailyChallenges" -- défis du jour réussis le même jour (record)
+	| "Weeklies" -- défis de la semaine récupérés, au total
 	| "Predictions" -- pronostics justes
 	| "TribuneHits" -- joueurs gênés depuis la tribune
 	| "FriendCups" -- Coupes jouées avec un ami
@@ -655,6 +656,27 @@ local list: { Achievement } = {
 		description = "Complete all 3 daily challenges",
 		stat = "DailyChallenges",
 		goal = 3,
+	},
+	{
+		id = "Weekender",
+		family = "Loyalty",
+		tier = "Bronze",
+		badge = "1",
+		name = "Weekender",
+		description = "Complete 1 weekly challenge",
+		stat = "Weeklies",
+		goal = 1,
+	},
+	{
+		id = "WeekWarrior",
+		family = "Loyalty",
+		tier = "Gold",
+		badge = "4",
+		name = "Week Warrior",
+		description = "Complete 4 weekly challenges",
+		stat = "Weeklies",
+		goal = 4,
+		title = true,
 	},
 	{
 		id = "FirstDrip",
