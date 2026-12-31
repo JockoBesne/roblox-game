@@ -19,6 +19,7 @@ local TweenService = game:GetService("TweenService")
 
 local Animations = require(script.Parent.Animations)
 local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 
@@ -330,7 +331,7 @@ local function dress(
 				anchor.CFrame = CFrame.lookAt(ground, ground + Vector3.new(look.X, 0, look.Z))
 			end
 			each(moment, function(emitter)
-				local count = (emitter:GetAttribute("EmitCount") :: any) or 0
+				local count = Quality.count((emitter:GetAttribute("EmitCount") :: any) or 0, character)
 				local delay = ((emitter:GetAttribute("EmitDelay") :: any) or 0) + (wait or 0)
 				if delay > 0 then
 					task.delay(delay, emitter.Emit, emitter, count)
@@ -398,6 +399,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local ghostsAllowed = own
 		or (
 			otherGhosts < MAX_OTHER_GHOSTS
+			and not Quality.spares(character)
 			and camera ~= nil
 			-- L'aperçu de la boutique est filmé de loin sur un grand écran.
 			and (character.Name == "CosmeticDemo" or (camera.CFrame.Position - root.Position).Magnitude < GHOST_RANGE)

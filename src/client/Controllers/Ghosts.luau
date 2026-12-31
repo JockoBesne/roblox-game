@@ -5,6 +5,8 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
+local Quality = require(script.Parent.Quality)
+
 -- ForceField n'éclaire que les contours : on voit les balles à travers. Sous 0, il est plus lumineux.
 local TRANSPARENCY = -1
 local JOIN = 0.16 -- secondes pour rejoindre le joueur
@@ -55,7 +57,7 @@ function Ghosts.play(character: Model, root: BasePart, color: Color3, count: num
 	local own = character == Players.LocalPlayer.Character
 	if not own then
 		local camera = workspace.CurrentCamera
-		if others >= MAX_OTHERS or not camera then
+		if others >= MAX_OTHERS or not camera or Quality.spares(character) then
 			return
 		elseif character.Name ~= "CosmeticDemo" and (camera.CFrame.Position - root.Position).Magnitude > RANGE then
 			return -- l'aperçu de la boutique, filmé de loin sur un grand écran, garde ses copies
