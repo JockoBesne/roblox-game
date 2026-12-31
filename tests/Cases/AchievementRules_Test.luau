@@ -158,6 +158,14 @@ return function(t)
 		expect.truthy(has(AchievementRules.unlock(data, 1), "Marathon"))
 	end)
 
+	t.test("cadeau du parcours du ciel : la marque survit au nettoyage, une clé inconnue non", function()
+		local data = PlayerDataRules.template()
+		data.Progress.SkyTrial, data.Progress.Inconnue = 1, 1
+		AchievementRules.sanitize(data)
+		expect.equal(data.Progress.SkyTrial, 1)
+		expect.equal(data.Progress.Inconnue, nil)
+	end)
+
 	t.test("Marathon : une Coupe perdue dès la vague 1 ne compte pas", function()
 		local data = PlayerDataRules.template()
 		for _, wave in { 1, 1, 2 } do

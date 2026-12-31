@@ -34,8 +34,9 @@ local AchievementRules = {
 	SHOWCASE = 3, -- emplacements de la vitrine (Controllers/ProfileCard)
 }
 
--- Clés acceptées dans Progress : les compteurs de la liste, la série de victoires en cours et les Coupes du jour.
-local keys: { [string]: true } = { Streak = true, InCup = true, CupDay = true, DayCups = true }
+-- Clés acceptées dans Progress : les compteurs de la liste, la série de victoires en cours, les Coupes du jour et le
+-- cadeau du parcours du ciel (#421), gardé d'avance : un serveur qui ne le connaît pas l'effacerait et le rendrait.
+local keys: { [string]: true } = { Streak = true, InCup = true, CupDay = true, DayCups = true, SkyTrial = true }
 for _, achievement in Achievements.list do
 	keys[achievement.stat] = true
 end
