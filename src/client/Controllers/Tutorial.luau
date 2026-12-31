@@ -593,7 +593,7 @@ function Tutorial.play()
 	Net.fireServer("Tutorial", if ok and not stopped then "Done" else "Skip")
 	view.uncover()
 	view.destroy()
-	if ok and not stopped then
+	if ok and not stopped and not Freeze.held() then -- réglages restés ouverts : pas de voile par-dessus
 		TutorialSpots.show()
 	end
 	player:SetAttribute("InTutorial", nil)

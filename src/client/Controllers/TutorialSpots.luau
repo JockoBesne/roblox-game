@@ -205,6 +205,9 @@ local function run(gui: ScreenGui, undo: { () -> () })
 		passed, shownAt = false, os.clock()
 		stop = shownAt + READ
 		while not passed and not skipped and os.clock() < stop do
+			if not find(SPOTS[1]) then
+				return -- réglages ouverts avec leur touche : on lui laisse la fenêtre, sans le voile
+			end
 			task.wait()
 		end
 		if skipped then
