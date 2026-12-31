@@ -33,6 +33,14 @@ Cartoon.GREY = { Color3.fromHex("8a86a3"), Color3.fromHex("5e5a78") } :: Pair --
 Cartoon.WINDOW = { Color3.fromHex("2b2152"), Color3.fromHex("1b1438") } :: Pair -- fond de fenêtre
 Cartoon.ROW = { Color3.fromHex("3d3170"), Color3.fromHex("30265c") } :: Pair -- lignes et panneaux
 Cartoon.MUTED = Color3.fromHex("c9c0f2") -- petits textes sur fond violet
+-- Couleur de chaque rareté (cartes, filtres, étiquettes).
+Cartoon.RARITY = {
+	Common = Cartoon.GREEN,
+	Rare = Cartoon.BLUE,
+	Epic = Cartoon.VIOLET,
+	Legendary = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
+	Mythic = { Color3.fromHex("ff4a45"), Color3.fromHex("7d0a1c") }, -- comme le coffre mythique (ChestOpening)
+} :: { [string]: Pair }
 -- Couleurs plus vives sous une vitre (Cartoon.glass). Les couleurs absentes d'ici ne changent pas.
 local VIVID: { [Pair]: Pair } = {
 	[Cartoon.GREEN] = { Color3.fromHex("a4ff3d"), Color3.fromHex("1fd81f") },
