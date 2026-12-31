@@ -48,7 +48,7 @@ local MOVES: { [string]: Juice.Move } = {
 local WIDTH = 0.287
 local PILL = 0.087 -- hauteur d'un bouton
 local TILE = 0.113 -- hauteur d'une tuile
-local COMPACT = 1.18 -- téléphone en paysage : plus gros, pour le doigt
+local COMPACT = 1.15 -- téléphone en paysage : plus gros, pour le doigt
 local HEIGHT = 0.629 -- du haut de PASS au bas des tuiles
 type Slot = { y: number, right: boolean?, tile: boolean?, beside: boolean? } -- y : milieu du bouton, 0 = haut du menu
 local SLOTS: { [string]: Slot } = {
@@ -90,7 +90,7 @@ end
 function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoon.Pair, compact: boolean): TextButton
 	local at = SLOTS[slot]
 	local zoom = if compact then COMPACT else 1
-	local middle = if compact then 0.38 else 0.46 -- plus haut sur téléphone : le joystick est juste en dessous
+	local middle = if compact then 0.37 else 0.46 -- plus haut sur téléphone : le joystick est juste en dessous
 	-- Une ligne du menu, large comme un bouton ; une tuile n'en prend qu'un côté.
 	local line = Instance.new("Frame")
 	line.Name = slot
