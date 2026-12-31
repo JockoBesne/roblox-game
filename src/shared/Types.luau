@@ -68,7 +68,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
 --                                    clé par emplacement, Util/Equipped.EMOTE_SLOTS), EmoteSlots (number :
 --                                    emplacements d'emotes ouverts, 3 à 5), XP
---                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
+--                                    (number), Level (number), BestScore (number), BestWave (number), Settings (string : JSON, Util/Settings.Data ; touches et
 --                                    volume du menu Réglages), CardBorder, BarBorder et AvatarBorder (number : niveau de la
 --                                    bordure choisie, 0 = celle de son niveau ; Util/Level.border). Voir Systems/PlayerData
 --                                    et Systems/Shop.
@@ -94,7 +94,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --   Hub et partie, sur chaque Player : DailyGift (string : JSON, DailyRules.Gift { Streak, Last } ; cadeau prêt si
 --                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
 --                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
---                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
+--                                    l'ordre de Daily.difficulties). Voir Systems/Daily. Weekly (string : JSON,
+--                                    DailyRules.Weekly { Week, Progress, Claimed }, défi de la semaine).
 --   Hub, sur chaque Player :         Chests (string : JSON, ChestRules.State), ChestsAllowed (boolean : hasard payant permis
 --                                    dans son pays). Voir Systems/Chests.
 --   Hub, sur chaque Player :         Pass (string : JSON, Shared/Pass.State ; passe de saison). Voir Systems/Pass.
@@ -151,7 +152,7 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- SetShowcase(slot: number, id: string) -- entier de 1 à 3 et Check.string ; succès débloqué, ou "" pour vider ; hub
 -- SetBorder(field: string, border: number) -- "CardBorder", "BarBorder" ou "AvatarBorder" ; niveau de Level.borders atteint, ou 0 ; hub
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
--- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
+-- ClaimChallenge(slot: number) -- entier de 1 à 3 (défi du jour) ou 4 (défi de la semaine), réussi, pas encore récupéré ; hub
 -- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub
 -- OpenChest(id: string)     -- Check.string ; coffre en pièces, joueur autorisé (ChestsAllowed), limite du jour ; hub
 -- ClaimPass(tier: number, gold: boolean) -- entier de 1 à Pass.tiers et booléen ; case prête ; hub

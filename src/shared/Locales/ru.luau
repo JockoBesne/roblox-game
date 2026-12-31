@@ -417,7 +417,6 @@ return {
 	["ShopNotEnough"] = "НЕ ХВАТАЕТ МОНЕТ",
 	["ShopEquip"] = "НАДЕТЬ",
 	["ShopUnequip"] = "СНЯТЬ",
-	["ShopStateBuy"] = "Купить",
 	["ShopStateOwned"] = "Куплено",
 	["ShopStateEquipped"] = "Надето",
 	["ShopCategories.Trails"] = "СЛЕДЫ",
@@ -717,6 +716,9 @@ return {
 
 	["Group.Join"] = "ВСТУПИ В ГРУППУ",
 	["Group.Bonus"] = "+%d%% МОНЕТ",
+	["Almost.Record"] = "ПОЧТИ! Волн до рекорда: %d",
+	["Almost.Arena"] = "ПОЧТИ! Волн до следующей арены: %d",
+	["Almost.Next"] = "Следующая цель: волна %d",
 	["Invite.Button"] = "ПОЗВАТЬ ДРУЗЕЙ",
 	["Invite.Bonus"] = "+%d%% ОПЫТА",
 
@@ -993,4 +995,15 @@ return {
 	["DailyChallenges.Combo30.description"] = "Набери комбо 30",
 	["DailyChallenges.Figures40.description"] = "Сделай 40 трюков",
 	["DailyChallenges.Win1.description"] = "Выиграй Кубок",
+	["Daily.Weekly"] = "ЗАДАНИЕ НЕДЕЛИ",
+	["Daily.WeeklyReset"] = "Осталось %d д %02d ч",
+	["WeeklyChallenges.Week_Grazes.description"] = "Увернись от 400 мячей",
+	["WeeklyChallenges.Week_Figures.description"] = "Выполни 120 трюков",
+	["WeeklyChallenges.Week_Cups.description"] = "Сыграй 12 Кубков",
+	["WeeklyChallenges.Week_Cards.description"] = "Возьми 40 бонусных карт",
+	["WeeklyChallenges.Week_Wins.description"] = "Выиграй 3 Кубка",
+	["Trophies.Weekender.name"] = "Игрок выходных",
+	["Trophies.Weekender.description"] = "Выполни 1 задание недели",
+	["Trophies.WeekWarrior.name"] = "Воин недели",
+	["Trophies.WeekWarrior.description"] = "Выполни 4 задания недели",
 } :: { [string]: string }

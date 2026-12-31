@@ -415,7 +415,6 @@ return {
 	["ShopNotEnough"] = "コイン不足",
 	["ShopEquip"] = "装備",
 	["ShopUnequip"] = "外す",
-	["ShopStateBuy"] = "購入",
 	["ShopStateOwned"] = "所持",
 	["ShopStateEquipped"] = "装備中",
 	["ShopCategories.Trails"] = "トレイル",
@@ -715,6 +714,9 @@ return {
 
 	["Group.Join"] = "グループに参加",
 	["Group.Bonus"] = "コイン +%d%%",
+	["Almost.Record"] = "おしい！自己ベストまでのウェーブ数：%d",
+	["Almost.Arena"] = "おしい！次のアリーナまでのウェーブ数：%d",
+	["Almost.Next"] = "次の目標：ウェーブ%d",
 	["Invite.Button"] = "フレンドを招待",
 	["Invite.Bonus"] = "XP +%d%%",
 
@@ -991,4 +993,15 @@ return {
 	["DailyChallenges.Combo30.description"] = "30コンボを達成",
 	["DailyChallenges.Figures40.description"] = "トリックを40回決める",
 	["DailyChallenges.Win1.description"] = "カップで優勝",
+	["Daily.Weekly"] = "今週のチャレンジ",
+	["Daily.WeeklyReset"] = "残り%d日%02d時間",
+	["WeeklyChallenges.Week_Grazes.description"] = "ボールを400回よける",
+	["WeeklyChallenges.Week_Figures.description"] = "技を120回決める",
+	["WeeklyChallenges.Week_Cups.description"] = "カップを12回プレイ",
+	["WeeklyChallenges.Week_Cards.description"] = "ボーナスカードを40枚取る",
+	["WeeklyChallenges.Week_Wins.description"] = "カップで3回勝つ",
+	["Trophies.Weekender.name"] = "週末プレイヤー",
+	["Trophies.Weekender.description"] = "週間チャレンジを1回達成",
+	["Trophies.WeekWarrior.name"] = "週の戦士",
+	["Trophies.WeekWarrior.description"] = "週間チャレンジを4回達成",
 } :: { [string]: string }

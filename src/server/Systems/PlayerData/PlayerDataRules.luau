@@ -74,6 +74,7 @@ export type Data = {
 	Totals: RunStatsRules.Counts, -- cumul de toutes les Coupes finies depuis le 22/12/2026 (onglet STATS)
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
+	Weekly: DailyRules.Weekly, -- défi de la semaine (Systems/Daily)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
 	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
@@ -124,6 +125,7 @@ function PlayerDataRules.template(): Data
 		Totals = RunStatsRules.empty(),
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
+		Weekly = DailyRules.emptyWeekly(),
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
 		Receipts = {},

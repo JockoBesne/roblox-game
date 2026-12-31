@@ -415,7 +415,6 @@ return {
 	["ShopNotEnough"] = "金币不足",
 	["ShopEquip"] = "装备",
 	["ShopUnequip"] = "卸下",
-	["ShopStateBuy"] = "购买",
 	["ShopStateOwned"] = "已拥有",
 	["ShopStateEquipped"] = "已装备",
 	["ShopCategories.Trails"] = "轨迹",
@@ -715,6 +714,9 @@ return {
 
 	["Group.Join"] = "加入群组",
 	["Group.Bonus"] = "金币 +%d%%",
+	["Almost.Record"] = "就差一点！距离你的纪录还差波数：%d",
+	["Almost.Arena"] = "就差一点！距离下一个竞技场还差波数：%d",
+	["Almost.Next"] = "下一个目标：第%d波",
 	["Invite.Button"] = "邀请好友",
 	["Invite.Bonus"] = "经验 +%d%%",
 
@@ -991,4 +993,15 @@ return {
 	["DailyChallenges.Combo30.description"] = "达成30连击",
 	["DailyChallenges.Figures40.description"] = "完成40次特技",
 	["DailyChallenges.Win1.description"] = "赢得一场杯赛",
+	["Daily.Weekly"] = "每周挑战",
+	["Daily.WeeklyReset"] = "剩余%d天%02d小时",
+	["WeeklyChallenges.Week_Grazes.description"] = "躲开400个球",
+	["WeeklyChallenges.Week_Figures.description"] = "完成120个特技",
+	["WeeklyChallenges.Week_Cups.description"] = "参加12场杯赛",
+	["WeeklyChallenges.Week_Cards.description"] = "选取40张加成卡",
+	["WeeklyChallenges.Week_Wins.description"] = "赢得3场杯赛",
+	["Trophies.Weekender.name"] = "周末达人",
+	["Trophies.Weekender.description"] = "完成1个每周挑战",
+	["Trophies.WeekWarrior.name"] = "本周勇士",
+	["Trophies.WeekWarrior.description"] = "完成4个每周挑战",
 } :: { [string]: string }

@@ -405,7 +405,6 @@ return {
 	["ShopNotEnough"] = "FALTAM MOEDAS",
 	["ShopEquip"] = "EQUIPAR",
 	["ShopUnequip"] = "REMOVER",
-	["ShopStateBuy"] = "Comprar",
 	["ShopStateOwned"] = "Obtido",
 	["ShopStateEquipped"] = "Equipado",
 
@@ -694,6 +693,9 @@ return {
 
 	["Group.Join"] = "ENTRE NO GRUPO",
 	["Group.Bonus"] = "+%d%% DE MOEDAS",
+	["Almost.Record"] = "QUASE! Ondas até seu recorde: %d",
+	["Almost.Arena"] = "QUASE! Ondas até a próxima arena: %d",
+	["Almost.Next"] = "Próximo objetivo: onda %d",
 	["Invite.Button"] = "CONVIDAR AMIGOS",
 	["Invite.Bonus"] = "+%d%% DE XP",
 
@@ -972,4 +974,15 @@ return {
 	["Pass.Open"] = "PASSE",
 	["Pass.Tabs.Track"] = "PASSE",
 	["Trophies.Day7.name"] = "Dia 7",
+	["Daily.Weekly"] = "DESAFIO DA SEMANA",
+	["Daily.WeeklyReset"] = "Faltam %d d %02d h",
+	["WeeklyChallenges.Week_Grazes.description"] = "Desvie de 400 bolas",
+	["WeeklyChallenges.Week_Figures.description"] = "Faça 120 manobras",
+	["WeeklyChallenges.Week_Cups.description"] = "Jogue 12 Copas",
+	["WeeklyChallenges.Week_Cards.description"] = "Pegue 40 cartas bônus",
+	["WeeklyChallenges.Week_Wins.description"] = "Vença 3 Copas",
+	["Trophies.Weekender.name"] = "Fim de semana",
+	["Trophies.Weekender.description"] = "Complete 1 desafio semanal",
+	["Trophies.WeekWarrior.name"] = "Guerreiro da semana",
+	["Trophies.WeekWarrior.description"] = "Complete 4 desafios semanais",
 } :: { [string]: string }

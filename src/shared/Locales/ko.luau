@@ -414,7 +414,6 @@ return {
 	["ShopNotEnough"] = "코인 부족",
 	["ShopEquip"] = "장착",
 	["ShopUnequip"] = "해제",
-	["ShopStateBuy"] = "구매",
 	["ShopStateOwned"] = "보유",
 	["ShopStateEquipped"] = "장착됨",
 	["ShopCategories.Trails"] = "트레일",
@@ -714,6 +713,9 @@ return {
 
 	["Group.Join"] = "그룹 가입하기",
 	["Group.Bonus"] = "코인 +%d%%",
+	["Almost.Record"] = "아깝다! 최고 기록까지 남은 웨이브: %d",
+	["Almost.Arena"] = "아깝다! 다음 경기장까지 남은 웨이브: %d",
+	["Almost.Next"] = "다음 목표: 웨이브 %d",
 	["Invite.Button"] = "친구 초대",
 	["Invite.Bonus"] = "XP +%d%%",
 
@@ -990,4 +992,15 @@ return {
 	["DailyChallenges.Combo30.description"] = "콤보 30 달성",
 	["DailyChallenges.Figures40.description"] = "트릭 40번 성공",
 	["DailyChallenges.Win1.description"] = "컵 우승하기",
+	["Daily.Weekly"] = "주간 도전",
+	["Daily.WeeklyReset"] = "%d일 %02d시간 남음",
+	["WeeklyChallenges.Week_Grazes.description"] = "공 400개 피하기",
+	["WeeklyChallenges.Week_Figures.description"] = "묘기 120번 성공",
+	["WeeklyChallenges.Week_Cups.description"] = "컵 12번 플레이",
+	["WeeklyChallenges.Week_Cards.description"] = "보너스 카드 40장 선택",
+	["WeeklyChallenges.Week_Wins.description"] = "컵 3번 우승",
+	["Trophies.Weekender.name"] = "주말 용사",
+	["Trophies.Weekender.description"] = "주간 도전 1개 완료",
+	["Trophies.WeekWarrior.name"] = "이 주의 전사",
+	["Trophies.WeekWarrior.description"] = "주간 도전 4개 완료",
 } :: { [string]: string }

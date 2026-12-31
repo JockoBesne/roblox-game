@@ -407,7 +407,6 @@ return {
 	["ShopNotEnough"] = "ZU WENIG MÜNZEN",
 	["ShopEquip"] = "AUSRÜSTEN",
 	["ShopUnequip"] = "ABLEGEN",
-	["ShopStateBuy"] = "Kaufen",
 	["ShopStateOwned"] = "Im Besitz",
 	["ShopStateEquipped"] = "Ausgerüstet",
 	["ShopCategories.Trails"] = "SPUREN",
@@ -707,6 +706,9 @@ return {
 
 	["Group.Join"] = "GRUPPE BEITRETEN",
 	["Group.Bonus"] = "+%d %% MÜNZEN",
+	["Almost.Record"] = "SO KNAPP! Wellen bis zu deinem Rekord: %d",
+	["Almost.Arena"] = "SO KNAPP! Wellen bis zur nächsten Arena: %d",
+	["Almost.Next"] = "Nächstes Ziel: Welle %d",
 	["Invite.Button"] = "FREUNDE EINLADEN",
 	["Invite.Bonus"] = "+%d %% XP",
 
@@ -983,4 +985,15 @@ return {
 	["DailyChallenges.Combo30.description"] = "Schaffe eine 30er-Combo",
 	["DailyChallenges.Figures40.description"] = "Schaffe 40 Tricks",
 	["DailyChallenges.Win1.description"] = "Gewinne einen Cup",
+	["Daily.Weekly"] = "WOCHENAUFGABE",
+	["Daily.WeeklyReset"] = "Noch %d T %02d Std",
+	["WeeklyChallenges.Week_Grazes.description"] = "Weiche 400 Bällen aus",
+	["WeeklyChallenges.Week_Figures.description"] = "Lande 120 Tricks",
+	["WeeklyChallenges.Week_Cups.description"] = "Spiele 12 Cups",
+	["WeeklyChallenges.Week_Cards.description"] = "Wähle 40 Bonuskarten",
+	["WeeklyChallenges.Week_Wins.description"] = "Gewinne 3 Cups",
+	["Trophies.Weekender.name"] = "Wochenendheld",
+	["Trophies.Weekender.description"] = "Schließe 1 Wochenaufgabe ab",
+	["Trophies.WeekWarrior.name"] = "Wochenkrieger",
+	["Trophies.WeekWarrior.description"] = "Schließe 4 Wochenaufgaben ab",
 } :: { [string]: string }

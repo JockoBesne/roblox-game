@@ -245,7 +245,6 @@ return {
 	ShopNotEnough = "NOT ENOUGH COINS",
 	ShopEquip = "EQUIP",
 	ShopUnequip = "UNEQUIP",
-	ShopStateBuy = "Buy",
 	ShopStateOwned = "Owned",
 	ShopStateEquipped = "Equipped",
 	ShopCategories = {
@@ -628,6 +627,8 @@ return {
 		Running = "IN PROGRESS",
 		Done = "CLAIMED",
 		Hint = "Every wave you survive also gives %d star for your pass!",
+		Weekly = "WEEKLY CHALLENGE",
+		WeeklyReset = "%dd %02dh left",
 	},
 
 	-- Hub : cadeau de connexion (Controllers/GiftMenu)
@@ -694,6 +695,11 @@ return {
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+	Almost = {
+		Record = "SO CLOSE! Waves to your record: %d",
+		Arena = "SO CLOSE! Waves to the next arena: %d",
+		Next = "Next goal: wave %d",
+	},
 	Invite = { Button = "INVITE FRIENDS", Bonus = "+%d%% XP" },
 
 	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.

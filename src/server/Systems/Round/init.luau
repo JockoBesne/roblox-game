@@ -127,6 +127,30 @@ local function showArena(theme: string)
 	applyAmbiance(nextArena)
 end
 
+-- Volcan de l'Inferno : la cinématique s'ouvre dessus. Copie de ses maillages dans ReplicatedStorage.NextDecor pendant
+-- l'arène d'avant : le client les télécharge d'avance (Controllers/Cinematic), sinon ils apparaîtraient en plein plan.
+local function sendNextDecor(nextTheme: string?)
+	local old = ReplicatedStorage:FindFirstChild("NextDecor")
+	if old then
+		old:Destroy()
+	end
+	local store = ServerStorage:FindFirstChild("Arenas")
+	local arena = store and nextTheme and store:FindFirstChild(nextTheme)
+	local decor = arena and arena:FindFirstChild("Decor")
+	local volcano = decor and decor:FindFirstChild("Volcan")
+	if not volcano then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "NextDecor"
+	for _, part in volcano:GetChildren() do
+		if part:IsA("MeshPart") then
+			part:Clone().Parent = folder
+		end
+	end
+	folder.Parent = ReplicatedStorage
+end
+
 local pulls: { Tween } = {} -- montées en cours vers le trou noir
 
 -- Les joueurs montent vers le trou noir, au-dessus du centre de l'arène.
@@ -229,6 +253,7 @@ local function onPhaseChanged(previous: RoundRules.State)
 	elseif state.phase == "Reveal" then
 		cancelPulls() -- trou noir écourté par le menu admin : la montée ne reprend pas les joueurs
 		showArena(Config.Arena.Order[state.arena])
+		sendNextDecor(Config.Arena.Order[state.arena + 1])
 		for _, player in Players:GetPlayers() do
 			-- Posé encore figé, relâché un peu plus tard : le sol de la nouvelle arène a le temps d'arriver chez
 			-- le joueur (sinon il tombe à travers). Relâché même sans point de départ.

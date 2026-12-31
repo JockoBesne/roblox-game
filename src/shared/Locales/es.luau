@@ -409,7 +409,6 @@ return {
 	["ShopNotEnough"] = "FALTAN MONEDAS",
 	["ShopEquip"] = "EQUIPAR",
 	["ShopUnequip"] = "QUITAR",
-	["ShopStateBuy"] = "Comprar",
 	["ShopStateOwned"] = "Obtenido",
 	["ShopStateEquipped"] = "Equipado",
 
@@ -698,6 +697,9 @@ return {
 
 	["Group.Join"] = "ÚNETE AL GRUPO",
 	["Group.Bonus"] = "+%d %% DE MONEDAS",
+	["Almost.Record"] = "¡CASI! Oleadas hasta tu récord: %d",
+	["Almost.Arena"] = "¡CASI! Oleadas hasta la siguiente arena: %d",
+	["Almost.Next"] = "Próximo objetivo: oleada %d",
 	["Invite.Button"] = "INVITA AMIGOS",
 	["Invite.Bonus"] = "+%d %% DE XP",
 
@@ -978,4 +980,15 @@ return {
 	["Pass.Open"] = "PASE",
 	["Pass.Tabs.Track"] = "PASE",
 	["Trophies.Day7.name"] = "Día 7",
+	["Daily.Weekly"] = "DESAFÍO SEMANAL",
+	["Daily.WeeklyReset"] = "Quedan %d d %02d h",
+	["WeeklyChallenges.Week_Grazes.description"] = "Esquiva 400 pelotas",
+	["WeeklyChallenges.Week_Figures.description"] = "Haz 120 trucos",
+	["WeeklyChallenges.Week_Cups.description"] = "Juega 12 Copas",
+	["WeeklyChallenges.Week_Cards.description"] = "Elige 40 cartas de mejora",
+	["WeeklyChallenges.Week_Wins.description"] = "Gana 3 Copas",
+	["Trophies.Weekender.name"] = "Finde de juego",
+	["Trophies.Weekender.description"] = "Completa 1 desafío semanal",
+	["Trophies.WeekWarrior.name"] = "Guerrero semanal",
+	["Trophies.WeekWarrior.description"] = "Completa 4 desafíos semanales",
 } :: { [string]: string }

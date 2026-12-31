@@ -406,7 +406,6 @@ return {
 	["ShopNotEnough"] = "MONETE INSUFFICIENTI",
 	["ShopEquip"] = "EQUIPAGGIA",
 	["ShopUnequip"] = "RIMUOVI",
-	["ShopStateBuy"] = "Compra",
 	["ShopStateOwned"] = "Ottenuto",
 	["ShopStateEquipped"] = "Equipaggiato",
 	["ShopCategories.Trails"] = "SCIE",
@@ -706,6 +705,9 @@ return {
 
 	["Group.Join"] = "UNISCITI AL GRUPPO",
 	["Group.Bonus"] = "+%d%% MONETE",
+	["Almost.Record"] = "CI SEI QUASI! Ondate al tuo record: %d",
+	["Almost.Arena"] = "CI SEI QUASI! Ondate alla prossima arena: %d",
+	["Almost.Next"] = "Prossimo obiettivo: ondata %d",
 	["Invite.Button"] = "INVITA AMICI",
 	["Invite.Bonus"] = "+%d%% XP",
 
@@ -982,4 +984,15 @@ return {
 	["DailyChallenges.Combo30.description"] = "Fai una combo da 30",
 	["DailyChallenges.Figures40.description"] = "Esegui 40 acrobazie",
 	["DailyChallenges.Win1.description"] = "Vinci una Coppa",
+	["Daily.Weekly"] = "SFIDA DELLA SETTIMANA",
+	["Daily.WeeklyReset"] = "Ancora %d g %02d h",
+	["WeeklyChallenges.Week_Grazes.description"] = "Schiva 400 palle",
+	["WeeklyChallenges.Week_Figures.description"] = "Esegui 120 acrobazie",
+	["WeeklyChallenges.Week_Cups.description"] = "Gioca 12 Coppe",
+	["WeeklyChallenges.Week_Cards.description"] = "Prendi 40 carte bonus",
+	["WeeklyChallenges.Week_Wins.description"] = "Vinci 3 Coppe",
+	["Trophies.Weekender.name"] = "Fine settimana",
+	["Trophies.Weekender.description"] = "Completa 1 sfida settimanale",
+	["Trophies.WeekWarrior.name"] = "Guerriero settimanale",
+	["Trophies.WeekWarrior.description"] = "Completa 4 sfide settimanali",
 } :: { [string]: string }

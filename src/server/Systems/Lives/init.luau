@@ -191,6 +191,37 @@ function Lives.hit(player: Player): boolean
 end
 
 -- Bonus Vie en plus : +1 cœur, jamais au-dessus de Config.Lives.Max.
+-- Mort sans balle (réinitialisation du personnage) pendant une vague : un cœur de moins, sinon c'est une échappatoire.
+-- Ni bouclier, ni invincibilité, ni seconde chance : le joueur l'a choisi.
+local function forfeit(player: Player)
+	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) or AdminState.god[player] then
+		return
+	end
+	local lives = math.max(number(player, "Lives") - 1, 0)
+	player:SetAttribute("Lives", lives)
+	if lives == 0 then
+		Round.eliminate(player)
+	else
+		startRecovery(player, workspace:GetServerTimeNow())
+	end
+	Lives.hitTaken.fire(player, "Life")
+end
+
+local function watchDeath(player: Player)
+	local function onCharacter(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid and humanoid:IsA("Humanoid") then
+			humanoid.Died:Connect(function()
+				forfeit(player)
+			end)
+		end
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+end
+
 function Lives.addLife(player: Player)
 	local lives = math.min(number(player, "Lives") + 1, Config.Lives.Max)
 	player:SetAttribute("Lives", lives)
@@ -228,6 +259,7 @@ function Lives.init()
 		resetForRound(player)
 		player:SetAttribute("Lives", 0) -- pas encore dans une manche
 		task.spawn(checkGroup, player)
+		watchDeath(player)
 	end
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	for _, player in Players:GetPlayers() do

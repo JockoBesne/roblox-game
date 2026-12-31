@@ -16,4 +16,5 @@ return {
 	DailyChallenges = Daily.challenges,
 	News = WhatsNew.updates,
 	ComingSoon = WhatsNew.soon,
+	WeeklyChallenges = Daily.weekly,
 } :: { [string]: { [any]: any } }

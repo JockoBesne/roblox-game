@@ -415,7 +415,6 @@ return {
 	["ShopNotEnough"] = "عملات غير كافية",
 	["ShopEquip"] = "تجهيز",
 	["ShopUnequip"] = "إزالة",
-	["ShopStateBuy"] = "شراء",
 	["ShopStateOwned"] = "مملوك",
 	["ShopStateEquipped"] = "مجهّز",
 	["ShopCategories.Trails"] = "الذيول",
@@ -715,6 +714,9 @@ return {
 
 	["Group.Join"] = "انضم إلى المجموعة",
 	["Group.Bonus"] = "+%d%% عملات",
+	["Almost.Record"] = "اقتربت! موجات حتى رقمك القياسي: %d",
+	["Almost.Arena"] = "اقتربت! موجات حتى الساحة التالية: %d",
+	["Almost.Next"] = "الهدف التالي: الموجة %d",
 	["Invite.Button"] = "ادعُ أصدقاءك",
 	["Invite.Bonus"] = "+%d%% XP",
 
@@ -991,4 +993,15 @@ return {
 	["DailyChallenges.Combo30.description"] = "حقق كومبو 30",
 	["DailyChallenges.Figures40.description"] = "نفّذ 40 حركة",
 	["DailyChallenges.Win1.description"] = "افز بكأس",
+	["Daily.Weekly"] = "تحدي الأسبوع",
+	["Daily.WeeklyReset"] = "المتبقي %d يوم %02d ساعة",
+	["WeeklyChallenges.Week_Grazes.description"] = "تفادَ 400 كرة",
+	["WeeklyChallenges.Week_Figures.description"] = "نفّذ 120 حركة",
+	["WeeklyChallenges.Week_Cups.description"] = "العب 12 كأسًا",
+	["WeeklyChallenges.Week_Cards.description"] = "اختر 40 بطاقة مكافأة",
+	["WeeklyChallenges.Week_Wins.description"] = "افز بـ 3 كؤوس",
+	["Trophies.Weekender.name"] = "بطل العطلة",
+	["Trophies.Weekender.description"] = "أكمل تحديًا أسبوعيًا واحدًا",
+	["Trophies.WeekWarrior.name"] = "محارب الأسبوع",
+	["Trophies.WeekWarrior.description"] = "أكمل 4 تحديات أسبوعية",
 } :: { [string]: string }
