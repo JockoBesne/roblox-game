@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
+local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
@@ -19,6 +20,7 @@ local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local PassArt = require(script.Parent.PassArt)
 local Reward = require(script.Parent.Reward)
+local Shop = require(script.Parent.Shop)
 local TweenService = game:GetService("TweenService")
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
@@ -265,14 +267,29 @@ function GiftMenu.start()
 			return
 		end
 		local won = result.S == "Ok"
+		local item = if won and result.I then Catalog.byId[result.I] else nil -- sinon, des pièces
 		input.Text = ""
-		input.PlaceholderText = if won
-			then string.format(T.CodeOk, result.C)
+		input.PlaceholderText = if item
+			then Cartoon.upper(item.name)
+			elseif won then string.format(T.CodeOk, result.C)
 			elseif result.S == "Used" then T.CodeUsed
+			elseif result.S == "Owned" then Cartoon.upper(Texts.ShopStateOwned)
+			elseif result.S == "Retry" then T.CodeRetry
 			else T.CodeUnknown
 		input.PlaceholderColor3 = if won then Cartoon.YELLOW[1] else Cartoon.RED[1]
 		if won then
-			Reward.show(fx, send, counter, { coins = result.C })
+			Reward.show(fx, send, counter, {
+				coins = result.C,
+				item = if item
+					then {
+						name = item.name,
+						sprite = if item.rarity == "Legendary" or item.rarity == "Mythic"
+							then XPBar.CROWN
+							else XPBar.STAR,
+						colors = Shop.RARITY[item.rarity],
+					}
+					else nil,
+			})
 		else -- la case dit non
 			field.Rotation = -3
 			TweenService:Create(field, TweenInfo.new(0.45, Enum.EasingStyle.Elastic), { Rotation = 0 }):Play()

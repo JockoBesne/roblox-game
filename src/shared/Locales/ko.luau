@@ -1007,4 +1007,5 @@ return {
 	["Gift.CodeOk"] = "+%d 코인!",
 	["Gift.CodeUsed"] = "이미 사용함",
 	["Gift.CodeUnknown"] = "알 수 없는 코드",
+	["Gift.CodeRetry"] = "나중에 다시 시도하세요",
 } :: { [string]: string }

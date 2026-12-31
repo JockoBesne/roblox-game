@@ -695,6 +695,7 @@ return {
 		CodeOk = "+%d COINS!",
 		CodeUsed = "ALREADY USED",
 		CodeUnknown = "UNKNOWN CODE",
+		CodeRetry = "TRY AGAIN LATER",
 	},
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)

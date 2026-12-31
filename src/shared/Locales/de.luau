@@ -1000,4 +1000,5 @@ return {
 	["Gift.CodeOk"] = "+%d MÜNZEN!",
 	["Gift.CodeUsed"] = "SCHON BENUTZT",
 	["Gift.CodeUnknown"] = "UNBEKANNTER CODE",
+	["Gift.CodeRetry"] = "SPÄTER ERNEUT VERSUCHEN",
 } :: { [string]: string }

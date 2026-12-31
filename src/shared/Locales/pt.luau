@@ -989,4 +989,5 @@ return {
 	["Gift.CodeOk"] = "+%d MOEDAS!",
 	["Gift.CodeUsed"] = "JÁ USADO",
 	["Gift.CodeUnknown"] = "CÓDIGO DESCONHECIDO",
+	["Gift.CodeRetry"] = "TENTE MAIS TARDE",
 } :: { [string]: string }
