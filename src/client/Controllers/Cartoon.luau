@@ -209,6 +209,11 @@ function Cartoon.button(parent: Instance, name: string, value: string, pair: Pai
 	l.Position = UDim2.fromScale(0.5, 0.44) -- un peu haut : la bande du relief est en bas
 	l.Size = UDim2.fromScale(0.86, 0.56)
 	Juice.button(b) -- s'enfonce, rebondit, s'éclaire
+	if value == "X" then -- croix d'une fenêtre : assez grande pour un doigt, même sur le plus petit téléphone
+		local limit = Instance.new("UISizeConstraint")
+		limit.MinSize = Vector2.new(40, 40)
+		limit.Parent = b
+	end
 	return b
 end
 
