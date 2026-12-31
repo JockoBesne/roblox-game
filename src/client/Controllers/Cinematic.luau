@@ -10,6 +10,7 @@
 -- la direction où on la laisse. En Scriptable, elle se recalait d'un coup derrière le personnage à la fin.
 -- Réglage « Effets de caméra » à 0 : pas de cinématique.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -290,7 +291,20 @@ local function onRoundChanged()
 	end
 end
 
+-- Décor de la prochaine arène, envoyé une arène à l'avance (Systems/Round) : prêt quand la caméra passe devant.
+local function preload(object: Instance)
+	if object.Name == "NextDecor" then
+		task.wait(1) -- ses pièces arrivent avec lui
+		ContentProvider:PreloadAsync({ object })
+	end
+end
+
 function Cinematic.start()
+	ReplicatedStorage.ChildAdded:Connect(preload)
+	local waiting = ReplicatedStorage:FindFirstChild("NextDecor")
+	if waiting then
+		task.spawn(preload, waiting)
+	end
 	Settings.changed.connect(function()
 		if active and Settings.get().CameraFx == 0 then
 			stop() -- réglages chargés (ou changés) après le début du survol

@@ -556,8 +556,8 @@ local settings: { [string]: any } = {
 	ClockTime = 0,
 	Brightness = 2,
 	ExposureCompensation = 0.1,
-	Ambient = Color3.fromRGB(150, 85, 70),
-	OutdoorAmbient = Color3.fromRGB(170, 95, 75),
+	Ambient = Color3.new(0.85, 0.62, 0.55), -- assez clair en qualité graphique minimale, où Roblox n'affiche plus les lampes
+	OutdoorAmbient = Color3.new(0.88, 0.64, 0.56),
 	EnvironmentDiffuseScale = 0.6,
 	EnvironmentSpecularScale = 0.3,
 }
