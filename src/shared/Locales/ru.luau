@@ -1006,4 +1006,8 @@ return {
 	["Trophies.Weekender.description"] = "Выполни 1 задание недели",
 	["Trophies.WeekWarrior.name"] = "Воин недели",
 	["Trophies.WeekWarrior.description"] = "Выполни 4 задания недели",
+	["Gift.Code"] = "ПОДАРОЧНЫЙ КОД",
+	["Gift.CodeOk"] = "+%d МОНЕТ!",
+	["Gift.CodeUsed"] = "УЖЕ ИСПОЛЬЗОВАН",
+	["Gift.CodeUnknown"] = "НЕИЗВЕСТНЫЙ КОД",
 } :: { [string]: string }

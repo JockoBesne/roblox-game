@@ -1004,4 +1004,8 @@ return {
 	["Trophies.Weekender.description"] = "أكمل تحديًا أسبوعيًا واحدًا",
 	["Trophies.WeekWarrior.name"] = "محارب الأسبوع",
 	["Trophies.WeekWarrior.description"] = "أكمل 4 تحديات أسبوعية",
+	["Gift.Code"] = "رمز الهدية",
+	["Gift.CodeOk"] = "+%d عملة!",
+	["Gift.CodeUsed"] = "مستخدم من قبل",
+	["Gift.CodeUnknown"] = "رمز غير معروف",
 } :: { [string]: string }

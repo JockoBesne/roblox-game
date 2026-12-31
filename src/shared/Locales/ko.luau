@@ -1003,4 +1003,8 @@ return {
 	["Trophies.Weekender.description"] = "주간 도전 1개 완료",
 	["Trophies.WeekWarrior.name"] = "이 주의 전사",
 	["Trophies.WeekWarrior.description"] = "주간 도전 4개 완료",
+	["Gift.Code"] = "선물 코드",
+	["Gift.CodeOk"] = "+%d 코인!",
+	["Gift.CodeUsed"] = "이미 사용함",
+	["Gift.CodeUnknown"] = "알 수 없는 코드",
 } :: { [string]: string }

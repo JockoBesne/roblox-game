@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local ChestRules = require(script.Parent.Parent.Chests.ChestRules)
+local CodeRules = require(script.Parent.Parent.Codes.CodeRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
@@ -75,6 +76,7 @@ export type Data = {
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
 	Weekly: DailyRules.Weekly, -- défi de la semaine (Systems/Daily)
+	Codes: { [string]: boolean }, -- codes cadeaux déjà utilisés (Systems/Codes)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
 	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
@@ -126,6 +128,7 @@ function PlayerDataRules.template(): Data
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
 		Weekly = DailyRules.emptyWeekly(),
+		Codes = {},
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
 		Receipts = {},
@@ -179,6 +182,7 @@ function PlayerDataRules.sanitize(data: Data)
 	raw.Totals = RunStatsRules.clean(raw.Totals)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
+	CodeRules.sanitize(raw)
 	PassRules.sanitize(raw)
 	TrainingRules.sanitize(raw)
 	-- Déjà passé par l'AFK FARM : la visite des portails (Controllers/PortalTour) n'a plus rien à lui apprendre.

@@ -988,4 +988,8 @@ return {
 	["Trophies.Weekender.description"] = "Réussir 1 défi de la semaine",
 	["Trophies.WeekWarrior.name"] = "Guerrier de la semaine",
 	["Trophies.WeekWarrior.description"] = "Réussir 4 défis de la semaine",
+	["Gift.Code"] = "CODE CADEAU",
+	["Gift.CodeOk"] = "+%d PIÈCES !",
+	["Gift.CodeUsed"] = "DÉJÀ UTILISÉ",
+	["Gift.CodeUnknown"] = "CODE INCONNU",
 } :: { [string]: string }
