@@ -716,6 +716,8 @@ return {
 
 	["Group.Join"] = "ВСТУПИ В ГРУППУ",
 	["Group.Bonus"] = "+%d%% МОНЕТ",
+	["Invite.Button"] = "ПОЗВАТЬ ДРУЗЕЙ",
+	["Invite.Bonus"] = "+%d%% ОПЫТА",
 
 	["InfoPanel.Out"] = "AURA DODGE УЖЕ ВЫШЛА!",
 	["InfoPanel.OutLine"] = "5 арен. 25 волн. 1 корона.",

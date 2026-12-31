@@ -713,6 +713,8 @@ return {
 
 	["Group.Join"] = "그룹 가입하기",
 	["Group.Bonus"] = "코인 +%d%%",
+	["Invite.Button"] = "친구 초대",
+	["Invite.Bonus"] = "XP +%d%%",
 
 	["InfoPanel.Out"] = "AURA DODGE 출시!",
 	["InfoPanel.OutLine"] = "아레나 5개. 웨이브 25개. 왕관은 단 1개.",

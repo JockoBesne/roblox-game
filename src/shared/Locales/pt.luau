@@ -693,6 +693,8 @@ return {
 
 	["Group.Join"] = "ENTRE NO GRUPO",
 	["Group.Bonus"] = "+%d%% DE MOEDAS",
+	["Invite.Button"] = "CONVIDAR AMIGOS",
+	["Invite.Bonus"] = "+%d%% DE XP",
 
 	["InfoPanel.Out"] = "AURA DODGE JÁ SAIU!",
 	["InfoPanel.OutLine"] = "5 arenas. 25 ondas. 1 coroa.",

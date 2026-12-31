@@ -46,6 +46,7 @@ export type Cup = {
 	newArena: boolean,
 	stats: RunStatsRules.Counts?,
 	crown: boolean?, -- dernier survivant ou vainqueur (Systems/Crown)
+	friend: boolean?, -- un ami Roblox sur le serveur (Systems/Friends)
 }
 
 export type Data = {
@@ -318,14 +319,20 @@ local function arenaOf(wave: number): number
 	return math.clamp(math.ceil(wave / Config.Round.WavesPerArena), 1, #Config.Arena.Order)
 end
 
+-- Bonus « un ami sur le serveur », à l'entier.
+function PlayerDataRules.withFriend(xp: number, friend: boolean?): number
+	return if friend then math.floor(xp * (1 + Config.Level.FriendBonus) + 1e-6) else xp
+end
+
 -- XP d'une Coupe finie à la vague `wave` : score × multiplicateur de l'arène atteinte (aussi montrée dans le récap
 -- de la partie, Systems/RunStats). Rien sans vague survécue : sinon mourir exprès puis « Rejouer » paierait.
-function PlayerDataRules.cupXP(wave: number, won: boolean, score: number): number
+function PlayerDataRules.cupXP(wave: number, won: boolean, score: number, friend: boolean?): number
 	if not won and wave <= 1 then
 		return 0
 	end
 	local level = Config.Level
-	return math.max(math.floor(score), 0) * (if won then level.WinMultiplier else level.ArenaMultiplier[arenaOf(wave)])
+	local multiplier = if won then level.WinMultiplier else level.ArenaMultiplier[arenaOf(wave)]
+	return PlayerDataRules.withFriend(math.max(math.floor(score), 0) * multiplier, friend)
 end
 
 -- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP, défis du jour et récap du
@@ -340,7 +347,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
 	local stats = RunStatsRules.clean(cup.stats)
 	RunStatsRules.addTo(data.Totals, stats)
-	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
+	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score, cup.friend)
 	local record = cup.score > data.BestScore
 	Level.gain(data, xp)
 	data.BestScore = math.max(data.BestScore, cup.score)

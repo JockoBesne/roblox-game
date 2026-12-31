@@ -706,6 +706,8 @@ return {
 
 	["Group.Join"] = "GRUPPE BEITRETEN",
 	["Group.Bonus"] = "+%d %% MÜNZEN",
+	["Invite.Button"] = "FREUNDE EINLADEN",
+	["Invite.Bonus"] = "+%d %% XP",
 
 	["InfoPanel.Out"] = "AURA DODGE IST DA!",
 	["InfoPanel.OutLine"] = "5 Arenen. 25 Wellen. 1 Krone.",

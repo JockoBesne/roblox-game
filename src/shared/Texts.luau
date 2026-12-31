@@ -672,6 +672,7 @@ return {
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+	Invite = { Button = "INVITE FRIENDS", Bonus = "+%d%% XP" },
 
 	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
 	InfoPanel = {
