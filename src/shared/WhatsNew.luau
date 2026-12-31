@@ -42,7 +42,7 @@ local items = {
 }
 
 local soon: { Soon } = {
-	{ id = "Ball", name = "NEW BALL", description = "And a new floor event", icon = "Ball", color = "Blue" },
+	{ id = "Ball", name = "NEW BALL", description = "One more to dodge", icon = "Ball", color = "Blue" },
 	{ id = "Skins", name = "BALL SKINS", description = "Coming to the shop", icon = "Shop", color = "Violet" },
 	{ id = "Season", name = "NEW PASS SEASON", description = "More rewards to unlock", icon = "Pass", color = "Green" },
 }

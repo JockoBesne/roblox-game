@@ -726,7 +726,7 @@ return {
 	["News.V1.lines.Gamepad.description"] = "Manette : tu peux bouger dès que ta carte est choisie",
 	["News.V1.lines.Previews.description"] = "Les aperçus de la boutique se chargent toujours",
 	["ComingSoon.Ball.name"] = "NOUVELLE BALLE",
-	["ComingSoon.Ball.description"] = "Et un nouvel évènement de sol",
+	["ComingSoon.Ball.description"] = "Une de plus à esquiver",
 	["ComingSoon.Skins.name"] = "SKINS DE BALLES",
 	["ComingSoon.Skins.description"] = "Bientôt dans la boutique",
 	["ComingSoon.Season.name"] = "NOUVELLE SAISON DU PASS",
