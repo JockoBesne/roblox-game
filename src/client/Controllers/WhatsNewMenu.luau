@@ -10,6 +10,7 @@ local LocalizationService = game:GetService("LocalizationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TeleportService = game:GetService("TeleportService")
+local UserInputService = game:GetService("UserInputService")
 
 local Arenas = require(script.Parent.Arenas)
 local Cartoon = require(script.Parent.Cartoon)
@@ -23,8 +24,10 @@ local Juice = require(script.Parent.Juice)
 local PassArt = require(script.Parent.PassArt)
 local Settings = require(script.Parent.Settings)
 local Shop = require(script.Parent.Shop)
+local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local WhatsNew = require(ReplicatedStorage.Shared.WhatsNew)
+local XPBar = require(script.Parent.XPBar)
 
 local T = Texts.WhatsNew
 local INFO = Texts.InfoPanel
@@ -33,7 +36,7 @@ local LEFT = Enum.TextXAlignment.Left
 
 type Tab = "News" | "Updates" | "Items" | "Events"
 local TABS: { { id: Tab, icon: string } } = {
-	{ id = "News", icon = "Star" },
+	{ id = "News", icon = "Feedback" },
 	{ id = "Updates", icon = "Ball" },
 	{ id = "Items", icon = "Shop" },
 	{ id = "Events", icon = "Flame" },
@@ -48,7 +51,11 @@ local SEEN = "WhatsNewSeen" -- réglage de téléportation : onglets déjà ouve
 
 local WhatsNewMenu = {
 	Place = "Hub", -- hub seulement (Shared/Bootstrap)
-	open = function() end, -- remplacée par start(), une fois la fenêtre construite
+	-- Remplacées par start(), une fois la fenêtre construite.
+	open = function() end,
+	unread = function(): number -- choses pas encore vues, tous onglets compris
+		return 0
+	end,
 }
 
 -- L'évènement réglé en direct : son état, les secondes avant son début et son nom.
@@ -102,6 +109,7 @@ function WhatsNewMenu.start()
 		task.wait()
 	end
 	local compact = workspace.CurrentCamera.ViewportSize.Y < 500 -- téléphone, comme les autres menus
+	local short = workspace.CurrentCamera.ViewportSize.Y < 720 -- petit écran d'ordinateur : lignes plus serrées
 	local radius = UDim.new(0, if compact then 10 else 18)
 	local inner = UDim.new(0, if compact then 7 else 13)
 	local stroke = if compact then 2 else 3
@@ -150,7 +158,7 @@ function WhatsNewMenu.start()
 
 	local headerH = if compact then 0.15 else 0.13
 	local header = Cartoon.header(window, headerH, corner)
-	HubButtons.title(header, "Feedback", T.Title, 0.305)
+	HubButtons.title(header, "Star", T.Title, 0.305) -- la même étoile que sur la bulle du panneau
 	local close = Cartoon.button(window, "Close", "X", Cartoon.RED, 30)
 	close.AnchorPoint = Vector2.new(0.5, 0.5)
 	close.SizeConstraint = Enum.SizeConstraint.RelativeYY
@@ -236,6 +244,16 @@ function WhatsNewMenu.start()
 		end
 		return f
 	end
+	-- Fond vivant d'un cadre : un halo doux, coupé à ses bords, et des étoiles qui scintillent. À poser avant son contenu.
+	local function shine(parent: Instance, x: number, y: number, size: number, fade: number)
+		local sky = PassArt.box(parent, "Sky")
+		sky.ClipsDescendants = true
+		sky.Size = UDim2.fromScale(1, 1)
+		PassArt.sprite(sky, "Glow", Cartoon.YELLOW, x, y, size).ImageTransparency = fade
+		if not GuiService.ReducedMotionEnabled then
+			Sparkles.twinkle(sky, if compact then 5 else 10, Cartoon.YELLOW, 1)
+		end
+	end
 	local function scroller(parent: Instance, name: string, gap: number): ScrollingFrame
 		local s = Instance.new("ScrollingFrame")
 		s.Name = name
@@ -304,6 +322,7 @@ function WhatsNewMenu.start()
 	local function drawNews()
 		local lw = 686
 		local main, inMain = panel(body, "Main", Cartoon.ROW, at, 0, 0, lw, H)
+		shine(main, 0.5, 0.7, 1.7, 0.72)
 		local count = #Config.Arena.Order
 		local step = (lw - 2 * GAP + 8) / count
 		for i = 1, count do
@@ -361,34 +380,38 @@ function WhatsNewMenu.start()
 	end
 
 	local function drawUpdates()
-		local lw = 286
-		local list = scroller(body, "Versions", if compact then 7 else 12)
-		at(list, 0, 0, lw, H)
-		for i, update in WhatsNew.updates do
-			local b = Cartoon.button(
-				list,
-				update.id,
-				update.name,
-				if i == version then Cartoon.BLUE else Cartoon.ROW,
-				26 * big
-			)
-			b.LayoutOrder = i
-			b.Size = UDim2.new(1, 0, 0, if compact then 44 else 68)
-			Juice.sound(b, "UiTab")
-			b.Activated:Connect(function()
-				version = i
-				local pad = GuiService.SelectedObject ~= nil
-				showTab("Updates")
-				if pad then -- manette : rester sur la version choisie (le bouton a été refait)
-					local again = body:FindFirstChild("Versions")
-					GuiService.SelectedObject = again and again:FindFirstChild(update.id) :: GuiObject?
-				end
-			end)
+		local alone = #WhatsNew.updates == 1 -- rien à choisir : la mise à jour prend toute la largeur
+		local lw = if alone then -GAP else 286
+		if not alone then
+			local list = scroller(body, "Versions", if compact then 7 else 12)
+			at(list, 0, 0, lw, H)
+			for i, update in WhatsNew.updates do
+				local b = Cartoon.button(
+					list,
+					update.id,
+					update.name,
+					if i == version then Cartoon.BLUE else Cartoon.ROW,
+					26 * big
+				)
+				b.LayoutOrder = i
+				b.Size = UDim2.new(1, 0, 0, if compact then 44 else 68)
+				Juice.sound(b, "UiTab")
+				b.Activated:Connect(function()
+					version = i
+					local pad = GuiService.SelectedObject ~= nil
+					showTab("Updates")
+					if pad then -- manette : rester sur la version choisie (le bouton a été refait)
+						local again = body:FindFirstChild("Versions")
+						GuiService.SelectedObject = again and again:FindFirstChild(update.id) :: GuiObject?
+					end
+				end)
+			end
 		end
 
 		local update = WhatsNew.updates[version]
 		local rw = W - lw - GAP
 		local main, inMain = panel(body, "Main", Cartoon.ROW, at, lw + GAP, 0, rw, H)
+		shine(main, 0.9, 0.1, 1.8, 0.75)
 		local day = dayText(update.day)
 		inMain(write(main, "Title", update.name, 48, GOLD, LEFT), 20, 10, rw * 0.58, 64)
 		inMain(write(main, "Day", day, 24, Cartoon.MUTED, Enum.TextXAlignment.Right), rw * 0.62, 20, rw * 0.35, 44)
@@ -397,12 +420,24 @@ function WhatsNewMenu.start()
 		for i, line in update.lines do
 			local row = PassArt.box(lines, line.id)
 			row.LayoutOrder = i
-			row.Size = UDim2.new(1, 0, 0, if compact then 34 else 52)
+			row.Size = UDim2.new(1, 0, 0, if compact then 34 elseif short then 39 else 52)
 			Cartoon.corner(row, UDim.new(0.2, 0))
 			row.BackgroundColor3 = Color3.new(1, 1, 1)
 			row.BackgroundTransparency = if i % 2 == 1 then 0.94 else 1
-			PassArt.place(plate(row, "Kind", T.Kinds[line.kind], 22, KINDS[line.kind]), 0.012, 0.14, 0.15, 0.72)
-			PassArt.place(write(row, "Text", line.description, 25, nil, LEFT), 0.182, 0.06, 0.8, 0.88)
+			PassArt.place(
+				plate(row, "Kind", T.Kinds[line.kind], if compact then 17 else 22, KINDS[line.kind]),
+				0.012,
+				0.14,
+				0.15,
+				0.72
+			)
+			PassArt.place(
+				write(row, "Text", line.description, if compact then 20 else 25, nil, LEFT),
+				0.182,
+				0.06,
+				0.8,
+				0.88
+			)
 		end
 	end
 
@@ -424,7 +459,7 @@ function WhatsNewMenu.start()
 		)
 			local holder = PassArt.box(parent, "Price")
 			inside(holder, x, y, w, h)
-			local label = write(holder, "Amount", tostring(item.price), 26, GOLD, LEFT)
+			local label = write(holder, "Amount", XPBar.spaced(item.price), 26, GOLD, LEFT)
 			PassArt.place(label, 0.44, 0, 0.56, 1)
 			PassArt.place(Cartoon.coin(holder), 0.28, 0.5, 1.1, 1.1)
 		end
@@ -463,24 +498,32 @@ function WhatsNewMenu.start()
 		local lw = 709
 		local main, inMain =
 			panel(body, "Main", { Color3.fromHex("6a54dc"), Color3.fromHex("33246e") }, at, 0, 0, lw, H)
-		-- Le joueur lui-même, sur des rayons.
-		local hero = PassArt.box(main, "Hero")
-		inMain(hero, 10, 60, 270, H - 60)
-		PassArt.sprite(hero, "Glow", Cartoon.YELLOW, 0.5, 0.55, 0.58)
-		Juice.spin(PassArt.sprite(hero, "Rays", Cartoon.YELLOW, 0.5, 0.55, 0.58), 24) -- pas plus large que son cadre
+		-- Le joueur lui-même, sur des rayons, posé au bas du cadre.
+		shine(main, 0.21, 0.62, 1.7, 0.45)
+		local rays = PassArt.sprite(main, "Rays", Cartoon.YELLOW, 0.212, 0.6, 0.62) -- tout entiers dans le cadre
+		rays.ImageTransparency = 0.4
+		Juice.spin(rays, 40)
 		local bust = Instance.new("ImageLabel")
 		bust.Name = "Bust"
 		bust.BackgroundTransparency = 1
 		bust.Image = `rbxthumb://type=AvatarBust&id={player.UserId}&w=420&h=420`
 		bust.ScaleType = Enum.ScaleType.Fit
-		bust.AnchorPoint = Vector2.new(0.5, 1)
-		PassArt.place(bust, 0.5, 1, 1, 0.9)
-		bust.Parent = hero
+		inMain(bust, 0, H - 300, 300, 300)
+		bust.Parent = main
 
 		local x, w = 290, lw - 290 - 22
-		local banner = plate(main, "Banner", INFO.Next, 44, Cartoon.RED)
+		local banner = plate(main, "Banner", INFO.Next, 44, Cartoon.BLUE)
 		inMain(banner, x, 22, w, 78)
 		local name = write(main, "EventName", "", 96, GOLD)
+		local limit = name:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint
+		-- Rien de prévu : l'invitation à rejoindre le groupe prend la place du compte à rebours.
+		local calm = PassArt.box(main, "Calm")
+		inMain(calm, x, 300, w, H - 300)
+		local inCalm = Arenas.placer(w, H - 300)
+		inCalm(write(calm, "NewLine", INFO.NewLine, 28, Cartoon.MUTED), 0, 0, w, 80)
+		task.spawn(groupButton, calm, function(join)
+			inCalm(join, w * 0.14, 100, w * 0.72, 76)
+		end)
 		local clock: { TextLabel } = {}
 		local cells: { Frame } = {}
 		local cw = (w - 2 * GAP) / 3
@@ -496,11 +539,16 @@ function WhatsNewMenu.start()
 		tick = function()
 			local state, left, title = WhatsNewMenu.event()
 			local soon = state == "Soon"
-			Cartoon.setText(banner, if state == "Live" then INFO.Live else INFO.Next)
-			local value = if state == "None" then T.NoEvent else title
+			local live, none = state == "Live", state == "None"
+			Cartoon.setText(banner, if live then INFO.Live elseif none then T.Tabs.Events else INFO.Next)
+			Cartoon.paint(banner, if live then Cartoon.RED else Cartoon.BLUE, true) -- rouge : en direct, comme sur le panneau
+			local value = if none then T.NoEvent else title
 			name.FontFace = Cartoon.fontFor(value)
 			name.Text = value
-			inMain(name, x, 112, w, if soon then 218 else 390)
+			name.TextColor3 = if none then Color3.new(1, 1, 1) else GOLD
+			limit.MaxTextSize = (if none then 50 else 96) * big
+			inMain(name, x, 112, w, if soon then 218 elseif none then 180 else 390)
+			calm.Visible = none
 			local days, hours, minutes = EventClock.split(left)
 			for i, part in { days, hours, minutes } do
 				clock[i].Text = if i == 1 then tostring(part) else string.format("%02d", part)
@@ -536,7 +584,9 @@ function WhatsNewMenu.start()
 	for i, tab in TABS do
 		local b = Cartoon.button(header, tab.id, T.Tabs[tab.id], Cartoon.ROW, 24)
 		Juice.sound(b, "UiTab")
-		Cartoon.withIcon(b, HubButtons.icon(b, tab.icon))
+		if not compact then -- téléphone : le nom d'abord, en plus grand
+			Cartoon.withIcon(b, HubButtons.icon(b, tab.icon))
+		end
 		b.AnchorPoint = Vector2.new(0, 0.5)
 		PassArt.place(b, 0.315 + (i - 1) * 0.1585, 0.5, 0.148, 0.6)
 		tabs[tab.id] = { button = b, badge = PassArt.badge(b) }
@@ -587,6 +637,9 @@ function WhatsNewMenu.start()
 			end)
 			version = 1
 			showTab("News")
+			if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+				GuiService.SelectedObject = tabs.News.button
+			end
 			animate(true)
 			session += 1
 			local mine = session
@@ -619,6 +672,13 @@ function WhatsNewMenu.start()
 	end)
 	WhatsNewMenu.open = function()
 		setOpen(true)
+	end
+	WhatsNewMenu.unread = function(): number
+		local count = 0
+		for tab, new in fresh do
+			count += if seen[tab] then 0 else new
+		end
+		return count
 	end
 end
 

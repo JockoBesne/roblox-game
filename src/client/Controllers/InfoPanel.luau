@@ -3,14 +3,20 @@
 -- Deux pages qui alternent : les nouvelles (Texts.InfoPanel), puis le prochain évènement avec son compte à rebours.
 -- L'évènement se règle en direct (attributs EventName, EventStart et EventEnd, écrits par Systems/LiveEvent) ; sans lui,
 -- les nouvelles restent. Panneau absent de la carte : rien ne s'affiche.
--- S'en approcher propose d'ouvrir la fenêtre « What's new » (Controllers/WhatsNewMenu).
+-- Une bulle flotte au-dessus, avec le nombre de nouveautés pas encore vues ; de près, elle devient un bouton (touche
+-- « parler », X à la manette, clic ou doigt) qui ouvre la fenêtre « What's new » (Controllers/WhatsNewMenu).
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Cartoon = require(script.Parent.Cartoon)
+local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
+local PassArt = require(script.Parent.PassArt)
 local Settings = require(script.Parent.Settings)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local WhatsNewMenu = require(script.Parent.WhatsNewMenu)
@@ -23,7 +29,9 @@ local InfoPanel = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 local W, H = 620, 420 -- petit exprès, sans UIScale : Roblox plafonne les lettres à 100 px, agrandissement compris
 local SWAP = 8 -- secondes par page
 local FAR = 150 -- studs : plus loin, rien n'est dessiné
-local NEAR = 12 -- studs : l'invite apparaît
+local NEAR = 12 -- studs : la bulle devient un bouton
+local ABOVE = 5.4 -- studs entre le milieu de l'écran et celui de la bulle
+local POP = TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local PROMPT = "WhatsNew"
 local WHITE = Color3.new(1, 1, 1)
 
@@ -76,25 +84,101 @@ local function reveal(page: Frame)
 	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end
 
--- Invite devant l'écran : touche « parler » des Réglages, X à la manette, appui au doigt.
+-- Touches de l'invite : « parler » des Réglages, X à la manette.
 local function setKeys(prompt: ProximityPrompt)
 	local interact = Settings.inputs("Interact")
 	prompt.KeyboardKeyCode = interact[1]
 	prompt.GamepadKeyCode = interact[#interact]
 end
 
-local function invite(screen: BasePart)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = PROMPT
-	prompt.ActionText = Texts.WhatsNew.Title
-	prompt.ObjectText = ""
-	prompt.MaxActivationDistance = NEAR
-	prompt.RequiresLineOfSight = false
-	setKeys(prompt)
-	prompt.Triggered:Connect(function()
+local function newBubble(): { gui: BillboardGui, near: (boolean) -> (), refresh: () -> () }
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "InfoBubble"
+	gui.ResetOnSpawn = false
+	gui.Active = true -- le bouton se clique ; le reste de la bulle laisse passer
+	gui.AlwaysOnTop = true -- sinon le mur invisible du hub, entre la caméra et la bulle, arrête les clics
+	gui.Size = UDim2.new(7, 56, 3, 24) -- studs, plus quelques pixels : de loin, elle reste visible
+	gui.StudsOffsetWorldSpace = Vector3.new(0, ABOVE, 0)
+	gui.MaxDistance = FAR
+	gui.LightInfluence = 0
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local float = PassArt.box(gui, "Float")
+	float.Size = UDim2.fromScale(1, 1)
+	if not GuiService.ReducedMotionEnabled then
+		local slow = TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+		TweenService:Create(float, slow, { Position = UDim2.fromScale(0, -0.1) }):Play()
+	end
+
+	-- De loin : une étoile sur ses rayons. Cliquable aussi : un joueur collé à toi prend l'invite pour sa carte.
+	local far = Instance.new("TextButton")
+	far.Name = "Far"
+	far.Text = ""
+	far.BackgroundTransparency = 1
+	far.Selectable = false
+	far.AnchorPoint = Vector2.new(0.5, 0.5)
+	far.Position = UDim2.fromScale(0.5, 0.5)
+	far.Size = UDim2.fromScale(1, 1)
+	far.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	far.Parent = float
+	far.Activated:Connect(function()
 		WhatsNewMenu.open()
 	end)
-	prompt.Parent = screen
+	local farScale = Instance.new("UIScale")
+	farScale.Parent = far
+	PassArt.sprite(far, "Glow", Cartoon.YELLOW, 0.5, 0.5, 1).ImageTransparency = 0.35
+	Juice.spin(PassArt.sprite(far, "Rays", Cartoon.YELLOW, 0.5, 0.5, 1), 20)
+	local star = HubButtons.icon(far, "Star")
+	star.Position = UDim2.fromScale(0.5, 0.5)
+	star.Size = UDim2.fromScale(0.72, 0.72)
+	local farBadge = PassArt.badge(star)
+	PassArt.place(star:FindFirstChild("Badge") :: Frame, 0.86, 0.14, 0.42, 0.42)
+
+	-- De près : le bouton, avec sa touche (une étoile au doigt).
+	local button = Cartoon.button(float, "Open", Texts.WhatsNew.Title, Cartoon.GREEN, 60)
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.Selectable = false -- manette : sa touche suffit
+	button.Visible = false
+	PassArt.place(button, 0.5, 0.5, 1, 0.5)
+	Juice.shine(button, true)
+	PassArt.place(button:FindFirstChild("Label") :: TextLabel, 0.6, 0.44, 0.68, 0.6)
+	local key = PassArt.box(button, "Key", Cartoon.WHITE, true)
+	key.AnchorPoint = Vector2.new(0.5, 0.5)
+	key.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	PassArt.place(key, 0.13, 0.46, 0.64, 0.64)
+	Cartoon.corner(key, UDim.new(0.25, 0))
+	Cartoon.outline(key, 2)
+	local letter = Cartoon.label(key, "Letter", "", 60, Cartoon.INK, 0)
+	PassArt.place(letter, 0.1, 0.06, 0.8, 0.72)
+	local touch = HubButtons.icon(button, "Star")
+	touch.Position = UDim2.fromScale(0.13, 0.44)
+	touch.Size = UDim2.fromScale(0.95, 0.95)
+	button.Activated:Connect(function()
+		WhatsNewMenu.open()
+	end)
+
+	local function refresh()
+		farBadge(WhatsNewMenu.unread())
+		local input = UserInputService.PreferredInput
+		key.Visible = input ~= Enum.PreferredInput.Touch
+		touch.Visible = not key.Visible
+		local settings = Settings.get()
+		letter.Text = Settings.label(
+			if input == Enum.PreferredInput.Gamepad then settings.Pad.Interact else settings.Keys.Interact
+		)
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(refresh)
+	refresh()
+
+	local function near(yes: boolean)
+		refresh()
+		TweenService:Create(farScale, POP, { Scale = if yes then 0 else 1 }):Play()
+		button.Visible = yes
+		if yes then
+			Juice.cascade({ button })
+		end
+	end
+	return { gui = gui, near = near, refresh = refresh }
 end
 
 function InfoPanel.start()
@@ -141,12 +225,35 @@ function InfoPanel.start()
 	local name = text(event, "EventName", "", 96, Cartoon.YELLOW[1], 126, 150)
 	local timer = plate(event, "Timer", "", Cartoon.BLUE, 290, 106)
 
+	local bubble = newBubble()
+	bubble.gui.Parent = gui.Parent
+	local invited: ProximityPrompt? = nil
 	Settings.changed.connect(function()
-		local prompt = gui.Adornee and gui.Adornee:FindFirstChild(PROMPT)
-		if prompt then
-			setKeys(prompt :: ProximityPrompt)
+		if invited then
+			setKeys(invited)
 		end
+		bubble.refresh()
 	end)
+
+	local function invite(screen: BasePart)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = PROMPT
+		prompt.Style = Enum.ProximityPromptStyle.Custom -- la bulle, au lieu du carré gris de Roblox
+		prompt.MaxActivationDistance = NEAR
+		prompt.RequiresLineOfSight = false
+		setKeys(prompt)
+		prompt.PromptShown:Connect(function()
+			bubble.near(true)
+		end)
+		prompt.PromptHidden:Connect(function()
+			bubble.near(false)
+		end)
+		prompt.Triggered:Connect(function()
+			WhatsNewMenu.open()
+		end)
+		prompt.Parent = screen
+		invited = prompt
+	end
 
 	local shown: Frame? = nil
 	local since = 0
@@ -156,7 +263,10 @@ function InfoPanel.start()
 		local holder = hub and hub:FindFirstChild("InfoPanel")
 		local screen = holder and holder:FindFirstChild("Screen")
 		gui.Adornee = if screen and screen:IsA("BasePart") then screen else nil
+		bubble.gui.Adornee = gui.Adornee
+		bubble.refresh()
 		if screen and screen:IsA("BasePart") and not screen:FindFirstChild(PROMPT) then
+			bubble.near(false) -- l'ancienne invite a pu partir sans prévenir
 			invite(screen)
 		end
 
