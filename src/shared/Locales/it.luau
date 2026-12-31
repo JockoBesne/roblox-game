@@ -406,7 +406,6 @@ return {
 	["ShopNotEnough"] = "MONETE INSUFFICIENTI",
 	["ShopEquip"] = "EQUIPAGGIA",
 	["ShopUnequip"] = "RIMUOVI",
-	["ShopStateBuy"] = "Compra",
 	["ShopStateOwned"] = "Ottenuto",
 	["ShopStateEquipped"] = "Equipaggiato",
 	["ShopCategories.Trails"] = "SCIE",

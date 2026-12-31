@@ -414,7 +414,6 @@ return {
 	["ShopNotEnough"] = "코인 부족",
 	["ShopEquip"] = "장착",
 	["ShopUnequip"] = "해제",
-	["ShopStateBuy"] = "구매",
 	["ShopStateOwned"] = "보유",
 	["ShopStateEquipped"] = "장착됨",
 	["ShopCategories.Trails"] = "트레일",

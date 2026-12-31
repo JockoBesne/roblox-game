@@ -407,7 +407,6 @@ return {
 	["ShopNotEnough"] = "ZU WENIG MÜNZEN",
 	["ShopEquip"] = "AUSRÜSTEN",
 	["ShopUnequip"] = "ABLEGEN",
-	["ShopStateBuy"] = "Kaufen",
 	["ShopStateOwned"] = "Im Besitz",
 	["ShopStateEquipped"] = "Ausgerüstet",
 	["ShopCategories.Trails"] = "SPUREN",

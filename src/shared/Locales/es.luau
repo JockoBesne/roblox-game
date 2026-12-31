@@ -409,7 +409,6 @@ return {
 	["ShopNotEnough"] = "FALTAN MONEDAS",
 	["ShopEquip"] = "EQUIPAR",
 	["ShopUnequip"] = "QUITAR",
-	["ShopStateBuy"] = "Comprar",
 	["ShopStateOwned"] = "Obtenido",
 	["ShopStateEquipped"] = "Equipado",
 

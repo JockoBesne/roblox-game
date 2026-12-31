@@ -417,7 +417,6 @@ return {
 	["ShopNotEnough"] = "НЕ ХВАТАЕТ МОНЕТ",
 	["ShopEquip"] = "НАДЕТЬ",
 	["ShopUnequip"] = "СНЯТЬ",
-	["ShopStateBuy"] = "Купить",
 	["ShopStateOwned"] = "Куплено",
 	["ShopStateEquipped"] = "Надето",
 	["ShopCategories.Trails"] = "СЛЕДЫ",

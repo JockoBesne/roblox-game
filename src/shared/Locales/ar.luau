@@ -415,7 +415,6 @@ return {
 	["ShopNotEnough"] = "عملات غير كافية",
 	["ShopEquip"] = "تجهيز",
 	["ShopUnequip"] = "إزالة",
-	["ShopStateBuy"] = "شراء",
 	["ShopStateOwned"] = "مملوك",
 	["ShopStateEquipped"] = "مجهّز",
 	["ShopCategories.Trails"] = "الذيول",

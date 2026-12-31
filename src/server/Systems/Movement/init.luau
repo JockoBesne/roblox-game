@@ -13,6 +13,7 @@
 -- première position doit être dans l'arène (sinon : retour au centre).
 
 local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AdminState = require(script.Parent.Parent.AdminState)
@@ -71,7 +72,8 @@ end
 
 local function check(player: Player, t: number, center: Vector3, radius: number, map: boolean)
 	local root, humanoid = parts(player)
-	if not (root and humanoid) or humanoid.Health <= 0 or t < (graceUntil[player] or 0) then
+	-- Sans Humanoid, on contrôle quand même : un client peut supprimer le sien et voler ensuite.
+	if not root or (humanoid and humanoid.Health <= 0) or t < (graceUntil[player] or 0) then
 		states[player] = nil
 		return
 	end
@@ -99,7 +101,8 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	local distance = player:GetAttribute("DashDistance") -- bonus Dash long
 	local dashDistance = if not dashed then 0 elseif typeof(distance) == "number" then distance else Config.Dash.Distance
 	local moved = Vector3.new(position.X - state.position.X, 0, position.Z - state.position.Z).Magnitude
-	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, humanoid.WalkSpeed, dashDistance)
+	local walkSpeed = if humanoid then humanoid.WalkSpeed else StarterPlayer.CharacterWalkSpeed
+	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, walkSpeed, dashDistance)
 	state.time = t
 	state.budget = budget
 	local reason = if not ok

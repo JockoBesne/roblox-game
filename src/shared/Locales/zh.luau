@@ -415,7 +415,6 @@ return {
 	["ShopNotEnough"] = "金币不足",
 	["ShopEquip"] = "装备",
 	["ShopUnequip"] = "卸下",
-	["ShopStateBuy"] = "购买",
 	["ShopStateOwned"] = "已拥有",
 	["ShopStateEquipped"] = "已装备",
 	["ShopCategories.Trails"] = "轨迹",
