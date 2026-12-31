@@ -285,6 +285,8 @@ function CoinOffer.start()
 			if not goal or done or waiting() or os.clock() - openedAt < GUARD then
 				return
 			end
+			-- Une seconde sans appui, le temps que la fenêtre de Roblox s'affiche : un autre paquet ferait perdre le premier.
+			openedAt = os.clock() + 1 - GUARD
 			local offer = card.offer
 			payment = { product = offer.product, coins = offer.coins, received = false, untilTime = 0 }
 			local ok, problem = pcall(function()

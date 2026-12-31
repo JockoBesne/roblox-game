@@ -60,7 +60,7 @@ local TAB: { [string]: Cartoon.Pair } = {
 	Chests = { Color3.fromHex("ffc23d"), Color3.fromHex("ff7a1f") },
 	Offers = Cartoon.YELLOW,
 }
--- Dessin d'un objet sans photo, selon sa catégorie (lots et pièces : PACKS, plus bas).
+-- Dessin d'un objet sans photo, selon sa catégorie (lots et pièces : Controllers/RobuxOffers).
 local DRAWINGS: { [string]: { number } } = {
 	Trails = XPBar.COMET,
 	Auras = XPBar.EMBER,
