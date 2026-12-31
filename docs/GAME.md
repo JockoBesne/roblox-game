@@ -290,7 +290,9 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
 - **File d'attente de 20 s** : on continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
-  réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran : « Départ dans X s ».
+  réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran (30/12/2026) : un
+  tourbillon à l'entrée, puis un panneau avec les 12 places, le compte à rebours et des infos qui changent (prochain but,
+  cartes bonus, défi du jour, conseils, champion de la semaine), et un écran de départ qui montre la première arène.
 - **Menu de gauche** (choisi par Paul, 27/12/2026) : PASS, MA CARTE, SHOP et SUCCÈS l'un sous l'autre, chacun avec son
   pictogramme, puis deux petites tuiles. **AIDE** ouvre « Comment jouer ? » (règles, touches, bonus, combos).
   **TON AVIS** ouvre la fenêtre d'avis de Roblox : on lit les réponses dans le Creator Hub, Audience › Feedback.
@@ -351,10 +353,18 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
 - **Tuto des nouveaux joueurs** *(Sortie, #352)* : on apprend en faisant, presque sans texte.
   1. **Première arrivée** : des flèches au sol mènent au portail PLAY NOW (« START HERE! »). Les boutons du hub sont
      cachés, sauf les réglages, et le cadeau du jour ne s'ouvre pas encore. Le joueur part seul, sans attendre la file.
-  2. **Quatre gestes, 30 s au plus**, dans l'arène Sport : esquiver, sauter, dasher, faire une figure. La touche demandée
-     est mise en avant avec une petite flèche. On ne peut pas perdre, et un bouton « Skip » est toujours visible.
-  3. **Retour au hub** : le cadeau du jour s'ouvre, les boutons apparaissent, et les flèches ramènent au portail pour une
-     première partie avec les autres.
+  2. **Six étapes, environ 45 s**, dans l'arène Sport : regarder autour, esquiver, sauter, double saut, dasher, faire une
+     figure. La touche demandée (celle choisie par le joueur, ou le bouton de sa manette) est mise en avant et s'anime
+     comme le geste à faire. Sous l'ordre, une phrase courte donne une seule règle : les cœurs, le combo, la balle qui
+     roule, la recharge du dash, le bonus des figures, puis les cartes bonus. On ne peut pas perdre, et un bouton
+     « Skip » est toujours visible.
+     - **Regarder autour**. À la souris : clic droit, la caméra suit la souris ; nouveau clic droit, le curseur revient. À la
+       manette : stick droit pour tourner, puis clic du stick droit (R3) pour le curseur qui clique sur les boutons, et R3
+       pour le ranger. Au téléphone : glisser un doigt. Rien au bout de 20 s, on passe à la suite.
+  3. **Retour au hub, « c'est ici ! »** : l'écran s'assombrit sauf un bouton entouré d'un halo, avec une bulle. D'abord les
+     **réglages** (changer ses touches, ou placer ses boutons au téléphone), puis la **boutique** et l'**aide**. Rien ne
+     s'ouvre. Un clic passe au suivant, sinon il vient tout seul après 5,5 s. Ensuite le cadeau du jour s'ouvre et les
+     flèches ramènent au portail pour une première partie avec les autres.
   4. **Après cette première partie** : la caméra s'élève au-dessus des portails, puis descend vers celui du Stade. Deux
      cartes expliquent **Vagues infinies** et **AFK FARM** (gagner de l'XP même sans jouer). Des flèches mènent au
      portail et montrent le bouton AFK FARM. « Skip » reste visible, et le cadeau du jour passe après.
@@ -741,7 +751,8 @@ vérifier avec de vrais joueurs.
   tous les 100 niveaux (section 5).
 
 ### Le score et les records
-**Score d'une Coupe** (sans plafond, affiché au récap) :
+**Score d'une Coupe** (sans plafond, affiché en direct sous la vague avec la barre vers le palier suivant, puis au
+récap ; paliers : Bronze 10 000, Argent 25 000, Or 50 000, Aura 100 000, Mythique 200 000) :
 - 1 000 points par vague survécue
 - chaque figure validée = 10 × le combo en cours
 - à la vague 25 : 500 points par cœur restant
@@ -933,20 +944,20 @@ puis à la bonne catégorie, où l'objet est en premier avec l'étiquette « NOU
 Style visuel : effets d'énergie inspirés des codes de l'anime (lignes de vitesse, images rémanentes, foudre,
 « réveil » de puissance), sans reprendre le nom ni l'effet d'une série existante. Noms en anglais, comme les titres.
 
-**74 objets, en pyramide** (compte du 29/12/2026) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
+**77 objets, en pyramide** (compte du 30/12/2026) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
 de légendaires (elles ne valent que si elles sont rares).
 
 | Catégorie | Commun | Rare | Épique | Légendaire | Mythique | Total |
 |---|---|---|---|---|---|---|
-| Traînées | 5 | 3 | 1 | 1 | 0 | 10 |
+| Traînées | 5 | 3 | 4 | 1 | 0 | 13 |
 | Auras | 15 | 10 | 7 | 3 | 1 | 36 |
 | Figures | 5 | 3 | 2 | 1 | 1 | 12 |
 | Emotes | 7 | 5 | 3 | 1 | 0 | 16 |
-| **Total** | **32** | **21** | **13** | **6** | **2** | **74** |
+| **Total** | **32** | **21** | **16** | **6** | **2** | **77** |
 
 | Où les obtenir | Nombre |
 |---|---|
-| Boutique en pièces | 63 : 32 communs, 20 rares, 10 épiques, Tiger Instinct |
+| Boutique en pièces | 66 : 32 communs, 20 rares, 13 épiques, Tiger Instinct |
 | Achat direct en Robux | 8 : 3 épiques, 4 légendaires, l'aura mythique Eclipse |
 | Offre de bienvenue | 1 : Frost Aura |
 | Passe Or, palier 30 | 1 : King's Aura |
@@ -955,7 +966,7 @@ de légendaires (elles ne valent que si elles sont rares).
 Les tableaux ci-dessous datent du premier catalogue de 30 objets et gardent les règles et les descriptions. La liste
 complète et à jour est dans `Shared/Catalog`.
 
-**Traînées de dash** (catégorie vedette, 10 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
+**Traînées de dash** (catégorie vedette, 13 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
 
 | Rareté | Moments couverts |
 |---|---|

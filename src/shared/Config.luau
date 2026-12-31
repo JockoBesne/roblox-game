@@ -532,13 +532,13 @@ return {
 	-- Récap de fin de Coupe (Controllers/RunSummary) : paliers de chaque ligne de statistique, du plus facile au plus dur
 	-- { Bronze, Argent, Or, Aura, Mythique }. Une ligne qui atteint un palier s'anime, de plus en plus fort.
 	-- Une Coupe complète = 25 vagues (5 arènes × 5). Hits : moins c'est mieux (au plus ce nombre de touches), noté
-	-- seulement pour une Coupe gagnée. Arena : rang de l'arène atteinte (1 à 5), 6 = Coupe gagnée.
+	-- seulement pour une Coupe gagnée. Score : aussi en direct pendant la partie (Controllers/HUD). Arena : rang de l'arène atteinte (1 à 5), 6 = Coupe gagnée.
 	Recap = {
 		Tiers = {
 			Time = { 120, 300, 600, 900, 1100 }, -- secondes
 			Wave = { 5, 10, 15, 20, 25 },
 			Arena = { 2, 3, 4, 5, 6 },
-			Score = { 5000, 10000, 15000, 22000, 30000 },
+			Score = { 10000, 25000, 50000, 100000, 200000 }, -- Mythique : près du record du jeu (216 000 le 30/12/2026)
 			XP = { 5000, 15000, 40000, 80000, 150000 },
 			Coins = { 75, 175, 325, 500, 1000 },
 			BestCombo = { 20, 50, 90, 130, 175 },
@@ -575,6 +575,7 @@ return {
 		-- XP d'une Coupe = son score × ce nombre, selon l'arène où elle s'arrête (rang dans Arena.Order).
 		ArenaMultiplier = { 1, 2, 3, 4, 5 },
 		WinMultiplier = 6, -- Coupe gagnée
+		FriendBonus = 0.1, -- un ami Roblox sur le même serveur : +10 % d'XP (Systems/Friends)
 		First = 5000, -- XP du niveau 1 au niveau 2…
 		Step = 500, -- …puis ça de plus à chaque niveau (2 → 3 : 5 500 ; 499 → 500 : 254 000)
 		Max = 500,

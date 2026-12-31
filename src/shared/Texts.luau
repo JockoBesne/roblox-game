@@ -10,6 +10,7 @@ return {
 	-- Vagues et pauses
 	Wave = "Wave %d",
 	Joker = "JOKER", -- case vide d'une carte joker
+	ScoreTag = "SCORE", -- en haut de l'écran, sous la vague
 	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
 	ThousandsSeparator = ",", -- 12,500 : un seul caractère, sans accent
 	DecimalSeparator = ".", -- 4.9 : un seul caractère
@@ -42,11 +43,23 @@ return {
 		Inferno = "Inferno",
 	},
 
-	-- Hub : file d'attente (#130). QueueSearching attend 2 nombres : joueurs dans la file, puis maximum.
-	QueueSearching = "Finding players… %d/%d",
+	-- Hub : file d'attente (#130)
 	QueueStartsIn = "Starting in %d s",
 	QueueLeave = "Leave",
 	TravelFailed = "Couldn't start, try again",
+	-- Entrée dans le portail, panneau de recherche et départ (Controllers/QueuePortal et QueuePanel)
+	Queue = {
+		Enter = "THE CUP AWAITS!",
+		Searching = "FINDING PLAYERS",
+		Ready = "GET READY!", -- 3 dernières secondes
+		Go = "LET'S GO!",
+		First = "First stop: %s", -- nom de l'arène (ArenaNames)
+		Goal = "YOUR NEXT GOAL",
+		Card = "BONUS CARD",
+		Challenge = "DAILY CHALLENGE",
+		Tip = "TIP",
+		Champion = "CHAMPION OF THE WEEK",
+	},
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Play again",
@@ -380,6 +393,7 @@ return {
 		Space = "SPACE",
 		Shift = "SHIFT",
 		Click = "CLICK",
+		RightClick = "R-CLICK",
 		MiddleClick = "MIDDLE CLICK",
 		Ctrl = "CTRL",
 		PadUp = "D-PAD UP",
@@ -628,6 +642,27 @@ return {
 		Nice = "NICE!",
 		Again = "TRY AGAIN!",
 		Ready = "YOU'RE READY!",
+		-- Phrase courte sous l'ordre : une idée par étape
+		Look = "LOOK AROUND!",
+		LookMouse = "Right-click: the camera follows your mouse",
+		LookTurn = "Move your mouse to look around",
+		LookBack = "Right-click again to get your cursor back",
+		LookStick = "Turn the camera with the right stick",
+		CursorOn = "Press the right stick: a cursor to click buttons",
+		CursorOff = "Press it again to put the cursor away",
+		LookTouch = "Slide a finger on the screen to turn the camera",
+		MoveLine = "Every hit costs you a heart",
+		ComboLine = "The ball flew right past you: your combo goes up!",
+		JumpLine = "Rolling balls stay low: hop over them",
+		Double = "DOUBLE JUMP!",
+		DoubleLine = "Press jump again in the air",
+		DashLine = "A quick burst, ready again in a few seconds",
+		TrickLine = "Dodge during a trick for bonus combo",
+		ReadyLine = "Pick a bonus card between waves and be the last one standing!",
+		SpotKeys = "Want other keys? Change them here! Shortcut: %s", -- la touche des réglages
+		SpotButtons = "Move your buttons wherever you want, right here",
+		SpotShop = "Spend your coins here to get a new look",
+		SpotHelp = "Lost? The rules, the keys and this tutorial are here",
 		Skip = "SKIP",
 		Replay = "REPLAY THE TUTORIAL",
 		-- Visite des portails (Controllers/PortalTour), puis premier passage à l'AFK FARM (Controllers/AfkCoach)
@@ -659,6 +694,7 @@ return {
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+	Invite = { Button = "INVITE FRIENDS", Bonus = "+%d%% XP" },
 
 	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
 	InfoPanel = {

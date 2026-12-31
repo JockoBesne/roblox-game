@@ -137,6 +137,18 @@ function ArenaPortals.start()
 		local look = { sprites = { XPBar.STAR }, count = count * 2, sparks = if lite then 5 else 10 }
 		PortalWindow.open(window, look, false)
 		table.insert(windows, window)
+		-- Un joueur entre dans la file : tout le hub voit le portail réagir.
+		local function watch(player: Player)
+			player:GetAttributeChangedSignal("InQueue"):Connect(function()
+				if player:GetAttribute("InQueue") == true then
+					PortalWindow.surge(window)
+				end
+			end)
+		end
+		Players.PlayerAdded:Connect(watch)
+		for _, player in Players:GetPlayers() do
+			watch(player)
+		end
 	end)
 
 	task.spawn(function()

@@ -59,7 +59,9 @@ local function publish(player: Player, won: boolean)
 			Won = won,
 			Score = score,
 			Coins = number(player, "Coins"),
-			XP = if admin then 0 else PlayerDataRules.cupXP(state.wave, won, score),
+			XP = if admin
+				then 0
+				else PlayerDataRules.cupXP(state.wave, won, score, player:GetAttribute("FriendBoost") == true),
 			XPBefore = if loaded then number(player, "XP") else nil, -- XP d'avant cette Coupe (barre du récap)
 			NewRecord = loaded and not admin and score > number(player, "BestScore"),
 			NewArena = loaded and PlayerData.reachedNewArena(player),
