@@ -30,6 +30,13 @@ function Codes.init()
 	if Place ~= "Hub" then
 		return
 	end
+	-- Un code mal saisi répondrait « inconnu » sans rien dire : le signaler au démarrage.
+	local folder = ServerStorage:FindFirstChild("GiftCodes")
+	for _, child in if folder then folder:GetChildren() else {} do
+		if not child:IsA("IntValue") or CodeRules.normalize(child.Name) ~= child.Name or #child.Name > MAX_LENGTH then
+			warn(`[Codes] « {child.Name} » ignoré : il faut un IntValue, en majuscules sans espaces`)
+		end
+	end
 	local answers = 0
 	Net.on("RedeemCode", function(text: unknown): boolean
 		return Check.string(text, MAX_LENGTH)
