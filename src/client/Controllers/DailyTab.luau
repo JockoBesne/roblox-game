@@ -137,7 +137,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 	for i, difficulty in Daily.difficulties do
 		local pair = COLORS[difficulty]
 		local card = box(page, difficulty, pair)
-		place(card, (i - 1) * 0.3433, 0.15, 0.3134, 0.62)
+		place(card, (i - 1) * 0.3433, 0.15, 0.3134, 0.65)
 		Cartoon.corner(card, UDim.new(0, if compact then 12 else 22))
 		Cartoon.outline(card, line)
 		card.Visible = false
@@ -248,7 +248,7 @@ function DailyTab.build(page: Frame, compact: boolean, celebrate: (GuiObject, nu
 
 	-- Bandeau du défi de la semaine, sous les trois cartes.
 	local week = box(page, "Week", Cartoon.VIOLET)
-	place(week, 0, 0.8, 1, 0.195)
+	place(week, 0, 0.82, 1, 0.175)
 	Cartoon.corner(week, UDim.new(0, if compact then 12 else 20))
 	Cartoon.outline(week, line)
 	week.Visible = false
