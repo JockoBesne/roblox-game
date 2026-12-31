@@ -87,7 +87,8 @@ local FAR = Vector3.new(4000, 0, 0) -- loin du hub ; chacun sa place, pour ne pa
 local SLOTS, SLOT_GAP = 40, 600
 
 -- Écrans cachés avant et pendant le tuto. Il reste les Réglages.
-local MENUS = { "Shop", "PassMenu", "GiftMenu", "HelpMenu", "Profile", "AchievementsMenu", "GroupButton" }
+local MENUS =
+	{ "Shop", "PassMenu", "GiftMenu", "HelpMenu", "Profile", "AchievementsMenu", "GroupButton", "InviteButton" }
 local ALL = { "XPBar", "Wallet", "ControlsHint", "QueueView", "QueueBanner", table.unpack(MENUS) } -- pendant le tuto
 
 local Tutorial = { Place = "Hub", MENUS = MENUS, ALL = ALL } -- hub seulement (Shared/Bootstrap)

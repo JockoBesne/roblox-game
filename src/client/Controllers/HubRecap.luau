@@ -88,8 +88,8 @@ local function show(run: any)
 			end
 		end)
 		tween:Play()
-		-- Bon moment pour proposer les favoris : victoire, ou arène atteinte pour la première fois. Une fois par visite.
-		if not askedFavorite and (run.Won or run.NewArena) then
+		-- Bon moment pour proposer les favoris : arène atteinte pour la première fois, ce qui n'arrive que quelques fois.
+		if not askedFavorite and run.NewArena then
 			askedFavorite = true
 			task.delay(1, function()
 				local ok, err = pcall(function()
