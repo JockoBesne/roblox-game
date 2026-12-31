@@ -715,6 +715,8 @@ return {
 
 	["Group.Join"] = "انضم إلى المجموعة",
 	["Group.Bonus"] = "+%d%% عملات",
+	["Invite.Button"] = "ادعُ أصدقاءك",
+	["Invite.Bonus"] = "+%d%% XP",
 
 	["InfoPanel.Out"] = "صدرت AURA DODGE الآن!",
 	["InfoPanel.OutLine"] = "5 ساحات. 25 موجة. تاج واحد.",

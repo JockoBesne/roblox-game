@@ -214,6 +214,7 @@ local function finishCup(player: Player, wave: number, won: boolean)
 			newArena = newArena[player] == true,
 			stats = stats,
 			crown = player:GetAttribute("Crown") == true,
+			friend = player:GetAttribute("FriendBoost") == true,
 		}
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)

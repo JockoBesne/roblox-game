@@ -5,6 +5,7 @@
 -- esquives…), nouveautés (record, arène) et barre d'XP de Controllers/XPBar.
 -- « PLAY AGAIN » entre dans la file (remote PlayAgain), « Fermer » cache le panneau.
 
+local AvatarEditorService = game:GetService("AvatarEditorService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,10 +19,12 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local RunSummary = require(script.Parent.RunSummary)
 local XPBar = require(script.Parent.XPBar)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local HubRecap = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local count = RunSummary.count
+local askedFavorite = false
 
 local function show(run: any)
 	local player = Players.LocalPlayer
@@ -85,6 +88,18 @@ local function show(run: any)
 			end
 		end)
 		tween:Play()
+		-- Bon moment pour proposer les favoris : arène atteinte pour la première fois, ce qui n'arrive que quelques fois.
+		if not askedFavorite and run.NewArena then
+			askedFavorite = true
+			task.delay(1, function()
+				local ok, err = pcall(function()
+					AvatarEditorService:PromptSetFavorite(Config.Places.Hub, Enum.AvatarItemType.Asset, true)
+				end)
+				if not ok then
+					warn(`[HubRecap] favoris : {err}`)
+				end
+			end)
+		end
 	end
 	local again = Cartoon.button(row, "PlayAgain", Cartoon.upper(Texts.PlayAgain), Cartoon.GREEN, 30)
 	again.Size = UDim2.fromScale(0.48, 1)

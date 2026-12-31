@@ -715,6 +715,8 @@ return {
 
 	["Group.Join"] = "グループに参加",
 	["Group.Bonus"] = "コイン +%d%%",
+	["Invite.Button"] = "フレンドを招待",
+	["Invite.Bonus"] = "XP +%d%%",
 
 	["InfoPanel.Out"] = "AURA DODGE 公開中！",
 	["InfoPanel.OutLine"] = "5つのアリーナ、25ウェーブ、王冠は1つ。",

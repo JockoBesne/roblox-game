@@ -57,6 +57,7 @@ local SLOTS: { [string]: Slot } = {
 	Profile = { y = 0.163 },
 	Group = { y = 0.163, beside = true }, -- sous le cadeau ; élargi par Controllers/GroupButton
 	Shop = { y = 0.282 },
+	Invite = { y = 0.282, beside = true }, -- à côté de SHOP ; élargi par Controllers/InviteButton
 	Achievements = { y = 0.401 },
 	Help = { y = 0.541, tile = true },
 	Feedback = { y = 0.541, tile = true, right = true },

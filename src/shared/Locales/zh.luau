@@ -715,6 +715,8 @@ return {
 
 	["Group.Join"] = "加入群组",
 	["Group.Bonus"] = "金币 +%d%%",
+	["Invite.Button"] = "邀请好友",
+	["Invite.Bonus"] = "经验 +%d%%",
 
 	["InfoPanel.Out"] = "AURA DODGE 正式上线！",
 	["InfoPanel.OutLine"] = "5座竞技场，25波，1顶王冠。",
