@@ -285,7 +285,15 @@ return {
 	ChestContinue = "TAP TO CONTINUE",
 
 	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.
-	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre l'onglet des offres
+	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre la petite fenêtre des paquets
+	-- Petite fenêtre « pas assez de pièces » (Controllers/CoinOffer). %s : un nombre de pièces.
+	CoinOffer = {
+		Need = "YOU NEED %s MORE COINS",
+		Still = "With the biggest pack, you will still need %s coins.", -- aucun paquet ne suffit
+		Note = "You only get coins here. You then buy your item yourself.",
+		Done = "YOU HAVE ENOUGH COINS!", -- pièces reçues, juste avant que la fenêtre se ferme
+		EmoteSlot = "EMOTE SLOT", -- ce que le joueur veut acheter, quand ce n'est pas un objet
+	},
 	ShopOffers = {
 		Welcome = {
 			Name = "Welcome Pack",
