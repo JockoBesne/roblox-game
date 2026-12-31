@@ -25,6 +25,7 @@ local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local AuraFx = require(script.Parent.AuraFx)
 local Ghosts = require(script.Parent.Ghosts)
 local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
 local MAX_GHOSTS = 5
@@ -82,15 +83,16 @@ local function clear(target: Player)
 	looks[target] = nil
 end
 
-local function emit(bursts: { Burst }, cframe: CFrame)
+local function emit(bursts: { Burst }, cframe: CFrame, character: Model)
 	for _, burst in bursts do
 		burst.point.WorldCFrame = cframe * burst.offset
 		for _, child in burst.point:GetChildren() do
 			if child:IsA("ParticleEmitter") then
 				local count = child:GetAttribute("EmitCount")
-				child:Emit(
-					if typeof(count) == "number" and count == count then math.clamp(count, 0, 100) else DEFAULT_EMIT
-				)
+				local full = if typeof(count) == "number" and count == count
+					then math.clamp(count, 0, 100)
+					else DEFAULT_EMIT
+				child:Emit(Quality.count(full, character))
 			end
 		end
 	end
@@ -276,7 +278,7 @@ function Cosmetics.play(look: Look, character: Model, duration: number)
 	look.dashes += 1
 	local id = look.dashes
 	Cosmetics.setTrail(look, true)
-	emit(look.start, root.CFrame)
+	emit(look.start, root.CFrame, character)
 	if look.ghosts > 0 then
 		Ghosts.play(character, root, look.ghostColor, look.ghosts, duration)
 	end
@@ -284,7 +286,7 @@ function Cosmetics.play(look: Look, character: Model, duration: number)
 		if look.root ~= root then
 			return -- effets retirés entre-temps
 		end
-		emit(look.arrival, root.CFrame)
+		emit(look.arrival, root.CFrame, character)
 		if look.dashes == id then
 			Cosmetics.setTrail(look, false)
 		end

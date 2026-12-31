@@ -5,7 +5,8 @@
 --   le bouton actuel annule. Une touche déjà prise par une autre action s'échange avec elle. Caché sur téléphone
 --   (les boutons à l'écran ne se changent pas). Au clavier, d'abord la sensibilité de la souris.
 -- - AFFICHAGE : langue (liste déroulante ; au hub, le choix ferme le menu et le jeu redémarre, Server/Systems/Settings),
---   éléments d'écran affichés ou non (Shared/Util/Settings.shows), force des effets de caméra.
+--   éléments d'écran affichés ou non (Shared/Util/Settings.shows), qualité des effets
+--   (Controllers/Quality, tout de suite), force des effets de caméra.
 -- - SON : volume général, puis celui de chaque famille de sons (Shared/Util/Settings.mixes) : on entend un exemple à
 --   chaque changement ; toucher le pourcentage coupe la famille, ou la remet comme avant.
 -- Ouverture : roue dentée en haut à droite, collée aux pièces, ou la touche « Ouvrir les réglages » (P, croix haut).
@@ -26,6 +27,7 @@ local HubButtons = require(script.Parent.HubButtons)
 local Juice = require(script.Parent.Juice)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Place = require(ReplicatedStorage.Shared.Place)
+local Quality = require(script.Parent.Quality)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local TouchButtons = require(script.Parent.TouchButtons)
@@ -546,6 +548,21 @@ function SettingsMenu.start()
 		note.Size = UDim2.new(1, 0, 0, 20)
 		note.LayoutOrder = order
 		note.Parent = body
+		order += 1
+		local effects = row(body, order, "Effects", T.Effects)
+		for i, mode in SettingsRules.effects do
+			local pair = if mode == draft.Effects then Cartoon.GREEN else Cartoon.GREY
+			local b = button(effects, mode, (T.EffectsModes :: any)[mode], pair, 72)
+			b.LayoutOrder = i
+			b.Activated:Connect(function()
+				if not opened then
+					return -- fenêtre en train de se fermer : déjà sauvegardé
+				end
+				draft.Effects = mode
+				Quality.preview(mode)
+				refresh()
+			end)
+		end
 		local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 		for _, name in SettingsRules.shows do
 			if name == "Controls" and touch then
@@ -672,6 +689,7 @@ function SettingsMenu.start()
 		draft = SettingsRules.default()
 		draft.Language = language -- sinon « Par défaut » redémarrerait le jeu
 		Sounds.preview(draft)
+		Quality.preview(draft.Effects)
 		capture = nil
 		message = ""
 		refresh()

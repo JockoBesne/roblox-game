@@ -31,6 +31,7 @@ local CharacterFx = require(script.Parent.CharacterFx)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DashCharge = require(ReplicatedStorage.Shared.Util.DashCharge)
 local EternalShieldFx = require(script.Parent.EternalShieldFx)
+local Quality = require(script.Parent.Quality)
 
 local BonusFx = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -201,7 +202,7 @@ local function updateSpeed(target: Player, character: Model)
 		local half = if count >= 2 then 0.9 else 0.55 -- 2 cartes : ruban plus large et plus d'étincelles
 		local dust = a0:FindFirstChild("SpeedSparks")
 		if dust and dust:IsA("ParticleEmitter") then
-			dust.Rate = if count >= 2 then 28 else 18
+			Quality.setRate(dust, if count >= 2 then 28 else 18)
 		end
 		a0.Position = Vector3.new(-half, y, 0.4)
 		a1.Position = Vector3.new(half, y, 0.4)
