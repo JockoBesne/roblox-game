@@ -26,7 +26,6 @@ local Lives = require(script.Parent.Lives)
 local Round = require(script.Parent.Round)
 local Score = require(script.Parent.Score)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
-local Testers = require(script.Parent.Parent.Testers)
 local ComboRules = require(script.ComboRules)
 local RoundRules = require(script.Parent.Round.RoundRules)
 
@@ -114,8 +113,7 @@ function Combo.graze(player: Player, trick: boolean)
 	if Round.getState().phase ~= "Wave" or not Round.isPlaying(player) then
 		return
 	end
-	local level = if Testers[player.UserId] then 1 else number(player, "Level") -- niveau offert : pas d'avantage
-	local points = ComboRules.points(trick, player:GetAttribute("Artist") == true, level)
+	local points = ComboRules.points(trick, player:GetAttribute("Artist") == true, number(player, "Level"))
 	local mine = paidFor(player)
 	local grazer = number(player, "Grazer")
 	if grazer > 0 then

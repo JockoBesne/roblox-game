@@ -168,6 +168,20 @@ def coupe():
                (6.42, clic), (6.76, boum(1.2, 0.9) * 0.8), (6.74, swish(0.5, 300, 4000, 0.15) * 0.6), (7.4, boum(1.1, 1) * 0.8, -0.5), (7.46, boum(1.0, 0.9) * 0.7, 0.5), (8.29, swish(1.4, 1500, 9000, 0.12) * 0.35), *harpe, (9.1, corde(5, 2, 0.4)), (9.6, corde(3, 2, 0.4)), (10.2, corde(0, 1.5, 0.45)), (10.2, corde(-12, 1.5, 0.4)))
 
 
+def echec():  # départ à 0,4 s : cloche de l'ordre, quatre pions d'un seul coup, le roi, un tintement, la chute, puis il s'assoit sur un accord sombre
+    o = lambda t: t - 0.4
+    pierre = lambda force, f=1.0: ring(0.7, [92 * f, 171 * f, 388 * f, 905 * f, 1720 * f], [0.12, 0.09, 0.05, 0.03, 0.02], [1.2, 0.9, 0.7, 0.5, 0.35]) * force
+    cases = [(o(1.0) + 0.035 * i, bell(note(s), 0.5, 0.12, 0.16), -0.7 + 0.12 * i) for i, s in enumerate((-12, -7, -5, 0, 3, 7, 12, 15, 19, 24, 27, 31))]
+    pions = [(o(t), pierre(0.5, f), x) for t, f, x in ((1.6, 1.25, -0.6), (1.6, 1.12, -0.8), (1.6, 1.0, 0.7), (1.6, 0.9, -0.2))]
+    t = time(0.95)
+    gemit = band(np.sin(2 * np.pi * np.cumsum(np.interp(t, (0, 0.95), (62, 120))) / SR) + 0.5 * rng.standard_normal(len(t)), 50, 700) * np.interp(t, (0, 0.8, 0.95), (0.03, 0.6, 0))
+    morceaux = [(o(5.05) + d, pierre(v, f), x) for d, v, f, x in ((0.22, 0.6, 1.3, 0.5), (0.41, 0.5, 1.6, 0.2), (0.62, 0.45, 1.1, -0.4), (0.8, 0.35, 1.8, -0.2), (1.02, 0.5, 0.9, 0))]
+    accord = sum(saw(note(s), 2.6, 0.02, 0.9, 3) for s in (-24, -17, -12, -9)) * 0.3
+    return mix(8.4, (o(0.6), bell(note(12), 1.4, 0.5, 0.45)), (o(0.92), swish(0.2, 600, 6000, 0.6) * 0.5), (o(1.0), glide(0.6, 120, 44, 0.16) * 0.8), *cases, *pions, (o(2.0), swish(0.42, 200, 2400, 0.95) * 0.7), (o(2.42), boum(1.9, 1.2)), (o(2.42), pierre(1.3, 0.55)),
+               (o(2.7), nappe(1.5, (-24, -17, -11), 0.7) * 0.7), (o(4.12), bell(note(31), 1.4, 0.45, 0.6)), (o(4.14), gemit), (o(4.98), boum(2.6, 1.4) * 1.25), (o(5.0), ring(1.0, [2600, 3900, 5400, 7300], [0.16, 0.12, 0.08, 0.05], [0.35, 0.3, 0.25, 0.2])), (o(5.02), crepite(1.4, 60, 900, 8000) * 0.6), *morceaux,
+               (o(6.62), pierre(0.7, 0.8)), (o(6.62), accord), (o(6.62), bell(note(0), 1.8, 0.7, 0.3)), (o(6.74), bell(note(3), 1.8, 0.7, 0.25)))
+
+
 SOUNDS = {
     # il se retourne, un « hmph » du nez, un éclat de verre
     "TooCool": lambda: mix(3.0, (0.7, swish(0.35, 500, 3000) * 0.4), (1.62, forme(band(saw(118, 0.32, 0.02, 0.2, 9), 180, 900) * 1.4 + noise(0.32, 700, 2600)[0] * 0.25, (0, 0), (0.05, 1), (0.16, 0.6), (0.32, 0))), (1.7, bell(note(36), 1.2, 0.35, 0.5)), (1.76, bell(note(43), 1.2, 0.3, 0.35), 0.3), (1.7, saw(note(-24), 0.8, 0.01, 0.25, 1) * 0.35)),
@@ -184,6 +198,7 @@ SOUNDS = {
     "DontLookBackBoucle": feu,
     "Untouchable": intouchable,
     "CleanCut": coupe,
+    "Checkmate": echec,
 }
 
 

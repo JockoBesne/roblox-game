@@ -17,7 +17,7 @@ AdminRules.maxCoins = 10000 -- par joueur et par envoi (demande de Paul)
 AdminRules.coinsDelay = 30 -- secondes entre deux envois sur un serveur
 
 export type Action = {
-	value: "toggle" | "none" | "size" | "ball" | "text" | "player" | "coins" | "wave" | "card" | "stage",
+	value: "toggle" | "none" | "size" | "ball" | "text" | "player" | "coins" | "level" | "wave" | "card" | "stage",
 	match: boolean?, -- seulement dans une partie : pas de canons ni de vies au hub
 	hub: boolean?, -- seulement au hub
 }
@@ -47,6 +47,7 @@ AdminRules.actions = {
 	kick = { value = "player" },
 	ban = { value = "player" },
 	coins = { value = "coins" },
+	level = { value = "level" }, -- son propre niveau, en mode joueur
 	tutorial = { value = "stage", hub = true },
 	daily = { value = "none", hub = true },
 	hit = { value = "none", match = true },
@@ -89,6 +90,8 @@ function AdminRules.valid(...: unknown): boolean
 		return type(value) == "string" and value ~= "" and #value <= AdminRules.maxMessage and utf8.len(value) ~= nil
 	elseif action.value == "coins" then
 		return Check.integer(value, 1, AdminRules.maxCoins)
+	elseif action.value == "level" then
+		return Check.integer(value, 1, Config.Level.Max)
 	elseif action.value == "wave" then
 		return Check.integer(value, 1, Config.Round.FinalWave)
 	elseif action.value == "card" then
