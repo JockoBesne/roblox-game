@@ -299,7 +299,23 @@ def couronne_onyx():
     sauver(planche, "CouronneOnyx1")
 
 
-DESSINS = {"CouronneOnyx1": couronne_onyx, "Griffe1": griffe, "GriffesSol1": griffes_sol, "TigreTete1": tigre, "PlancheLumiere1": planche_surf, "RubanSoie1": ruban, "RubanDanger1": danger, "Etoile1": etoile, "Confetti1": confetti}
+DESSINS = {"DrapSang1": drap, "CouronneOnyx1": couronne_onyx, "Griffe1": griffe, "GriffesSol1": griffes_sol, "TigreTete1": tigre, "PlancheLumiere1": planche_surf, "RubanSoie1": ruban, "RubanDanger1": danger, "Etoile1": etoile, "Confetti1": confetti}
+
+# --- DrapSang1 : le bord de la cape en mouvement (ruban du Matador) : velours plissé, galon d'or en bas, bout qui s'effiloche.
+def drap():
+    L, H = 512, 256
+    x, y = np.meshgrid(np.linspace(0, 1, L), np.linspace(0, 1, H))
+    g = np.random.default_rng(3)
+    onde_ = x * 13 + 1.6 * np.sin(y * 2.4 + x * 5) + .5 * np.sin(x * 31)
+    pli = (1 - np.abs(np.sin(onde_)) ** .7) * (.35 + .65 * y)
+    c = np.array([176, 10, 24]) * (1.18 - 1.05 * pli)[..., None] + np.array([255, 120, 110]) * (np.clip(np.sin(onde_ + .9), 0, 1) ** 9 * .28)[..., None]
+    or_ = np.clip((y - .86) / .02, 0, 1) * np.clip((.965 - y) / .02, 0, 1)
+    c = c * (1 - or_[..., None]) + np.array([255, 198, 92]) * (1.1 - .7 * pli)[..., None] * or_[..., None]
+    c += g.normal(0, 3, (H, L, 1))
+    bord = np.interp(np.arange(H), np.linspace(0, H, 24), g.uniform(.74, .98, 24))[:, None]
+    a = np.clip((bord - x) / .03, 0, 1) * np.clip(y / .02, 0, 1) * np.clip((1 - y) / .02, 0, 1)
+    sauver(Image.fromarray(np.dstack([np.clip(c, 0, 255), a * 255]).astype(np.uint8), "RGBA"), "DrapSang1")
+
 
 if __name__ == "__main__":  # un nom ou plusieurs = seulement ceux-là ; un dessin par processus
     from multiprocessing import Process

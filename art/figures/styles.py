@@ -304,6 +304,58 @@ STYLES["SkySurfer"] = {
     ] + fin(0),
 }
 
+# Valkyrie : un seul axe, une seule pose tenue. En avant, elle plane bien droite, la lance pointée devant, et se pose un genou
+# à terre ; sur le côté, un grand salto le corps droit, bras ouverts comme des ailes, sans vrille, et elle finit debout.
+PLANE = dict(raf=172, ras_=4, rae=0, laf=-14, las_=42, lae=0, rlf=-4, llf=-4, rlk=4, llk=4, ls=3, lp=66, nx=42, wx=8)
+CROIX = dict(af=0, as_=64, at=0, ae=0, lf=18, ls=2, lk=42, lp=66, wx=8, nx=10)
+STYLES["Valkyrie"] = {
+    "JumpOverCourt": elan(y=-0.9, raf=70, rae=10) + [
+        (0, dict(flip=-40, raf=150, ras_=5, rae=6, laf=-10, las_=30, lae=5, rlf=0, llf=0, rlk=16, llk=16, ls=3, lp=50, wx=4, nx=26, sol=0)),
+        (0.2, dict(flip=-68, **PLANE)),
+        (0.74, dict(flip=-94, **PLANE)),
+        (0.88, dict(flip=-60, wx=0, nx=20, raf=140, ras_=6, rae=10, laf=-24, las_=56, rlf=30, llf=62, rlk=50, llk=70, ls=6, lp=20, sol=0)),
+        (1, dict(y=-1.3, z=0.1, flip=-10, wx=-10, nx=-8, raf=62, ras_=4, rae=0, laf=-40, las_=62, lae=4, rlf=10, llf=80, rlk=80, llk=88, ls=9, lp=10, sol=1, RF=(0.6, 0.42, 1.4, 0.5), LF=(-0.7, 0.26, -0.9, 0.5))),
+        (1.14, dict(y=-1.5, z=0.1, flip=-6, wx=-8, nx=-10, raf=52, ras_=4, rae=0, laf=-46, las_=66, lae=2, RF=(0.6, 0.42, 1.45, 1), LF=(-0.75, 0.26, -1.0, 1))),
+        (1.56, dict(y=-1.45, z=0.1, flip=-4, wx=-2, nx=14, raf=52, ras_=4, rae=0, laf=-46, las_=66, lae=2, RF=(0.6, 0.42, 1.45, 1), LF=(-0.75, 0.26, -1.0, 1))),
+        (1.8, dict(y=-0.6, z=0, flip=-4, wx=-4, nx=8, raf=40, ras_=10, rae=10, laf=-10, las_=26, lae=12, RF=(0.55, 0.26, 0.5, 0.9), LF=(-0.55, 0.26, -0.4, 0.9))),
+    ] + fin(0, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0)),
+    "RoueSautee": elan(af=30, as_=30) + [
+        (0, dict(flip=-14, af=60, as_=50, ae=0, lf=-6, ls=2, lk=10, lp=50, wx=6, nx=6, sol=0)),
+        (0.14, dict(flip=-72, **CROIX)),
+        (0.84, dict(flip=-280, **CROIX)),
+        (1, dict(y=-0.7, z=0, flip=-354, wx=-8, nx=0, af=20, as_=60, ae=6, lf=34, ls=8, lk=62, lp=0, sol=1)),
+        (1.18, dict(y=-0.2, flip=-360, wx=0, nx=-6, raf=0, ras_=88, rae=0, laf=-8, las_=22, lae=8, lf=4, ls=10, lk=10)),
+        (1.6, dict(y=-0.05, flip=-360, wx=2, nx=10, raf=0, ras_=88, rae=0, laf=-10, las_=22, lae=8, lf=0, ls=10, lk=2)),
+    ] + fin(-360),
+}
+
+# Matador : la cape bouge, pas lui. En avant, un grand cambré tenu, les deux bras jetés au-dessus de la tête, puis il se fige pieds
+# joints ; sur le côté, l'estocade : un trait à l'horizontale, l'épée tendue, reçu en fente.
+CAMBRE = dict(raf=166, ras_=30, laf=166, las_=30, ae=0, rlf=62, llf=-22, rlk=104, llk=2, ls=3, lp=66, wx=18, nx=24)
+ESTOC = dict(twist=-20, wx=8, wy=-14, nx=56, raf=174, ras_=2, rae=0, laf=-30, las_=50, lae=4, rlf=-4, llf=-8, rlk=6, llk=2, ls=3, lp=68)
+STYLES["Matador"] = {
+    "JumpOverCourt": elan(af=30, as_=30) + [
+        (0, dict(flip=10, wx=12, nx=14, af=110, as_=34, ae=8, rlf=50, llf=-12, rlk=80, llk=6, ls=3, lp=60, sol=0)),
+        (0.2, dict(flip=30, **CAMBRE)),
+        (0.72, dict(flip=34, **CAMBRE)),
+        (0.88, dict(flip=22, wx=10, nx=10, af=90, as_=50, ae=8, rlf=40, llf=6, rlk=60, llk=14, ls=3, lp=40, sol=0)),
+        (1, dict(y=-0.5, z=0, flip=0, wx=-4, nx=-6, af=30, as_=50, ae=16, rlf=28, llf=24, rlk=50, llk=46, ls=2, lp=10, sol=1)),
+        # pieds joints, reins cambrés, une main haute, l'autre à la hanche
+        (1.2, dict(y=0, flip=3, wx=12, nx=-8, raf=-14, ras_=40, rae=70, laf=150, las_=24, lae=14, rlf=0, llf=0, rlk=2, llk=2, ls=0, lp=0)),
+        (1.7, dict(y=0, flip=4, wx=18, nx=12, raf=-14, ras_=42, rae=74, laf=168, las_=18, lae=12)),
+    ] + fin(0),
+    "RoueSautee": elan(raf=-30, rae=100, laf=40, las_=40) + [
+        (0, dict(flip=-36, twist=0, wx=-4, nx=22, raf=80, ras_=16, rae=70, laf=10, las_=30, lae=20, rlf=30, llf=-20, rlk=40, llk=10, ls=3, lp=50, sol=0)),
+        (0.16, dict(flip=-74, **ESTOC)),
+        (0.78, dict(flip=-78, **ESTOC)),
+        (0.9, dict(flip=-48, twist=-20, wx=4, wy=-18, nx=34, raf=134, ras_=4, rae=0, laf=-40, las_=64, rlf=70, llf=-30, rlk=60, llk=8, lp=20, sol=0)),
+        (1, dict(y=-1.2, z=0, flip=-20, twist=-20, wx=0, wy=-14, nx=16, raf=104, ras_=2, rae=0, laf=-40, las_=66, lae=6, rlf=70, llf=-40, rlk=70, llk=16, ls=6, lp=0, sol=1, RF=(0.4, 0.26, -1.7, 0.3), LF=(-0.5, 0.35, 1.7, 0.3))),
+        (1.16, dict(y=-1.55, z=-0.1, flip=-14, wx=0, nx=8, raf=100, RF=(0.4, 0.26, -1.9, 1), LF=(-0.6, 0.35, 1.9, 1))),
+        (1.56, dict(y=-1.5, z=-0.1, flip=-12, wx=2, nx=6, raf=98, ras_=2, rae=0, laf=-44, las_=70, RF=(0.4, 0.26, -1.9, 1), LF=(-0.6, 0.35, 1.9, 1))),
+        (1.8, dict(y=-0.4, z=0, flip=-4, twist=-8, wx=0, wy=0, nx=6, raf=40, ras_=16, rae=20, laf=-10, las_=26, lae=12, RF=(0.45, 0.26, -0.5, 0.9), LF=(-0.45, 0.26, 0.5, 0.9))),
+    ] + fin(0, RF=(0.5, 0.26, 0, 0), LF=(-0.5, 0.26, 0, 0)),
+}
+
 # ------------------------------------------------------------------ LÉGENDAIRE : + des traces dans le décor
 
 # Tigre blanc : bond étiré griffes en avant, réception à quatre pattes ; sur le côté, attaque en vrille à l'horizontale.
@@ -374,4 +426,4 @@ STYLES["TotalEclipse"] = {
 }
 
 RARETES = {"Common": ["Shinobi", "FreeRunner", "BBoy", "PerfectTen", "CrashDummy"], "Rare": ["MartialSpirit", "PrimaDonna", "ZeroGravity"],
-           "Epic": ["Showstopper", "SkySurfer"], "Legendary": ["TigerInstinct"], "Mythic": ["TotalEclipse"]}
+           "Epic": ["Showstopper", "SkySurfer", "Valkyrie", "Matador"], "Legendary": ["TigerInstinct"], "Mythic": ["TotalEclipse"]}

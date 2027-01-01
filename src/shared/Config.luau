@@ -450,6 +450,7 @@ return {
 		PowerUp = { Intro = "rbxassetid://116250195965548", Loop = "rbxassetid://95554514597204" },
 		DontLookBack = { Intro = "rbxassetid://112977073453434", Loop = "rbxassetid://73137685000702" },
 		Untouchable = { Intro = "rbxassetid://139180132261326", Loop = "rbxassetid://75805092869962" },
+		Checkmate = { Intro = "rbxassetid://73205043946973", Loop = "rbxassetid://119639588643478" },
 		CleanCut = { Intro = "rbxassetid://102120555390719", Loop = "rbxassetid://86550421847801" },
 		-- Celles des grandes auras, à leur nom : données avec l'aura (Shared/Util/Equipped), faites par art/auras/emotes.py.
 		KingsAura = { Loop = "rbxassetid://119189832356532" },
@@ -475,6 +476,8 @@ return {
 		SkySurfer = { JumpOverCourt = "rbxassetid://112566702383737", RoueSautee = "rbxassetid://135723106458763" },
 		TigerInstinct = { JumpOverCourt = "rbxassetid://122931069960956", RoueSautee = "rbxassetid://80376344673429" },
 		TotalEclipse = { JumpOverCourt = "", RoueSautee = "" }, -- gestes refaits le 26/12 : à publier de nouveau
+		Valkyrie = { JumpOverCourt = "rbxassetid://76599315021810", RoueSautee = "rbxassetid://96368748642174" },
+		Matador = { JumpOverCourt = "rbxassetid://96439294883271", RoueSautee = "rbxassetid://125756817756103" },
 	} :: { [string]: { [string]: string } },
 
 	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin

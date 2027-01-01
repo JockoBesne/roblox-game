@@ -3,7 +3,10 @@ Usage : python art/emotes/images.py [noms...]   (il faut numpy et Pillow)
   Explosion1     planche 4x4 : boule de feu en choux-fleurs qui noircit puis se déchire
   AuraTextes1    planche 2x2 : « +100 AURA », « +250 AURA », « +500 AURA », « +1000 AURA »
   TemariPeau1    peau de la balle géante : moitié haute, moitié basse, face coupée, couleurs du sabre
-  TraitCoupe1    le trait de lumière qui tranche"""
+  TraitCoupe1    le trait de lumière qui tranche
+  OnyxEchecs1    pierre noire veinée d'or des pièces d'échecs, et l'or de leurs cassures
+  Echiquier1     planche 4x4 : l'échiquier s'allume case par case, du centre vers les bords ; EchiquierPlein1 : le même, entier
+  EclatEchecs1   planche 2x2 : éclats d'onyx aux arêtes d'or"""
 import glob
 import os
 import sys
@@ -263,7 +266,79 @@ def Caillou1():
     sauver("Caillou1", np.vstack([np.hstack(cases[:2]), np.hstack(cases[2:])]))
 
 
+def OnyxEchecs1():
+    N = 512
+    g = np.random.default_rng(64)
+    y, x = np.mgrid[0:N, 0:N] / N
+    champ = lambda n: sum(np.asarray(Image.fromarray(np.pad(q := g.standard_normal((m, m)).astype(np.float32), ((0, 0), (0, 1)), mode="wrap")).resize((N, N), Image.BICUBIC)) / 2 ** k for k, m in enumerate((n, n * 2, n * 4, n * 8)))
+    a, b = champ(3), champ(6)
+    veine = np.exp(-(np.abs(a) / .030) ** 1.2) * np.clip(.35 + b, 0, 1)
+    c = rgb("0b0b10") + (np.clip(champ(5) * .5 + .5, 0, 1) ** 2)[..., None] * rgb("16161f")
+    u = (x + .08) % 1
+    for centre, large, force in ((.18, .030, 150), (.25, .010, 80), (.68, .045, 60), (.52, .012, 45)):  # reflets de pierre polie
+        c = c + (np.exp(-((u - centre) / large) ** 2) * force * (.8 + .2 * np.sin(y * 40)))[..., None] * np.array((.86, .92, 1))
+    c = c * (1 - veine[..., None]) + np.array((255, 206, 120)) * veine[..., None]
+    v = (y - .01) / .84 * 8.2  # studs depuis le haut du roi
+    for haut in (1.10, 2.72, 3.10, 7.22, 7.86):  # filets d'or sur les moulures
+        k = np.exp(-((v - haut) / .05) ** 4)[..., None]
+        c = c * (1 - k) + np.array((250, 196, 104)) * k * (.65 + .6 * np.exp(-((u - .2) / .08) ** 2))[..., None]
+    dedans = doux(y, .862, .866)[..., None]  # cassure : or en fusion
+    craq = np.clip(.62 + .22 * b, .3, 1)[..., None]
+    c = c * (1 - dedans) + (rgb("ffb648") * craq + rgb("fff2cc") * craq ** 4) * dedans
+    sauver("OnyxEchecs1", np.dstack([c, np.full((N, N), 255.)]))
+
+
+def echiquier(N, k=1.0):
+    """Huit cases sur huit, traits d'or, cases claires allumées ; k de 0 à 1 : jusqu'où l'onde est arrivée."""
+    y, x = (np.mgrid[0:N, 0:N] + .5) / N * 2 - 1
+    X, Y = x / .84 * 4, y / .84 * 4
+    i, j = np.floor(X), np.floor(Y)
+    d = np.maximum(np.abs(i + .5), np.abs(j + .5)) + .35 * np.hypot(i + .5, j + .5) / 5
+    naissance = np.clip((k * 1.35 - d / 4.6) / .16, 0, 1) if k < 1 else np.ones_like(d)
+    fx, fy = np.abs(X - i - .5), np.abs(Y - j - .5)
+    taille = .5 * doux(naissance)
+    case = (np.maximum(fx, fy) < taille) & (np.maximum(np.abs(X), np.abs(Y)) < 4)
+    clair = (i + j) % 2 == 0
+    bord = np.clip(1 - np.abs(np.maximum(fx, fy) - taille + .035) / .03, 0, 1) * case
+    lueur = np.exp(-(taille - np.maximum(fx, fy)) / .10) * case
+    c = np.where(clair[..., None], rgb("f3ead6"), rgb("0a0a10")) + (lueur * 90)[..., None] * np.array((1, .72, .35))
+    neuf = np.where((naissance > 0) & (naissance < 1), 1 - naissance, 0)[..., None]
+    c = c * (1 - neuf) + 255 * neuf
+    c = c * (1 - bord[..., None]) + rgb("ffd488") * bord[..., None]
+    a = case * np.where(clair, .80, .88)
+    a = np.maximum(a, bord)
+    R = np.maximum(np.abs(X), np.abs(Y))
+    cadre = np.clip(1 - np.abs(R - 4.28) / .07, 0, 1) + .8 * np.clip(1 - np.abs(R - 4.12) / .03, 0, 1)
+    cadre = np.clip(cadre, 0, 1) * (doux(k, .55, .95) if k < 1 else 1)
+    c = c * (1 - cadre[..., None]) + rgb("ffd488") * cadre[..., None]
+    return np.dstack([c, np.maximum(a, cadre) * 255])
+
+
+def EclatEchecs1():
+    """Les éclats d'onyx de l'emote Éclipse, le rouge devenu or."""
+    a = np.asarray(Image.open(os.path.join(ICI, "..", "auras", "EclatOnyx1.png")).convert("RGBA"), float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    rouge = np.clip((r - (g + b) / 2) / 255, 0, 1)[..., None]
+    gris = np.minimum(g, b)[..., None]
+    sauver("EclatEchecs1", np.dstack([gris * np.array((1, 1, 1.05)) + rouge * np.array((330, 235, 120)), a[..., 3]]))
+
+
+def reduit(a, N):
+    return np.asarray(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA").resize((N, N), Image.LANCZOS), float)
+
+
+def Echiquier1():
+    o = np.zeros((2048, 2048, 4))
+    for k in range(16):
+        o[k // 4 * 512:k // 4 * 512 + 512, k % 4 * 512:k % 4 * 512 + 512] = reduit(echiquier(1024, (k + 1) / 16.01), 512)
+    sauver("Echiquier1", o)
+
+
+def EchiquierPlein1():
+    sauver("EchiquierPlein1", reduit(echiquier(2048), 1024))
+
+
 if __name__ == "__main__":
-    for nom in sys.argv[1:] or ("Caillou1", "Explosion1", "AuraTextes1", "TemariPeau1", "TraitCoupe1"):
+    for nom in sys.argv[1:] or ("Caillou1", "Explosion1", "AuraTextes1", "TemariPeau1", "TraitCoupe1", "OnyxEchecs1", "Echiquier1", "EchiquierPlein1", "EclatEchecs1"):
         globals()[nom]()
         print(nom, os.path.getsize(os.path.join(SORTIE, nom + ".png")) // 1024, "Ko")

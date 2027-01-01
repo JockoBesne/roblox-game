@@ -944,20 +944,20 @@ puis à la bonne catégorie, où l'objet est en premier avec l'étiquette « NOU
 Style visuel : effets d'énergie inspirés des codes de l'anime (lignes de vitesse, images rémanentes, foudre,
 « réveil » de puissance), sans reprendre le nom ni l'effet d'une série existante. Noms en anglais, comme les titres.
 
-**77 objets, en pyramide** (compte du 30/12/2026) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
+**80 objets, en pyramide** (compte du 01/01/2027) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
 de légendaires (elles ne valent que si elles sont rares).
 
 | Catégorie | Commun | Rare | Épique | Légendaire | Mythique | Total |
 |---|---|---|---|---|---|---|
 | Traînées | 5 | 3 | 4 | 1 | 0 | 13 |
 | Auras | 15 | 10 | 7 | 3 | 1 | 36 |
-| Figures | 5 | 3 | 2 | 1 | 1 | 12 |
-| Emotes | 7 | 5 | 3 | 1 | 0 | 16 |
-| **Total** | **32** | **21** | **16** | **6** | **2** | **77** |
+| Figures | 5 | 3 | 4 | 1 | 1 | 14 |
+| Emotes | 7 | 5 | 4 | 1 | 0 | 17 |
+| **Total** | **32** | **21** | **19** | **6** | **2** | **80** |
 
 | Où les obtenir | Nombre |
 |---|---|
-| Boutique en pièces | 66 : 32 communs, 20 rares, 13 épiques, Tiger Instinct |
+| Boutique en pièces | 69 : 32 communs, 20 rares, 16 épiques, Tiger Instinct |
 | Achat direct en Robux | 8 : 3 épiques, 4 légendaires, l'aura mythique Eclipse |
 | Offre de bienvenue | 1 : Frost Aura |
 | Passe Or, palier 30 | 1 : King's Aura |

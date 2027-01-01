@@ -188,6 +188,22 @@ EMOTES["Untouchable"] = Emote([
     (4.75, p(DOIGT, wy=-3, RT=(1.95, 0.2, -0.75, 1), nx=8, ny=-14)), (5.05, p(TRANQUILLE, RT=(1.4, -0.7, 0.0, 1), nx=9)), (5.4, p(TRANQUILLE, nx=11)), (5.8, TRANQUILLE),
 ], boucle=(0.65, 5.8), reperes=dict(Balle1=0.95, Balle2=1.13, Balle3=1.28, Balle4=1.4, Balle5=1.5, Balle6=1.58, Touche=4.2))
 
+# Le doigt levé, il fait surgir un échiquier. Quatre pions tombent ensemble autour de lui, puis le roi s'écrase derrière lui ; il le renverse d'un doigt et s'assoit sur sa tête.
+JUGE = p(DEBOUT, wx=3, nx=4, RF=(0.6, 0, 0.1, 1), LF=(-0.6, 0, -0.1, 1), rfo=20, lfo=16)
+ORDRE = p(JUGE, RT=(1.15, 2.1, -0.3, 1), RC=(1, 0.1, 0.2), LT=(-1.3, -0.95, 0.1, 1), LC=(-1, -0.2, 0.4))
+FLANC = p(JUGE, wy=-34, ny=-30, nx=8, LT=(-1.3, -0.95, 0.1, 1), LC=(-1, -0.2, 0.4), RC=(0.3, -1, 0.2))
+ASSIS = dict(x=0.05, y=0.02, z=0.62, flip=0, yaw=0, tilt=0, wx=-24, wy=6, wz=-5, nx=12, ny=-4, nz=7, RF=(0.72, 0, -0.32, 1), LF=(-0.9, 0, -0.52, 1), rfo=18, lfo=30, rfp=0, lfp=0,
+             RT=(0.28, 0.42, -0.98, 1), RC=(0.7, -1, -0.5), LT=(-1.05, -0.72, -0.95, 1), LC=(-1, -0.1, 0.4))
+EMOTES["Checkmate"] = Emote([
+    (0, DEBOUT), (0.25, p(JUGE, y=-0.12, RT=(1.2, -0.4, -0.5, 1), RC=(1, -0.5, 0.2))), (0.58, ORDRE), (0.78, p(ORDRE, nx=9, RT=(1.12, 2.16, -0.24, 1))),
+    (1.06, p(JUGE, y=-0.3, wx=-14, nx=6, RT=(0.95, -0.35, -1.45, 1), RC=(1, -0.2, 0.2), LT=(-1.45, -0.6, 0.3, 1))), (1.3, p(JUGE, y=-0.22, wx=-9, nx=6, RT=(1.0, -0.4, -1.35, 1), RC=(1, -0.2, 0.2), LT=(-1.45, -0.65, 0.3, 1))),
+    (1.66, p(JUGE, y=-0.26, wx=-4, nx=2)), (1.95, p(JUGE, nx=5)), (2.3, p(JUGE, nx=6)), (2.47, p(JUGE, y=-0.42, wx=-12, nx=-4, ny=-8, RT=(1.7, -0.6, 0.0, 1), LT=(-1.7, -0.6, 0.0, 1), RF=(0.8, 0, 0.15, 1), LF=(-0.8, 0, -0.15, 1))), (2.8, p(JUGE, nx=2, ny=-8)),
+    (3.15, p(FLANC, wy=-18, ny=-46, nx=16, nz=-5, RT=(1.35, -0.95, 0.05, 1))), (3.5, p(FLANC, ny=-40, nx=18, RT=(1.4, -0.8, 0.05, 1))), (3.85, p(FLANC, RT=(1.95, 0.7, 0.15, 1))), (4.05, p(FLANC, RT=(1.9, 0.72, 0.13, 1), nx=5)), (4.13, p(FLANC, wy=-40, RT=(2.35, 0.82, 0.12, 1))), (4.3, p(FLANC, wy=-39, RT=(2.33, 0.8, 0.12, 1))),
+    (4.65, p(JUGE, wy=-6, ny=8, nx=8, RT=(1.4, -0.7, -0.1, 1), RC=(1, -0.3, 0.4))), (4.98, p(JUGE, nx=7)), (5.08, p(JUGE, y=-0.3, wx=-7, nx=2)), (5.4, p(JUGE, nx=8)), (6.05, p(JUGE, nx=6)),
+    (6.25, p(JUGE, y=-0.35, wx=-18, z=0.05, RT=(1.4, -0.5, 0.35, 1), LT=(-1.4, -0.5, 0.35, 1))), (6.45, p(ASSIS, y=0.32, z=0.4, wx=-10, RT=(1.4, -0.3, -0.4, 1), LT=(-1.4, -0.3, -0.4, 1), RF=(0.6, 0.3, -0.7, 1), LF=(-0.7, 0.35, -0.8, 1))), (6.66, p(ASSIS, y=-0.02, wx=-12, nx=2, RT=(1.0, -0.6, -0.8, 1))),
+    (7.05, p(ASSIS, wx=-25)), (7.6, ASSIS), (9.6, p(ASSIS, wx=-22, nx=9, nz=10)), (11.6, ASSIS),
+], boucle=(7.6, 11.6), ondes=[("wx", 0.8, 2.0, 0, 7.6, 11.6)], reperes=dict(Ordre=1.0, Pion1=1.6, Pion2=1.6, Pion3=1.6, Pion4=1.6, Roi=2.42, Touche=4.12, Brise=5.0, Trone=6.15, Assis=6.62))
+
 # ------------------------------------------------------------------ LÉGENDAIRE : + le décor, vu par tous
 # Une balle géante tombe du ciel. Il dégaine, tranche, range la lame sans se presser ; au « clic », la balle s'ouvre en deux.
 BOUCHE, SORTIE = (-0.25, -0.4, -0.85), (0.77, 0.31, -0.56)  # l'entrée du fourreau, et la direction où sort la lame
