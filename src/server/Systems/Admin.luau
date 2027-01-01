@@ -5,7 +5,8 @@
 -- - Deux modes. Joueur : aucun pouvoir, tout compte comme pour les autres. Admin : les pouvoirs, mais la partie en cours et
 --   celles qui suivent sont annulées pour lui (AdminState.used), jusqu'à la première commencée en mode joueur. Le mode
 --   suit l'admin du hub à la partie (sauvegarde, AdminMode). Attributs AdminMode et AdminCancelled sur le Player : pour
---   l'affichage du menu seulement, le serveur ne se fie qu'à AdminState.
+--   l'affichage du menu seulement, le serveur ne se fie qu'à AdminState. Le niveau dit le mode à tous : 500 en admin,
+--   le sien en joueur (Systems/PlayerData), qu'il peut choisir ici.
 -- - Effets pour tous (gravité, géants, canons) : ce serveur seulement. Leur état est dans des attributs de
 --   ReplicatedStorage (AdminGravity, AdminGiants, AdminCannons) : les menus des trois admins restent d'accord.
 
@@ -23,6 +24,7 @@ local Cannons = require(script.Parent.Cannons)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Combo = require(script.Parent.Combo)
 local DailyRules = require(script.Parent.Daily.DailyRules)
+local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Lives = require(script.Parent.Lives)
 local Movement = require(script.Parent.Movement)
 local Net = require(ReplicatedStorage.Shared.Net)
@@ -266,6 +268,12 @@ local handlers: { [string]: (player: Player, value: any) -> () } = {
 		target:Kick("You were removed from this server by an admin.")
 	end,
 	coins = giveCoins,
+	level = function(player, level)
+		PlayerData.apply(player, function(data)
+			data.XP = Level.xpAt(level)
+			return true
+		end)
+	end,
 	-- 0 : tuto à refaire comme un nouveau joueur ; 2 : visite des portails. La suite se joue chez lui (Controllers/Admin).
 	tutorial = function(player, stage)
 		PlayerData.apply(player, function(data)
@@ -334,6 +342,7 @@ local function setMode(player: Player, admin: boolean)
 		calmDown()
 	end
 	setCancelled(player, false)
+	PlayerData.republish(player) -- niveau affiché
 end
 
 -- Par la sauvegarde : une demande faite pendant le chargement passe après la lecture du mode gardé (onPlayerAdded).
