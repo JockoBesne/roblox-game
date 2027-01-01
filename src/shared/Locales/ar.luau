@@ -423,6 +423,8 @@ return {
 	["ShopCategories.Emotes"] = "التعبيرات",
 	["ShopCategories.Offers"] = "العروض",
 	["ChestTap"] = "اضغط!",
+	["SkyChestOpen"] = "افتح",
+	["SkyChestClimb"] = "تسلّق المسار كاملاً أولاً",
 	["ShopRarities.Mythic"] = "خرافي",
 	["ChestContinue"] = "اضغط للمتابعة",
 	["ShopCategories.Chests"] = "الصناديق",

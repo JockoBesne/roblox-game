@@ -40,10 +40,14 @@ local Shop = require(script.Parent.Shop)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
-local ChestOpening = { Place = "Hub" }
+local ChestOpening = {
+	Place = "Hub",
+	-- Le coffre au sommet du parcours (Controllers/SkyChest) s'ouvre dans le décor : vrai s'il prend l'ouverture reçue.
+	takeOver = nil :: ((Opening) -> boolean)?,
+}
 
 export type Sold = "Common" | "Rare" | "Epic" | "Legendary" -- les coffres qu'on peut acheter
-export type Opening = { chest: Sold, item: Catalog.Item, done: (() -> ())? }
+export type Opening = { chest: Sold, item: Catalog.Item, done: (() -> ())?, opened: boolean? } -- opened : déjà ouvert ailleurs, la carte jaillit tout de suite
 type Look = { chest: string, light: string, size: number, base: number }
 
 -- Images d'art/coffres, publiées au nom du groupe.
@@ -134,6 +138,8 @@ local SHARDS = { -- éclats de l'ancien coffre quand il se transforme
 local RING = Vector2.new(0.05, 0.06) -- de la place du soleil au centre de l'anneau du coffre mythique
 -- Sol, bouche du coffre, place de la carte, place du soleil.
 local GROUND, MOUTH, HOME, SUN = 0.88, Vector2.new(0.5, 0.6), Vector2.new(0.5, 0.42), Vector2.new(0.5, 0.46)
+
+ChestOpening.LIGHTS, ChestOpening.SHINES = LIGHTS, SHINES -- pour Controllers/SkyChest
 
 local function part(t: number, from: number, to: number): number
 	return math.clamp((t - from) / (to - from), 0, 1)
@@ -705,7 +711,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			end
 		end
 		for rankOf, skin in skins do
-			skin.holder.Visible = rankOf == shown
+			skin.holder.Visible = rankOf == shown and not opening.opened
 		end
 		local chest, body, light = skins[shown].holder, skins[shown].body, skins[shown].light
 		local size = skins[shown].look.size * (1 - 0.3 * away)
@@ -878,7 +884,19 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 	end
 	veil.Activated:Connect(advance)
-	draw(0)
+	if opening.opened then
+		for _ = 1, TAPS do
+			hit(0)
+		end
+		clock = openAt + 0.02
+		for i = #cues, 1, -1 do
+			if cues[i].at < clock then
+				table.remove(cues, i)
+			end
+		end
+	end
+	local first = clock
+	draw(clock)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	current = gui
 	-- Manette : A va au bouton sélectionné, même caché derrière. Sans ça, il rachèterait un coffre dans la boutique.
@@ -908,7 +926,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	dots.AnchorPoint, dots.ZIndex = Vector2.new(0.5, 0.5), 14
 	dots.Position, dots.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.3, 0.1)
 	loop = RunService.RenderStepped:Connect(function(dt)
-		if clock == 0 and waited < LONGEST_WAIT and not loaded() then -- le coffre ne tombe pas sans ses images
+		if clock == first and waited < LONGEST_WAIT and not loaded() then -- le coffre ne tombe pas sans ses images
 			waited += dt
 			dots.Text = if waited > 0.4 then string.rep(".", 1 + math.floor(waited * 3) % 3) else ""
 			return
@@ -953,7 +971,10 @@ function ChestOpening.start()
 		if chest then
 			local refund: Catalog.Item =
 				{ id = "", name = Texts.ChestRefund:format(coins), category = "Auras", rarity = rarity, price = 0 }
-			ChestOpening.play({ chest = chest.rarity :: any, item = Catalog.byId[itemId] or refund })
+			local opening = { chest = chest.rarity :: any, item = Catalog.byId[itemId] or refund }
+			if not (ChestOpening.takeOver and ChestOpening.takeOver(opening)) then
+				ChestOpening.play(opening)
+			end
 		end
 	end)
 	Net.onClient("MythicFound", function(name: string, itemId: string)

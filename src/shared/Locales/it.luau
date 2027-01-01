@@ -414,6 +414,8 @@ return {
 	["ShopCategories.Emotes"] = "EMOTE",
 	["ShopCategories.Offers"] = "OFFERTE",
 	["ChestTap"] = "TOCCA!",
+	["SkyChestOpen"] = "APRI",
+	["SkyChestClimb"] = "Prima scala tutto il percorso",
 	["ShopRarities.Mythic"] = "MITICO",
 	["ChestContinue"] = "TOCCA PER CONTINUARE",
 	["ShopCategories.Chests"] = "FORZIERI",

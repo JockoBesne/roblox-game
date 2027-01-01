@@ -76,7 +76,9 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    RunStats (string : JSON du récap de sa Coupe, même forme que
 --                                    PlayerDataRules.Run ; écrit à l'élimination ou à la fin de Coupe, absent
 --                                    avant ; voir Systems/RunStats).
---   Hub, sur chaque Player :         LastRun (string : JSON du récap de la dernière Coupe, PlayerDataRules.Run ;
+--   Hub, sur chaque Player :         SkyGift (boolean : coffre du parcours du ciel déjà ouvert, Systems/SkyTrial),
+--                                    SkyRefused (number : refus de ce coffre, faute d'être monté),
+--                                    LastRun (string : JSON du récap de la dernière Coupe, PlayerDataRules.Run ;
 --                                    écrit une fois à l'arrivée, absent s'il n'y a rien de nouveau),
 --                                    Ranks (string : JSON, Util/Leaderboard.Ranks, rang dans les classements
 --                                    mondiaux). Sur ReplicatedStorage : Leaderboards (string : JSON,

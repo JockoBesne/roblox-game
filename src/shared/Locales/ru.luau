@@ -425,6 +425,8 @@ return {
 	["ShopCategories.Emotes"] = "ЭМОЦИИ",
 	["ShopCategories.Offers"] = "ПРЕДЛОЖЕНИЯ",
 	["ChestTap"] = "ЖМИ!",
+	["SkyChestOpen"] = "ОТКРЫТЬ",
+	["SkyChestClimb"] = "Сначала пройди весь путь наверх",
 	["ShopRarities.Mythic"] = "МИФИЧЕСКИЙ",
 	["ChestContinue"] = "НАЖМИ, ЧТОБЫ ПРОДОЛЖИТЬ",
 	["ShopCategories.Chests"] = "СУНДУКИ",

@@ -422,6 +422,8 @@ return {
 	["ShopCategories.Emotes"] = "이모트",
 	["ShopCategories.Offers"] = "특가",
 	["ChestTap"] = "탭!",
+	["SkyChestOpen"] = "열기",
+	["SkyChestClimb"] = "먼저 코스를 끝까지 올라가세요",
 	["ShopRarities.Mythic"] = "신화",
 	["ChestContinue"] = "탭하여 계속",
 	["ShopCategories.Chests"] = "상자",
