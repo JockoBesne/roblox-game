@@ -111,7 +111,7 @@ OEIL = (0.24, 0.12, -0.62)  # l'oeil droit, dans le repère de la tête
 # ------------------------------------------------------------------ RARES : + un son, + un seul accent
 def too_cool(r):  # l'éclat au coin de l'oeil et le souffle du « hmph »
     h = r["Hmph"]
-    return [son("TooCool", 0.7),
+    return [son("TooCool", 0.42),
             point("Oeil", OEIL, [glint("Eclat", 2.8, [(h + 0.06, 1), (h + 2.6, 1)], "dff6ff", 0.5), E("Etincelles", salves=[(h + 0.1, 8), (h + 2.65, 5)], **gouttes(c="ffffff", c2="7fd8ff", vit=(5, 10), z=1))], "Head"),
             point("Bouche", (0, -0.28, -0.6), [E("Souffle", salves=[(h, 3)], **nuage("ffffff", etal=12, vit=(5, 7), vie=(0.35, 0.5), taille=((0, 0.3), (1, 1.1)), z=0.5))], "Head")]
 
@@ -129,7 +129,7 @@ def hype_horn(r):  # les ondes de la trompe, de plus en plus grandes
 def villain(r):  # deux yeux rouges s'ouvrent derrière lui, puis tout éclate
     o, e = r["Oeil"], r["Eclate"]
     SANG = "ff2a3c"
-    return [son("VillainArc", 0.7, [(0.8, 1)]),
+    return [son("VillainArc", 0.42, [(0.8, 1)]),
             point("Oeil", (0.26, 0.12, -0.75), [glint("Lueur", 1.3, [(o, 1)], SANG, 0.5), E("Braise", salves=[(o, 5)], **gouttes(c="ffb0b0", c2=SANG, vit=(2, 5), z=1))], "Head"),
             point("Ombre", (0, 3.1, 1.6), [
                 E("Yeux", "YeuxCorbeau1", [(o + 0.1, 1)], vie=(3.4, 3.4), taille=((0, 3.4), (0.3, 3.8), (1, 4.2)), transp=((0, 0), (1, 0)), grille=4, c=SANG, br=3, le=0.2, z=-2.4, suit=True)]),
@@ -143,7 +143,7 @@ def villain(r):  # deux yeux rouges s'ouvrent derrière lui, puis tout éclate
 def above(r):  # l'air se pose en cercles sous lui, des cailloux montent
     d, g = r["Decolle"], r["Regard"]
     a, b = EMOTES["AboveYou"].boucle
-    return [son("AboveYou", 0.7),
+    return [son("AboveYou", 0.53),
             point("Sol", (0, SOL, 0), [
                 onde("Onde", "c9b8ff", 4.4, [(d, 1)]),
                 E("Cercles", "OndeJade1", marches=[(d + 0.4, b + 1)], rate=0.9, vie=(1.9, 1.9), taille=((0, 0.7), (1, 3.5)), transp=((0, 1), (0.15, 0.15), (0.6, 0.45), (1, 1)), plat=True, z=0.3, c="ffffff", c2="9f86ff", br=2, le=0.4)]),
@@ -170,7 +170,7 @@ def power_up(r):
     foudre = lambda g, t, **q: dict(dict(img="EclairRare2Planche" if g == 4 else "EclairRare2Grands", grille=g, fixe=True, vie=(0.1, 0.2), taille=((0, t, t * 0.25), (1, t, t * 0.25)), transp=((0, 0), (1, 0)), rot=(-180, 180), c="e8fbff", c2="4fb4ff", br=3.5, le=0.5), **q)
     fissure = lambda nom, t, s, v: E(nom, "FissureSol1", s, vie=(v, v), taille=((0, t * 0.3), (0.05, t), (1, t)), transp=((0, 0), (0.7, 0), (1, 1)), plat=True, z=0.2, rot=(-180, 180), br=1.2)
     brasier = lambda t, *couches: point("Base", (0, SOL + 0.88 * t, 0.2), couches)
-    return [son("PowerUp", 0.8), son("PowerUpBoucle", 0.6, [(6.5, 1)], 45),
+    return [son("PowerUp", 0.8), son("PowerUpBoucle", 0.22, [(6.5, 1)], 45),
             point("Sol", (0, SOL, 0), [
                 fissure("Fissures", 2.4, [(a, 1), (p[0], 1)], 2.2), fissure("GrandesFissures", 5.6, [(cri, 1)], 3.2), fissure("FissuresMoyennes", 3.7, [(p[1], 1), (p[2], 1)], 1.6),
                 onde("Onde", CLAIR, 4.6, [(a, 1), (p[0], 1), (p[1], 1), (p[2], 1)]), onde("OndeNoire", "030a24", 12, [(cri, 1)], 0.6, z=0.25, br=1, le=0), onde("GrandeOnde", CLAIR, 10.5, [(cri, 1), (cri + 0.22, 1)], 0.55, br=3),
@@ -290,7 +290,7 @@ def clean_cut(r):
     gerbe = lambda x: point("Gerbe", (x, -0.3, 8), [
         E("Petales", salves=[(pet, 30)], vie=(1.4, 2.6), vit=(9, 26), etal=75, vers="Top", drag=2.2, acc=-5, **petale()), E("PetalesSang", salves=[(pet, 12)], vie=(1.4, 2.4), vit=(14, 30), etal=75, vers="Top", drag=2.4, acc=-5, **petale("ff4a6e", "c4102e")),
         E("Souffle", salves=[(pet, 7)], **nuage("ffe3ee", vit=(8, 16), etal=180, taille=((0, 1.6), (1, 4.2)), vie=(0.5, 0.8))), glint("Eclat", 9, [(pet, 1)], "ffe6f0", 0.3, z=0)])
-    return [son("CleanCut", 1, portee=120),
+    return [son("CleanCut", 0.37, portee=120),
             point("Fourreau", (-0.25, -0.4, -0.85), [glint("Apparait", 1.5, [(0.42, 1)], ROSE), glint("Clic", 3.4, [(clic, 1)], "ffffff", 0.3, z=1.4), E("Etincelles", salves=[(clic, 9)], **gouttes(c="ffffff", c2="ff9fc0", vit=(5, 11), z=0.6)),
                 E("Frotte", marches=[(r["Rengaine"], clic - 0.06)], rate=9, **gouttes(c="ffffff", c2="ffb8d0", vit=(1, 3), vie=(0.2, 0.35), taille=((0, 0.11, 0.04), (1, 0.03))))], "UpperTorso"),
             point("Balle", CENTRE, [
