@@ -1017,4 +1017,5 @@ return {
 	["Gift.CodeOk"] = "+%d عملة!",
 	["Gift.CodeUsed"] = "مستخدم من قبل",
 	["Gift.CodeUnknown"] = "رمز غير معروف",
+	["Gift.CodeRetry"] = "حاول لاحقًا",
 } :: { [string]: string }

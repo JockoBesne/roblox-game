@@ -1000,4 +1000,5 @@ return {
 	["Gift.CodeOk"] = "+%d PIÈCES !",
 	["Gift.CodeUsed"] = "DÉJÀ UTILISÉ",
 	["Gift.CodeUnknown"] = "CODE INCONNU",
+	["Gift.CodeRetry"] = "RÉESSAIE PLUS TARD",
 } :: { [string]: string }

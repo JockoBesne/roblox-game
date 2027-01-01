@@ -1017,4 +1017,5 @@ return {
 	["Gift.CodeOk"] = "+%dコイン！",
 	["Gift.CodeUsed"] = "使用済み",
 	["Gift.CodeUnknown"] = "不明なコード",
+	["Gift.CodeRetry"] = "後でもう一度試してね",
 } :: { [string]: string }

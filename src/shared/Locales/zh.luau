@@ -1017,4 +1017,5 @@ return {
 	["Gift.CodeOk"] = "+%d金币！",
 	["Gift.CodeUsed"] = "已使用过",
 	["Gift.CodeUnknown"] = "无效的礼包码",
+	["Gift.CodeRetry"] = "请稍后再试",
 } :: { [string]: string }

@@ -1003,4 +1003,5 @@ return {
 	["Gift.CodeOk"] = "¡+%d MONEDAS!",
 	["Gift.CodeUsed"] = "YA USADO",
 	["Gift.CodeUnknown"] = "CÓDIGO DESCONOCIDO",
+	["Gift.CodeRetry"] = "INTÉNTALO MÁS TARDE",
 } :: { [string]: string }
