@@ -673,12 +673,17 @@ function SkyChest.start()
 	player:GetAttributeChangedSignal("SkyRefused"):Connect(function() -- pas monté par le parcours, ou trop vite
 		asked = -math.huge
 		prompt.ObjectText = Texts.SkyChestClimb
+		local refusal = player:GetAttribute("SkyRefused")
 		task.delay(4, function()
-			prompt.ObjectText = ""
+			if player:GetAttribute("SkyRefused") == refusal then
+				prompt.ObjectText = ""
+			end
 		end)
 	end)
 	ChestOpening.takeOver = function(opening)
 		if os.clock() - asked > 10 then
+			playing = false -- réponse arrivée trop tard : le couvercle n'attend plus
+			refresh()
 			return false -- coffre de la boutique
 		end
 		asked, playing = -math.huge, true
