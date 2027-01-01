@@ -944,16 +944,16 @@ puis à la bonne catégorie, où l'objet est en premier avec l'étiquette « NOU
 Style visuel : effets d'énergie inspirés des codes de l'anime (lignes de vitesse, images rémanentes, foudre,
 « réveil » de puissance), sans reprendre le nom ni l'effet d'une série existante. Noms en anglais, comme les titres.
 
-**80 objets, en pyramide** (compte du 01/01/2027) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
+**81 objets, en pyramide** (compte du 01/01/2027) : beaucoup de communs (achat facile dès la 1re demi-heure), très peu
 de légendaires (elles ne valent que si elles sont rares).
 
 | Catégorie | Commun | Rare | Épique | Légendaire | Mythique | Total |
 |---|---|---|---|---|---|---|
-| Traînées | 5 | 3 | 4 | 1 | 0 | 13 |
+| Traînées | 5 | 3 | 4 | 2 | 0 | 14 |
 | Auras | 15 | 10 | 7 | 3 | 1 | 36 |
 | Figures | 5 | 3 | 4 | 1 | 1 | 14 |
 | Emotes | 7 | 5 | 4 | 1 | 0 | 17 |
-| **Total** | **32** | **21** | **19** | **6** | **2** | **80** |
+| **Total** | **32** | **21** | **19** | **7** | **2** | **81** |
 
 | Où les obtenir | Nombre |
 |---|---|
@@ -961,12 +961,12 @@ de légendaires (elles ne valent que si elles sont rares).
 | Achat direct en Robux | 8 : 3 épiques, 4 légendaires, l'aura mythique Eclipse |
 | Offre de bienvenue | 1 : Frost Aura |
 | Passe Or, palier 30 | 1 : King's Aura |
-| Coffre violet seulement | 1 : la figure mythique Total Eclipse |
+| Coffre violet seulement | 2 : la figure mythique Total Eclipse, la traînée légendaire Boneyard (Léviathan d'os) |
 
 Les tableaux ci-dessous datent du premier catalogue de 30 objets et gardent les règles et les descriptions. La liste
 complète et à jour est dans `Shared/Catalog`.
 
-**Traînées de dash** (catégorie vedette, 13 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
+**Traînées de dash** (catégorie vedette, 14 objets). Un dash se joue en 4 moments, et chaque rareté en ajoute un :
 
 | Rareté | Moments couverts |
 |---|---|
@@ -1157,7 +1157,7 @@ une légendaire, en noir et rouge pour un mythique. L'objet est tiré avant le p
 
 - **Garantie du violet** : le compteur est affiché et sauvegardé. Il repart à zéro après une légendaire ou un mythique.
 - **Contenu des coffres en pièces** : les objets de la boutique en pièces, sauf Tiger Instinct. Légendaires :
-  Puppeteer, Blackout, Clean Cut. Mythiques du violet : l'aura Eclipse et la figure Total Eclipse, qui ne s'obtient
+  Puppeteer, Blackout, Clean Cut, et Boneyard dans le violet seulement. Mythiques du violet : l'aura Eclipse et la figure Total Eclipse, qui ne s'obtient
   que là.
 - **Contenu du coffre légendaire** : Jade Dragon, Puppeteer, Blackout ou Clean Cut, sans doublon, donc 4 coffres au
   maximum.

@@ -52,6 +52,17 @@ return function(t)
 		end
 	end)
 
+	t.test("Boneyard : dans le coffre violet seulement", function()
+		for _, chest in Catalog.chests do
+			for _, row in ChestOdds.rows(chest, {}) do
+				for _, item in row.items do
+					expect.truthy(item.id ~= "Boneyard" or chest.id == "EpicChest")
+				end
+			end
+		end
+		expect.equal(#ChestOdds.rows(byId.EpicChest, {})[2].items, 3)
+	end)
+
 	t.test("objet possédé : il ne peut plus sortir, les chances de sa rareté restent", function()
 		local before = ChestOdds.rows(byId.CommonChest, {})
 		local after = ChestOdds.rows(byId.CommonChest, own("InkStroke"))
@@ -70,7 +81,7 @@ return function(t)
 	end)
 
 	t.test("violet : légendaires ou mythiques toutes possédées, leur part passe à l'autre", function()
-		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut"))
+		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "Boneyard"))
 		expect.equal(#rows, 2)
 		expect.equal(rows[2].rarity, "Mythic")
 		expect.truthy(math.abs(rows[2].chance - 3) < 1e-9)
@@ -81,7 +92,7 @@ return function(t)
 	end)
 
 	t.test("violet : légendaires et mythiques toutes possédées, leur part devient des pièces rendues", function()
-		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "EclipseAura", "Eclipse"))
+		local rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "Boneyard", "EclipseAura", "Eclipse"))
 		expect.equal(#rows, 3)
 		expect.truthy(math.abs(total(rows) - 100) < 1e-9)
 	end)
@@ -93,11 +104,12 @@ return function(t)
 			expect.equal(#rows, 2)
 			expect.equal(rows[1].chance, 90)
 			expect.equal(rows[2].chance, 10)
-			rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut"), true)
+			rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "Boneyard"), true)
 			expect.equal(#rows, 1)
 			expect.equal(rows[1].rarity, "Mythic")
 			expect.equal(rows[1].chance, 100)
-			rows = ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "EclipseAura", "Eclipse"), true)
+			rows =
+				ChestOdds.rows(byId.EpicChest, own("Puppeteer", "CleanCut", "Boneyard", "EclipseAura", "Eclipse"), true)
 			expect.equal(rows[1].rarity, "Epic")
 		end
 	)

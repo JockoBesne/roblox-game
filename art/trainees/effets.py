@@ -485,9 +485,91 @@ def dechirure():
     }
 
 
+# --- Boneyard (légendaire) : le squelette d'un Léviathan surgit du sol derrière le joueur. Sa colonne jaillit bout par bout, ses côtes se
+# referment toujours trop tard, sa cage claque dans le vide à l'arrivée. En l'air, le monstre entier bondit sous les pieds (Controllers/TrailLeap).
+def leviathan():
+    SPECTRE, OS = "2dff8c", "d9ceb4"
+    os_ = dict(grille=4, transp=((0, 0), (1, 0)))  # les planches portent déjà leurs couleurs et leur fin
+    eclat = dict(img="EclatOs1", grille=2, fixe=True, rot=(-180, 180), rs=(-320, 320), taille=((0, 0.26, 0.12), (0.7, 0.22, 0.1), (1, 0)), transp=((0, 0), (1, 0)), drag=2, acc=-30)
+    etinc = eclaboussures(c="d8ffe6", c2=SPECTRE, br=3, le=0.9, vie=(0.3, 0.55), taille=((0, 0.18, 0.07), (1, 0.03)), acc=5)
+    poudre = dict(img="FumeeCommune1", grille=1, rot=(-180, 180), rs=(-60, 60), c=OS, transp=((0, 0.45), (0.4, 0.6), (1, 1)))
+    fissure = dict(img="FissureSol1", grille=1, plat=True, rot=(-180, 180), c=SPECTRE, br=1.5, transp=((0, 0), (0.6, 0.1), (1, 1)))
+    # posées au sol, sur les côtés : sans recul
+    cote = lambda x, loin, img, rate, t: ((x, SOL + 0.82 * t, loin), [emetteur("Cote", img, rate=rate, vie=(0.42, 0.5), taille=((0, t, 0.2), (1, t, 0.2)), rot=(-4, 4), z=RECUL - 0.3, **os_)])
+    return {
+        "Start": [
+            ((0, SOL, 0), [
+                emetteur("Fissure", n=1, vie=(0.55, 0.55), taille=((0, 0.7), (0.12, 2.4), (1, 2.6)), z=0.4, **fissure),
+                emetteur("Onde", "OndeChoc1", n=1, vie=(0.34, 0.34), taille=((0, 0.6), (0.4, 2.6), (1, 3.4)), plat=True, grille=4, z=0.6, c=SPECTRE, br=2.5, le=0.6, rot=(-180, 180)),
+            ]),
+            ((0, SOL + 0.4, 0), [
+                emetteur("Eclats", n=7, vie=(0.4, 0.65), vit=(9, 15), etal=55, vers="Top", **eclat),
+                emetteur("Poudre", n=3, vie=(0.3, 0.45), taille=((0, 0.6), (1, 1.6)), vit=(2, 5), etal=80, vers="Top", drag=4, z=-0.6, **poudre),
+            ]),
+        ],
+        "Along": [
+            cote(1.75, 1, "CoteOsDroite1", 16, 1.75), cote(-1.75, 1.4, "CoteOsGauche1", 15, 1.75),
+            ((0, SOL + 0.35, 1.6), [emetteur("Colonne", "ColonneOs1", rate=13, vie=(0.42, 0.48), taille=((0, 1.35), (1, 1.35)), file=True, vit=(0.05, 0.05), z=0.3, **os_)]),
+            ((1.5, SOL + 0.3, 1), [emetteur("Eclats", rate=14, vie=(0.35, 0.55), vit=(5, 10), etal=40, vers="Top", **eclat), emetteur("Etincelles", rate=16, **dict(etinc, vit=(2, 6)))]),
+            ((-1.5, SOL + 0.3, 1), [emetteur("Eclats", rate=14, vie=(0.35, 0.55), vit=(5, 10), etal=40, vers="Top", **eclat), emetteur("Etincelles", rate=16, **dict(etinc, vit=(2, 6)))]),
+        ],
+        "Arrival": [
+            ((0, SOL + 0.82 * 3.5, 0.6), [emetteur("Cage", "CageOs1", n=1, vie=(0.8, 0.8), taille=((0, 3.5), (1, 3.5)), z=-1.2, **os_)]),
+            ((0, SOL, 0), [
+                emetteur("Fissure", n=1, vie=(0.8, 0.8), taille=((0, 0.8), (0.12, 3.6), (1, 3.8)), z=0.4, **fissure),
+                emetteur("Onde", "OndeChoc1", n=1, vie=(0.42, 0.42), taille=((0, 0.6), (0.4, 3.8), (1, 5)), plat=True, grille=4, z=0.6, c=SPECTRE, br=3, le=0.6, rot=(-180, 180)),
+            ]),
+            ((0, SOL + 0.4, 0.6), [
+                emetteur("Poudre", n=4, vie=(0.4, 0.6), taille=((0, 0.8), (1, 2.2)), vit=(4, 8), etal=80, vers="Top", drag=5, z=-1, **poudre),
+                emetteur("Etincelles", n=9, **dict(etinc, vit=(8, 15))),
+            ]),
+        ],
+    }
+
+
+# Roblox recentre un objet à l'import : son centre d'origine, remis par l'attribut Offset.
+CENTRES = {"LevCrane": (0.0067, 0.2564, -0.5452), "LevMachoire": (0.0006, -0.0604, -0.8975), "LevBuste": (-0.0220, -0.3024, 0.0712),
+           "LevQueue": (0.0249, 0.1019, -0.0060), "LevNageoires": (-0.0378, -0.2974, 0.8835)}
+
+
+def bond_leviathan():
+    """Le squelette entier (objets de leviathan_corps.py). Back = distance derrière le bout du museau, le long du bond."""
+    E, OS, SPECTRE = 1.0, [1, 1, 1], [0.12, 1, 0.45]
+    piece = lambda nom, maille, back, ech, **a: {
+        "name": nom, "className": "Part", "attributes": {"Back": round(back, 3), "Offset": {"Vector3": [round(c * ech, 4) for c in CENTRES[maille]]}, **a},
+        "properties": {"Size": [0.4, 0.4, 0.4], "Anchored": True, "CanCollide": False, "CanTouch": False, "CanQuery": False, "CastShadow": False, "Material": "SmoothPlastic", "Color": OS},
+        "children": [{"name": "Forme", "className": "SpecialMesh", "properties": {"MeshType": "FileMesh", "MeshId": IMAGES[maille], "TextureId": IMAGES["OsRampe1"], "Scale": [round(ech, 3)] * 3}}]}
+    lueur = lambda nom, back, r, place: {
+        "name": nom, "className": "Part", "attributes": {"Back": round(back, 3), "Offset": {"Vector3": [round(v, 3) for v in place]}},
+        "properties": {"Shape": "Ball", "Size": [r, r, r], "Anchored": True, "CanCollide": False, "CanTouch": False, "CanQuery": False, "CastShadow": False, "Material": "Neon", "Color": SPECTRE}}
+    crane = 2.4 * E
+    pieces = [piece("Crane", "LevCrane", crane, E), piece("Machoire", "LevMachoire", crane, E, Jaw=True)]
+    pieces += [lueur(f"Oeil{k}", crane, 0.32 * E, (s * 0.52 * E, 0.24 * E, -0.18 * E)) for k, s in enumerate((-1, 1))]
+    back = crane + 0.95 * E
+    for k, q in enumerate((0.72, 0.86, 1, 1, 0.94, 0.84, 0.70, 0.78, 0.66, 0.54, 0.43, 0.33)):
+        demi = 0.44 * E * q
+        back += demi
+        pieces.append(piece(f"Corps{k:02}", "LevBuste" if 0 < k < 7 else "LevQueue", back, E * q))
+        if k == 2:
+            pieces.append(piece("Nageoires", "LevNageoires", back, 0.8 * E))
+        back += demi
+        pieces.append(lueur(f"Lueur{k:02}", back, round(0.42 * E * q, 3), (0, 0, 0)))
+    eclat = dict(img="EclatOs1", grille=2, fixe=True, rot=(-180, 180), rs=(-320, 320), taille=((0, 0.34, 0.14), (0.7, 0.28, 0.12), (1, 0)), transp=((0, 0), (1, 0)), drag=1.5, acc=-34)
+    poudre = dict(img="FumeeCommune1", rot=(-180, 180), rs=(-60, 60), c="d9ceb4", transp=((0, 0.4), (0.4, 0.55), (1, 1)))
+    trou = [  # là où il sort du sol et où il replonge
+        emetteur("Fissure", "FissureSol1", n=1, vie=(0.8, 0.8), taille=((0, 0.8), (0.12, 3.2), (1, 3.4)), plat=True, rot=(-180, 180), c="2dff8c", br=1.5, z=0.3, transp=((0, 0), (0.6, 0.1), (1, 1))),
+        emetteur("Onde", "OndeChoc1", n=1, vie=(0.4, 0.4), taille=((0, 0.6), (0.4, 3.4), (1, 4.4)), plat=True, grille=4, z=0.5, c="2dff8c", br=2.5, le=0.6, rot=(-180, 180)),
+        emetteur("Eclats", n=9, vie=(0.45, 0.75), vit=(12, 20), etal=40, vers="Top", **eclat),
+        emetteur("Poudre", n=4, vie=(0.4, 0.6), taille=((0, 0.8), (1, 2)), vit=(4, 9), etal=70, vers="Top", drag=5, **poudre),
+    ]
+    return {"name": "Leap", "className": "Model", "attributes": {"Length": round(back + 0.4, 3)}, "children": pieces + [{"name": "Splash", "className": "Folder", "children": trou}]}
+
+
 TRAINEES = {"InkStroke": encre, "Static": static, "PetalStorm": petales, "FlameStreak": flammes, "WindRush": vent, "PhantomStep": fantome,
-            "HeroLanding": heros, "IceBreaker": glace, "ThunderGod": foudre, "Eclipse": eclipse, "GreatWave": vague, "Thorns": ronces, "Rift": dechirure}
+            "HeroLanding": heros, "IceBreaker": glace, "ThunderGod": foudre, "Eclipse": eclipse, "GreatWave": vague, "Thorns": ronces, "Rift": dechirure, "Boneyard": leviathan}
 ATTRIBUTS = {"PhantomStep": {"Ghosts": 3, "GhostColor": {"Color3": [0.36, 1, 0.69]}}}  # lus par Controllers/Cosmetics
+AU_SOL = {"Boneyard"}  # traînées dont les effets sortent du sol : rien en l'air (attribut Grounded), leur monstre bondit à la place
+BONDS = {"Boneyard": bond_leviathan}
 
 if __name__ == "__main__":
     for nom, f in TRAINEES.items():
@@ -497,13 +579,15 @@ if __name__ == "__main__":
             for e in couches if haut > -2 else ():  # au ras du sol, le recul les enterrerait
                 e["properties"]["ZOffset"] -= RECUL
         enfants = [
-            {"name": m, "className": "Attachment", **({"attributes": {"Follow": True}} if any(x["properties"]["LockedToPart"] for x in e) else {}), "properties": {"CFrame": {"CFrame": {"position": list(p), "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}}, "children": e}
+            {"name": m, "className": "Attachment", **({"attributes": a} if (a := {**({"Follow": True} if any(x["properties"]["LockedToPart"] for x in e) else {}), **({"Grounded": True} if nom in AU_SOL else {})}) else {}), "properties": {"CFrame": {"CFrame": {"position": list(p), "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}}}, "children": e}
             for m in ("Start", "Along", "Arrival") for p, e in moments[m]
         ]
         if ruban:  # debout, 2 studs de haut, étiré du départ au joueur
             enfants.insert(0, {"name": "Trail", "className": "Trail", "properties": {
                 "Texture": IMAGES[ruban["Texture"]], "TextureMode": "Stretch", "Lifetime": ruban["Lifetime"], "Brightness": ruban["Brightness"], "LightInfluence": 0, "LightEmission": 0,
                 "FaceCamera": False, "MinLength": 0.05, "Transparency": suite(((0, 0), (1, 0))), "Enabled": False}})
+        if nom in BONDS:
+            enfants.append(BONDS[nom]())
         chemin = f"assets/Cosmetics/Trails/{nom}.model.json"
         json.dump({"className": "Folder", **({"attributes": ATTRIBUTS[nom]} if nom in ATTRIBUTS else {}), "children": enfants}, open(chemin, "w", encoding="utf-8", newline="\n"), indent="\t")
         d = 0.25  # durée du dash
