@@ -11,6 +11,12 @@
 | Groupe 4 | 40 à 60 | 50 |
 | Groupe 5 | 61 à 490 | 49 |
 
+## Un numéro unique par aura
+
+Chaque aura porte un numéro (001 à 257), affiché au-dessus d'elle, au début de son nom (`#137 [36] …`) et dans
+l'attribut `AuraId`. Groupe 1 : 001-050, groupe 2 : 051-100, groupe 3 : 101-150, groupe 4 : 151-200, groupe 5 : 201-249,
+essais de feu (`Workspace.AurasFeu_Apercu`) : 250-257. Le nombre entre crochets reste le nombre d'éléments.
+
 ## Tous les scripts ont été vidés
 
 Le fichier d'origine contenait un **virus** (un faux écran Studio qui pousse à lancer une commande) caché dans

@@ -1,0 +1,4 @@
+{"nom": "C11 Feux follets", "couches": [
+ {"nom": "Follets", "img": "FolletCommun1", "grille": 4, "ips": 15, "hasard": true, "points": [[-2.3, 1.2, -0.4], [2.4, 0.3, 0.3], [-2.0, -1.7, 0.4], [1.7, -2.2, -0.5], [0.9, 2.4, -0.6], [-0.6, -0.6, 1.2]], "rate": 0.5, "vie": [1.8, 2.4], "taille": [[0, 0], [0.14, 1.1, 0.2], [0.82, 1.0, 0.18], [1, 0]], "transp": [[0, 0], [1, 0]], "c": ["ffffff", "ffffff"], "br": 1.15, "le": 0.35, "z": 0.3, "rot": [-10, 10], "vit": [0.4, 0.9], "etal": 70},
+ {"nom": "Poussiere", "img": "Etincelle1", "libre": true, "points": [[0, -1.6, 0]], "rate": 5, "vie": [0.9, 1.4], "taille": [[0, 0], [0.2, 0.28, 0.08], [1, 0]], "transp": [[0, 0], [1, 0]], "c": ["fbff9a", "9cc51c"], "br": 1.6, "le": 0.8, "z": 0, "vit": [2.5, 4], "etal": 110, "acc": 3, "drag": 2}
+]}

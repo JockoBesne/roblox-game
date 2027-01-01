@@ -1,0 +1,6 @@
+{"nom": "C6 Surchauffe", "couches": [
+ {"nom": "Chaleur", "img": "FumeeCommune3", "libre": true, "points": [[0, 0.4, 0], [0, -2.4, 0]], "rate": 22, "vie": [0.15, 0.15], "taille": [[0, 2.7], [1, 2.7]], "transp": [[0, 0], [1, 0]], "c": ["c81420", "c81420"], "br": 1, "le": 0.9, "z": -0.6, "rot": [-1080, 180], "rs": [-90, 90], "vit": [7, 7], "etal": 30, "drag": 2},
+ {"nom": "JetGauche", "img": "JetCommun1", "grille": 4, "points": [[-1.5, 2.0, 0.1]], "rate": 7, "vie": [0.42, 0.6], "taille": [[0, 1.15, 0.15], [1, 2.0, 0.25]], "transp": [[0, 0], [1, 0]], "c": ["ff7a58", "c40a18"], "br": 1.6, "le": 0.5, "z": 0.2, "rot": [-30, -8], "vit": [2.5, 4]},
+ {"nom": "JetDroit", "img": "JetCommun1", "grille": 4, "points": [[1.5, 2.0, 0.1]], "rate": 7, "vie": [0.42, 0.6], "taille": [[0, 1.15, 0.15], [1, 2.0, 0.25]], "transp": [[0, 0], [1, 0]], "c": ["ff7a58", "c40a18"], "br": 1.6, "le": 0.5, "z": 0.2, "rot": [8, 30], "vit": [2.5, 4]},
+ {"nom": "JetDos", "img": "JetCommun1", "grille": 4, "points": [[0, 2.2, 0.5]], "rate": 4, "vie": [0.45, 0.6], "taille": [[0, 1.2, 0.15], [1, 2.1, 0.25]], "transp": [[0, 0], [1, 0]], "c": ["ff7a58", "c40a18"], "br": 1.4, "le": 0.5, "z": -0.6, "rot": [-14, 14], "vit": [2.5, 4]}
+]}
