@@ -28,6 +28,10 @@ return function(t)
 		for _, amount in { 10001, 0, -5, 1.5, 0 / 0, math.huge, "100" } do
 			expect.equal(valid("coins", amount), false)
 		end
+		expect.truthy(valid("level", 150))
+		for _, level in { 0, 501, 1.5, 0 / 0, "150" } do
+			expect.equal(valid("level", level), false)
+		end
 		expect.truthy(valid("jump", 25))
 		expect.equal(valid("jump", 26), false)
 		expect.truthy(valid("card", "Phoenix"))
