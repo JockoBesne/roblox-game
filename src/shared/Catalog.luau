@@ -41,7 +41,7 @@ local function item(id: string, name: string, category: Category, rarity: Rarity
 end
 
 Catalog.items = {
-	-- Traînées de dash (9 ; la 10e, Blackout, est mythique : Catalog.reserved)
+	-- Traînées de dash (12 ; la 13e, Blackout, est mythique : Catalog.reserved)
 	item("InkStroke", "Ink Stroke", "Trails", "Common"),
 	item("PetalStorm", "Petal Storm", "Trails", "Common"),
 	item("Static", "Static", "Trails", "Common"),
@@ -51,6 +51,9 @@ Catalog.items = {
 	item("HeroLanding", "Hero Landing", "Trails", "Rare"),
 	item("IceBreaker", "Ice Breaker", "Trails", "Rare"),
 	item("ThunderGod", "Thunder God", "Trails", "Epic"),
+	item("GreatWave", "Great Wave", "Trails", "Epic"),
+	item("Thorns", "Thorns", "Trails", "Epic"),
+	item("Rift", "Rift", "Trails", "Epic"),
 	-- Auras, toutes de BBCypher
 	item("SpiritGlow", "Spirit Glow", "Auras", "Common"),
 	item("GhostFog", "Ghost Fog", "Auras", "Common"),
@@ -79,7 +82,8 @@ Catalog.items = {
 	item("BlackIce", "Black Ice", "Auras", "Epic"),
 	item("AbyssCall", "Abyss Call", "Auras", "Epic"),
 	item("Sagittarius", "Sagittarius", "Auras", "Epic"),
-	-- Styles de figures (11 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
+	item("Medusa", "Medusa", "Auras", "Epic"),
+	-- Styles de figures (13 ; le 12e, TotalEclipse, est mythique : il attend les coffres, #172)
 	item("Shinobi", "Shinobi", "Figures", "Common"),
 	item("FreeRunner", "Free Runner", "Figures", "Common"),
 	item("BBoy", "B-Boy", "Figures", "Common"),
@@ -90,8 +94,10 @@ Catalog.items = {
 	item("ZeroGravity", "Zero Gravity", "Figures", "Rare"),
 	item("Showstopper", "Showstopper", "Figures", "Epic"),
 	item("SkySurfer", "Sky Surfer", "Figures", "Epic"),
+	item("Valkyrie", "Valkyrie", "Figures", "Epic"),
+	item("Matador", "Matador", "Figures", "Epic"),
 	item("TigerInstinct", "Tiger Instinct", "Figures", "Legendary", 40000),
-	-- Emotes (15 ; la 16e, CleanCut, se vend en Robux)
+	-- Emotes (16 ; la 17e, CleanCut, se vend en Robux)
 	item("PeaceSign", "Peace Sign", "Emotes", "Common"),
 	item("Clap", "Clap", "Emotes", "Common"),
 	item("LetsGo", "Let's Go!", "Emotes", "Common"),
@@ -107,6 +113,7 @@ Catalog.items = {
 	item("PowerUp", "Power Up", "Emotes", "Epic"),
 	item("DontLookBack", "Don't Look Back", "Emotes", "Epic"),
 	item("Untouchable", "Untouchable", "Emotes", "Epic"),
+	item("Checkmate", "Checkmate", "Emotes", "Epic"),
 } :: { Item }
 
 -- Objets jamais vendus en pièces : absents de la boutique, et leur prix infini rend l'achat impossible. Celui qui en a

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 
 local WaveParty = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -53,7 +54,7 @@ function WaveParty.spray(theme: string, at: CFrame)
 	for _, emitter in spray:GetChildren() do
 		local count = emitter:GetAttribute("EmitCount")
 		if emitter:IsA("ParticleEmitter") and typeof(count) == "number" then
-			emitter:Emit(count)
+			emitter:Emit(Quality.count(count))
 		end
 	end
 	Debris:AddItem(spray, LIFE)

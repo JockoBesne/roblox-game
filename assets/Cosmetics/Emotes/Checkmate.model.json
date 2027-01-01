@@ -90,7 +90,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://124187828552446",
 						"Lifetime": {
 							"NumberRange": [
 								0.75,
@@ -222,7 +222,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://130835342447660",
 						"Lifetime": {
 							"NumberRange": [
 								4.4,
@@ -2660,7 +2660,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -2960,7 +2960,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -3260,7 +3260,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -3560,7 +3560,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -3860,7 +3860,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.8,
@@ -4426,7 +4426,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.8,
@@ -4992,7 +4992,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.8,
@@ -6018,7 +6018,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://140320361799418",
 						"Lifetime": {
 							"NumberRange": [
 								0.6,
@@ -7500,8 +7500,8 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "",
-						"TextureId": "",
+						"MeshId": "rbxassetid://109723735290320",
+						"TextureId": "rbxassetid://87525473599586",
 						"Offset": [
 							0.0,
 							1.1202,
@@ -7533,8 +7533,8 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "",
-						"TextureId": "",
+						"MeshId": "rbxassetid://93587874140770",
+						"TextureId": "rbxassetid://87525473599586",
 						"Offset": [
 							-0.0118,
 							3.024,
@@ -7566,8 +7566,8 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "",
-						"TextureId": "",
+						"MeshId": "rbxassetid://124177808724112",
+						"TextureId": "rbxassetid://87525473599586",
 						"Offset": [
 							0.0,
 							4.8948,
@@ -7599,8 +7599,8 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "",
-						"TextureId": "",
+						"MeshId": "rbxassetid://80708037704132",
+						"TextureId": "rbxassetid://87525473599586",
 						"Offset": [
 							0.0404,
 							6.8126,
@@ -7632,8 +7632,8 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "",
-						"TextureId": "",
+						"MeshId": "rbxassetid://109719315843926",
+						"TextureId": "rbxassetid://87525473599586",
 						"Offset": [
 							0.0,
 							1.525,

@@ -70,12 +70,12 @@
 					"className": "SpecialMesh",
 					"properties": {
 						"MeshType": "FileMesh",
-						"MeshId": "",
-						"TextureId": "",
+						"MeshId": "rbxassetid://128555960579865",
+						"TextureId": "rbxassetid://121211787633681",
 						"Offset": [
 							0,
 							0,
-							0
+							-1.365
 						]
 					}
 				}
@@ -164,7 +164,7 @@
 				"Figure": "JumpOverCourt"
 			},
 			"properties": {
-				"Texture": "",
+				"Texture": "rbxassetid://96240684626087",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.1,
 				"Color": {
@@ -317,7 +317,7 @@
 				"Figure": "RoueSautee"
 			},
 			"properties": {
-				"Texture": "",
+				"Texture": "rbxassetid://96240684626087",
 				"TextureMode": "Stretch",
 				"Lifetime": 0.15,
 				"Color": {
@@ -1245,7 +1245,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://108673755568692",
 						"Lifetime": {
 							"NumberRange": [
 								0.62,
@@ -1980,13 +1980,13 @@
 						},
 						"Speed": {
 							"NumberRange": [
-								1,
-								3
+								0.001,
+								0.001
 							]
 						},
 						"SpreadAngle": [
-							180,
-							180
+							0,
+							0
 						],
 						"Drag": 0,
 						"Squash": {
@@ -2028,7 +2028,7 @@
 					"properties": {
 						"Enabled": false,
 						"Rate": 0,
-						"Texture": "",
+						"Texture": "rbxassetid://91465316882206",
 						"Lifetime": {
 							"NumberRange": [
 								1.15,

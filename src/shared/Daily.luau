@@ -3,7 +3,7 @@
 -- serveur (Systems/Daily) et par l'interface. Les montants et la liste des défis se règlent ici.
 -- Un jour = de minuit à minuit UTC (même horloge que les classements de la semaine).
 
-export type Difficulty = "Easy" | "Medium" | "Hard"
+export type Difficulty = "Easy" | "Medium" | "Hard" | "Weekly"
 -- Ce que compte un défi, d'après les Coupes finies dans la journée : les champs de la récap (RunStatsRules.Counts)
 -- additionnés, BestCombo et Wave au mieux d'une seule Coupe, Cups et Wins une par Coupe (jouée / gagnée).
 export type Stat = "Grazes" | "Figures" | "Dashes" | "Jumps" | "Cards" | "BestCombo" | "Wave" | "Cups" | "Wins"
@@ -42,6 +42,7 @@ Daily.rewards = {
 } :: { [Difficulty]: { coins: number, xp: number } }
 
 Daily.difficulties = { "Easy", "Medium", "Hard" } :: { Difficulty }
+Daily.weeklyReward = { coins = 1000, xp = 50000 } -- à confirmer avec le côté marketing
 
 -- Liste de départ, à régler par le côté marketing : chaque jour, un défi tiré au sort par difficulté.
 -- Ne jamais retirer un id ni changer sa difficulté : les défis du jour des joueurs repartiraient de zéro (sauvegarde).
@@ -60,6 +61,21 @@ Daily.challenges = {
 	{ id = "Figures40", difficulty = "Hard", stat = "Figures", goal = 40, description = "Land 40 tricks" },
 	{ id = "Win1", difficulty = "Hard", stat = "Wins", goal = 1, description = "Win a Cup" },
 } :: { Challenge }
+
+-- Défi de la semaine (lundi 0 h UTC, Leaderboard.week) : le même pour tous, chacun son tour dans l'ordre. Le finir
+-- compte pour les succès Weekender et Week Warrior (le titre).
+-- La sauvegarde ne garde que l'avancée : changer la liste, son ordre ou un `stat` seulement avec une publication du lundi.
+Daily.weekly = {
+	{ id = "Week_Grazes", difficulty = "Weekly", stat = "Grazes", goal = 400, description = "Dodge 400 balls" },
+	{ id = "Week_Figures", difficulty = "Weekly", stat = "Figures", goal = 120, description = "Land 120 tricks" },
+	{ id = "Week_Cups", difficulty = "Weekly", stat = "Cups", goal = 12, description = "Play 12 Cups" },
+	{ id = "Week_Cards", difficulty = "Weekly", stat = "Cards", goal = 40, description = "Pick 40 bonus cards" },
+	{ id = "Week_Wins", difficulty = "Weekly", stat = "Wins", goal = 3, description = "Win 3 Cups" },
+} :: { Challenge }
+
+function Daily.weekOf(week: number): Challenge
+	return Daily.weekly[week % #Daily.weekly + 1]
+end
 
 Daily.byId = {} :: { [string]: Challenge }
 for _, challenge in Daily.challenges do

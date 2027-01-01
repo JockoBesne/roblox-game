@@ -78,6 +78,7 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("XP", profile.Data.XP)
 	player:SetAttribute("Level", Level.of(profile.Data.XP))
 	player:SetAttribute("BestScore", profile.Data.BestScore)
+	player:SetAttribute("BestWave", profile.Data.BestWave)
 	player:SetAttribute("CardBorder", profile.Data.CardBorder)
 	player:SetAttribute("BarBorder", profile.Data.BarBorder)
 	player:SetAttribute("AvatarBorder", profile.Data.AvatarBorder)
@@ -214,6 +215,7 @@ local function finishCup(player: Player, wave: number, won: boolean)
 			newArena = newArena[player] == true,
 			stats = stats,
 			crown = player:GetAttribute("Crown") == true,
+			friend = player:GetAttribute("FriendBoost") == true,
 		}
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
@@ -238,6 +240,11 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			if state.phase == "Wave" and previous.phase ~= "Wave" then
 				if state.wave == 1 then
 					Analytics.onboarding(player, "PremiereVague")
+					PlayerData.update(player, function(data)
+						if data.RoundsPlayed > 0 then -- déjà une Coupe finie : il en relance une
+							Analytics.onboarding(player, "DeuxiemeCoupe")
+						end
+					end)
 				elseif state.wave == 5 then
 					Analytics.onboarding(player, "Vague5")
 				end

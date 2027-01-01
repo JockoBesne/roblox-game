@@ -450,7 +450,7 @@ return {
 		PowerUp = { Intro = "rbxassetid://116250195965548", Loop = "rbxassetid://95554514597204" },
 		DontLookBack = { Intro = "rbxassetid://112977073453434", Loop = "rbxassetid://73137685000702" },
 		Untouchable = { Intro = "rbxassetid://139180132261326", Loop = "rbxassetid://75805092869962" },
-		Checkmate = { Intro = "", Loop = "" }, -- à publier (art/emotes/Emotes.rbxm)
+		Checkmate = { Intro = "rbxassetid://73205043946973", Loop = "rbxassetid://119639588643478" },
 		CleanCut = { Intro = "rbxassetid://102120555390719", Loop = "rbxassetid://86550421847801" },
 		-- Celles des grandes auras, à leur nom : données avec l'aura (Shared/Util/Equipped), faites par art/auras/emotes.py.
 		KingsAura = { Loop = "rbxassetid://119189832356532" },
@@ -476,8 +476,8 @@ return {
 		SkySurfer = { JumpOverCourt = "rbxassetid://112566702383737", RoueSautee = "rbxassetid://135723106458763" },
 		TigerInstinct = { JumpOverCourt = "rbxassetid://122931069960956", RoueSautee = "rbxassetid://80376344673429" },
 		TotalEclipse = { JumpOverCourt = "", RoueSautee = "" }, -- gestes refaits le 26/12 : à publier de nouveau
-		Valkyrie = { JumpOverCourt = "", RoueSautee = "" }, -- à publier (art/figures/Figures.rbxm)
-		Matador = { JumpOverCourt = "", RoueSautee = "" },
+		Valkyrie = { JumpOverCourt = "rbxassetid://76599315021810", RoueSautee = "rbxassetid://96368748642174" },
+		Matador = { JumpOverCourt = "rbxassetid://96439294883271", RoueSautee = "rbxassetid://125756817756103" },
 	} :: { [string]: { [string]: string } },
 
 	-- Figures (#91) : clic gauche ou E au clavier, Y à la manette, bouton rond sur mobile, au sol seulement : un bond qui porte loin
@@ -535,13 +535,13 @@ return {
 	-- Récap de fin de Coupe (Controllers/RunSummary) : paliers de chaque ligne de statistique, du plus facile au plus dur
 	-- { Bronze, Argent, Or, Aura, Mythique }. Une ligne qui atteint un palier s'anime, de plus en plus fort.
 	-- Une Coupe complète = 25 vagues (5 arènes × 5). Hits : moins c'est mieux (au plus ce nombre de touches), noté
-	-- seulement pour une Coupe gagnée. Arena : rang de l'arène atteinte (1 à 5), 6 = Coupe gagnée.
+	-- seulement pour une Coupe gagnée. Score : aussi en direct pendant la partie (Controllers/HUD). Arena : rang de l'arène atteinte (1 à 5), 6 = Coupe gagnée.
 	Recap = {
 		Tiers = {
 			Time = { 120, 300, 600, 900, 1100 }, -- secondes
 			Wave = { 5, 10, 15, 20, 25 },
 			Arena = { 2, 3, 4, 5, 6 },
-			Score = { 5000, 10000, 15000, 22000, 30000 },
+			Score = { 10000, 25000, 50000, 100000, 200000 }, -- Mythique : près du record du jeu (216 000 le 30/12/2026)
 			XP = { 5000, 15000, 40000, 80000, 150000 },
 			Coins = { 75, 175, 325, 500, 1000 },
 			BestCombo = { 20, 50, 90, 130, 175 },
@@ -578,6 +578,7 @@ return {
 		-- XP d'une Coupe = son score × ce nombre, selon l'arène où elle s'arrête (rang dans Arena.Order).
 		ArenaMultiplier = { 1, 2, 3, 4, 5 },
 		WinMultiplier = 6, -- Coupe gagnée
+		FriendBonus = 0.1, -- un ami Roblox sur le même serveur : +10 % d'XP (Systems/Friends)
 		First = 5000, -- XP du niveau 1 au niveau 2…
 		Step = 500, -- …puis ça de plus à chaque niveau (2 → 3 : 5 500 ; 499 → 500 : 254 000)
 		Max = 500,
@@ -699,7 +700,7 @@ return {
 		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
 		-- Découvertes plus longues, le temps de passer devant les personnages du décor (Controllers/Cinematic). Par Theme.
-		RevealDuration = { Forest = 7, Neon = 9, Gladiator = 11, Inferno = 8.5 } :: { [string]: number },
+		RevealDuration = { Forest = 7, Neon = 9, Gladiator = 11, Inferno = 10.5 } :: { [string]: number },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.

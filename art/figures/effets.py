@@ -305,7 +305,7 @@ def matador():  # la cape est un vrai drap tenu à deux mains, ou l'épée un tr
         point("Dodge", (0, 0.1, 0), [  # olé
             E("Bouclier", "OndeChoc1", suit=True, n=1, vie=(0.3, 0.3), taille=((0, 0.8), (1, 3.4)), grille=4, c="ff5a4a", br=3, le=0.5, z=-0.6, rot=(-180, 180)), E("Petales", n=5, vie=(0.4, 0.7), vit=(8, 13), etal=180, **petale)]),
         point("Hero", (0, 2.4, 0.6), [
-            E("Fumee", "FumeeCendre1", n=3, vie=(0.9, 1.25), taille=((0, 1.5), (0.2, 4.6), (1, 6.4)), grille=4, c="5a1416", c2="140506", br=1, z=-3.6, rot=(-180, 180), vit=(1, 3), etal=180, transp=((0, 0.5), (0.12, 0.1), (0.6, 0.25), (1, 1))),
+            E("Fumee", "FumeeCendre1", n=3, vie=(0.9, 1.25), taille=((0, 1.5), (0.2, 4.6), (1, 6.4)), grille=4, c="5a1416", c2="140506", br=1, z=-3.6, rot=(-180, 180), transp=((0, 0.5), (0.12, 0.1), (0.6, 0.25), (1, 1))),
             E("Taureau", "Taureau1", suit=True, n=1, vie=(1.15, 1.15), taille=((0, 4.4), (0.2, 5.6), (0.75, 6), (1, 7.4)), transp=((0, 0.4), (0.08, 0), (0.72, 0), (1, 1)), grille=4, br=1.35, le=0.05, z=-2.8),
             E("Braises", n=12, **gouttes(c="ffd9a0", c2="ff3a14", br=3, le=0.9, acc=5, vit=(8, 18), z=-2.4, vie=(0.5, 0.95)))]),
         point("Hero", (0, SOL, 0), [onde("GrandeOnde", "ff3a2a", 9.5, 0.58, br=3)]),

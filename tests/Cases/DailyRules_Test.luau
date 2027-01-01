@@ -19,6 +19,35 @@ return function(t)
 		return data
 	end
 
+	-- Les pièces du défi, plus celles des niveaux que son XP fait gagner.
+	local function weeklyCoins()
+		local other = PlayerDataRules.template()
+		Level.gain(other, Daily.weeklyReward.xp)
+		return Daily.weeklyReward.coins + other.Coins
+	end
+
+	t.test("semaine : avance avec les Coupes, payée une fois, repart le lundi", function()
+		local data = PlayerDataRules.template()
+		DailyRules.refreshWeek(data, DAY)
+		local wanted = Daily.weekOf(data.Weekly.Week)
+		expect.equal(DailyRules.claimWeekly(data, DAY), false) -- pas fini
+		data.Weekly.Progress = wanted.goal
+		expect.equal(DailyRules.claimWeekly(data, DAY), true)
+		expect.equal(data.Coins, weeklyCoins())
+		expect.equal(DailyRules.claimWeekly(data, DAY), false) -- déjà payé
+		expect.equal(data.Progress.Weeklies, 1)
+		expect.equal(DailyRules.refreshWeek(data, DAY + 7), true)
+		expect.equal(data.Weekly.Progress, 0)
+	end)
+
+	t.test("semaine réussie mais pas récupérée : payée au changement de semaine", function()
+		local data = PlayerDataRules.template()
+		DailyRules.refreshWeek(data, DAY)
+		data.Weekly.Progress = Daily.weekOf(data.Weekly.Week).goal
+		DailyRules.refreshWeek(data, DAY + 7)
+		expect.equal(data.Coins, weeklyCoins())
+	end)
+
 	t.test("jour : change à minuit UTC", function()
 		expect.equal(Daily.day(86400 * DAY + 86399), DAY)
 		expect.equal(Daily.day(86400 * (DAY + 1)), DAY + 1)
