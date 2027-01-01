@@ -575,6 +575,7 @@ return {
 		-- XP d'une Coupe = son score × ce nombre, selon l'arène où elle s'arrête (rang dans Arena.Order).
 		ArenaMultiplier = { 1, 2, 3, 4, 5 },
 		WinMultiplier = 6, -- Coupe gagnée
+		FriendBonus = 0.1, -- un ami Roblox sur le même serveur : +10 % d'XP (Systems/Friends)
 		First = 5000, -- XP du niveau 1 au niveau 2…
 		Step = 500, -- …puis ça de plus à chaque niveau (2 → 3 : 5 500 ; 499 → 500 : 254 000)
 		Max = 500,
@@ -696,7 +697,7 @@ return {
 		-- Ordre des arènes (#72), une toutes les 5 vagues. Chacune est un Model de ServerStorage.Arenas nommé par son Theme.
 		Order = { "Sport", "Forest", "Neon", "Gladiator", "Inferno" },
 		-- Découvertes plus longues, le temps de passer devant les personnages du décor (Controllers/Cinematic). Par Theme.
-		RevealDuration = { Forest = 7, Neon = 9, Gladiator = 11, Inferno = 8.5 } :: { [string]: number },
+		RevealDuration = { Forest = 7, Neon = 9, Gladiator = 11, Inferno = 10.5 } :: { [string]: number },
 		BlackHoleHeight = 45, -- trou noir de la transition, au-dessus du centre du sol
 		-- Canons actifs si Workspace.Arena n'a pas d'attribut CannonCount (chaque arène a le sien).
 		-- Sert aussi pour les canons provisoires en cercle tant que la carte n'a pas Arena.Cannons.

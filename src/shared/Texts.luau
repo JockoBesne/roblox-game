@@ -245,7 +245,6 @@ return {
 	ShopNotEnough = "NOT ENOUGH COINS",
 	ShopEquip = "EQUIP",
 	ShopUnequip = "UNEQUIP",
-	ShopStateBuy = "Buy",
 	ShopStateOwned = "Owned",
 	ShopStateEquipped = "Equipped",
 	ShopCategories = {
@@ -286,7 +285,15 @@ return {
 	ChestContinue = "TAP TO CONTINUE",
 
 	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.
-	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre l'onglet des offres
+	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre la petite fenêtre des paquets
+	-- Petite fenêtre « pas assez de pièces » (Controllers/CoinOffer). %s : un nombre de pièces.
+	CoinOffer = {
+		Need = "YOU NEED %s MORE COINS",
+		Still = "With the biggest pack, you will still need %s coins.", -- aucun paquet ne suffit
+		Note = "You only get coins here. You then buy your item yourself.",
+		Done = "YOU HAVE ENOUGH COINS!", -- pièces reçues, juste avant que la fenêtre se ferme
+		EmoteSlot = "EMOTE SLOT", -- ce que le joueur veut acheter, quand ce n'est pas un objet
+	},
 	ShopOffers = {
 		Welcome = {
 			Name = "Welcome Pack",
@@ -393,6 +400,7 @@ return {
 		Space = "SPACE",
 		Shift = "SHIFT",
 		Click = "CLICK",
+		RightClick = "R-CLICK",
 		MiddleClick = "MIDDLE CLICK",
 		Ctrl = "CTRL",
 		PadUp = "D-PAD UP",
@@ -424,6 +432,8 @@ return {
 			Combo = "Combo counter",
 			Coins = "Coins (hub)",
 		},
+		Effects = "Effects", -- particules, lumières (Controllers/Quality)
+		EffectsModes = { auto = "AUTO", high = "HIGH", low = "LOW" },
 		CameraFx = "Camera effects",
 		Volume = "Master volume",
 		MixGroups = { -- onglet SON, Shared/Util/Settings.mixes
@@ -627,6 +637,8 @@ return {
 		Running = "IN PROGRESS",
 		Done = "CLAIMED",
 		Hint = "Every wave you survive also gives %d star for your pass!",
+		Weekly = "WEEKLY CHALLENGE",
+		WeeklyReset = "%dd %02dh left",
 	},
 
 	-- Hub : cadeau de connexion (Controllers/GiftMenu)
@@ -641,6 +653,27 @@ return {
 		Nice = "NICE!",
 		Again = "TRY AGAIN!",
 		Ready = "YOU'RE READY!",
+		-- Phrase courte sous l'ordre : une idée par étape
+		Look = "LOOK AROUND!",
+		LookMouse = "Right-click: the camera follows your mouse",
+		LookTurn = "Move your mouse to look around",
+		LookBack = "Right-click again to get your cursor back",
+		LookStick = "Turn the camera with the right stick",
+		CursorOn = "Press the right stick: a cursor to click buttons",
+		CursorOff = "Press it again to put the cursor away",
+		LookTouch = "Slide a finger on the screen to turn the camera",
+		MoveLine = "Every hit costs you a heart",
+		ComboLine = "The ball flew right past you: your combo goes up!",
+		JumpLine = "Rolling balls stay low: hop over them",
+		Double = "DOUBLE JUMP!",
+		DoubleLine = "Press jump again in the air",
+		DashLine = "A quick burst, ready again in a few seconds",
+		TrickLine = "Dodge during a trick for bonus combo",
+		ReadyLine = "Pick a bonus card between waves and be the last one standing!",
+		SpotKeys = "Want other keys? Change them here! Shortcut: %s", -- la touche des réglages
+		SpotButtons = "Move your buttons wherever you want, right here",
+		SpotShop = "Spend your coins here to get a new look",
+		SpotHelp = "Lost? The rules, the keys and this tutorial are here",
 		Skip = "SKIP",
 		Replay = "REPLAY THE TUTORIAL",
 		-- Visite des portails (Controllers/PortalTour), puis premier passage à l'AFK FARM (Controllers/AfkCoach)
@@ -668,10 +701,21 @@ return {
 		Day = "DAY %d",
 		Claim = "CLAIM",
 		Next = "Next gift in %dh %02dm",
+		Code = "GIFT CODE",
+		CodeOk = "+%d COINS!",
+		CodeUsed = "ALREADY USED",
+		CodeUnknown = "UNKNOWN CODE",
+		CodeRetry = "TRY AGAIN LATER",
 	},
 
 	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
 	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+	Almost = {
+		Record = "SO CLOSE! Waves to your record: %d",
+		Arena = "SO CLOSE! Waves to the next arena: %d",
+		Next = "Next goal: wave %d",
+	},
+	Invite = { Button = "INVITE FRIENDS", Bonus = "+%d%% XP" },
 
 	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
 	InfoPanel = {
@@ -684,6 +728,20 @@ return {
 		InHours = "Starts in %dh %02dm",
 		InMinutes = "Starts in %dm",
 		Live = "LIVE NOW!",
+	},
+
+	-- Hub : fenêtre ouverte devant le panneau d'infos (Controllers/WhatsNewMenu). Son contenu : Shared/WhatsNew.
+	WhatsNew = {
+		Title = "WHAT'S NEW", -- aussi sur l'invite du panneau
+		Tabs = { News = "NEWS", Updates = "UPDATES", Items = "NEW ITEMS", Events = "EVENTS" },
+		Kinds = { New = "NEW", Better = "BETTER", Fixed = "FIXED" },
+		ItemCount = "%d NEW ITEMS",
+		SeeShop = "SEE IN SHOP",
+		Soon = "COMING SOON",
+		Days = "DAYS",
+		Hours = "HOURS",
+		Minutes = "MIN",
+		NoEvent = "No event planned yet",
 	},
 
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard

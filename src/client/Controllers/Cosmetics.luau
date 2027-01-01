@@ -27,6 +27,7 @@ local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local AuraFx = require(script.Parent.AuraFx)
 local Ghosts = require(script.Parent.Ghosts)
 local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 local TrailLeap = require(script.Parent.TrailLeap)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
@@ -87,7 +88,7 @@ local function clear(target: Player)
 	looks[target] = nil
 end
 
-local function emit(bursts: { Burst }, cframe: CFrame, inAir: boolean)
+local function emit(bursts: { Burst }, cframe: CFrame, character: Model, inAir: boolean)
 	for _, burst in bursts do
 		if burst.grounded and inAir then
 			continue
@@ -96,9 +97,10 @@ local function emit(bursts: { Burst }, cframe: CFrame, inAir: boolean)
 		for _, child in burst.point:GetChildren() do
 			if child:IsA("ParticleEmitter") then
 				local count = child:GetAttribute("EmitCount")
-				child:Emit(
-					if typeof(count) == "number" and count == count then math.clamp(count, 0, 100) else DEFAULT_EMIT
-				)
+				local full = if typeof(count) == "number" and count == count
+					then math.clamp(count, 0, 100)
+					else DEFAULT_EMIT
+				child:Emit(Quality.count(full, character))
 			end
 		end
 	end
@@ -312,7 +314,7 @@ function Cosmetics.play(look: Look, character: Model, duration: number, ground: 
 	local inAir = if ground == nil then not onFloor(character) else not ground
 	look.inAir = inAir
 	Cosmetics.setTrail(look, true)
-	emit(look.start, root.CFrame, inAir)
+	emit(look.start, root.CFrame, character, inAir)
 	if look.leap and inAir then
 		TrailLeap.play(look.leap, character, root, Config.Dash.Duration) -- pas `duration` : chez les autres, c'est le temps restant
 	end
@@ -325,7 +327,7 @@ function Cosmetics.play(look: Look, character: Model, duration: number, ground: 
 		end
 		-- Dash au sol fini au-dessus du vide : rien ne sort du sol à l'arrivée (sauf le sosie de la boutique, sans sol).
 		local leftFloor = Players:GetPlayerFromCharacter(character) ~= nil and not onFloor(character)
-		emit(look.arrival, root.CFrame, inAir or leftFloor)
+		emit(look.arrival, root.CFrame, character, inAir or leftFloor)
 		if look.dashes == id then
 			Cosmetics.setTrail(look, false)
 		end

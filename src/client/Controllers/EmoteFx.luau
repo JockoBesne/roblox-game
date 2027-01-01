@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local EmoteScenes = require(script.Parent.EmoteScenes)
 local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 
 local MAX_DISTANCE = 120 -- studs de la caméra : au-delà, le geste seul
 local MARGIN = 15 -- studs de plus avant de les retirer : pas de clignotement à la limite
@@ -151,19 +152,21 @@ local function clock(show: Show): number?
 	return track.TimePosition + (if track == show.loop then show.loopStart else 0)
 end
 
-local function play(props: Props, loopStart: number, last: number, now: number, wrapped: boolean)
+local function play(character: Model, props: Props, loopStart: number, last: number, now: number, wrapped: boolean)
 	for _, layer in props.layers do
 		for _, salve in layer.when.salves do
 			local at = salve[1]
 			local crossed = if wrapped then at > last or (at >= loopStart and at <= now) else at > last and at <= now
 			if crossed then
-				fire(layer.instance, salve[2])
+				fire(layer.instance, Quality.count(salve[2], character))
 			end
 		end
 		if #layer.when.marches > 0 then
 			local on = false
+			-- En Basse, les lumières des emotes des autres restent éteintes.
+			local dark = layer.instance:IsA("Light") and Quality.spares(character)
 			for _, march in layer.when.marches do
-				on = on or (now >= march[1] and now < march[2])
+				on = on or (not dark and now >= march[1] and now < march[2])
 			end
 			if (layer.instance :: any).Enabled ~= on then
 				(layer.instance :: any).Enabled = on
@@ -222,7 +225,7 @@ local function step(dt: number)
 			end
 		end
 		if show.props then
-			play(show.props, show.loopStart, last, now, wrapped)
+			play(character, show.props, show.loopStart, last, now, wrapped)
 		end
 	end
 end

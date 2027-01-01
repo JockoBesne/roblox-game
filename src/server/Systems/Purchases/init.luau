@@ -86,6 +86,8 @@ local function processReceipt(receipt: Receipt): Enum.ProductPurchaseDecision
 	return if written then Enum.ProductPurchaseDecision.PurchaseGranted else later
 end
 
+local checking: { [Player]: number } = {} -- réponses attendues par la vérification en cours
+
 -- Demande à Roblox si le joueur a le pass (jamais au client). Un appel raté est retenté tant que le joueur est là.
 local function checkPass(player: Player, tries: number)
 	if Testers[player.UserId] and not RunService:IsStudio() then
@@ -95,15 +97,24 @@ local function checkPass(player: Player, tries: number)
 	if Robux.coinPass == 0 then
 		return
 	end
+	-- La fin d'achat d'un pass peut être simulée par le client, en boucle : une seule vérification à la fois.
+	if player:GetAttribute("CoinPass") == true then
+		return
+	end
+	if checking[player] then -- achat pendant la vérification de l'arrivée : elle continue plus longtemps
+		checking[player] = math.max(checking[player], tries)
+		return
+	end
+	checking[player] = tries
 	local answers, try = 0, 0
-	while player.Parent == Players and answers < tries do
+	while player.Parent == Players and answers < checking[player] do
 		try += 1
 		local ok, status = pcall(function()
 			return (MarketplaceService :: any):GetPassOwnershipAsync(player, Robux.coinPass)
 		end)
 		if ok and status.Active then -- possédé, ou essai gratuit en cours
 			player:SetAttribute("CoinPass", true)
-			return
+			break
 		elseif ok then
 			answers += 1
 		else
@@ -111,6 +122,7 @@ local function checkPass(player: Player, tries: number)
 		end
 		task.wait(math.min(2 * try, PASS_WAIT)) -- juste après l'achat, la réponse peut avoir un peu de retard
 	end
+	checking[player] = nil
 end
 
 function Purchases.init()

@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+local Quality = require(script.Parent.Quality)
 
 -- Comme Controllers/Ghosts : toujours pour soi, sinon pour quelques joueurs proches à la fois.
 local RANGE = 60 -- studs
@@ -63,7 +64,12 @@ function TrailLeap.play(source: Model, character: Model, root: BasePart, duratio
 	local own = character == Players.LocalPlayer.Character
 	local camera = workspace.CurrentCamera
 	if not own then
-		if others >= MAX_OTHERS or not camera or (camera.CFrame.Position - root.Position).Magnitude > RANGE then
+		if
+			others >= MAX_OTHERS
+			or Quality.spares(character)
+			or not camera
+			or (camera.CFrame.Position - root.Position).Magnitude > RANGE
+		then
 			return
 		end
 		others += 1

@@ -353,10 +353,18 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
 - **Tuto des nouveaux joueurs** *(Sortie, #352)* : on apprend en faisant, presque sans texte.
   1. **Première arrivée** : des flèches au sol mènent au portail PLAY NOW (« START HERE! »). Les boutons du hub sont
      cachés, sauf les réglages, et le cadeau du jour ne s'ouvre pas encore. Le joueur part seul, sans attendre la file.
-  2. **Quatre gestes, 30 s au plus**, dans l'arène Sport : esquiver, sauter, dasher, faire une figure. La touche demandée
-     est mise en avant avec une petite flèche. On ne peut pas perdre, et un bouton « Skip » est toujours visible.
-  3. **Retour au hub** : le cadeau du jour s'ouvre, les boutons apparaissent, et les flèches ramènent au portail pour une
-     première partie avec les autres.
+  2. **Six étapes, environ 45 s**, dans l'arène Sport : regarder autour, esquiver, sauter, double saut, dasher, faire une
+     figure. La touche demandée (celle choisie par le joueur, ou le bouton de sa manette) est mise en avant et s'anime
+     comme le geste à faire. Sous l'ordre, une phrase courte donne une seule règle : les cœurs, le combo, la balle qui
+     roule, la recharge du dash, le bonus des figures, puis les cartes bonus. On ne peut pas perdre, et un bouton
+     « Skip » est toujours visible.
+     - **Regarder autour**. À la souris : clic droit, la caméra suit la souris ; nouveau clic droit, le curseur revient. À la
+       manette : stick droit pour tourner, puis clic du stick droit (R3) pour le curseur qui clique sur les boutons, et R3
+       pour le ranger. Au téléphone : glisser un doigt. Rien au bout de 20 s, on passe à la suite.
+  3. **Retour au hub, « c'est ici ! »** : l'écran s'assombrit sauf un bouton entouré d'un halo, avec une bulle. D'abord les
+     **réglages** (changer ses touches, ou placer ses boutons au téléphone), puis la **boutique** et l'**aide**. Rien ne
+     s'ouvre. Un clic passe au suivant, sinon il vient tout seul après 5,5 s. Ensuite le cadeau du jour s'ouvre et les
+     flèches ramènent au portail pour une première partie avec les autres.
   4. **Après cette première partie** : la caméra s'élève au-dessus des portails, puis descend vers celui du Stade. Deux
      cartes expliquent **Vagues infinies** et **AFK FARM** (gagner de l'XP même sans jouer). Des flèches mènent au
      portail et montrent le bouton AFK FARM. « Skip » reste visible, et le cadeau du jour passe après.
@@ -374,7 +382,7 @@ vies, ses cartes et son combo** (#136) :
    - **Néon City (9 s)** : gros plan sur l'androïde DJ, vol au-dessus des gradins, gros plan sur sa partenaire en face ;
    - **Le Colisée (11 s)** : la caméra arrive de l'extérieur, passe sous une arcade dont la porte s'ouvre, débouche sur
      le terrain et monte jusqu'à César, qui danse dans sa loge ;
-   - **L'Inferno (8,5 s)** : un zombie qui grimpe au bord des gradins, puis le vampire géant, qui fait son « 6-7 ».
+   - **L'Inferno (10,5 s)** : la caméra part du pied du volcan, en contre-plongée, frôle un crâne de démon colossal qui vomit la lave, passe entre deux griffes d'obsidienne géantes, puis découvre le vampire géant, qui fait son « 6-7 ».
 4. La vague suivante démarre dans la nouvelle arène.
 
 Le visuel est celui de BBCypher : la caméra se place au bord de l'arène et regarde le trou, le ciel devient l'espace,
@@ -394,7 +402,7 @@ noir, un « boom » sourd quand l'écran se rallume, puis l'annonce « Welcome t
 transition (3 s, c'est trop court). *Prototype* : l'annonce est écrite ; *Sortie* : dite par la voix d'annonceur.
 Plus tard, chaque arène pourra avoir sa propre musique de fond, lancée à l'arrivée.
 
-**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 8,5 s de découverte de
+**Arrivée dans l'Inferno : le screamer doux du vampire** *(Prototype, issue #73)*. Pendant les 10,5 s de découverte de
 l'Inferno, le vampire géant rit (son court), ses yeux rouges clignotent plus fort pendant 1 à 2 s et les bords de
 l'écran rougissent un instant. Une fois par Coupe (à l'arrivée dans l'Inferno, vague 21), jamais pendant les
 tirs. Pas d'image plein écran ni de son très fort : le jeu vise aussi les jeunes joueurs.
@@ -1098,8 +1106,8 @@ l'écran de l'acheteur, **toutes** les balles prennent son skin, pas seulement c
 
 ### Les packs de pièces *(produits de développeur)*
 Même monnaie que les pièces gagnées. Onglet « Pièces » de la boutique. Quand il manque des pièces pour un objet,
-le Passe Or ou une case d'emote, une petite fenêtre propose les trois packs (à faire, #399). Jamais depuis les coffres,
-ni juste après leur ouverture.
+le Passe Or ou une case d'emote, une petite fenêtre propose les trois packs, par-dessus l'objet voulu (#399).
+Jamais depuis les coffres, ni juste après leur ouverture.
 
 | Prix | Pièces | De quoi s'offrir | Quand |
 |---|---|---|---|

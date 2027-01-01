@@ -293,4 +293,9 @@ return function(t)
 			t.expect.equal(table.concat(empty.k, " "), "0 0 0")
 		end
 	)
+
+	t.test("un ami sur le serveur : +10 % d'XP, à l'entier", function()
+		t.expect.equal(PlayerDataRules.withFriend(105, true), 115)
+		t.expect.equal(PlayerDataRules.withFriend(105, false), 105)
+	end)
 end

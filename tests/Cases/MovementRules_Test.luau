@@ -69,6 +69,19 @@ return function(t)
 		expect.falsy(MovementRules.onField(Vector3.new(5, 5, 0), center, 30))
 	end)
 
+	t.test(
+		"éliminé sur le terrain : laissé sur place tant que le serveur le fige, renvoyé en tribune ensuite",
+		function()
+			local root = Instance.new("Part")
+			root.Position = Vector3.new(5, 3, 0)
+			root.Anchored = true
+			expect.falsy(MovementRules.trespassing(root, Vector3.zero, 30))
+			root.Anchored = false
+			expect.truthy(MovementRules.trespassing(root, Vector3.zero, 30))
+			root:Destroy()
+		end
+	)
+
 	t.test("arène : Ressort ×3 permet de monter plus haut, pas sans la carte", function()
 		local center, radius = Vector3.zero, 60
 		-- 3 + (6,5 + 6) + (8,5 + 6) + 1,5 = 31,5 : saut, double saut et dash en l'air avec JumpBonus = 6

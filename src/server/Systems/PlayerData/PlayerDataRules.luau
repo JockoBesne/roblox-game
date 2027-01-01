@@ -9,6 +9,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
 local ChestRules = require(script.Parent.Parent.Chests.ChestRules)
+local CodeRules = require(script.Parent.Parent.Codes.CodeRules)
 local DailyRules = require(script.Parent.Parent.Daily.DailyRules)
 local PassRules = require(script.Parent.Parent.Pass.PassRules)
 local RunStatsRules = require(script.Parent.Parent.RunStats.RunStatsRules)
@@ -46,6 +47,7 @@ export type Cup = {
 	newArena: boolean,
 	stats: RunStatsRules.Counts?,
 	crown: boolean?, -- dernier survivant ou vainqueur (Systems/Crown)
+	friend: boolean?, -- un ami Roblox sur le serveur (Systems/Friends)
 }
 
 export type Data = {
@@ -73,6 +75,8 @@ export type Data = {
 	Totals: RunStatsRules.Counts, -- cumul de toutes les Coupes finies depuis le 22/12/2026 (onglet STATS)
 	Gift: DailyRules.Gift, -- cadeau de connexion (Systems/Daily)
 	Challenges: DailyRules.Challenges, -- défis du jour (Systems/Daily)
+	Weekly: DailyRules.Weekly, -- défi de la semaine (Systems/Daily)
+	Codes: { [string]: boolean }, -- codes cadeaux déjà utilisés (Systems/Codes)
 	Pass: Pass.State, -- passe de saison (Systems/Pass)
 	Training: TrainingRules.Data, -- entraînement dans les arènes (Systems/Training)
 	Receipts: { string }, -- derniers reçus Roblox déjà honorés, le plus récent à la fin (Systems/Purchases)
@@ -123,6 +127,8 @@ function PlayerDataRules.template(): Data
 		Totals = RunStatsRules.empty(),
 		Gift = DailyRules.emptyGift(),
 		Challenges = DailyRules.emptyChallenges(),
+		Weekly = DailyRules.emptyWeekly(),
+		Codes = {},
 		Pass = PassRules.empty(),
 		Training = TrainingRules.empty(),
 		Receipts = {},
@@ -176,6 +182,7 @@ function PlayerDataRules.sanitize(data: Data)
 	raw.Totals = RunStatsRules.clean(raw.Totals)
 	AchievementRules.sanitize(raw)
 	DailyRules.sanitize(raw)
+	CodeRules.sanitize(raw)
 	PassRules.sanitize(raw)
 	TrainingRules.sanitize(raw)
 	-- Déjà passé par l'AFK FARM : la visite des portails (Controllers/PortalTour) n'a plus rien à lui apprendre.
@@ -318,14 +325,20 @@ local function arenaOf(wave: number): number
 	return math.clamp(math.ceil(wave / Config.Round.WavesPerArena), 1, #Config.Arena.Order)
 end
 
+-- Bonus « un ami sur le serveur », à l'entier.
+function PlayerDataRules.withFriend(xp: number, friend: boolean?): number
+	return if friend then math.floor(xp * (1 + Config.Level.FriendBonus) + 1e-6) else xp
+end
+
 -- XP d'une Coupe finie à la vague `wave` : score × multiplicateur de l'arène atteinte (aussi montrée dans le récap
 -- de la partie, Systems/RunStats). Rien sans vague survécue : sinon mourir exprès puis « Rejouer » paierait.
-function PlayerDataRules.cupXP(wave: number, won: boolean, score: number): number
+function PlayerDataRules.cupXP(wave: number, won: boolean, score: number, friend: boolean?): number
 	if not won and wave <= 1 then
 		return 0
 	end
 	local level = Config.Level
-	return math.max(math.floor(score), 0) * (if won then level.WinMultiplier else level.ArenaMultiplier[arenaOf(wave)])
+	local multiplier = if won then level.WinMultiplier else level.ArenaMultiplier[arenaOf(wave)]
+	return PlayerDataRules.withFriend(math.max(math.floor(score), 0) * multiplier, friend)
 end
 
 -- Fin de Coupe pour un joueur qui l'a jouée jusqu'au bout (même éliminé) : records, XP, défis du jour et récap du
@@ -340,7 +353,7 @@ function PlayerDataRules.finishCup(data: Data, cup: Cup, now: number?, rng: Rand
 	PassRules.addStars(data, PassRules.cupStars(cup.wave, cup.won), today)
 	local stats = RunStatsRules.clean(cup.stats)
 	RunStatsRules.addTo(data.Totals, stats)
-	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score)
+	local xp = PlayerDataRules.cupXP(cup.wave, cup.won, cup.score, cup.friend)
 	local record = cup.score > data.BestScore
 	Level.gain(data, xp)
 	data.BestScore = math.max(data.BestScore, cup.score)

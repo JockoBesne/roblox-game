@@ -59,4 +59,10 @@ function MovementRules.onField(position: Vector3, center: Vector3, radius: numbe
 	return flat < radius and height >= Config.Movement.MinHeight and height <= Config.Movement.MaxHeight
 end
 
+-- Vrai si ce joueur qui ne joue plus doit repartir en tribune. Pas tant que le serveur le fige : c'est l'animation
+-- d'élimination (Round.eliminate), qui l'y emmène ensuite.
+function MovementRules.trespassing(root: BasePart, center: Vector3, radius: number): boolean
+	return not root.Anchored and MovementRules.onField(root.Position, center, radius)
+end
+
 return MovementRules

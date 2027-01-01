@@ -43,6 +43,32 @@ Robux.offers = {
 -- Seconde chance, au dernier cœur perdu (Systems/Revive). Hors de la liste : jamais montrée dans la boutique.
 Robux.revive = { id = "Revive", product = 3755420229, items = {}, coins = 0 } :: Offer -- 19
 
+-- Paquets de pièces seules, créés sur Roblox, du plus petit au plus gros.
+Robux.coinPacks = {} :: { Offer }
+for _, offer in Robux.offers do
+	if offer.product ~= 0 and offer.coins > 0 and #offer.items == 0 and not offer.chest then
+		table.insert(Robux.coinPacks, offer)
+	end
+end
+table.sort(Robux.coinPacks, function(a, b)
+	return a.coins < b.coins
+end)
+
+-- Paquet à mettre en avant quand il manque `missing` pièces : le plus petit qui suffit, sinon le plus gros ; et ce qui
+-- manquera encore après. nil : rien ne manque, ou aucun paquet. `packs` : du plus petit au plus gros.
+function Robux.pickCoins(packs: { Offer }, missing: number): (Offer?, number)
+	local biggest = packs[#packs]
+	if missing <= 0 or not biggest then
+		return nil, math.max(missing, 0)
+	end
+	for _, offer in packs do
+		if offer.coins >= missing then
+			return offer, 0
+		end
+	end
+	return biggest, missing - biggest.coins
+end
+
 function Robux.byProduct(product: number): Offer?
 	if product ~= 0 and product == Robux.revive.product then
 		return Robux.revive

@@ -41,7 +41,7 @@ local function item(id: string, name: string, category: Category, rarity: Rarity
 end
 
 Catalog.items = {
-	-- Traînées de dash (12 ; la 13e, Blackout, est mythique : Catalog.reserved)
+	-- Traînées de dash (12 ; Blackout, mythique, et Boneyard, légendaire, sont dans Catalog.reserved)
 	item("InkStroke", "Ink Stroke", "Trails", "Common"),
 	item("PetalStorm", "Petal Storm", "Trails", "Common"),
 	item("Static", "Static", "Trails", "Common"),
@@ -127,6 +127,7 @@ Catalog.reserved = {
 	reserved("JadeDragon", "Jade Dragon", "Auras", "Legendary"),
 	reserved("Puppeteer", "Puppeteer", "Auras", "Legendary"),
 	reserved("CleanCut", "Clean Cut", "Emotes", "Legendary"),
+	reserved("Boneyard", "Boneyard", "Trails", "Legendary"), -- coffre violet seulement
 	reserved("EclipseAura", "Eclipse", "Auras", "Mythic"),
 	reserved("Eclipse", "Blackout", "Trails", "Mythic"), -- id inchangé : il est dans les sauvegardes
 	reserved("Unbreakable", "Unbreakable", "Auras", "Legendary"), -- Catalog.gift
@@ -163,7 +164,10 @@ Catalog.chests = {
 		rarity = "Epic",
 		price = 4500,
 		odds = { Epic = 97, Legendary = 2.7, Mythic = 0.3 },
-		only = { Legendary = COIN_LEGENDARIES, Mythic = { "EclipseAura", "Eclipse" } }, -- « Eclipse » : la traînée Blackout
+		only = {
+			Legendary = { "Puppeteer", "CleanCut", "Boneyard" },
+			Mythic = { "EclipseAura", "Eclipse" }, -- « Eclipse » : la traînée Blackout
+		},
 		refund = 1500,
 		spill = { Legendary = "Mythic", Mythic = "Legendary" },
 		pity = { after = 15, odds = { Legendary = 90, Mythic = 10 } :: { [Rarity]: number } },
