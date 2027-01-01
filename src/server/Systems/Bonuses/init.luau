@@ -26,7 +26,6 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Signal = require(ReplicatedStorage.Shared.Util.Signal)
-local Testers = require(script.Parent.Parent.Testers)
 local Types = require(ReplicatedStorage.Shared.Types)
 local BonusRules = require(script.BonusRules)
 local Dash = require(script.Parent.Dash)
@@ -53,10 +52,10 @@ function Bonuses.count(player: Player, id: string): number
 	return mine and mine[id] or 0
 end
 
--- Petite amélioration due au niveau (0 à 0,15) ; 0 tant que la sauvegarde n'est pas chargée, et pour l'équipe (Testers).
+-- Petite amélioration due au niveau (0 à 0,15) ; 0 tant que la sauvegarde n'est pas chargée.
 local function levelBoost(player: Player): number
 	local level = player:GetAttribute("Level")
-	return if typeof(level) == "number" and not Testers[player.UserId] then Level.boost(level) else 0
+	return if typeof(level) == "number" then Level.boost(level) else 0
 end
 
 -- Vitesse, longueur et recharge du dash d'après les cartes, le niveau, les cœurs (Dos au mur) et l'Élan en cours.

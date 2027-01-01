@@ -84,6 +84,7 @@ export type Data = {
 	FirstSeen: number, -- première visite (os.time) : offre de bienvenue (Shared/Robux) ; 0 = pas encore notée
 	Tutorial: number, -- tuto (Shared/Tutorial) : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée, 3 = portails expliqués
 	AdminMode: boolean, -- en mode admin (Systems/Admin, qui ne le lit que pour les comptes de Testers)
+	TeamLevel: boolean, -- compte de l'équipe : a déjà reçu son niveau de départ (unlockAll)
 }
 
 local function emptyRun(): Run
@@ -136,6 +137,7 @@ function PlayerDataRules.template(): Data
 		FirstSeen = 0,
 		Tutorial = 0,
 		AdminMode = false,
+		TeamLevel = false,
 	}
 end
 
@@ -231,7 +233,8 @@ function PlayerDataRules.sanitize(data: Data)
 end
 
 -- Compte testeur (Systems/PlayerData) : tout ce qui s'achète ou se débloque est ouvert. Ne retire jamais rien ; les
--- victoires, records et répétitions de l'arène libre restent ceux du joueur.
+-- victoires, records et répétitions de l'arène libre restent ceux du joueur. Le niveau de départ (Config.Level.Team) n'est
+-- donné qu'une fois : ensuite il monte avec l'XP gagnée, ou se choisit dans le menu admin.
 function PlayerDataRules.unlockAll(data: Data)
 	for _, item in Catalog.all do
 		if item.id ~= Catalog.gift then
@@ -240,7 +243,10 @@ function PlayerDataRules.unlockAll(data: Data)
 	end
 	data.EmoteSlots = #Config.EmoteSlots.Prices
 	data.Coins = math.max(data.Coins, 1000000)
-	data.XP = math.max(data.XP, Level.xpAt(Config.Level.Max))
+	if not data.TeamLevel then
+		data.TeamLevel = true
+		data.XP = Level.xpAt(Config.Level.Team)
+	end
 	data.BestArena = #Config.Arena.Order
 	PassRules.refresh(data)
 	data.Pass.Gold = true

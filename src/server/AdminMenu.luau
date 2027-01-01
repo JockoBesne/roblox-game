@@ -22,6 +22,7 @@ type Kit = {
 local FLY_SPEED = 70 -- studs/s
 local MESSAGE_DELAY = 60 -- comme le serveur
 local MAX_COINS = 10000 -- comme le serveur (AdminRules)
+local MAX_LEVEL = 500 -- Config.Level.Max
 
 local me = Players.LocalPlayer
 local stopFlying: (() -> ())? = nil
@@ -296,6 +297,15 @@ return function(kit: Kit)
 		place(box)
 		return box
 	end
+	local function onlyDigits(box: TextBox, max: number)
+		box:GetPropertyChangedSignal("Text"):Connect(function()
+			local digits = box.Text:gsub("%D", "")
+			local wanted = if digits == "" then "" else tostring(math.min(tonumber(digits) :: number, max))
+			if box.Text ~= wanted then
+				box.Text = wanted
+			end
+		end)
+	end
 	local function number(player: Player, name: string): number
 		local value = player:GetAttribute(name)
 		return if typeof(value) == "number" then value else 0
@@ -319,6 +329,20 @@ return function(kit: Kit)
 	for index, text in { "Mini", "Normal", "Grand", "Géant" } do
 		once(sizes, text, "size", index)
 	end
+	title("MON NIVEAU EN MODE JOUEUR")
+	local wantedLevel = input("PlayerLevel", `De 1 à {MAX_LEVEL}`)
+	onlyDigits(wantedLevel, MAX_LEVEL)
+	local setLevel = button(grid(1), "Choisir ce niveau", Cartoon.YELLOW, function()
+		local value = tonumber(wantedLevel.Text)
+		if value and value >= 1 then
+			kit.ask("level", value)
+			wantedLevel.Text = ""
+		end
+	end)
+	table.insert(refresh, function()
+		Cartoon.setText(setLevel, `Choisir ce niveau (actuel : {number(me, "PlayerLevel")})`)
+	end)
+	me:GetAttributeChangedSignal("PlayerLevel"):Connect(update)
 
 	tab("Test")
 	local showStats = false
@@ -491,13 +515,7 @@ return function(kit: Kit)
 	tab("Tous")
 	title("DONNER DES PIÈCES À TOUS")
 	local amount = input("Amount", `Pièces pour chacun, {MAX_COINS} au plus`)
-	amount:GetPropertyChangedSignal("Text"):Connect(function()
-		local digits = amount.Text:gsub("%D", "")
-		local wanted = if digits == "" then "" else tostring(math.min(tonumber(digits) :: number, MAX_COINS))
-		if amount.Text ~= wanted then
-			amount.Text = wanted
-		end
-	end)
+	onlyDigits(amount, MAX_COINS)
 	local quick = grid(5)
 	for _, value in { 100, 500, 1000, 5000, MAX_COINS } do
 		button(quick, tostring(value), Cartoon.BLUE, function()
