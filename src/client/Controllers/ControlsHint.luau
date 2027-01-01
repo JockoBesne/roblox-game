@@ -1,6 +1,7 @@
 --!strict
 -- Rappel des touches, en petit à droite de l'écran (hub et partie) : se déplacer, sauter, double saut, dash, figure,
--- emote (si une est équipée), boutique (hub), réglages ; à la manette, aussi le curseur (clic du stick droit, R3), qui sert à cliquer sur les
+-- emote (si une est équipée), boutique (hub), réglages, et le curseur : clic droit à la souris (caméra libre ou curseur,
+-- Controllers/Camera) ; à la manette (clic du stick droit, R3), qui sert à cliquer sur les
 -- boutons à l'écran. Caché si le joueur l'a décoché dans le menu Réglages (Settings.shown("Controls")).
 -- Clavier ou manette : sur téléphone, les boutons à l'écran suffisent. Suit UserInputService.PreferredInput (un
 -- joueur qui passe du clavier à la manette ou au tactile voit le rappel changer ou disparaître).
@@ -45,9 +46,7 @@ function ControlsHint.rows(gamepad: boolean): { { string } }
 		table.insert(list, { key(keys.Interact), t.Shop })
 	end
 	table.insert(list, { key(keys.Menu), t.Menu })
-	if gamepad then
-		table.insert(list, { "R3", t.Cursor })
-	end
+	table.insert(list, { if gamepad then "R3" else t.RightClick, t.Cursor })
 	return list
 end
 

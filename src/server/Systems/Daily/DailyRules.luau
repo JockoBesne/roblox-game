@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Daily = require(ReplicatedStorage.Shared.Daily)
+local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local AchievementRules = require(script.Parent.Parent.Achievements.AchievementRules)
@@ -26,12 +27,18 @@ export type Challenges = {
 	Progress: { number },
 	Claimed: { boolean },
 }
+export type Weekly = {
+	Week: number, -- Leaderboard.week ; le défi s'en déduit (Daily.weekOf)
+	Progress: number,
+	Claimed: boolean,
+}
 -- Ce que ces règles lisent et écrivent de la sauvegarde (PlayerDataRules.Data).
 type Data = {
 	Coins: number,
 	XP: number,
 	Gift: Gift,
 	Challenges: Challenges,
+	Weekly: Weekly,
 	Progress: { [string]: number },
 	Achievements: { [string]: number },
 	Title: string,
@@ -42,6 +49,7 @@ type Data = {
 export type Cup = { wave: number, won: boolean, stats: RunStatsRules.Counts? }
 
 local SLOTS = #Daily.difficulties
+local DAY = 86400
 
 local DailyRules = {}
 
@@ -51,6 +59,43 @@ end
 
 function DailyRules.emptyChallenges(): Challenges
 	return { Day = 0, Ids = {}, Progress = {}, Claimed = {} }
+end
+
+function DailyRules.emptyWeekly(): Weekly
+	return { Week = 0, Progress = 0, Claimed = false }
+end
+
+local function weekOfDay(day: number): number
+	return Leaderboard.week(day * DAY)
+end
+
+-- Donne la récompense du défi de la semaine s'il est réussi et pas encore récupéré. Vrai si elle a été donnée.
+local function payWeekly(data: Data): boolean
+	local weekly = data.Weekly
+	if weekly.Claimed or weekly.Progress < Daily.weekOf(weekly.Week).goal then
+		return false
+	end
+	local reward = Daily.weeklyReward
+	data.Coins += reward.coins
+	Level.gain(data, reward.xp)
+	AchievementRules.add(data :: any, "Weeklies", 1)
+	weekly.Claimed = true
+	return true
+end
+
+-- Nouvelle semaine : l'ancienne réussie est payée, puis le compteur repart. Vrai si elle vient de commencer.
+function DailyRules.refreshWeek(data: Data, today: number): boolean
+	local week = weekOfDay(today)
+	if data.Weekly.Week == week then
+		return false
+	end
+	payWeekly(data)
+	data.Weekly = { Week = week, Progress = 0, Claimed = false }
+	return true
+end
+
+function DailyRules.claimWeekly(data: Data, today: number): boolean
+	return data.Weekly.Week == weekOfDay(today) and payWeekly(data)
 end
 
 -- Récupère le cadeau du jour. Renvoie les pièces données, 0 si déjà récupéré aujourd'hui.
@@ -126,6 +171,11 @@ end
 -- Une Coupe finie aujourd'hui fait avancer les défis.
 function DailyRules.addCup(data: Data, cup: Cup, today: number, rng: Random)
 	DailyRules.refresh(data, today, rng)
+	DailyRules.refreshWeek(data, today)
+	local weekly = data.Weekly
+	local wanted = Daily.weekOf(weekly.Week)
+	local amount, sums = cupValue(cup, wanted.stat)
+	weekly.Progress = math.min(if sums then weekly.Progress + amount else math.max(weekly.Progress, amount), 1e9)
 	local challenges = data.Challenges
 	local done = 0
 	for slot = 1, SLOTS do
@@ -157,6 +207,17 @@ function DailyRules.sanitize(raw: any)
 		raw.Gift = DailyRules.emptyGift()
 	else
 		raw.Gift = { Streak = math.clamp(math.floor(gift.Streak), 0, #Daily.gift), Last = math.floor(gift.Last) }
+	end
+	local weekly = raw.Weekly
+	if
+		typeof(weekly) ~= "table"
+		or not count(weekly.Week)
+		or not count(weekly.Progress)
+		or typeof(weekly.Claimed) ~= "boolean"
+	then
+		raw.Weekly = DailyRules.emptyWeekly()
+	else
+		weekly.Week = math.floor(weekly.Week)
 	end
 	local challenges = raw.Challenges
 	local ok = typeof(challenges) == "table"

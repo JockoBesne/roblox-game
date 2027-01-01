@@ -26,7 +26,8 @@ local function today(): number
 end
 
 local function validSlot(slot: unknown): boolean
-	return typeof(slot) == "number" and slot == math.floor(slot) and slot >= 1 and slot <= #Daily.difficulties
+	-- Le dernier numéro (après les défis du jour) est le défi de la semaine.
+	return typeof(slot) == "number" and slot == math.floor(slot) and slot >= 1 and slot <= #Daily.difficulties + 1
 end
 
 function DailySystem.init()
@@ -35,7 +36,9 @@ function DailySystem.init()
 		-- Nouveau jour : `apply` republie tout (pièces et XP des défis de la veille), puis on repasse ici.
 		local fresh = false
 		PlayerData.apply(player, function(data)
-			fresh = DailyRules.refresh(data, today(), rng)
+			local day = today()
+			local daily = DailyRules.refresh(data, day, rng)
+			fresh = DailyRules.refreshWeek(data, day) or daily
 			return fresh
 		end)
 		if fresh then
@@ -44,6 +47,7 @@ function DailySystem.init()
 		PlayerData.update(player, function(data)
 			player:SetAttribute("DailyGift", HttpService:JSONEncode(data.Gift))
 			player:SetAttribute("Challenges", HttpService:JSONEncode(data.Challenges))
+			player:SetAttribute("Weekly", HttpService:JSONEncode(data.Weekly))
 		end)
 	end)
 
@@ -59,7 +63,11 @@ function DailySystem.init()
 		PlayerData.apply(player, function(data)
 			local day = today()
 			local fresh = DailyRules.refresh(data, day, rng) -- minuit passé : défis d'hier payés, nouveaux tirés
-			return DailyRules.claimChallenge(data, slot, day) or fresh
+			local week = DailyRules.refreshWeek(data, day)
+			local claimed = if slot > #Daily.difficulties
+				then DailyRules.claimWeekly(data, day)
+				else DailyRules.claimChallenge(data, slot, day)
+			return claimed or fresh or week
 		end)
 	end, { rate = 2, burst = 4 })
 end
@@ -70,7 +78,9 @@ function DailySystem.start()
 		task.wait(Daily.day(os.time()) * 86400 + 86400 - os.time() + 1)
 		for _, player in Players:GetPlayers() do
 			PlayerData.apply(player, function(data)
-				return DailyRules.refresh(data, today(), rng)
+				local day = today()
+				local daily = DailyRules.refresh(data, day, rng)
+				return DailyRules.refreshWeek(data, day) or daily
 			end)
 		end
 	end

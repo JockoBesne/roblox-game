@@ -25,6 +25,18 @@ function LivesRules.coinsForWave(wave: number, multiplier: number?): number
 	return math.floor(coins + 1e-6) -- 85 × 1,4 vaut 118,999… en calcul machine : on veut 119
 end
 
+-- Vrai si un cœur peut se perdre à l'heure `now`. Vague finie : la dernière peut attendre un joueur à terre
+-- (Systems/Revive), les autres ont déjà survécu.
+function LivesRules.exposed(phase: string, now: number, endsAt: number): boolean
+	return phase == "Wave" and now < endsAt
+end
+
+-- Vrai si le corps du joueur est celui qui a déjà payé sa mort d'un cœur (`paid`). Mort avant la vague : il n'a rien payé
+-- et reste touchable, sinon se réinitialiser juste avant offrirait quelques secondes à l'abri.
+function LivesRules.spared(paid: Model?, character: Model?): boolean
+	return paid ~= nil and paid == character
+end
+
 -- Une touche à l'heure `now` : renvoie (touche comptée ?, vies restantes, fin d'invincibilité).
 -- Pendant l'invincibilité, la touche est ignorée.
 function LivesRules.hit(lives: number, invincibleUntil: number, now: number): (boolean, number, number)

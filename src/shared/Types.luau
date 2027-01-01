@@ -59,6 +59,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    ExerciseFury (number, temps serveur : fin du mode furie) ; Systems/Exercise.
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
+--                                    FriendBoost (boolean : un ami sur le serveur, +10 % d'XP, Systems/Friends),
 --                                    FirstSeen (number : première visite, os.time),
 --                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée,
 --                                    3 = portails expliqués),
@@ -67,7 +68,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    possédés), Equipped (string : JSON, catégorie → id ; "[]" si vide ; emotes : une
 --                                    clé par emplacement, Util/Equipped.EMOTE_SLOTS), EmoteSlots (number :
 --                                    emplacements d'emotes ouverts, 3 à 5), XP
---                                    (number), Level (number), BestScore (number), Settings (string : JSON, Util/Settings.Data ; touches et
+--                                    (number), Level (number), BestScore (number), BestWave (number), Settings (string : JSON, Util/Settings.Data ; touches et
 --                                    volume du menu Réglages), CardBorder, BarBorder et AvatarBorder (number : niveau de la
 --                                    bordure choisie, 0 = celle de son niveau ; Util/Level.border). Voir Systems/PlayerData
 --                                    et Systems/Shop.
@@ -76,6 +77,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    PlayerDataRules.Run ; écrit à l'élimination ou à la fin de Coupe, absent
 --                                    avant ; voir Systems/RunStats).
 --   Hub, sur chaque Player :         SkyGift (boolean : coffre du parcours du ciel déjà ouvert, Systems/SkyTrial),
+--                                    SkyRefused (number : refus de ce coffre, faute d'être monté),
 --                                    LastRun (string : JSON du récap de la dernière Coupe, PlayerDataRules.Run ;
 --                                    écrit une fois à l'arrivée, absent s'il n'y a rien de nouveau),
 --                                    Ranks (string : JSON, Util/Leaderboard.Ranks, rang dans les classements
@@ -94,7 +96,8 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --   Hub et partie, sur chaque Player : DailyGift (string : JSON, DailyRules.Gift { Streak, Last } ; cadeau prêt si
 --                                    Last ~= Shared/Daily.day(maintenant)), Challenges (string : JSON,
 --                                    DailyRules.Challenges { Day, Ids, Progress, Claimed }, défis du jour dans
---                                    l'ordre de Daily.difficulties). Voir Systems/Daily.
+--                                    l'ordre de Daily.difficulties). Voir Systems/Daily. Weekly (string : JSON,
+--                                    DailyRules.Weekly { Week, Progress, Claimed }, défi de la semaine).
 --   Hub, sur chaque Player :         Chests (string : JSON, ChestRules.State), ChestsAllowed (boolean : hasard payant permis
 --                                    dans son pays). Voir Systems/Chests.
 --   Hub, sur chaque Player :         Pass (string : JSON, Shared/Pass.State ; passe de saison). Voir Systems/Pass.
@@ -150,8 +153,9 @@ export type BonusOffer = { ids: { string }, endsAt: number }
 -- EquipTitle(id: string)   -- Check.string ; succès débloqué qui donne un titre, ou "" pour n'en porter aucun ; hub
 -- SetShowcase(slot: number, id: string) -- entier de 1 à 3 et Check.string ; succès débloqué, ou "" pour vider ; hub
 -- SetBorder(field: string, border: number) -- "CardBorder", "BarBorder" ou "AvatarBorder" ; niveau de Level.borders atteint, ou 0 ; hub
+-- RedeemCode(code: string) -- 32 caractères au plus ; pièces ou cosmétique ; hub ; réponse dans l'attribut CodeResult
 -- ClaimGift()               -- sans argument (Check.none) ; cadeau pas encore récupéré aujourd'hui ; hub
--- ClaimChallenge(slot: number) -- entier de 1 à 3 ; défi du jour réussi, pas encore récupéré ; hub
+-- ClaimChallenge(slot: number) -- entier de 1 à 3 (défi du jour) ou 4 (défi de la semaine), réussi, pas encore récupéré ; hub
 -- BuyPass(), ClaimPassAll() -- sans argument (Check.none) ; hub
 -- OpenChest(id: string)     -- Check.string ; coffre en pièces, joueur autorisé (ChestsAllowed), limite du jour ; hub
 -- ClaimPass(tier: number, gold: boolean) -- entier de 1 à Pass.tiers et booléen ; case prête ; hub

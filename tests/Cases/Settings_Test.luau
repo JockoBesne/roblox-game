@@ -39,6 +39,19 @@ return function(t)
 		expect.equal(Settings.clean({ Language = { "fr" } }).Language, "auto")
 	end)
 
+	t.test("effets : auto, haute ou basse, le reste repart sur auto", function()
+		for value, kept in { auto = "auto", high = "high", low = "low", ultra = "auto" } do
+			expect.equal(
+				with(function(d)
+					d.Effects = value
+				end).Effects,
+				kept
+			)
+		end
+		expect.equal(Settings.clean({ Volume = 0.5 }).Effects, "auto") -- sauvegarde d'avant ce choix
+		expect.equal(Settings.clean({ Effects = 1 }).Effects, "auto")
+	end)
+
 	t.test("touche interdite, en double ou manquante : les touches repartent du défaut", function()
 		expect.deepEqual(
 			with(function(d)
@@ -157,6 +170,7 @@ return function(t)
 		for _, name in Settings.touchButtons do
 			data.Touch[name] = { -100 / 7, -100 / 7 }
 		end
+		data.Effects = "high"
 		data.Volume, data.CameraFx, data.Mouse = 1 / 3, 1 / 3, 1 / 3
 		expect.equal(#HttpService:JSONEncode(data) <= Settings.MAX_JSON, true)
 	end)

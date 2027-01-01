@@ -10,6 +10,7 @@
 -- la direction où on la laisse. En Scriptable, elle se recalait d'un coup derrière le personnage à la fin.
 -- Réglage « Effets de caméra » à 0 : pas de cinématique.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -140,11 +141,15 @@ local FLIGHTS: { [string]: Flight } = {
 		key(16, 50, 34, -20, 78, 36, 0),
 	}),
 	Gladiator = enterColosseum,
-	Inferno = path({ -- un zombie qui grimpe, puis le vampire pendant son « 6-7 » (Controllers/SixSeven)
-		key(0, -52, 34, 32, -72, 31, 60),
-		key(1.3, -48, 34, 24, -68, 33, 62),
-		key(2.8, -10, 33, 4, 0, 55, 130),
-		key(6, 0, 41, 40, 0, 59, 130),
+	Inferno = path({ -- d'en bas : le volcan, son crâne de démon frôlé entre les cornes, la porte de griffes, puis le vampire
+		-- et son « 6-7 » (Controllers/SixSeven). Décor : blender/inferno_volcan.luau
+		key(0, 36, -255, -450, 5, -95, -240),
+		key(1.4, -16, -180, -362, 5, -62, -230),
+		key(2.4, -6, -85, -318, 4, 0, -190),
+		key(3.2, 2, 8, -258, 0, 62, -60),
+		key(4, 0, 44, -172, 0, 60, 130),
+		key(4.8, 0, 44, -92, 0, 58, 130),
+		key(8, 0, 41, 40, 0, 59, 130),
 		key(16, 14, 42, 42, 0, 58, 130),
 	}),
 }
@@ -286,7 +291,20 @@ local function onRoundChanged()
 	end
 end
 
+-- Décor de la prochaine arène, envoyé une arène à l'avance (Systems/Round) : prêt quand la caméra passe devant.
+local function preload(object: Instance)
+	if object.Name == "NextDecor" then
+		task.wait(1) -- ses pièces arrivent avec lui
+		ContentProvider:PreloadAsync({ object })
+	end
+end
+
 function Cinematic.start()
+	ReplicatedStorage.ChildAdded:Connect(preload)
+	local waiting = ReplicatedStorage:FindFirstChild("NextDecor")
+	if waiting then
+		task.spawn(preload, waiting)
+	end
 	Settings.changed.connect(function()
 		if active and Settings.get().CameraFx == 0 then
 			stop() -- réglages chargés (ou changés) après le début du survol

@@ -670,6 +670,13 @@ function SkyChest.start()
 	prompt.Triggered:Connect(function()
 		asked = os.clock()
 	end)
+	player:GetAttributeChangedSignal("SkyRefused"):Connect(function() -- pas monté par le parcours, ou trop vite
+		asked = -math.huge
+		prompt.ObjectText = Texts.SkyChestClimb
+		task.delay(4, function()
+			prompt.ObjectText = ""
+		end)
+	end)
 	ChestOpening.takeOver = function(opening)
 		if os.clock() - asked > 10 then
 			return false -- coffre de la boutique
