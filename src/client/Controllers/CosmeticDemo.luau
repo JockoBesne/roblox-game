@@ -171,7 +171,7 @@ function CosmeticDemo.new(): Demo?
 					track:Play(0.05)
 				end
 				if look then
-					Cosmetics.play(look, copy, Config.Dash.Duration)
+					Cosmetics.play(look, copy, Config.Dash.Duration, true)
 				end
 			end,
 		}
