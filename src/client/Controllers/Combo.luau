@@ -30,6 +30,7 @@ local Announcer = require(script.Parent.Announcer)
 local CharacterFx = require(script.Parent.CharacterFx)
 local ComboEnd = require(script.Parent.ComboEnd)
 local ComboFx = require(script.Parent.ComboFx)
+local Quality = require(script.Parent.Quality)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local ComboSteps = require(ReplicatedStorage.Shared.Util.ComboSteps)
@@ -702,8 +703,8 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	view.gui.Enabled = combo > 0 and not waiting and Settings.shown("Combo") -- masquable dans le menu Réglages
 	view.flames.Enabled, view.sparks.Enabled = view.gui.Enabled, view.gui.Enabled
 	if combo <= 0 then
-		view.flames.Rate = 0
-		view.sparks.Rate = 0
+		Quality.setRate(view.flames, 0)
+		Quality.setRate(view.sparks, 0)
 		view.tier = TIERS[#TIERS]
 		ComboFx.set(view.pop, nil)
 		return
@@ -731,7 +732,7 @@ local function show(player: Player, step: number, previous: number, trick: boole
 		view.pop.Position = UDim2.fromScale(0.5, 0.5)
 	end
 	view.halo.ImageColor3 = tier.middle
-	view.sparks.Rate = tier.sparks
+	Quality.setRate(view.sparks, tier.sparks)
 	if tier.style then
 		-- Couleurs franches, projetées tout autour : du simple point de départ, elles resteraient derrière le texte.
 		view.sparks.Color = if tier.style == "Cosmic"
@@ -755,11 +756,12 @@ local function show(player: Player, step: number, previous: number, trick: boole
 	-- Flammes : rien avant x5, puis de plus en plus hautes et denses ; noires au palier machiavélique,
 	-- aucune au trou noir après son arrivée : tout y est à plat, pour laisser voir les balles.
 	local heat = math.clamp(combo - BIG + 1, 0, GROW_CAP)
-	view.flames.Rate = if combo >= BIG and tier.style ~= "Void" then 12 + heat // 2 else 0 -- 24/s au plus : léger sur téléphone
 	view.flames.Color = colors
 	view.flames.LightEmission = tier.glow
 	local tall = math.min(heat, 12) -- au-delà, les flammes ne grandissent plus : elles cacheraient le jeu
 	view.flames.Lifetime = NumberRange.new(0.35 + 0.01 * tall, 0.6 + 0.015 * tall)
+	-- 24/s au plus : léger sur téléphone
+	Quality.setRate(view.flames, if combo >= BIG and tier.style ~= "Void" then 12 + heat // 2 else 0)
 	view.flames.Size = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1.2 + 0.05 * tall),
 		NumberSequenceKeypoint.new(0.4, 1.6 + 0.06 * tall),

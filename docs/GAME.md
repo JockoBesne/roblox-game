@@ -1106,8 +1106,8 @@ l'écran de l'acheteur, **toutes** les balles prennent son skin, pas seulement c
 
 ### Les packs de pièces *(produits de développeur)*
 Même monnaie que les pièces gagnées. Onglet « Pièces » de la boutique. Quand il manque des pièces pour un objet,
-le Passe Or ou une case d'emote, une petite fenêtre propose les trois packs (à faire, #399). Jamais depuis les coffres,
-ni juste après leur ouverture.
+le Passe Or ou une case d'emote, une petite fenêtre propose les trois packs, par-dessus l'objet voulu (#399).
+Jamais depuis les coffres, ni juste après leur ouverture.
 
 | Prix | Pièces | De quoi s'offrir | Quand |
 |---|---|---|---|

@@ -7,7 +7,8 @@
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   Freeze.held() : un menu est ouvert.
 --   Freeze.freeStick(gui) : à la fermeture d'un écran, rend le stick de la manette au personnage.
---   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
+--   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette,
+--   Échap au clavier.
 
 local ContextActionService = game:GetService("ContextActionService")
 local GamepadService = game:GetService("GamepadService")
@@ -21,6 +22,7 @@ local Settings = require(script.Parent.Settings)
 local Freeze = {}
 
 local holds = 0
+local backs: { { onBack: (() -> ())? } } = {} -- menus ouverts, le dernier est au-dessus
 
 -- Coupe (false) ou rend (true) le déplacement et le saut. Avec l'Input Action System, le contexte des scripts de
 -- Roblox ; sinon les anciens contrôles (PlayerModule:GetControls), qui n'existent pas avec l'Input Action System.
@@ -80,6 +82,16 @@ function Freeze.start()
 		end
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(again)
+	-- Échap appartient à Roblox : il ouvre toujours son menu, sans pouvoir être bloqué. On ferme donc notre fenêtre en même
+	-- temps (#435). Clavier seulement : à la souris ou au doigt, ouvrir le menu de Roblox ne doit rien fermer.
+	GuiService.MenuOpened:Connect(function()
+		local top = backs[#backs]
+		local keyboard = UserInputService:IsKeyDown(Enum.KeyCode.Escape)
+			or UserInputService:GetLastInputType() == Enum.UserInputType.Keyboard
+		if top and top.onBack and keyboard then
+			top.onBack()
+		end
+	end)
 	Settings.changed.connect(again) -- émis aussi quand le contexte de Roblox arrive, après le début de l'exercice
 end
 
@@ -106,6 +118,8 @@ end
 
 function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	holds += 1
+	local entry = { onBack = onBack }
+	table.insert(backs, entry)
 	apply()
 	ProximityPromptService.Enabled = false
 	-- Pas les boutons de la souris : les clics vont au menu (son voile couvre tout l'écran).
@@ -133,6 +147,7 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		released = true
 		ContextActionService:UnbindAction(name)
 		holds -= 1
+		table.remove(backs, table.find(backs, entry))
 		apply()
 		if holds == 0 then
 			ProximityPromptService.Enabled = true

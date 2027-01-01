@@ -27,6 +27,7 @@ local CardFrame = require(script.Parent.CardFrame)
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local CharacterStage = require(script.Parent.CharacterStage)
+local CoinOffer = require(script.Parent.CoinOffer)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local Freeze = require(script.Parent.Freeze)
@@ -1024,7 +1025,11 @@ local function wardrobePage(
 			local asking = nextOne and os.clock() < confirmUntil
 			local colors = Cartoon.WINDOW
 			if locked then
-				colors = if asking and rich then Cartoon.YELLOW elseif rich then Cartoon.GREEN else Cartoon.GREY
+				colors = if asking and rich
+					then Cartoon.YELLOW
+					elseif rich then Cartoon.GREEN
+					elseif nextOne and CoinOffer.ready() then Cartoon.YELLOW
+					else Cartoon.GREY
 			elseif item then
 				colors = Shop.RARITY[item.rarity]
 			end
@@ -1057,6 +1062,11 @@ local function wardrobePage(
 					worn = all[key]
 				elseif not nextOne then
 					return
+				elseif not rich and CoinOffer.ready() then
+					confirmUntil = 0
+					CoinOffer.open(Texts.CoinOffer.EmoteSlot, price, function()
+						return slotRow:FindFirstChild(key) :: GuiObject? -- la case est refaite à chaque dessin
+					end)
 				elseif asking and rich then
 					confirmUntil = 0
 					Net.fireServer("BuyEmoteSlot", i)
@@ -1362,6 +1372,7 @@ function Profile.start()
 		if visible then
 			window.Visible = true -- avant de dessiner : la taille des cases se mesure
 		else
+			CoinOffer.close()
 			animate(false, closePage)
 		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
@@ -1422,7 +1433,9 @@ function Profile.start()
 		end
 	end
 	Achievements.changed.connect(later)
-	for _, name in { "Showcase", "Title", "Owned", "Equipped", "EmoteSlots", "CardBorder", "BarBorder", "AvatarBorder" } do
+	for _, name in
+		{ "Showcase", "Title", "Owned", "Equipped", "EmoteSlots", "Wallet", "CardBorder", "BarBorder", "AvatarBorder" }
+	do
 		player:GetAttributeChangedSignal(name):Connect(later)
 	end
 end

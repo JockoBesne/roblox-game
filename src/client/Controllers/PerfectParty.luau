@@ -29,6 +29,7 @@ local ComboSteps = require(ReplicatedStorage.Shared.Util.ComboSteps)
 local Config = require(ReplicatedStorage.Shared.Config)
 local ExerciseFx = require(script.Parent.ExerciseFx)
 local ExerciseGear = require(script.Parent.ExerciseGear)
+local Quality = require(script.Parent.Quality)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
@@ -399,7 +400,7 @@ local function rain(at: CFrame, wide: number, color: Color3, rate: number, secon
 		e.Rotation = NumberRange.new(0, 360)
 		e.RotSpeed = NumberRange.new(-220, 220)
 		e.Size = NumberSequence.new(wide / 130)
-		e.Rate = rate / 3
+		e.Rate = Quality.count(rate / 3)
 		e.Parent = cloud
 		stopAfter(e, cloud, seconds)
 	end
@@ -420,7 +421,7 @@ local function fountain(at: Vector3, height: number, color: Color3, seconds: num
 	e.SpreadAngle = Vector2.new(7, 7)
 	e.Lifetime = NumberRange.new(0.9, 1.4)
 	e.Size = NumberSequence.new(height / 12, 0)
-	e.Rate = 45
+	e.Rate = Quality.count(45)
 	e.Parent = base
 	stopAfter(e, base, seconds)
 end

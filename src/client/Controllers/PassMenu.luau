@@ -1,6 +1,6 @@
 --!strict
 -- Hub : fenêtre du passe de saison (Shared/Pass, Systems/Pass), style cartoon, et son onglet DÉFIS (DailyTab).
--- - En haut : palier atteint, étoiles jusqu'au suivant, « tout prendre » et achat du passe Or (2 appuis).
+-- - En haut : palier atteint, étoiles jusqu'au suivant, « tout prendre » et achat du passe Or (2 appuis ; pièces : CoinOffer).
 -- - Dessous, la piste des 30 paliers, qui défile de gauche à droite : grandes cartes vertes de la voie gratuite, la ligne
 --   d'avancée, puis les cartes de la voie Or, plus petites et sombres tant que le passe Or n'est pas acheté.
 -- Le client demande (ClaimPass, ClaimPassAll, BuyPass), le serveur décide : l'écran ne change qu'avec les attributs Pass,
@@ -17,6 +17,7 @@ local TweenService = game:GetService("TweenService")
 local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
+local CoinOffer = require(script.Parent.CoinOffer)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local DailyTab = require(script.Parent.DailyTab)
 local Freeze = require(script.Parent.Freeze)
@@ -26,6 +27,7 @@ local Net = require(ReplicatedStorage.Shared.Net)
 local Pass = require(ReplicatedStorage.Shared.Pass)
 local PassArt = require(script.Parent.PassArt)
 local Reward = require(script.Parent.Reward)
+local RobuxOffers = require(script.Parent.RobuxOffers)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -525,6 +527,9 @@ function PassMenu.start()
 			text, pair = T.GoldOwned, Cartoon.VIOLET
 		elseif coins < Pass.price then
 			text, pair = T.NotEnough, Cartoon.GREY
+			if CoinOffer.ready() then
+				text, pair = Texts.ShopGetCoins, Cartoon.YELLOW
+			end
 		elseif confirming then
 			text, pair = T.Confirm, Cartoon.GREEN
 		end
@@ -532,7 +537,7 @@ function PassMenu.start()
 		buyLabel.Text = text
 		buyLabel.TextWrapped = true
 		place(buyLabel, 0.62, if price.Visible then 0.28 else 0.44, 0.66, if price.Visible then 0.38 else 0.6)
-		Juice.enable(buy, not owned and coins >= Pass.price)
+		Juice.enable(buy, not owned and (coins >= Pass.price or CoinOffer.ready()))
 	end
 
 	local function tick()
@@ -669,7 +674,13 @@ function PassMenu.start()
 		Net.fireServer("ClaimPassAll")
 	end)
 	buy.Activated:Connect(function()
-		if state.Gold or ended() or wallet(player) < Pass.price then
+		if state.Gold or ended() then
+			return
+		end
+		if wallet(player) < Pass.price then
+			CoinOffer.open(T.GoldPass, Pass.price, function()
+				return buy
+			end)
 			return
 		end
 		if os.clock() < confirmUntil then
@@ -758,6 +769,7 @@ function PassMenu.start()
 		if visible then
 			window.Visible = true -- avant de dessiner : la taille des cases se mesure
 		else
+			CoinOffer.close()
 			animateWindow(false)
 		end
 		openButton.Visible = not visible
@@ -801,6 +813,7 @@ function PassMenu.start()
 		setOpen(false)
 	end)
 
+	RobuxOffers.changed.connect(drawBuy) -- les paquets de pièces en vente sont connus
 	-- Une récompense change plusieurs attributs à la fois : un seul redessin pour tous.
 	local queued = false
 	for _, name in { "Pass", "Wallet", "Challenges", "Weekly", "Owned" } do
