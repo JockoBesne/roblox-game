@@ -582,6 +582,7 @@ return {
 		First = 5000, -- XP du niveau 1 au niveau 2…
 		Step = 500, -- …puis ça de plus à chaque niveau (2 → 3 : 5 500 ; 499 → 500 : 254 000)
 		Max = 500,
+		Team = 150, -- niveau de départ des comptes de l'équipe en mode joueur (Server.Testers) ; en mode admin : Max
 		-- Au niveau Max : vitesse, saut, longueur et recharge du dash, chances d'épique et légendaire améliorées de 15 %.
 		-- En ligne droite : +0,03 % par niveau (Util/Level.boost, appliqué par Systems/Bonuses).
 		MaxBoost = 0.15,

@@ -5,6 +5,7 @@ return function(t)
 	local PlayerDataRules = require(ServerScriptService.Server.Systems.PlayerData.PlayerDataRules)
 	local Catalog = require(game:GetService("ReplicatedStorage").Shared.Catalog)
 	local ChestOdds = require(game:GetService("ReplicatedStorage").Shared.Util.ChestOdds)
+	local Level = require(game:GetService("ReplicatedStorage").Shared.Util.Level)
 	local expect = t.expect
 
 	t.test("catalogue : ids uniques, prix de leur rareté, catégories connues", function()
@@ -107,18 +108,23 @@ return function(t)
 		local data = PlayerDataRules.template()
 		data.Coins, data.Wins = 5000000, 3
 		PlayerDataRules.sanitize(data) -- comme au chargement : convertit d'abord l'ancienne courbe d'XP
+		data.XP = Level.xpAt(500) -- niveau offert avant le 01/01/2027
 		PlayerDataRules.unlockAll(data)
-		PlayerDataRules.unlockAll(data) -- à chaque connexion
+		expect.equal(Level.of(data.XP), 150)
 		expect.equal(data.Coins, 5000000)
+		Level.gain(data, Level.xpAt(160) - data.XP)
+		PlayerDataRules.unlockAll(data) -- à chaque connexion : le niveau gagné reste
+		expect.equal(Level.of(data.XP), 160)
 		expect.equal(data.Wins, 3)
 		for _, item in Catalog.all do
 			expect.equal(ShopRules.equip(data, item.id), item.id ~= Catalog.gift)
 		end
 		expect.truthy(ShopRules.setEmote(data, 5, "Clap"))
-		expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 500))
+		expect.equal(PlayerDataRules.setBorder(data, "CardBorder", 500), false)
+		expect.truthy(PlayerDataRules.setBorder(data, "CardBorder", 150))
 		PlayerDataRules.sanitize(data)
 		expect.equal(data.Equipped.Auras, "EclipseAura")
-		expect.equal(data.CardBorder, 500)
+		expect.equal(data.CardBorder, 150)
 		expect.truthy(data.Pass.Gold)
 	end)
 

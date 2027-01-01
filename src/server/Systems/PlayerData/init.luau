@@ -6,7 +6,8 @@
 -- - Attributs sur le Player, pour l'affichage (hub et partie) : Wallet (porte-monnaie), BestArena (arènes atteintes),
 --   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), EmoteSlots, XP, Level, BestScore, Settings
 --   (JSON : touches et volume, Systems/Settings) ; et le
---   niveau dans le classement Roblox (leaderstats), à côté du pseudo.
+--   niveau dans le classement Roblox (leaderstats), à côté du pseudo. En mode admin (Systems/Admin), XP et Level montrent
+--   le niveau maximum, et PlayerLevel le vrai : la sauvegarde ne change pas.
 -- - Fin de Coupe (partie) : records, XP et récap (LastRun), envoyés aussi aux classements mondiaux (Leaderboards).
 --   Au hub, le récap pas encore vu est publié une fois dans l'attribut LastRun (JSON, Controllers/HubRecap) puis
 --   marqué vu.
@@ -63,6 +64,8 @@ local newArena: { [Player]: true } = {} -- joueurs qui ont atteint une arène no
 local pending: { [Player]: { (PlayerDataRules.Data) -> () } } = {}
 
 local function publish(player: Player, profile: Profile)
+	local admin = AdminState.admin[player] == true
+	local xp = if admin then Level.xpAt(Config.Level.Max) else profile.Data.XP
 	player:SetAttribute("Wallet", profile.Data.Coins)
 	player:SetAttribute("BestArena", profile.Data.BestArena)
 	local owned = {}
@@ -75,8 +78,9 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("FirstSeen", profile.Data.FirstSeen)
 	player:SetAttribute("Tutorial", profile.Data.Tutorial)
 	player:SetAttribute("EmoteSlots", PlayerDataRules.emoteSlots(profile.Data))
-	player:SetAttribute("XP", profile.Data.XP)
-	player:SetAttribute("Level", Level.of(profile.Data.XP))
+	player:SetAttribute("XP", xp)
+	player:SetAttribute("Level", Level.of(xp))
+	player:SetAttribute("PlayerLevel", if admin then Level.of(profile.Data.XP) else nil)
 	player:SetAttribute("BestScore", profile.Data.BestScore)
 	player:SetAttribute("BestWave", profile.Data.BestWave)
 	player:SetAttribute("CardBorder", profile.Data.CardBorder)
@@ -104,7 +108,7 @@ local function publish(player: Player, profile: Profile)
 		level = value
 	end
 	if level and level:IsA("IntValue") then
-		level.Value = Level.of(profile.Data.XP)
+		level.Value = Level.of(xp)
 	end
 	PlayerData.changed.fire(player)
 end
@@ -314,6 +318,13 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	if profile and transform(profile.Data) then
 		publish(player, profile)
 	end
+end
+
+-- Republie les attributs sans rien changer (mode admin). Sauvegarde pas encore chargée : elle sera publiée à la fin.
+function PlayerData.republish(player: Player)
+	PlayerData.apply(player, function()
+		return true
+	end)
 end
 
 -- Attend que la sauvegarde du joueur soit chargée. Faux s'il part ou si ça dure plus de `limit` secondes.
