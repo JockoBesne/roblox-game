@@ -43,8 +43,8 @@
 						"Quand": "{\"salves\":[[0,1]],\"marches\":[]}"
 					},
 					"properties": {
-						"SoundId": "rbxassetid://118782169598135",
-						"Volume": 0.7,
+						"SoundId": "rbxassetid://111257375386292",
+						"Volume": 0.53,
 						"RollOffMode": "InverseTapered",
 						"RollOffMinDistance": 14,
 						"RollOffMaxDistance": 70
