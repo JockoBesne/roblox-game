@@ -22,6 +22,15 @@ return function(t)
 		t.expect.equal(Tutorial.advance(3, "Skip"), #Tutorial.steps)
 	end)
 
+	t.test("défi final : la note récompense tous les gestes et aucune touche", function()
+		t.expect.equal(Tutorial.grade(0, 4), "S")
+		t.expect.equal(Tutorial.grade(1, 4), "A")
+		t.expect.equal(Tutorial.grade(0, 3), "A")
+		t.expect.equal(Tutorial.grade(3, 2), "B")
+		t.expect.equal(Tutorial.grade(0, 1), "C")
+		t.expect.equal(Tutorial.grade(9, 4), "C")
+	end)
+
 	t.test("sauvegarde : tuto pour un nouveau joueur, jamais pour celui qui a déjà joué", function()
 		local new, old = PlayerDataRules.template(), PlayerDataRules.template()
 		old.RoundsPlayed = 3

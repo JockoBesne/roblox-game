@@ -354,11 +354,19 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
 - **Tuto des nouveaux joueurs** *(Sortie, #352)* : on apprend en faisant, presque sans texte.
   1. **Première arrivée** : des flèches au sol mènent au portail PLAY NOW (« START HERE! »). Les boutons du hub sont
      cachés, sauf les réglages, et le cadeau du jour ne s'ouvre pas encore. Le joueur part seul, sans attendre la file.
-  2. **Six étapes, environ 45 s**, dans l'arène Sport : regarder autour, esquiver, sauter, double saut, dasher, faire une
-     figure. La touche demandée (celle choisie par le joueur, ou le bouton de sa manette) est mise en avant et s'anime
-     comme le geste à faire. Sous l'ordre, une phrase courte donne une seule règle : les cœurs, le combo, la balle qui
-     roule, la recharge du dash, le bonus des figures, puis les cartes bonus. On ne peut pas perdre, et un bouton
-     « Skip » est toujours visible.
+  2. **Le voyage des 5 arènes, environ 75 s** : un geste par arène, pour retenir leur nombre et leur ordre sans rien
+     lire. Stade : regarder autour et esquiver ; Forêt : sauter ; Néon : double saut ; Colisée : dasher ; Inferno :
+     figure. Entre deux arènes, une vague de couleur part du joueur et repeint le stade, les décors surgissent derrière
+     les gradins, et les balles et la musique changent. En haut, les 5 emblèmes s'allument un par un.
+     - Un **fantôme** du joueur montre le geste devant lui, au même rythme que l'appareil dessiné en bas : clavier et
+       souris, manette ou téléphone, avec la touche choisie par le joueur.
+     - Sous l'ordre, une phrase courte donne une seule règle : les cœurs, le combo, la balle qui roule, la recharge du
+       dash, le bonus des figures.
+     - On ne peut pas perdre, et « Skip » est toujours visible (Retour arrière au clavier, X ou carré à la manette).
+     - **Défi final, 15 s** : les 5 arènes défilent, et chaque geste utilisé s'allume. Note : **S** sans être touché et
+       avec les 4 gestes, **A** (1 touche au plus, 3 gestes), **B** (3 touches au plus, 2 gestes), sinon **C**. On peut
+       recommencer tout de suite. Pas de récompense.
+     - **Première mission** : le chemin des 5 arènes avec leurs vagues, « atteins la vague 6 et découvre la Forêt ».
      - **Regarder autour**. À la souris : clic droit, la caméra suit la souris ; nouveau clic droit, le curseur revient. À la
        manette : stick droit pour tourner, puis clic du stick droit (R3) pour le curseur qui clique sur les boutons, et R3
        pour le ranger. Au téléphone : glisser un doigt. Rien au bout de 20 s, on passe à la suite.

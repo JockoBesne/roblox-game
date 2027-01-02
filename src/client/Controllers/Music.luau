@@ -1,6 +1,7 @@
 --!strict
 -- Fond sonore (Config.Sounds.Background) : une musique et un bruit de lieu, au hub et dans chaque arène. Ils s'éteignent dans
 -- le trou noir et reviennent avec l'arène suivante. En arène libre, la musique de l'exercice prend la place (Sounds.music).
+--   Music.visit(theme) : musique et bruit de cette arène, même au hub (tuto) ; nil : retour à la normale.
 --   Music.duck(seconds) : la musique s'efface un moment, pour laisser entendre un grand son.
 
 local Players = game:GetService("Players")
@@ -19,6 +20,7 @@ local player = Players.LocalPlayer
 local music: string? = nil
 local ambience: string? = nil
 local ducks = 0
+local visited: string? = nil -- arène montrée par le tuto
 
 local function change(old: string?, new: string?): string?
 	if old ~= new then
@@ -35,7 +37,9 @@ end
 local function refresh()
 	local place: string? = "Hub"
 	local quiet = false
-	if Place ~= "Hub" then
+	if visited then
+		place = visited
+	elseif Place ~= "Hub" then
 		local phase = ReplicatedStorage:GetAttribute("Phase")
 		local arena = ReplicatedStorage:GetAttribute("Arena")
 		local theme = if typeof(arena) == "number" then Config.Arena.Order[arena] else nil
@@ -44,6 +48,11 @@ local function refresh()
 	end
 	music = change(music, if place and not quiet then `Musique{place}` else nil)
 	ambience = change(ambience, if place then `Ambiance{place}` else nil)
+end
+
+function Music.visit(theme: string?)
+	visited = if theme then Config.Sounds.Themes[theme] else nil
+	refresh()
 end
 
 function Music.duck(seconds: number)

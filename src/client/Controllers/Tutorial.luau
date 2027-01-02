@@ -2,12 +2,13 @@
 -- Tuto des nouveaux joueurs (#352, GAME.md section 6). Attribut Tutorial du joueur (serveur) : 0 = à faire, 1 = fait ou
 -- passé, 2 = première partie lancée, 3 = portails expliqués (la suite du tuto : Controllers/PortalTour).
 -- 1. Hub, premier passage : flèches vers PLAY NOW, menus cachés. Le portail lance le tuto.
--- 2. Le tuto se joue SANS changer de place : le stade Sport (Assets.Tutorial.Stadium, copié de la place Partie) est posé
---    loin du hub, chez ce joueur seulement. Six étapes : la caméra et le curseur, esquiver, sauter, double saut,
---    dasher, faire une figure. La balle du saut, du dash et de la figure s'arrête presque devant le joueur et attend
---    le bon geste : impossible d'être trop tard. La caméra et le double saut se font sans balle.
---    Touché = la même balle revient. Aucune vie, aucune récompense : le serveur (Systems/Tutorial) note seulement les
---    étapes.
+-- 2. Le tuto se joue SANS changer de place : le stade (Assets.Tutorial.Stadium, copié de la place Partie) est posé loin
+--    du hub, chez ce joueur seulement. Un geste, une arène : à chaque réussite, le stade devient l'arène suivante
+--    (Controllers/TutorialWorlds). Un fantôme montre le geste (Controllers/TutorialGhost), à côté de l'appareil dessiné.
+--    La balle du saut, du dash et de la figure s'arrête presque devant le joueur et attend le bon geste : impossible
+--    d'être trop tard. La caméra et le double saut se font sans balle. Touché = la même balle revient. Aucune vie,
+--    aucune récompense : le serveur (Systems/Tutorial) note seulement les étapes.
+--    À la fin, le défi noté et la première mission (Controllers/TutorialFinal).
 -- 3. Retour au hub : où sont les réglages, la boutique et l'aide (Controllers/TutorialSpots), menus, cadeau du jour (Controllers/GiftMenu), flèches jusqu'au premier départ.
 -- Tutorial.play() le rejoue depuis l'aide (Controllers/HelpMenu). L'écran est dans Controllers/TutorialView.
 
@@ -23,6 +24,8 @@ local UserInputService = game:GetService("UserInputService")
 local Animations = require(script.Parent.Animations)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Balls = require(script.Parent.Balls)
+local ArenaTitle = require(script.Parent.ArenaTitle)
+local Camera = require(script.Parent.Camera)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Dash = require(script.Parent.Dash)
@@ -34,10 +37,12 @@ local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TutorialArrows = require(script.Parent.TutorialArrows)
+local TutorialFinal = require(script.Parent.TutorialFinal)
+local TutorialGhost = require(script.Parent.TutorialGhost)
 local TutorialSpots = require(script.Parent.TutorialSpots)
 local TutorialView = require(script.Parent.TutorialView)
+local TutorialWorlds = require(script.Parent.TutorialWorlds)
 local Types = require(ReplicatedStorage.Shared.Types)
-local WaveParty = require(script.Parent.WaveParty)
 
 local T = Texts.Tutorial
 
@@ -47,6 +52,7 @@ type Ball = { kind: Types.BallKind, speed: number, hold: number?, side: number }
 -- réussi. Une balle, ou bien practice : le geste seul.
 type Step = {
 	name: string,
+	arena: number, -- rang dans Config.Arena.Order : on y apprend ce geste
 	action: string,
 	line: string?,
 	nice: string?,
@@ -60,6 +66,7 @@ local TURN = math.rad(60) -- rotation de caméra demandée
 local JUMP_TOP = 0.26 -- s entre l'appui et le haut du saut : la balle passe dessous à ce moment-là
 local FAR = Vector3.new(4000, 0, 0) -- loin du hub ; chacun sa place, pour ne pas croiser un autre nouveau joueur
 local SLOTS, SLOT_GAP = 40, 600
+local ARRIVE = 2.3 -- s pour voir la nouvelle arène et son nom, avant le geste suivant
 
 -- Écrans cachés avant et pendant le tuto. Il reste les Réglages.
 local MENUS =
@@ -175,7 +182,8 @@ local function backToHub()
 	end
 end
 
--- Canon devant la caméra, un peu de côté : le joueur voit la balle partir, et son personnage ne la cache pas.
+-- Canon devant la caméra, un peu à droite : le joueur voit la balle partir, son personnage ne la cache pas, et le fantôme
+-- est à gauche.
 local function pickCannon(stadium: Model): (Vector3, BasePart?)
 	local look = flat(workspace.CurrentCamera.CFrame.LookVector)
 	local root = rootPart()
@@ -187,6 +195,7 @@ local function pickCannon(stadium: Model): (Vector3, BasePart?)
 		local offset = flat(muzzle.Position - from)
 		if offset.Magnitude > 25 then -- trop près, on n'aurait pas le temps de la voir venir
 			local score = -math.abs(offset.Unit:Dot(look) - 0.88) -- vers 28 degrés
+			score -= if look:Cross(offset).Y < 0 then 0 else 0.2
 			if score > bestScore then
 				best, bestScore, light = muzzle.Position, score, cannon:FindFirstChild("Light") :: BasePart?
 			end
@@ -428,9 +437,10 @@ end
 -- Le tuto --------------------------------------------------------------------------------------------------------
 
 local STEPS: { Step } = {
-	{ name = "Look", action = "Turn", practice = practiceLook, colors = Cartoon.BLUE },
+	{ name = "Look", arena = 1, action = "Turn", practice = practiceLook, colors = Cartoon.BLUE },
 	{
 		name = "Move",
+		arena = 1,
 		action = "Move",
 		line = T.MoveLine,
 		nice = T.ComboLine,
@@ -440,6 +450,7 @@ local STEPS: { Step } = {
 	},
 	{
 		name = "Jump",
+		arena = 2,
 		action = "Jump",
 		line = T.JumpLine,
 		ball = { kind = "Rolling", speed = 42, hold = 10, side = 0 },
@@ -448,6 +459,7 @@ local STEPS: { Step } = {
 	},
 	{
 		name = "Double",
+		arena = 3,
 		action = "Double",
 		line = T.DoubleLine,
 		practice = practiceDouble,
@@ -456,6 +468,7 @@ local STEPS: { Step } = {
 	},
 	{
 		name = "Dash",
+		arena = 4,
 		action = "Dash",
 		line = T.DashLine,
 		ball = { kind = "Normal", speed = 48, hold = 14, side = 5 },
@@ -464,6 +477,7 @@ local STEPS: { Step } = {
 	},
 	{
 		name = "Trick",
+		arena = 5,
 		action = "Figure",
 		line = T.TrickLine,
 		ball = { kind = "Normal", speed = 48, hold = 16, side = 5.5 },
@@ -472,13 +486,32 @@ local STEPS: { Step } = {
 	},
 }
 
--- Les étapes, puis la fête.
-local function lesson(stadium: Model, view: TutorialView.View, focus: (boolean) -> ())
-	for index, step in STEPS do
+-- Les étapes, puis le défi et la mission.
+local function lesson(
+	stadium: Model,
+	view: TutorialView.View,
+	worlds: TutorialWorlds.Worlds,
+	ghost: TutorialGhost.Ghost,
+	focus: (boolean) -> ()
+)
+	local arena = 0
+	for _, step in STEPS do
+		if step.arena ~= arena then
+			arena = step.arena
+			TutorialFinal.recenter(26)
+			view.title("", step.colors)
+			view.progress(arena)
+			worlds.go(Config.Arena.Order[arena])
+			if not pause(ARRIVE) then
+				return
+			end
+		end
 		local order = (T :: any)[step.name]
-		view.progress(index - 1)
 		view.title(order, step.colors, step.line)
 		view.prompt(step.action)
+		if step.name ~= "Look" then
+			ghost.show(step.action)
+		end
 		local done = not step.practice or step.practice(view)
 		local ball = step.ball
 		while ball and not shoot(stadium, step.name, ball, focus) do
@@ -494,10 +527,11 @@ local function lesson(stadium: Model, view: TutorialView.View, focus: (boolean) 
 		if stopped then
 			return
 		end
+		ghost.hide()
 		view.prompt(nil)
-		view.progress(index)
 		if done then
 			view.title(T.Nice, Cartoon.GREEN, step.nice)
+			Sounds.play("Milestone")
 		end
 		-- Le compteur de combo du jeu (Controllers/Combo) ; ces attributs ne quittent pas l'écran du joueur.
 		if step.combo then
@@ -509,11 +543,11 @@ local function lesson(stadium: Model, view: TutorialView.View, focus: (boolean) 
 			return
 		end
 	end
-	view.title(T.Ready, Cartoon.YELLOW, T.ReadyLine)
-	Sounds.play("Level")
-	task.spawn(WaveParty.play)
-	Animations.play("Victory")
-	pause(3.2)
+	TutorialFinal.play(stadium, view, worlds, function()
+		return stopped
+	end, function()
+		Net.fireServer("Tutorial", "Final")
+	end)
 end
 
 function Tutorial.play()
@@ -524,7 +558,7 @@ function Tutorial.play()
 	running, stopped = true, false
 	player:SetAttribute("InTutorial", true)
 	Net.fireServer("Tutorial", "Start")
-	local view = TutorialView.new(#STEPS, function()
+	local view = TutorialView.new(function()
 		stopped = true
 	end)
 	-- Tout ce qui est à défaire à la fin. Une erreur ne doit jamais laisser un nouveau joueur coincé dans le stade.
@@ -549,6 +583,7 @@ function Tutorial.play()
 			stadium:Destroy()
 		end)
 		enterStadium()
+		task.spawn(Camera.zoomOut) -- on voit le fantôme, la balle et ses pieds
 		-- Sorti du stade (réapparition, chute) : ramené au centre.
 		local guard = RunService.Heartbeat:Connect(function()
 			local root = rootPart()
@@ -569,14 +604,18 @@ function Tutorial.play()
 		end)
 		local function focus(on: boolean)
 			TweenService:Create(mood, TweenInfo.new(0.25), {
-				Saturation = if on then -0.45 else 0,
-				Contrast = if on then 0.12 else 0,
-				TintColor = if on then Color3.fromRGB(214, 204, 255) else Color3.new(1, 1, 1),
+				Saturation = if on then -0.3 else 0,
+				Contrast = if on then 0.05 else 0,
+				TintColor = if on then Color3.fromRGB(232, 226, 255) else Color3.new(1, 1, 1),
 			}):Play()
 		end
-		view.progress(0)
+		local worlds = TutorialWorlds.new(stadium)
+		table.insert(undo, worlds.destroy)
+		local ghost = TutorialGhost.new()
+		table.insert(undo, ghost.destroy)
+		view.progress(1)
 		view.uncover()
-		lesson(stadium, view, focus)
+		lesson(stadium, view, worlds, ghost, focus)
 		return nil
 	end)
 	if not ok then
@@ -634,6 +673,7 @@ function Tutorial.start()
 		giveUp("stade introuvable")
 	elseif player:GetAttribute("Tutorial") == 0 then
 		task.spawn(Images.load, { source }) -- prêt quand il arrive au portail
+		task.spawn(ArenaTitle.preload)
 	end
 
 	local showMenus: (() -> ())? = nil

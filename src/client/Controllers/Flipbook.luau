@@ -23,6 +23,7 @@ local SHEETS: { [Sheet]: string } = {
 -- Souffle d'énergie (image seule, 1024 px).
 local BLAST = "rbxassetid://76123947574253"
 
+Flipbook.FLAME = SHEETS["Flame" :: Sheet] -- aussi pour les particules de Controllers/TutorialWorlds
 Flipbook.IMAGES = { BLAST } -- à charger d'avance
 for _, image in SHEETS do
 	table.insert(Flipbook.IMAGES, image)
