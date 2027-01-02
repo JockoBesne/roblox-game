@@ -1,6 +1,6 @@
 --!strict
--- Cinématique d'arrivée dans une arène, côté affichage : la caméra passe devant les personnages du décor (public,
--- cerf, androïdes, César, vampire), puis descend se placer derrière le joueur.
+-- Cinématique d'arrivée dans une arène, côté affichage : la caméra passe devant les personnages du décor (public et
+-- mascotte, cerf, androïdes, César, vampire), puis descend se placer derrière le joueur.
 -- - Lobby (1re arène) : passage tant que le serveur attend le groupe (Systems/Round), descente pendant « Prêt… » ;
 -- - Reveal (arènes suivantes) : passage, puis descente avant la vague. Dans le Colisée, la caméra arrive de
 --   l'extérieur et entre par une arcade dont la porte s'ouvre (décor : blender/entree_colisee.luau).
@@ -10,12 +10,14 @@
 -- la direction où on la laisse. En Scriptable, elle se recalait d'un coup derrière le personnage à la fin.
 -- Réglage « Effets de caméra » à 0 : pas de cinématique.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Mascot = require(script.Parent.Mascot)
 local Settings = require(script.Parent.Settings)
 
 local Cinematic = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -94,7 +96,7 @@ end
 -- Colisée : de l'extérieur, côté soleil, jusqu'au terrain en passant sous l'arcade ouverte, puis César dans sa loge.
 local GATE = math.rad(-159) -- direction de l'arcade (AZ dans blender/entree_colisee.luau)
 local RUN = 5.5 -- secondes ; César prend le relais pendant qu'elle ralentit
-local CAESAR = Vector3.new(0, 35.4, 77.5)
+local CAESAR = Vector3.new(0, 40.5, 78.5) -- son visage : 13 studs de haut avec son socle, sous un toit à 45,5
 local function enterColosseum(t: number): (Vector3, number, number, number)
 	local run = TweenService:GetValue(math.min(t / RUN, 1), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	local radius = math.lerp(230, 40, run)
@@ -104,20 +106,23 @@ local function enterColosseum(t: number): (Vector3, number, number, number)
 	local place = Vector3.new(math.cos(angle) * radius, 6.5 + 40 * outside + 16 * inside, math.sin(angle) * radius)
 	local look = Vector3.new(0, 6.5 + 22 * outside - 3 * inside, 0)
 	local toCaesar, closer = smooth((t - 4.6) / 2.2), smooth((t - 6) / 3)
-	place = place:Lerp(Vector3.new(-7 + 3.5 * closer, 37.2 - 0.4 * closer, 63 + 4.5 * closer), toCaesar)
+	place = place:Lerp(Vector3.new(-14 + 7 * closer, 44.1 - 0.8 * closer, 49.5 + 9 * closer), toCaesar)
 	local yaw, pitch = aim(place, look:Lerp(CAESAR, toCaesar))
 	return place, yaw, pitch, smooth((130 - radius) / 30)
 end
 
+local MASCOT_AT = 4 -- s : la mascotte du Stade part en courant quand la caméra arrive sur elle (Controllers/Mascot)
+
 -- Étapes : secondes, place de la caméra, point regardé. La dernière étape, lointaine, garde un mouvement lent si l'attente
 -- du groupe dure. Durée utile = Config.Arena.RevealDuration moins la descente (DIVE + 0,5).
-local DEFAULT = path({ -- Stade : au ras du public, la coupe, puis recul au-dessus du terrain
+local DEFAULT = path({ -- Stade : au ras du public, la coupe, puis la mascotte en face et sa célébration
 	key(0, -24, 40, 62, -66, 44, 56),
-	key(2.2, -46, 38, 34, -76, 40, 0),
-	key(4.2, -46, 37, 8, -76, 38, -4),
-	key(7, 16, 38, 14, -30, 10, 0),
-	key(11, 38, 36, 0, 0, 0, 0),
-	key(16, 34, 36, -20, 0, 0, 0),
+	key(1.5, -45, 38, 34, -76, 40, 2),
+	key(2.7, -42, 37.5, 10, -76, 38, -4),
+	key(4.1, 4, 41, 14, 72, 38, -3),
+	key(5.6, 40, 41, 12, 78, 38, 0),
+	key(7.5, 50, 40, 9, 78, 38, 0),
+	key(16, 46, 40, -12, 78, 38, 0),
 })
 local FLIGHTS: { [string]: Flight } = {
 	Forest = path({ -- le cerf, de face puis de profil
@@ -136,11 +141,15 @@ local FLIGHTS: { [string]: Flight } = {
 		key(16, 50, 34, -20, 78, 36, 0),
 	}),
 	Gladiator = enterColosseum,
-	Inferno = path({ -- un zombie qui grimpe, puis le vampire pendant son « 6-7 » (Controllers/SixSeven)
-		key(0, -52, 34, 32, -72, 31, 60),
-		key(1.3, -48, 34, 24, -68, 33, 62),
-		key(2.8, -10, 33, 4, 0, 55, 130),
-		key(6, 0, 41, 40, 0, 59, 130),
+	Inferno = path({ -- d'en bas : le volcan, son crâne de démon frôlé entre les cornes, la porte de griffes, puis le vampire
+		-- et son « 6-7 » (Controllers/SixSeven). Décor : blender/inferno_volcan.luau
+		key(0, 36, -255, -450, 5, -95, -240),
+		key(1.4, -16, -180, -362, 5, -62, -230),
+		key(2.4, -6, -85, -318, 4, 0, -190),
+		key(3.2, 2, 8, -258, 0, 62, -60),
+		key(4, 0, 44, -172, 0, 60, 130),
+		key(4.8, 0, 44, -92, 0, 58, 130),
+		key(8, 0, 41, 40, 0, 59, 130),
 		key(16, 14, 42, 42, 0, 58, 130),
 	}),
 }
@@ -241,6 +250,9 @@ local function begin(untilDive: number, planned: number)
 	startedAt = now - math.max(planned - untilDive, 0)
 	turn = 0
 	flight = FLIGHTS[currentTheme()] or DEFAULT
+	if flight == DEFAULT then
+		Mascot.celebrate(startedAt + MASCOT_AT - now)
+	end
 	RunService:BindToRenderStep(STEP, Enum.RenderPriority.Camera.Value + 2, update) -- après Controllers/Camera (+ 1)
 end
 
@@ -279,7 +291,20 @@ local function onRoundChanged()
 	end
 end
 
+-- Décor de la prochaine arène, envoyé une arène à l'avance (Systems/Round) : prêt quand la caméra passe devant.
+local function preload(object: Instance)
+	if object.Name == "NextDecor" then
+		task.wait(1) -- ses pièces arrivent avec lui
+		ContentProvider:PreloadAsync({ object })
+	end
+end
+
 function Cinematic.start()
+	ReplicatedStorage.ChildAdded:Connect(preload)
+	local waiting = ReplicatedStorage:FindFirstChild("NextDecor")
+	if waiting then
+		task.spawn(preload, waiting)
+	end
 	Settings.changed.connect(function()
 		if active and Settings.get().CameraFx == 0 then
 			stop() -- réglages chargés (ou changés) après le début du survol

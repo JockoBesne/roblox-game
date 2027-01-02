@@ -10,10 +10,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Freeze = require(script.Parent.Freeze)
+local Music = require(script.Parent.Music)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Replay = require(script.Parent.Replay)
 local RunSummary = require(script.Parent.RunSummary)
+local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -70,25 +73,40 @@ local function build(run: any): ScreenGui
 	bottom.Size = UDim2.fromScale(0.94, 0.2)
 	bottom.Parent = content
 	local again = Cartoon.button(bottom, "Replay", Cartoon.upper(Texts.Replay), Cartoon.GREEN, 34)
-	local hub = Cartoon.button(bottom, "Hub", T.Hub, Cartoon.BLUE, 34)
+	local hub = Replay.hubButton(bottom, 34)
 	for button, x in { [again] = 0.3, [hub] = 0.7 } do
 		button.AnchorPoint = Vector2.new(0.5, 0.5)
 		button.Position = UDim2.fromScale(x, 0.5)
 		button.Size = UDim2.fromScale(0.34, 0.72)
 	end
 	again.Modal = true -- libère la souris tant que le récap est là
+	local shownAt = os.clock()
 	again.Activated:Connect(function()
+		if os.clock() - shownAt < Config.Round.RecapGuard then
+			return
+		end
 		Net.fireServer("Replay")
 	end)
-	hub.Activated:Connect(Replay.go)
+	hub.Activated:Connect(function()
+		if os.clock() - shownAt >= Config.Round.RecapGuard then
+			Replay.hub()
+		end
+	end)
 
+	-- Manette : pas plus tôt, un saut appuierait dessus.
+	Freeze.select(bottom, Config.Round.RecapGuard, function()
+		return current == gui and not Freeze.held()
+	end)
 	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
+	Sounds.play("Defeat")
+	Music.duck(4)
 	return gui
 end
 
 local function onRun()
 	shownCount += 1
 	if current then
+		Freeze.freeStick(current)
 		current:Destroy()
 		current = nil
 	end

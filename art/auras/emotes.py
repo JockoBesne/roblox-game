@@ -1,4 +1,4 @@
-"""Écrit art/auras/AnimationsAuras.rbxm : les emotes des quatre grandes auras, une animation chacune, à publier avec le groupe.
+"""Écrit art/auras/AnimationsAuras.rbxm : les emotes des cinq grandes auras, une animation chacune, à publier avec le groupe.
 Usage : python art/auras/emotes.py   (il faut numpy et rojo)
 Chaque emote a été dessinée en deux ou trois morceaux (sources/Emotes/<Id>.rbxm) : entrée, boucle, sortie. Ici ils sont mis bout à
 bout avec les mêmes fondus que l'aperçu validé, à 30 images/s (plus dans les gestes secs), puis l'ensemble tourne en boucle : `<Id>_Loop`.
@@ -25,6 +25,7 @@ EMOTES = {
     "JadeDragon": ("DragonAppelle", "DragonTete", "DragonDescend", 5.9, 11.0, 0.1, 14.0),
     "Puppeteer": ("PantinDanse", "PantinRegne", "PantinFerme", 8.0, 13.0, 0.1, 15.9),
     "EclipseAura": ("EclipseLeve", "EclipseFlotte", "EclipseEcrase", 6.05, 11.05, 0.1, 14.2),
+    "Unbreakable": ("GardienBrise", "GardienGarde", "GardienTranche", 7.0, 12.0, 0.1, 15.3),
 }
 FONDU = 0.05  # de l'entrée à la boucle
 JOINTS = {partie: nom for enfants in FILS.values() for nom, partie in enfants}  # pièce -> nom de l'articulation

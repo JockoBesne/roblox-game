@@ -3,14 +3,17 @@
 -- (contexte de Roblox coupé avec l'Input Action System, sinon PlayerModule), et les touches du dash et des figures
 -- sont avalées (priorité au-dessus de Controllers/Dash).
 -- Les boutons tactiles (saut, dash, figure) sont cachés : sinon on les voit dans le trou de la boutique et du vestiaire.
--- Cachés aussi pendant l'exercice de l'arène libre (attribut ExerciseSince) : le personnage est figé. Au doigt, le
--- déplacement est alors coupé (un geste pour tourner la caméra arrêterait l'exercice) : il reste le bouton ARRÊTER. Au
--- clavier et à la manette, bouger l'arrête toujours (Controllers/ExerciseView).
+-- Pareil pendant l'exercice de l'arène libre (attribut ExerciseSince) : le personnage est figé.
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   Freeze.held() : un menu est ouvert.
---   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette.
+--   Freeze.freeStick(gui) : à la fermeture d'un écran, rend le stick de la manette au personnage.
+--   Freeze.select(gui, delay, still) : à la manette, choisit le premier bouton d'un écran qui s'ouvre.
+--   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette,
+--   Échap au clavier. window (3e argument) : à la manette, son premier bouton est sélectionné à l'ouverture.
 
 local ContextActionService = game:GetService("ContextActionService")
+local GamepadService = game:GetService("GamepadService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local UserInputService = game:GetService("UserInputService")
@@ -20,6 +23,7 @@ local Settings = require(script.Parent.Settings)
 local Freeze = {}
 
 local holds = 0
+local backs: { { onBack: (() -> ())? } } = {} -- menus ouverts, le dernier est au-dessus
 
 -- Coupe (false) ou rend (true) le déplacement et le saut. Avec l'Input Action System, le contexte des scripts de
 -- Roblox ; sinon les anciens contrôles (PlayerModule:GetControls), qui n'existent pas avec l'Input Action System.
@@ -57,12 +61,15 @@ end
 local function apply()
 	local free = holds == 0
 	local training = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil
-	move(free and not (training and UserInputService.PreferredInput == Enum.PreferredInput.Touch))
+	move(free and not training)
 	touchButtons(free and not training)
 end
 
 function Freeze.start()
-	local training = false
+	local training = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil -- le serveur a pu le lancer avant ce script
+	if training then
+		apply()
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal("ExerciseSince"):Connect(function()
 		local now = Players.LocalPlayer:GetAttribute("ExerciseSince") ~= nil
 		if now ~= training then -- l'attribut change aussi à chaque répétition
@@ -70,19 +77,70 @@ function Freeze.start()
 			apply()
 		end
 	end)
-	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	local function again()
 		if training then
 			apply()
 		end
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(again)
+	-- Échap appartient à Roblox : il ouvre toujours son menu, sans pouvoir être bloqué. On ferme donc notre fenêtre en même
+	-- temps (#435). Clavier seulement : à la souris ou au doigt, ouvrir le menu de Roblox ne doit rien fermer.
+	GuiService.MenuOpened:Connect(function()
+		local top = backs[#backs]
+		local keyboard = UserInputService:IsKeyDown(Enum.KeyCode.Escape)
+			or UserInputService:GetLastInputType() == Enum.UserInputType.Keyboard
+		if top and top.onBack and keyboard then
+			top.onBack()
+		end
 	end)
+	Settings.changed.connect(again) -- émis aussi quand le contexte de Roblox arrive, après le début de l'exercice
 end
 
 function Freeze.held(): boolean
 	return holds > 0
 end
 
-function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
+-- Curseur de la manette (R3) : ouvert, il garde le stick. Laissé si un menu est ouvert ou pendant l'exercice.
+local function closeCursor()
+	if holds == 0 and Players.LocalPlayer:GetAttribute("ExerciseSince") == nil then
+		GamepadService:DisableGamepadCursor()
+	end
+end
+
+-- À appeler avant de désactiver ou de détruire les boutons de `gui` : si l'un d'eux est sélectionné, Roblox sélectionne
+-- sinon le bouton voisin, et le stick navigue dans l'écran au lieu de faire courir.
+function Freeze.freeStick(gui: Instance)
+	local selected = GuiService.SelectedObject
+	if selected and selected:IsDescendantOf(gui) then
+		GuiService.SelectedObject = nil
+	end
+	closeCursor()
+end
+
+-- Manette : sélectionne le premier bouton de `gui` au bout de `delay` s, si `still()` est vrai. Attendre que la fenêtre
+-- soit ouverte : Roblox ne choisit qu'un bouton visible à l'écran.
+function Freeze.select(gui: GuiObject, delay: number, still: () -> boolean)
+	task.delay(delay, function()
+		local chosen = GuiService.SelectedObject
+		if
+			still()
+			and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+			and not GamepadService.GamepadCursorEnabled -- son curseur suffit
+			and not (chosen and chosen:IsDescendantOf(gui))
+		then
+			if gui:IsA("GuiButton") then
+				GuiService.SelectedObject = gui
+			else
+				GuiService:Select(gui)
+			end
+		end
+	end)
+end
+
+function Freeze.hold(name: string, onBack: (() -> ())?, window: GuiObject?): () -> ()
 	holds += 1
+	local entry = { onBack = onBack }
+	table.insert(backs, entry)
 	apply()
 	ProximityPromptService.Enabled = false
 	-- Pas les boutons de la souris : les clics vont au menu (son voile couvre tout l'écran).
@@ -103,6 +161,11 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	end, false, Enum.ContextActionPriority.High.Value + 1, table.unpack(keys))
 
 	local released = false
+	if window then
+		Freeze.select(window, 0.3, function()
+			return not released and backs[#backs] == entry
+		end)
+	end
 	return function()
 		if released then
 			return
@@ -110,9 +173,11 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 		released = true
 		ContextActionService:UnbindAction(name)
 		holds -= 1
+		table.remove(backs, table.find(backs, entry))
 		apply()
 		if holds == 0 then
 			ProximityPromptService.Enabled = true
+			closeCursor()
 		end
 	end
 end

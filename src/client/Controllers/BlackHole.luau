@@ -10,7 +10,6 @@
 -- Le serveur fige les personnages et les monte tout droit (Systems/Round) ; ici on écrit leur trajet par-dessus à chaque
 -- image, en retenant la dernière position donnée par le serveur : on la remet à la fin, sinon on raterait l'arrivée.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +17,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 local Settings = require(script.Parent.Settings)
 local Sounds = require(script.Parent.Sounds)
 
@@ -329,7 +330,7 @@ function BlackHole.open(ground: BasePart?, duration: number, nextColor: Color3):
 	})
 	streaks.Speed = NumberRange.new(DISK * 2)
 	streaks.Lifetime = NumberRange.new(0.4)
-	streaks.Rate = if UserInputService.TouchEnabled then 30 else 70
+	streaks.Rate = Quality.count(if UserInputService.TouchEnabled then 30 else 70)
 	streaks.Enabled = false
 	streaks.Parent = source
 
@@ -551,7 +552,7 @@ end
 
 -- À appeler d'avance : sans leurs images, le trou s'ouvrirait vide.
 function BlackHole.preload()
-	ContentProvider:PreloadAsync({ DISK_IMAGE, HALO_IMAGE, WAVE_IMAGE, STREAK_IMAGE } :: { any })
+	Images.load({ DISK_IMAGE, HALO_IMAGE, WAVE_IMAGE, STREAK_IMAGE } :: { any })
 end
 
 return BlackHole

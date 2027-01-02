@@ -5,6 +5,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Pass = require(ReplicatedStorage.Shared.Pass)
+local PassRules = require(script.Parent.Parent.Pass.PassRules)
 
 export type Kind = "Play" | "Afk"
 export type Data = {
@@ -53,30 +55,42 @@ function TrainingRules.addReps(data: { Training: Data }, theme: string, reps: nu
 	training.Reps[theme] = (training.Reps[theme] or 0) + reps
 end
 
--- Verse l'XP de Config.Training.StepSeconds secondes dans l'arène `theme`. Renvoie l'XP ajoutée, 0 une fois la limite
--- du jour atteinte. `today` : Daily.day(os.time()).
-function TrainingRules.earn(
-	data: { XP: number, Coins: number, Training: Data },
-	theme: string,
-	kind: Kind,
-	today: number
-): number
-	local c = Config.Training
-	local rates = c.XPPerMinute[theme]
-	if not rates then
-		return 0
-	end
-	local training = data.Training
+-- Compte Config.Training.StepSeconds secondes de plus aujourd'hui. Faux si la limite du jour est déjà atteinte.
+-- `today` : Daily.day(os.time()).
+function TrainingRules.spend(training: Data, kind: Kind, today: number): boolean
 	if training.Day ~= today then
 		training.Day, training.Play, training.Afk = today, 0, 0
 	end
 	if TrainingRules.limited(training, kind, today) then
+		return false
+	end
+	training[kind] += Config.Training.StepSeconds
+	return true
+end
+
+-- Arène libre : verse l'XP de Config.Training.StepSeconds secondes, multipliée avec le passe Or (Pass.perks.Afk).
+-- Renvoie l'XP ajoutée, 0 une fois la limite atteinte.
+function TrainingRules.afk(
+	data: { XP: number, Coins: number, Training: Data, Pass: Pass.State },
+	theme: string,
+	today: number
+): number
+	local rate = Config.Training.AfkPerMinute[theme]
+	if not rate or not TrainingRules.spend(data.Training, "Afk", today) then
 		return 0
 	end
-	training[kind] += c.StepSeconds
-	local xp = math.floor(rates[kind] * c.StepSeconds / 60)
+	local xp = math.floor(rate * Config.Training.StepSeconds / 60)
+		* (if PassRules.gold(data) then Pass.perks.Afk else 1)
 	Level.gain(data, xp)
 	return xp
+end
+
+-- Vagues infinies : XP de `points` marqués pendant la vague `wave`, dans l'arène de rang `arena`. Comme en Coupe
+-- (PlayerDataRules.cupXP) : score × arène, et davantage après la vague Endless.FromWave.
+function TrainingRules.waveXP(arena: number, wave: number, points: number): number
+	local c = Config.Training
+	local multiplier = Config.Level.ArenaMultiplier[arena] + (if wave > c.Endless.FromWave then c.EndlessBonus else 0)
+	return math.max(math.floor(points), 0) * multiplier
 end
 
 -- Vague atteinte dans l'arène `theme` : vrai si le record est battu.

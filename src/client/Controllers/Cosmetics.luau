@@ -10,25 +10,34 @@
 --   Attachments optionnels Along (un ou plusieurs) : accrochés au HumanoidRootPart, ils émettent pendant le dash.
 --   Attributs optionnels du Folder : Ghosts (nombre de copies fantômes laissées pendant le dash) et GhostColor.
 --   Avec Along, le Trail est facultatif.
+--   Attribut optionnel Grounded sur Start, Along ou Arrival : effet qui sort du sol, muet si le dash part en l'air.
+--   Model optionnel Leap : objets 3D qui bondissent sous les pieds pendant un dash en l'air (Controllers/TrailLeap).
 -- - Auras : Folder d'Attachments, chacun accroché à la partie R15 de son attribut Part (UpperTorso par défaut),
---   ses ParticleEmitter émettent en continu. Un Model dedans : des objets animés (Controllers/AuraFx).
+--   ses ParticleEmitter émettent en continu, ou seulement les pieds au sol avec l'attribut Grounded (sol fissuré…) :
+--   ils s'effacent dès que le joueur saute. Un Model dedans : des objets animés (Controllers/AuraFx).
 -- Effet absent des Assets (pas encore fait) : rien ne s'affiche, sans erreur.
 -- Le dash des autres suit l'attribut DashingUntil (serveur) ; le sien part à l'appui (Controllers/Dash).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local AuraFx = require(script.Parent.AuraFx)
 local Ghosts = require(script.Parent.Ghosts)
+local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
+local TrailLeap = require(script.Parent.TrailLeap)
 
 local DEFAULT_EMIT = 8 -- particules par émetteur Start/Arrival sans attribut EmitCount
 local MAX_GHOSTS = 5
+local FLOOR_CHECK = 0.05 -- secondes entre deux regards sous les pieds (attribut Grounded)
+local AIR_CHECKS = 2 -- regards de suite sans sol avant d'effacer : une marche ne fait pas clignoter
+local FLOOR_REACH = 0.5 -- studs sous les pieds encore comptés comme « au sol » (pentes, marches)
 local WAIT_PART = 10 -- secondes d'attente des parties du personnage
 
-type Burst = { point: Attachment, offset: CFrame }
+type Burst = { point: Attachment, offset: CFrame, grounded: boolean }
 
 export type Look = {
 	created: { Instance }, -- tout ce qu'on a créé, détruit au changement, à la réapparition ou au départ
@@ -40,6 +49,11 @@ export type Look = {
 	ghosts: number,
 	ghostColor: Color3,
 	along: { ParticleEmitter }, -- allumés seulement pendant le dash
+	leap: Model?, -- modèle qui bondit pendant un dash en l'air
+	inAir: boolean, -- le dash en cours est parti en l'air : ce qui sort du sol se tait
+	ground: { ParticleEmitter }, -- couches d'aura visibles seulement les pieds au sol
+	onFloor: boolean,
+	airChecks: number, -- regards de suite sans sol
 	dashes: number, -- numéro du dernier dash : un dash plus récent garde la traînée allumée
 }
 
@@ -74,15 +88,19 @@ local function clear(target: Player)
 	looks[target] = nil
 end
 
-local function emit(bursts: { Burst }, cframe: CFrame)
+local function emit(bursts: { Burst }, cframe: CFrame, character: Model, inAir: boolean)
 	for _, burst in bursts do
+		if burst.grounded and inAir then
+			continue
+		end
 		burst.point.WorldCFrame = cframe * burst.offset
 		for _, child in burst.point:GetChildren() do
 			if child:IsA("ParticleEmitter") then
 				local count = child:GetAttribute("EmitCount")
-				child:Emit(
-					if typeof(count) == "number" and count == count then math.clamp(count, 0, 100) else DEFAULT_EMIT
-				)
+				local full = if typeof(count) == "number" and count == count
+					then math.clamp(count, 0, 100)
+					else DEFAULT_EMIT
+				child:Emit(Quality.count(full, character))
 			end
 		end
 	end
@@ -97,7 +115,11 @@ local function burstPoints(folder: Instance, name: string, root: BasePart, look:
 			local copy = source:Clone()
 			copy.Parent = if source:GetAttribute("Follow") then root else workspace.Terrain
 			table.insert(look.created, copy)
-			table.insert(bursts, { point = copy, offset = source.CFrame })
+			table.insert(bursts, {
+				point = copy,
+				offset = source.CFrame,
+				grounded = source:GetAttribute("Grounded") == true,
+			})
 		end
 	end
 	return bursts
@@ -127,6 +149,8 @@ local function addTrail(folder: Instance, root: BasePart, look: Look)
 	end
 	look.start = burstPoints(folder, "Start", root, look)
 	look.arrival = burstPoints(folder, "Arrival", root, look)
+	local leap = folder:FindFirstChild("Leap")
+	look.leap = if leap and leap:IsA("Model") then leap else nil
 	local ghosts, ghostColor = folder:GetAttribute("Ghosts"), folder:GetAttribute("GhostColor")
 	if typeof(ghosts) == "number" and ghosts == ghosts then
 		look.ghosts = math.clamp(ghosts, 0, MAX_GHOSTS)
@@ -156,7 +180,8 @@ function Cosmetics.setTrail(look: Look, on: boolean)
 		look.trail.Enabled = on
 	end
 	for _, emitter in look.along do
-		emitter.Enabled = on
+		local point = emitter.Parent
+		emitter.Enabled = on and not (look.inAir and point ~= nil and point:GetAttribute("Grounded") == true)
 	end
 end
 
@@ -177,6 +202,11 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 		created = {},
 		root = nil,
 		along = {},
+		leap = nil,
+		inAir = false,
+		ground = {},
+		onFloor = true,
+		airChecks = 0,
 		start = {},
 		arrival = {},
 		ghosts = 0,
@@ -188,7 +218,7 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 		look.root = root
 		addTrail(trailFolder, root, look)
 		-- Une particule vit moins d'une seconde : sans ça, le premier dash finit avant l'arrivée de ses images.
-		task.spawn(ContentProvider.PreloadAsync, ContentProvider, { trailFolder })
+		task.spawn(Images.load, { trailFolder })
 	end
 	if auraFolder then
 		local points: { Attachment } = {}
@@ -199,6 +229,13 @@ function Cosmetics.dress(character: Model, equipped: { [string]: string? }): Loo
 				copy.Parent = part
 				table.insert(look.created, copy)
 				table.insert(points, copy)
+				if source:GetAttribute("Grounded") then
+					for _, emitter in copy:GetChildren() do
+						if emitter:IsA("ParticleEmitter") then
+							table.insert(look.ground, emitter)
+						end
+					end
+				end
 			end
 		end
 		look.removeObjects = AuraFx.wear(character, auraFolder.Name, points)
@@ -249,16 +286,38 @@ function Cosmetics.hasTrail(target: Player): boolean
 	return look ~= nil and look.root ~= nil
 end
 
+-- Vrai si le personnage a un sol sous les pieds. Un rayon plutôt que FloorMaterial : il vaut aussi pour les autres joueurs.
+local function onFloor(character: Model): boolean
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not (humanoid and root and root:IsA("BasePart")) then
+		return true
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.CollisionGroup = Config.PlayersGroup
+	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true -- une zone invisible n'est pas un sol
+	local reach = humanoid.HipHeight + root.Size.Y / 2 + FLOOR_REACH
+	return workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), params) ~= nil
+end
+
 -- Un dash de `duration` s avec la traînée de `look` : allumée, éclat au départ puis à l'arrivée.
-function Cosmetics.play(look: Look, character: Model, duration: number)
+-- `ground` : au sol ou non, si on le sait déjà (l'aperçu de la boutique n'a pas de sol) ; sinon on regarde sous ses pieds.
+function Cosmetics.play(look: Look, character: Model, duration: number, ground: boolean?)
 	local root = look.root
 	if not root then
 		return
 	end
 	look.dashes += 1
 	local id = look.dashes
+	local inAir = if ground == nil then not onFloor(character) else not ground
+	look.inAir = inAir
 	Cosmetics.setTrail(look, true)
-	emit(look.start, root.CFrame)
+	emit(look.start, root.CFrame, character, inAir)
+	if look.leap and inAir then
+		TrailLeap.play(look.leap, character, root, Config.Dash.Duration) -- pas `duration` : chez les autres, c'est le temps restant
+	end
 	if look.ghosts > 0 then
 		Ghosts.play(character, root, look.ghostColor, look.ghosts, duration)
 	end
@@ -266,17 +325,44 @@ function Cosmetics.play(look: Look, character: Model, duration: number)
 		if look.root ~= root then
 			return -- effets retirés entre-temps
 		end
-		emit(look.arrival, root.CFrame)
+		-- Dash au sol fini au-dessus du vide : rien ne sort du sol à l'arrivée (sauf le sosie de la boutique, sans sol).
+		local leftFloor = Players:GetPlayerFromCharacter(character) ~= nil and not onFloor(character)
+		emit(look.arrival, root.CFrame, character, inAir or leftFloor)
 		if look.dashes == id then
 			Cosmetics.setTrail(look, false)
 		end
 	end)
 end
 
-function Cosmetics.dash(target: Player, duration: number)
+function Cosmetics.dash(target: Player, duration: number, ground: boolean?)
 	local look, character = looks[target], target.Character
 	if look and character then
-		Cosmetics.play(look, character, duration)
+		Cosmetics.play(look, character, duration, ground)
+	end
+end
+
+-- Efface les couches Grounded en l'air, les ramène à l'atterrissage.
+local function updateGround()
+	if ReplicatedStorage:GetAttribute("Phase") == "End" and ReplicatedStorage:GetAttribute("Won") == true then
+		return -- Controllers/Mogged éteint les personnages pendant sa scène, puis remet ce qu'il a trouvé
+	end
+	for target, look in looks do
+		local character = target.Character
+		if #look.ground > 0 and character then
+			look.airChecks = if onFloor(character) then 0 else look.airChecks + 1
+			local grounded = look.airChecks < AIR_CHECKS
+			if grounded ~= look.onFloor then
+				look.onFloor = grounded
+				for _, emitter in look.ground do
+					emitter.Enabled = grounded
+					if grounded then
+						emitter:Emit(1) -- sans attendre la prochaine naissance (jusqu'à 4 s)
+					else
+						emitter:Clear()
+					end
+				end
+			end
+		end
 	end
 end
 
@@ -325,6 +411,14 @@ function Cosmetics.start()
 	for _, target in Players:GetPlayers() do
 		add(target)
 	end
+	local waited = 0
+	RunService.Heartbeat:Connect(function(dt)
+		waited += dt
+		if waited >= FLOOR_CHECK then
+			waited = 0
+			updateGround()
+		end
+	end)
 end
 
 return Cosmetics

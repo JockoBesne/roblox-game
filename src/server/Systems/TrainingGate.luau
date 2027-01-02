@@ -1,6 +1,6 @@
 --!strict
 -- Hub : départ vers les vagues infinies ou l'arène libre d'une arène (#224), depuis la carte de son portail (Controllers/PortalCard).
--- EnterTraining(arène, libre) : arène débloquée (et exercice prêt, en libre), joueur ni dans la file ni déjà en partance. Il part seul sur un serveur
+-- EnterTraining(arène, libre) : arène débloquée (et exercice prêt, en libre), joueur pas déjà en partance. S'il était dans la file, il en sort. Il part seul sur un serveur
 -- réservé de la place de partie, qui trouve son arène dans TrainingTicket : sans ticket écrit, pas de départ.
 -- Départ raté : attribut TrainingFailedAt sur le Player (la carte rend le bouton).
 

@@ -1,6 +1,6 @@
 --!strict
 -- Objets animés des grandes auras (#160) : la cape et la couronne du roi, le dragon, les mains du marionnettiste, les ailes
--- d'Éclipse. Ce que des particules accrochées au corps (Controllers/Cosmetics) ne savent pas faire. Affichage seulement.
+-- d'Éclipse, le gardien d'Unbreakable. Ce que des particules accrochées au corps (Controllers/Cosmetics) ne savent pas faire. Affichage seulement.
 -- Un module par aura dans le dossier Auras, au nom de l'aura : `wear` l'anime sur le joueur, `emote` joue son emote
 -- (Controllers/EmoteScenes). Les objets sont dans le modèle rangé avec l'aura : ReplicatedStorage.Assets.Cosmetics.Auras.<Id>.
 --   AuraFx.wear(personnage, id, points) : lance l'animation ; rend de quoi la retirer.
@@ -10,8 +10,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Kit = require(script.Parent.Auras.Kit)
+local Quality = require(script.Parent.Quality)
 
 local MAX_DISTANCE = 150 -- studs de la caméra : au-delà, les particules seules
+local LOW_DISTANCE = 70 -- pareil pour les autres joueurs, effets en Basse (Controllers/Quality)
 local MARGIN = 15 -- studs de plus avant de les cacher : pas de clignotement à la limite
 local BEHIND = 12 -- studs derrière la caméra : plus loin, personne ne les voit, on ne calcule rien
 
@@ -21,6 +23,7 @@ local AuraFx = {
 		JadeDragon = require(script.Parent.Auras.JadeDragon),
 		Puppeteer = require(script.Parent.Auras.Puppeteer),
 		EclipseAura = require(script.Parent.Auras.EclipseAura),
+		Unbreakable = require(script.Parent.Auras.Unbreakable),
 	} :: { [string]: Kit.Aura },
 	worns = {} :: { [Model]: Kit.Worn }, -- personnage → son aura (les emotes s'en servent)
 }
@@ -78,8 +81,8 @@ local function step(dt: number)
 		local shown = worn.model.Parent ~= nil
 		local offset = worn.root.Position - camera.Position
 		local distance = offset.Magnitude
-		local wanted = worn.character.Parent ~= nil
-			and distance < (if shown then MAX_DISTANCE + MARGIN else MAX_DISTANCE)
+		local far = if Quality.spares(worn.character) then LOW_DISTANCE else MAX_DISTANCE
+		local wanted = worn.character.Parent ~= nil and distance < (if shown then far + MARGIN else far)
 		if wanted then
 			-- Une emote montre ses propres objets, au même endroit : ceux de l'aura attendent. À l'entraînement, le joueur
 			-- grandit et s'allonge au milieu de ses poids : seules les particules et la cape restent.

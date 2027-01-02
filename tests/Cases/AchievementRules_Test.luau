@@ -13,8 +13,8 @@ return function(t)
 		return table.find(list, id) ~= nil
 	end
 
-	t.test("liste : 80 succès, ids uniques, familles connues, 14 titres, cachés dans leur famille", function()
-		expect.equal(#AchievementList.list, 80)
+	t.test("liste : 82 succès, ids uniques, familles connues, 15 titres, cachés dans leur famille", function()
+		expect.equal(#AchievementList.list, 82)
 		local families = {}
 		for _, family in AchievementList.families do
 			families[family.id] = true
@@ -31,7 +31,7 @@ return function(t)
 				titles += 1
 			end
 		end
-		expect.equal(titles, 14)
+		expect.equal(titles, 15)
 	end)
 
 	t.test("vitrine : succès débloqués seulement, sans doublon, échange de place, vider", function()
@@ -158,6 +158,14 @@ return function(t)
 		expect.truthy(has(AchievementRules.unlock(data, 1), "Marathon"))
 	end)
 
+	t.test("cadeau du parcours du ciel : la marque survit au nettoyage, une clé inconnue non", function()
+		local data = PlayerDataRules.template()
+		data.Progress.SkyTrial, data.Progress.Inconnue = 1, 1
+		AchievementRules.sanitize(data)
+		expect.equal(data.Progress.SkyTrial, 1)
+		expect.equal(data.Progress.Inconnue, nil)
+	end)
+
 	t.test("Marathon : une Coupe perdue dès la vague 1 ne compte pas", function()
 		local data = PlayerDataRules.template()
 		for _, wave in { 1, 1, 2 } do
@@ -248,6 +256,15 @@ return function(t)
 			expect.equal(data.Title, "NPC")
 		end
 	)
+
+	t.test("cadeau du parcours du ciel : une seule fois, gardé dans la sauvegarde", function()
+		local data = PlayerDataRules.template()
+		expect.falsy(AchievementRules.hasSkyGift(data))
+		expect.truthy(AchievementRules.takeSkyGift(data))
+		PlayerDataRules.sanitize(data)
+		expect.truthy(AchievementRules.hasSkyGift(data))
+		expect.falsy(AchievementRules.takeSkyGift(data))
+	end)
 
 	t.test("avancée : un compteur par succès, plafonné nulle part (l'interface plafonne)", function()
 		local data = PlayerDataRules.template()

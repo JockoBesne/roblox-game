@@ -1,7 +1,7 @@
 --!strict
 -- Relie l'état de la manche (attributs écrits par le serveur, voir Types.luau) aux écrans : HUD, Announcer, Recap.
 -- - Phase, Wave, Won, EndsAt sur ReplicatedStorage (EndsAt écrit en dernier : l'écouter suffit) ;
--- - Lives, MaxLives, Coins, Alive, DashStored, DashSince, DashCooldown, DashCharges sur le joueur local ;
+-- - Lives, MaxLives, Coins, Score, Alive, DashStored, DashSince, DashCooldown, DashCharges sur le joueur local ;
 -- - RunStats sur le joueur local (récap de sa Coupe, écrit à son élimination ou à la fin) : Recap.
 -- Un joueur qui arrive en cours de manche lit tout une fois au démarrage, sans rejouer les annonces passées.
 
@@ -17,6 +17,7 @@ local Announcer = require(script.Parent.Announcer)
 local Cartoon = require(script.Parent.Cartoon)
 local HUD = require(script.Parent.HUD)
 local Recap = require(script.Parent.Recap)
+local Sounds = require(script.Parent.Sounds)
 local TribuneDraw = require(script.Parent.TribuneDraw)
 
 local RoundView = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
@@ -48,8 +49,19 @@ local function announce(current: string)
 		-- Les annonces ont leurs fondus : durées raccourcies pour finir avant l'étape suivante.
 		Announcer.show(Texts.Ready, Config.Round.StartingDuration * 0.4)
 		Announcer.show(Texts.Go, Config.Round.StartingDuration * 0.2, Cartoon.GREEN)
+		-- Trois coups pendant « Prêt… », puis le départ avec « Partez ! » (après le fondu de 0,2 s de l'Announcer).
+		local step = (Config.Round.StartingDuration * 0.4 + 0.2) / 3
+		for i, name: Sounds.Name in { "CountTick3", "CountTick2", "CountTick1", "CountGo" } :: { Sounds.Name } do
+			task.delay((i - 1) * step, Sounds.play, name)
+		end
 	elseif current == "Intro" then
 		Announcer.show(string.format(Texts.Wave, wave), Config.Round.IntroDuration * 0.6)
+		Sounds.play("WaveStart")
+	elseif current == "Pause" then
+		Sounds.play("WaveClear")
+		if playing() and number(player, "Coins") > 0 then
+			task.delay(1.5, Sounds.play, "Coins" :: Sounds.Name) -- pièces de la vague (Systems/Lives), après la fanfare
+		end
 	end -- End gagnée : « Arène vaincue ! » est dans la scène de Controllers/Mogged
 	if current == "Starting" or current == "Lobby" then
 		Recap.hide() -- nouvelle Coupe : le récap de la précédente part
@@ -59,8 +71,8 @@ end
 -- Récap de sa Coupe (Systems/RunStats) : à l'élimination, ou à la fin pour ceux encore en jeu.
 local function onRunStats()
 	local raw = player:GetAttribute("RunStats")
-	if typeof(raw) ~= "string" then
-		return
+	if typeof(raw) ~= "string" or number(player, "ReviveUntil") > 0 then
+		return -- à terre, seconde chance en cours (Systems/Revive) : sa Coupe n'est pas finie
 	end
 	local ok, run = pcall(HttpService.JSONDecode, HttpService, raw)
 	if ok and typeof(run) == "table" then
@@ -79,11 +91,20 @@ local function onRoundChanged()
 	lastPhase = current
 end
 
+local livesShown = 0
+
 local function onLivesChanged()
+	-- Un cœur de plus. De 0 à 1 : Phénix ou seconde chance, qui ont leur son.
+	local lives = number(player, "Lives")
+	if livesShown > 0 and lives > livesShown and playing() and phase() ~= "Starting" and phase() ~= "Lobby" then
+		Sounds.play("HeartUp")
+	end
+	livesShown = lives
 	HUD.setLives(number(player, "Lives"), number(player, "MaxLives"))
 end
 
 local function onAliveChanged()
+	HUD.showScore(playing()) -- éliminé : la ligne « Spectateur » (Announcer) prend cette place
 	if not playing() and RUNNING[phase()] then
 		Announcer.show(Texts.Eliminated, nil, Cartoon.RED)
 	end
@@ -136,6 +157,9 @@ function RoundView.start()
 	player:GetAttributeChangedSignal("Coins"):Connect(function()
 		HUD.setCoins(number(player, "Coins"))
 	end)
+	player:GetAttributeChangedSignal("Score"):Connect(function()
+		HUD.setScore(number(player, "Score"))
+	end)
 	player:GetAttributeChangedSignal("Alive"):Connect(onAliveChanged)
 	player:GetAttributeChangedSignal("RunStats"):Connect(onRunStats)
 
@@ -144,6 +168,8 @@ function RoundView.start()
 	onLivesChanged()
 	onRunStats()
 	HUD.setCoins(number(player, "Coins"))
+	HUD.setScore(number(player, "Score"))
+	HUD.showScore(playing())
 	RunService.RenderStepped:Connect(onFrame)
 end
 

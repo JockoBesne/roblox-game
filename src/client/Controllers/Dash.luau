@@ -188,7 +188,7 @@ local function dash()
 	end)
 
 	CharacterFx.dash(character, true, onGround)
-	Cosmetics.dash(player, Config.Dash.Duration) -- traînée équipée (#160)
+	Cosmetics.dash(player, Config.Dash.Duration, onGround) -- traînée équipée (#160)
 	if not onGround then
 		-- Dash en l'air (Gwendal, #91) : la pose de chute est tenue jusqu'au sol (Controllers/Jump l'y arrête).
 		hang(root, humanoid, attachment)
@@ -198,6 +198,11 @@ local function dash()
 		task.spawn(skid, humanoid, direction)
 	end
 	Net.fireServer("Dash", direction)
+end
+
+-- Vrai pendant un dash (tuto).
+function Dash.active(): boolean
+	return os.clock() - lastDashAt < Config.Dash.Duration
 end
 
 function Dash.start()

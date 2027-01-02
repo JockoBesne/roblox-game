@@ -2,11 +2,11 @@
 -- Hub : les portails du décor. L'intérieur est dessiné par Controllers/PortalWindow, posé ici au milieu de chaque arche.
 -- - Workspace.Hub.ArenaPortals.<Thème>, dans l'ordre de Config.Arena.Order : fermé, ou ouvert si l'arène a été atteinte
 --   (attribut BestArena, écrit par Systems/PlayerData ; la 1re est toujours ouverte). Chaque portail s'ouvre sous les yeux
---   du joueur, l'un après l'autre, une fois le récap fermé. L'Inferno perd alors ses chaînes (enfant « Chains »).
+--   du joueur, l'un après l'autre, une fois le récap fermé. L'Inferno perd d'abord ses chaînes (enfant « Chains ») et
+--   descend au sol avec sa colonne (Hub.Decor.InfernoColumn, InfernoCap, InfernoLava), pour ce joueur seulement.
 -- - Workspace.Hub.PlayNow : le grand vortex violet.
 -- Place : la pièce « Glow » (« Veil » pour PLAY NOW) de la carte. Un portail absent est ignoré.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -16,13 +16,16 @@ local Workspace = game:GetService("Workspace")
 
 local Arenas = require(script.Parent.Arenas)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Images = require(script.Parent.Images)
 local PortalWindow = require(script.Parent.PortalWindow)
 local XPBar = require(script.Parent.XPBar)
 
 local ArenaPortals = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local SEEN = 125 -- studs : un portail s'ouvre s'il est à l'écran et plus près que ça
+local NEAR = 28 -- studs : l'Inferno, au sol derrière PLAY NOW, attend que le joueur soit passé de son côté
 local GAP = 0.55 -- s entre deux ouvertures
+local SINK = TweenInfo.new(4, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut) -- descente de l'Inferno
 local VIOLET = Color3.fromHex("8b4dff")
 
 -- Ouverture de chaque arche (largeur, hauteur en studs) : les bords passent derrière les montants.
@@ -54,6 +57,36 @@ local function breakChains(portal: Instance)
 	end
 end
 
+-- Descend le portail perché sur sa colonne, qui rentre tout entière dans le sol (attend la fin). Sans colonne : rien.
+local function sink(hub: Instance, portal: Instance, window: PortalWindow.Window)
+	local decor = hub:FindFirstChild("Decor")
+	local column = decor and decor:FindFirstChild("InfernoColumn")
+	if not (decor and column and column:IsA("BasePart")) then
+		return
+	end
+	local drop = Vector3.new(0, column.Size.X, 0) -- cylindre debout : sa hauteur est en X
+	local moving: { Instance } = { column, window.part }
+	for _, name in { "InfernoCap", "InfernoLava" } do
+		local piece = decor:FindFirstChild(name)
+		if piece then
+			table.insert(moving, piece)
+		end
+	end
+	for _, root in { portal, window.part } :: { Instance } do
+		for _, d in root:GetDescendants() do
+			if not d:FindFirstAncestor("Chains") then -- elles tombent de leur côté (breakChains)
+				table.insert(moving, d)
+			end
+		end
+	end
+	for _, d in moving do
+		if d:IsA("BasePart") then
+			TweenService:Create(d, SINK, { CFrame = d.CFrame - drop }):Play()
+		end
+	end
+	task.wait(SINK.Time)
+end
+
 local function visible(window: PortalWindow.Window): boolean
 	local camera = Workspace.CurrentCamera
 	local at = window.part.Position
@@ -69,7 +102,7 @@ local function preload()
 	for i in Config.Arena.Order do
 		table.insert(list, Arenas.image(holder, i))
 	end
-	ContentProvider:PreloadAsync(list)
+	Images.load(list)
 	holder:Destroy()
 end
 
@@ -84,7 +117,7 @@ function ArenaPortals.start()
 	folder.Name = "PortalWindows"
 	folder.Parent = Workspace
 	local windows: { PortalWindow.Window } = {}
-	local waiting: { { i: number, portal: Instance, window: PortalWindow.Window } } = {}
+	local waiting: { { i: number, portal: Instance, window: PortalWindow.Window, perched: boolean } } = {}
 
 	task.spawn(function()
 		local playNow = hub:WaitForChild("PlayNow", 30)
@@ -104,6 +137,18 @@ function ArenaPortals.start()
 		local look = { sprites = { XPBar.STAR }, count = count * 2, sparks = if lite then 5 else 10 }
 		PortalWindow.open(window, look, false)
 		table.insert(windows, window)
+		-- Un joueur entre dans la file : tout le hub voit le portail réagir.
+		local function watch(player: Player)
+			player:GetAttributeChangedSignal("InQueue"):Connect(function()
+				if player:GetAttribute("InQueue") == true then
+					PortalWindow.surge(window)
+				end
+			end)
+		end
+		Players.PlayerAdded:Connect(watch)
+		for _, player in Players:GetPlayers() do
+			watch(player)
+		end
 	end)
 
 	task.spawn(function()
@@ -120,7 +165,7 @@ function ArenaPortals.start()
 				local window = PortalWindow.new(folder, foot, SIZES[theme].X, SIZES[theme].Y, Arenas.color(i))
 				PortalWindow.lock(window)
 				table.insert(windows, window)
-				table.insert(waiting, { i = i, portal = portal, window = window })
+				table.insert(waiting, { i = i, portal = portal, window = window, perched = theme == "Inferno" })
 			end
 		end
 	end)
@@ -148,10 +193,21 @@ function ArenaPortals.start()
 			continue -- sauvegarde pas encore là (le récap arrive avec elle), ou récap devant le décor
 		end
 		for n, entry in waiting do
-			if Arenas.reached(entry.i) and visible(entry.window) then
+			if entry.perched and Arenas.reached(entry.i) then
+				-- Descend dès l'arrivée, même hors de vue : perché, il est trop haut pour être à l'écran de près.
+				entry.perched = false
 				table.remove(waiting, n)
-				breakChains(entry.portal)
-				local theme = Config.Arena.Order[entry.i]
+				task.spawn(function()
+					breakChains(entry.portal)
+					sink(hub, entry.portal, entry.window)
+					table.insert(waiting, entry) -- au sol : il s'ouvre comme les autres
+				end)
+				break
+			end
+			local theme = Config.Arena.Order[entry.i]
+			local near = theme ~= "Inferno" or player:DistanceFromCharacter(entry.window.part.Position) < NEAR
+			if near and Arenas.reached(entry.i) and visible(entry.window) then
+				table.remove(waiting, n)
 				PortalWindow.open(entry.window, {
 					art = function(parent: Instance)
 						return Arenas.image(parent, entry.i)

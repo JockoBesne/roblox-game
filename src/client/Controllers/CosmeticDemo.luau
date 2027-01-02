@@ -6,7 +6,6 @@
 -- Les effets sont ceux du jeu (Cosmetics, FigureFx, EmoteFx), qui acceptent un personnage sans joueur.
 -- Pas de init/start : créé et détruit par Controllers/CharacterStage.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +18,7 @@ local EmoteFx = require(script.Parent.EmoteFx)
 local Emotes = require(script.Parent.Emotes)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 local FigureFx = require(script.Parent.FigureFx)
+local Images = require(script.Parent.Images)
 
 local CENTER = Vector3.new(0, 3000, 0) -- loin de la carte : ni décor ni joueurs dans le champ
 local WALL = 60 -- studs derrière le sosie
@@ -171,7 +171,7 @@ function CosmeticDemo.new(): Demo?
 					track:Play(0.05)
 				end
 				if look then
-					Cosmetics.play(look, copy, Config.Dash.Duration)
+					Cosmetics.play(look, copy, Config.Dash.Duration, true)
 				end
 			end,
 		}
@@ -233,7 +233,7 @@ function CosmeticDemo.new(): Demo?
 			legs = { figureLeg(id, "JumpOverCourt"), figureLeg(id, "RoueSautee") }
 			local style = ReplicatedStorage.Assets.Cosmetics.Figures:FindFirstChild(id)
 			if style then
-				task.spawn(ContentProvider.PreloadAsync, ContentProvider, { style })
+				task.spawn(Images.load, { style })
 			end
 		elseif category == "Emotes" then
 			local entry = Config.Emotes[id]

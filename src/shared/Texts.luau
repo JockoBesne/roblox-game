@@ -10,6 +10,7 @@ return {
 	-- Vagues et pauses
 	Wave = "Wave %d",
 	Joker = "JOKER", -- case vide d'une carte joker
+	ScoreTag = "SCORE", -- en haut de l'écran, sous la vague
 	WaveTag = "WAVE", -- en haut de l'écran, à côté du numéro
 	ThousandsSeparator = ",", -- 12,500 : un seul caractère, sans accent
 	DecimalSeparator = ".", -- 4.9 : un seul caractère
@@ -23,6 +24,16 @@ return {
 	Eliminated = "Eliminated!",
 	Spectating = "You're watching from the stands",
 
+	-- Seconde chance au dernier cœur perdu (Controllers/ReviveOffer). Body attend le numéro de la vague.
+	Revive = {
+		Title = "SECOND CHANCE",
+		Body = "Get back up with 1 heart in wave %d",
+		Buy = "REVIVE",
+		Waiting = "One moment…",
+		Refuse = "No thanks",
+		Once = "Once per Cup",
+	},
+
 	-- Changement d'arène (issue #72) : nom affiché en grand à la découverte, par Theme (Config.Arena.Order)
 	ArenaNames = {
 		Sport = "The Stadium",
@@ -32,17 +43,29 @@ return {
 		Inferno = "Inferno",
 	},
 
-	-- Hub : file d'attente (#130). QueueSearching attend 2 nombres : joueurs dans la file, puis maximum.
-	QueueSearching = "Finding players… %d/%d",
+	-- Hub : file d'attente (#130)
 	QueueStartsIn = "Starting in %d s",
 	QueueLeave = "Leave",
 	TravelFailed = "Couldn't start, try again",
+	-- Entrée dans le portail, panneau de recherche et départ (Controllers/QueuePortal et QueuePanel)
+	Queue = {
+		Enter = "THE CUP AWAITS!",
+		Searching = "FINDING PLAYERS",
+		Ready = "GET READY!", -- 3 dernières secondes
+		Go = "LET'S GO!",
+		First = "First stop: %s", -- nom de l'arène (ArenaNames)
+		Goal = "YOUR NEXT GOAL",
+		Card = "BONUS CARD",
+		Challenge = "DAILY CHALLENGE",
+		Tip = "TIP",
+		Champion = "CHAMPION OF THE WEEK",
+	},
 
 	-- Partie : bouton discret des éliminés et des spectateurs, retour au hub dans la file
 	Replay = "Play again",
 	Stay = "Stay", -- récap d'un éliminé : rester en tribune
 
-	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap, et bouton HUB de Controllers/Replay)
+	-- Vagues infinies de l'entraînement (Controllers/TrainingRecap). Hub : le bouton HUB de Controllers/Replay
 	Training = {
 		Hub = "HUB",
 		Wave = "WAVE %d",
@@ -51,8 +74,6 @@ return {
 		XP = "+%s XP",
 		Limit = "Daily XP limit reached: come back tomorrow, or play for the record",
 		-- Arène libre
-		Start = "TRAIN",
-		Stop = "STOP",
 		NewGear = "UNLOCKED!",
 		GearName = "%d. %s", -- numéro et nom de l'haltère
 		Weights = { "%s KG", "%s T", "%sM T", "%sB T" }, -- kilos, tonnes, millions et milliards de tonnes
@@ -146,13 +167,13 @@ return {
 		Nice = "NICE!",
 		Streak = "PERFECT x%d!",
 		AdBonus = "+%d%%",
-		AdWatch = "Watch an ad to fill your weight",
+		AdWatch = "Watch an ad to train faster",
 		FreeLimit = "Daily XP maxed out: keep lifting!",
 		Idle = "Still there? Tap the screen to stay",
 	},
 
 	-- Tribune (issue #248)
-	TribuneDraw = "Draw my ball",
+	TribuneDraw = "Get my ball",
 	TribuneDrawTitle = "Lucky draw",
 	TribuneEffects = {
 		Slow = "A sticky puddle that slows players down",
@@ -162,6 +183,7 @@ return {
 	},
 	TribuneThrow = "Throw",
 	TribuneHelp = "Hold, aim, release",
+	TribuneHint = "Throw balls from the stands!", -- récap d'un éliminé, au-dessus de « Stay »
 	TribuneWait = "Wait…",
 	TribuneEmpty = "No throws left: more in the next arena",
 	TribunePredict = "Who will win?",
@@ -223,32 +245,57 @@ return {
 	ShopNotEnough = "NOT ENOUGH COINS",
 	ShopEquip = "EQUIP",
 	ShopUnequip = "UNEQUIP",
-	ShopStateBuy = "Buy",
 	ShopStateOwned = "Owned",
 	ShopStateEquipped = "Equipped",
 	ShopCategories = {
 		Trails = "TRAILS",
 		Auras = "AURAS",
 		Figures = "TRICKS",
-		Counters = "COUNTERS",
 		Emotes = "EMOTES",
+		Chests = "CHESTS", -- coffres (#172)
 		Offers = "OFFERS", -- offres en Robux, dernier onglet
 	},
-	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY" },
+	ShopRarities = { Common = "COMMON", Rare = "RARE", Epic = "EPIC", Legendary = "LEGENDARY", Mythic = "MYTHIC" },
+	-- Onglet des coffres (#172) et rubrique des chances, obligatoire avant tout achat au hasard (règles Roblox).
+	ShopChests = {
+		CommonChest = "Common Chest",
+		RareChest = "Rare Chest",
+		EpicChest = "Epic Chest",
+		LegendaryChest = "Legendary Chest",
+	},
+	ShopOdds = "DROP RATES",
+	ShopOddsDetails = "DETAILS", -- la chance de chaque objet
+	ShopOddsBack = "BACK",
+	ShopOddsEach = "Each item: %s%%",
+	ShopOddsRefund = "You own them all: %d coins back", -- tout possédé dans cette rareté
+	ShopOddsPity = "Chest no. %d in a row without a legendary or mythic is guaranteed:",
+	ShopOddsStreak = "Guaranteed legendary or mythic: %d/%d", -- coffres violets d'affilée sans gros lot, sur le coffre garanti
+	ShopChestLimit = "COME BACK TOMORROW", -- limite de coffres du jour atteinte
+	ShopOddsRounded = "Rates are rounded: the total may not be exactly 100%.",
 	ShopDescriptions = {
 		Trails = "A trail that follows every dash you make.",
 		Auras = "An aura that surrounds your character, in the hub and in the arena.",
 		Figures = "A new style for your tricks.",
-		Counters = "A new look for your combo counter.",
-		Emotes = "An emote to show off in the hub and between rounds.",
+		Emotes = "An emote to show off anywhere, even in the middle of a round.",
 	},
 	-- Ouverture d'un coffre (#172, Controllers/ChestOpening)
 	ChestTap = "TAP!",
-	ChestMythic = "MYTHIC", -- le coffre au-dessus du légendaire (nom provisoire)
+	SkyChestOpen = "OPEN", -- coffre au sommet du parcours du ciel
+	SkyChestClimb = "Climb the whole path first", -- refus du serveur
+	ChestRefund = "+%d COINS", -- il avait déjà tout de cette rareté
+	ChestMythicFound = "%s found a mythic item: %s!", -- à tout le serveur (pseudo, objet)
 	ChestContinue = "TAP TO CONTINUE",
 
 	-- Offres en Robux (Shared/Robux) ; un objet vendu seul garde les textes du catalogue.
-	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre l'onglet des offres
+	ShopGetCoins = "GET COINS", -- pas assez de pièces : ouvre la petite fenêtre des paquets
+	-- Petite fenêtre « pas assez de pièces » (Controllers/CoinOffer). %s : un nombre de pièces.
+	CoinOffer = {
+		Need = "YOU NEED %s MORE COINS",
+		Still = "With the biggest pack, you will still need %s coins.", -- aucun paquet ne suffit
+		Note = "You only get coins here. You then buy your item yourself.",
+		Done = "YOU HAVE ENOUGH COINS!", -- pièces reçues, juste avant que la fenêtre se ferme
+		EmoteSlot = "EMOTE SLOT", -- ce que le joueur veut acheter, quand ce n'est pas un objet
+	},
 	ShopOffers = {
 		Welcome = {
 			Name = "Welcome Pack",
@@ -280,6 +327,7 @@ return {
 	LeaderboardTitles = { BestScore = "Best score", Wins = "Wins" },
 	LeaderboardPeriods = { Week = "This week", All = "All time" },
 	LeaderboardFree = "Up for grabs!", -- ligne sans joueur
+	PodiumTitle = "Top 3 this week", -- podium du hub : titre au-dessus du n°1, affiché en majuscules
 	PodiumFree = "This could be you!", -- podium du hub : carte d'une place libre (Controllers/Podium)
 	LeaderboardYou = "You: #%d",
 	LeaderboardNotRanked = "Not in the top %d yet",
@@ -354,6 +402,7 @@ return {
 		Space = "SPACE",
 		Shift = "SHIFT",
 		Click = "CLICK",
+		RightClick = "R-CLICK",
 		MiddleClick = "MIDDLE CLICK",
 		Ctrl = "CTRL",
 		PadUp = "D-PAD UP",
@@ -385,16 +434,38 @@ return {
 			Combo = "Combo counter",
 			Coins = "Coins (hub)",
 		},
+		Effects = "Effects", -- particules, lumières (Controllers/Quality)
+		EffectsModes = { auto = "AUTO", high = "HIGH", low = "LOW" },
 		CameraFx = "Camera effects",
-		Volume = "Effects volume",
+		Volume = "Master volume",
+		MixGroups = { -- onglet SON, Shared/Util/Settings.mixes
+			Mood = "MOOD",
+			Match = "IN THE ARENA",
+			Hub = "HUB AND TRAINING",
+		},
+		Mixes = {
+			Music = "Music",
+			Ambience = "Place sounds",
+			Character = "Character",
+			Combo = "Combos",
+			Balls = "Cannons and balls",
+			Hits = "Hits taken",
+			Rounds = "Countdown and waves",
+			Cards = "Bonus cards",
+			Tribune = "Stands",
+			Scenes = "Black hole and finale",
+			Menus = "Menus",
+			Chests = "Chests",
+			Training = "Training",
+		},
 		On = "ON",
 		Off = "OFF",
 		Press = "Press a key or click (Backspace: cancel)",
 		PressPad = "Press a button (same one: cancel)",
 		Forbidden = "Key not allowed",
 		NoMove = "Move and jump use the default Roblox keys here",
-		MoveButtons = "MOVE MY BUTTONS",
-		DragButtons = "Drag your buttons anywhere you want",
+		MoveButtons = "ADJUST MY BUTTONS",
+		DragButtons = "Drag your buttons. Use - and + to resize",
 		Done = "DONE",
 		Reset = "RESET",
 		Language = "Language",
@@ -408,6 +479,8 @@ return {
 		Secret = "???",
 		SecretDescription = "Hidden trophy: unlock it to find out",
 		Locked = "NOT UNLOCKED YET",
+		Unlocked = "TROPHY UNLOCKED!", -- bandeau quand un succès tombe
+		New = "NEW!", -- pas encore regardé
 		Wear = "WEAR TITLE",
 		Remove = "REMOVE TITLE",
 		Tiers = { Bronze = "BRONZE", Silver = "SILVER", Gold = "GOLD", Aura = "LEGENDARY", Hidden = "HIDDEN" },
@@ -487,6 +560,7 @@ return {
 		TitlesHint = "Wear a title under your name",
 		NoBadges = "Play a Cup to earn your first trophies!",
 		NoTitle = "NO TITLE",
+		LevelsToGo = "%d levels to go", -- prochaine bordure
 		Level = "LVL %d",
 		-- Hexagone : 4 pointes montent avec le niveau, 2 avec les records
 		Axes = {
@@ -501,6 +575,7 @@ return {
 		ComboBoost = "x%s  +%d/%d", -- meilleur combo, puis points en plus par esquive (un tous les 100 niveaux)
 		WaveShort = "Wave %d",
 		HexHint = "Level up to make it grow: +%d%% at level %d",
+		Sections = { Records = "RECORDS", Cups = "CUPS", Moves = "MOVES", Collection = "COLLECTION" }, -- familles de chiffres
 		Stats = {
 			Cups = "Cups played",
 			Wins = "Wins",
@@ -550,6 +625,7 @@ return {
 		Gold = "GOLD",
 		GoldPass = "GOLD PASS",
 		GoldOwned = "GOLD PASS ACTIVE",
+		PerkAfk = "AFK FARM: XP x%d", -- avantage du passe Or, à côté de « +20% XP » (Invite.Bonus)
 		Confirm = "CONFIRM?", -- 2e appui : l'achat part
 		NotEnough = "NOT ENOUGH COINS",
 		Claim = "CLAIM",
@@ -564,14 +640,123 @@ return {
 		Running = "IN PROGRESS",
 		Done = "CLAIMED",
 		Hint = "Every wave you survive also gives %d star for your pass!",
+		Weekly = "WEEKLY CHALLENGE",
+		WeeklyReset = "%dd %02dh left",
 	},
 
 	-- Hub : cadeau de connexion (Controllers/GiftMenu)
+	-- Tuto des nouveaux joueurs (#352, Controllers/Tutorial)
+	Tutorial = {
+		Start = "START HERE!",
+		Together = "PLAY WITH OTHERS!",
+		Move = "MOVE!",
+		Jump = "JUMP!",
+		Dash = "DASH!",
+		Trick = "TRICK!",
+		Nice = "NICE!",
+		Again = "TRY AGAIN!",
+		Ready = "YOU'RE READY!",
+		-- Phrase courte sous l'ordre : une idée par étape
+		Look = "LOOK AROUND!",
+		LookMouse = "Right-click: the camera follows your mouse",
+		LookTurn = "Move your mouse to look around",
+		LookBack = "Right-click again to get your cursor back",
+		LookStick = "Turn the camera with the right stick",
+		CursorOn = "Press the right stick: a cursor to click buttons",
+		CursorOff = "Press it again to put the cursor away",
+		LookTouch = "Slide a finger on the screen to turn the camera",
+		MoveLine = "Every hit costs you a heart",
+		ComboLine = "The ball flew right past you: your combo goes up!",
+		JumpLine = "Rolling balls stay low: hop over them",
+		Double = "DOUBLE JUMP!",
+		DoubleLine = "Press jump again in the air",
+		DashLine = "A quick burst, ready again in a few seconds",
+		TrickLine = "Dodge during a trick for bonus combo",
+		ReadyLine = "Pick a bonus card between waves and be the last one standing!",
+		-- Défi final, note et première mission (Controllers/TutorialFinal)
+		FinalLine = "15 seconds, 5 arenas. Use every move and don't get hit!",
+		NoHit = "NO HITS!",
+		Hits = "HITS: %d",
+		Moves = "MOVES: %d/%d",
+		Best = "BEST: %s", -- la meilleure note
+		NextGrade = "Every move and no hits: that's an S!",
+		Perfect = "PERFECT! You were born to dodge!",
+		Continue = "CONTINUE",
+		Mission = "YOUR FIRST MISSION",
+		MissionLine = "Reach wave %d and discover: %s", -- nom de l'arène (ArenaNames)
+		Go = "LET'S GO!",
+		SpotKeys = "Want other keys? Change them here! Shortcut: %s", -- la touche des réglages
+		SpotButtons = "Move your buttons wherever you want, right here",
+		SpotShop = "Spend your coins here to get a new look",
+		SpotHelp = "Lost? The rules, the keys and this tutorial are here",
+		Skip = "SKIP",
+		Replay = "REPLAY THE TUTORIAL",
+		-- Visite des portails (Controllers/PortalTour), puis premier passage à l'AFK FARM (Controllers/AfkCoach)
+		PortalsTitle = "THE PORTALS!",
+		PortalsLine = "Every new arena you reach opens its portal",
+		EndlessLine = "Waves that never stop. How far can you go?",
+		AfkLine = "Your character trains on its own and earns XP. The easy way to level up!",
+		TryAfk = "LET'S TRY IT!",
+		GoAfk = "GO TO THE AFK FARM!",
+		CoachAuto = "YOU TRAIN ON YOUR OWN!",
+		CoachAutoLine = "Nothing to press: every rep improves your gear",
+		CoachHit = "HIT THE GOLD PLATE!",
+		CoachHitLine = "Wait for the green ring to be perfect",
+		CoachNiceLine = "Every plate gives you bonus reps",
+		CoachXP = "YOUR XP IS COMING!",
+		CoachXPLine = "It drops every %d s, even if you do nothing",
+		CoachGain = "+%s XP!",
+		CoachGainLine = "That's how you level up!",
+		CoachHub = "STAY AS LONG AS YOU LIKE!",
+		CoachHubLine = "XP for %d min a day. This button takes you back to the hub",
+	},
+
 	Gift = {
 		Title = "DAILY GIFT",
 		Day = "DAY %d",
 		Claim = "CLAIM",
 		Next = "Next gift in %dh %02dm",
+		Code = "GIFT CODE",
+		CodeOk = "+%d COINS!",
+		CodeUsed = "ALREADY USED",
+		CodeUnknown = "UNKNOWN CODE",
+		CodeRetry = "TRY AGAIN LATER",
+	},
+
+	-- Hub : bouton pour rejoindre le groupe Roblox (Controllers/GroupButton)
+	Group = { Join = "JOIN THE GROUP", Bonus = "+%d%% COINS" },
+	Almost = {
+		Record = "SO CLOSE! Waves to your record: %d",
+		Arena = "SO CLOSE! Waves to the next arena: %d",
+		Next = "Next goal: wave %d",
+	},
+	Invite = { Button = "INVITE FRIENDS", Bonus = "+%d%% XP" },
+
+	-- Hub : panneau d'infos (#175, Controllers/InfoPanel). Le nom de l'évènement, réglé en direct, n'est pas traduit.
+	InfoPanel = {
+		Out = "AURA DODGE IS OUT!",
+		OutLine = "5 arenas. 25 waves. 1 crown.",
+		New = "NEW STUFF EVERY 3-4 WEEKS",
+		NewLine = "Join our group so you don't miss it!",
+		Next = "NEXT EVENT",
+		InDays = "Starts in %dd %dh",
+		InHours = "Starts in %dh %02dm",
+		InMinutes = "Starts in %dm",
+		Live = "LIVE NOW!",
+	},
+
+	-- Hub : fenêtre ouverte devant le panneau d'infos (Controllers/WhatsNewMenu). Son contenu : Shared/WhatsNew.
+	WhatsNew = {
+		Title = "WHAT'S NEW", -- aussi sur l'invite du panneau
+		Tabs = { News = "NEWS", Updates = "UPDATES", Items = "NEW ITEMS", Events = "EVENTS" },
+		Kinds = { New = "NEW", Better = "BETTER", Fixed = "FIXED" },
+		ItemCount = "%d NEW ITEMS",
+		SeeShop = "SEE IN SHOP",
+		Soon = "COMING SOON",
+		Days = "DAYS",
+		Hours = "HOURS",
+		Minutes = "MIN",
+		NoEvent = "No event planned yet",
 	},
 
 	-- Hub : onglet ARÈNES du menu Succès et carte des portails (#224), Controllers/Arenas et Controllers/PortalCard
@@ -581,8 +766,8 @@ return {
 		Unknown = "???", -- arène jamais atteinte
 		Where = "WAVE %d IN A CUP", -- arène fermée, dans le menu
 		Reach = "Reach wave %d in a Cup", -- arène fermée, devant son portail
-		Rate = "+%d XP/min",
-		RateUnknown = "+00 XP/min", -- tant que Config.Training vaut 0
+		Rate = "+%d XP/min", -- AFK FARM
+		WaveRate = "+%d XP/wave", -- vagues infinies, sans compter les figures
 		Play = "ACTIVE",
 		Afk = "AFK",
 		Rule = "The further the arena, the bigger the reward!",
@@ -592,8 +777,8 @@ return {
 		Train = "Train and earn XP", -- arène ouverte, devant son portail
 		Closed = "LOCKED",
 		Endless = "ENDLESS WAVES",
-		Free = "OPEN GYM",
-		FreeSoon = "OPEN GYM\nCOMING SOON",
+		Free = "AFK FARM",
+		FreeSoon = "AFK FARM\nCOMING SOON",
 		Leaving = "STARTING…",
 		Failed = "Couldn't start, try again",
 		Top = "TOP WAVES", -- classement des vagues infinies (Controllers/WaveBoard)

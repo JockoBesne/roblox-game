@@ -13,8 +13,10 @@
 -- première position doit être dans l'arène (sinon : retour au centre).
 
 local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
 local MovementRules = require(script.MovementRules)
@@ -70,17 +72,20 @@ end
 
 local function check(player: Player, t: number, center: Vector3, radius: number, map: boolean)
 	local root, humanoid = parts(player)
-	if not (root and humanoid) or humanoid.Health <= 0 or t < (graceUntil[player] or 0) then
+	-- Sans Humanoid, on contrôle quand même : un client peut supprimer le sien et voler ensuite.
+	if not root or (humanoid and humanoid.Health <= 0) or t < (graceUntil[player] or 0) then
 		states[player] = nil
 		return
 	end
 	local position = root.Position
 	local state = states[player]
 	local jumpBonus, boost = player:GetAttribute("JumpBonus"), player:GetAttribute("LevelBoost")
-	local extraHeight = MovementRules.extraHeight(
-		if typeof(jumpBonus) == "number" then jumpBonus else 0,
-		if typeof(boost) == "number" then boost else 0
-	)
+	-- joueurs géants du menu admin : tout grandit, sauts compris
+	local extraHeight = Config.Movement.MaxHeight * math.max(0, (player.Character :: Model):GetScale() - 1)
+		+ MovementRules.extraHeight(
+			if typeof(jumpBonus) == "number" then jumpBonus else 0,
+			if typeof(boost) == "number" then boost else 0
+		)
 	if not state then
 		-- Point de départ : doit être dans l'arène, sinon il servirait de refuge pour toute la manche.
 		if map and not MovementRules.inside(position, center, radius, extraHeight) then
@@ -96,7 +101,8 @@ local function check(player: Player, t: number, center: Vector3, radius: number,
 	local distance = player:GetAttribute("DashDistance") -- bonus Dash long
 	local dashDistance = if not dashed then 0 elseif typeof(distance) == "number" then distance else Config.Dash.Distance
 	local moved = Vector3.new(position.X - state.position.X, 0, position.Z - state.position.Z).Magnitude
-	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, humanoid.WalkSpeed, dashDistance)
+	local walkSpeed = if humanoid then humanoid.WalkSpeed else StarterPlayer.CharacterWalkSpeed
+	local ok, budget = MovementRules.step(state.budget, moved, t - state.time, walkSpeed, dashDistance)
 	state.time = t
 	state.budget = budget
 	local reason = if not ok
@@ -120,10 +126,13 @@ end
 local function keepOffField(player: Player, center: Vector3, radius: number)
 	local root = parts(player)
 	local tribune = Round.tribuneSpawn()
-	if root and tribune and MovementRules.onField(root.Position, center, radius) then
+	if root and tribune and MovementRules.trespassing(root, center, radius) then
 		moveTo(player, root, tribune.Position + Vector3.new(0, 3, 0), "sur le terrain sans jouer")
 	end
 end
+
+-- Le serveur vient de déplacer ce joueur (menu admin) : ce n'est pas une triche.
+Movement.moved = restart
 
 function Movement.init()
 	local function onPlayerAdded(player: Player)
@@ -161,11 +170,13 @@ function Movement.start()
 			for _, player in Players:GetPlayers() do
 				-- Pas pendant le trou noir et la découverte d'une arène : c'est le serveur qui déplace les joueurs.
 				local phase = Round.getState().phase
-				if Round.isPlaying(player) and phase ~= "Transition" and phase ~= "Reveal" then
+				if AdminState.free[player] then
+					restart(player) -- pouvoir admin : contrôlé de nouveau quand il redevient joueur normal
+				elseif Round.isPlaying(player) and phase ~= "Transition" and phase ~= "Reveal" then
 					check(player, t, center, radius, map)
 				else
 					states[player] = nil
-					if map and RoundRules.isRunning(phase) then
+					if map and RoundRules.isRunning(phase) and not Round.isAlive(player) then
 						keepOffField(player, center, radius)
 					end
 				end

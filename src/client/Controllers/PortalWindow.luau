@@ -9,6 +9,7 @@
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local XPBar = require(script.Parent.XPBar)
 
@@ -61,7 +62,7 @@ export type Look = {
 	sparks: number, -- étincelles par seconde devant l'arche
 }
 
-local PortalWindow = { SHEET = SHEET }
+local PortalWindow = { SHEET = SHEET, EDGE = EDGE, FULL = FULL, RING = RING }
 
 local function cell(parent: Instance, name: string, which: Vector2, size: number, color: Color3, z: number): ImageLabel
 	local image = Instance.new("ImageLabel")
@@ -77,6 +78,7 @@ local function cell(parent: Instance, name: string, which: Vector2, size: number
 	image.Parent = parent
 	return image
 end
+PortalWindow.cell = cell -- un dessin de la planche, pour un autre écran (Controllers/QueuePortal)
 
 local function tween(object: Instance, info: TweenInfo, goal: { [string]: any })
 	TweenService:Create(object, info, goal):Play()
@@ -232,7 +234,12 @@ function PortalWindow.lock(w: Window)
 		text.Size = UDim2.fromOffset(height * SIGN_PIXELS, height * SIGN_PIXELS)
 	end
 	sign("Unknown", "?", 0.4, 4.4, 3)
-	sign("Lock", "🔒", 0.74, 1.7, 0)
+	local lock = Badge.icon(signs, "Lock", "Still") -- la partie qui ouvre le portail le fait trembler
+	lock.Name = "Lock"
+	lock.AnchorPoint = Vector2.new(0.5, 0.5)
+	lock.SizeConstraint = Enum.SizeConstraint.RelativeXY
+	lock.Position = UDim2.fromOffset(w.width / 2 * SIGN_PIXELS, 0.74 * w.height * SIGN_PIXELS)
+	lock.Size = UDim2.fromOffset(2.2 * SIGN_PIXELS, 2.2 * SIGN_PIXELS)
 end
 
 -- Ce qu'on voit par le portail ouvert, dans `content` (même taille que le masque).
@@ -310,7 +317,7 @@ local function charge(w: Window)
 	if lock and mark then
 		lock.Rotation = -14
 		tween(lock, TweenInfo.new(0.06, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 8, true), { Rotation = 14 })
-		tween(lock, TweenInfo.new(0.5), { Size = UDim2.fromScale(0.5, 0.5) })
+		tween(lock, TweenInfo.new(0.5), { Size = UDim2.fromOffset(3.6 * SIGN_PIXELS, 3.6 * SIGN_PIXELS) })
 		tween(mark, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In), { Size = UDim2.new() })
 	end
 	task.wait(0.5)
@@ -416,6 +423,14 @@ function PortalWindow.open(w: Window, look: Look, animated: boolean)
 		tween(w.light, TweenInfo.new(1.4), { Brightness = 0.9 })
 		burst(w)
 	end
+end
+
+-- Quelqu'un vient d'entrer : le tourbillon s'emballe et une gerbe en sort.
+function PortalWindow.surge(w: Window)
+	w.opened = os.clock()
+	w.light.Brightness = 6
+	tween(w.light, TweenInfo.new(1.4), { Brightness = 0.9 })
+	burst(w)
 end
 
 -- À chaque image : rotation, profondeur, particules. Une fenêtre hors de vue ne coûte rien.

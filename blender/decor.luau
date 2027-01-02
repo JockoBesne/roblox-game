@@ -318,8 +318,8 @@ local function neon()
 		Lighting = {
 			ClockTime = 0,
 			Brightness = 1,
-			Ambient = Color3.fromRGB(45, 50, 90),
-			OutdoorAmbient = Color3.fromRGB(90, 100, 150),
+			Ambient = Color3.new(0.55, 0.56, 0.72), -- assez clair en qualité graphique minimale, où Roblox n'affiche plus les lampes
+			OutdoorAmbient = Color3.new(0.58, 0.6, 0.78),
 			EnvironmentDiffuseScale = 0.3,
 			EnvironmentSpecularScale = 0.6,
 		},
@@ -1045,8 +1045,8 @@ local function sport()
 		Lighting = {
 			ClockTime = 22,
 			Brightness = 1,
-			Ambient = Color3.fromRGB(35, 40, 60),
-			OutdoorAmbient = Color3.fromRGB(55, 65, 95),
+			Ambient = Color3.new(0.5, 0.53, 0.6), -- assez clair en qualité graphique minimale, où Roblox n'affiche plus les lampes
+			OutdoorAmbient = Color3.new(0.55, 0.58, 0.68),
 			EnvironmentDiffuseScale = 0.2,
 			EnvironmentSpecularScale = 0.5,
 		},

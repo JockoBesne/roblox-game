@@ -6,7 +6,8 @@
 -- - Attributs sur le Player, pour l'affichage (hub et partie) : Wallet (porte-monnaie), BestArena (arènes atteintes),
 --   Owned (JSON : liste des ids possédés), Equipped (JSON : catégorie → id équipé), EmoteSlots, XP, Level, BestScore, Settings
 --   (JSON : touches et volume, Systems/Settings) ; et le
---   niveau dans le classement Roblox (leaderstats), à côté du pseudo.
+--   niveau dans le classement Roblox (leaderstats), à côté du pseudo. En mode admin (Systems/Admin), XP et Level montrent
+--   le niveau maximum, et PlayerLevel le vrai : la sauvegarde ne change pas.
 -- - Fin de Coupe (partie) : records, XP et récap (LastRun), envoyés aussi aux classements mondiaux (Leaderboards).
 --   Au hub, le récap pas encore vu est publié une fois dans l'attribut LastRun (JSON, Controllers/HubRecap) puis
 --   marqué vu.
@@ -19,6 +20,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
+local AdminState = require(script.Parent.Parent.AdminState)
 local ProfileStore = require(ServerStorage.Packages.ProfileStore)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
@@ -31,6 +33,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local Leaderboards = require(script.Parent.Leaderboards)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
+local PassRules = require(script.Parent.Pass.PassRules)
 local PlayerDataRules = require(script.PlayerDataRules)
 local Testers = require(script.Parent.Parent.Testers)
 local RunStatsRules = require(script.Parent.RunStats.RunStatsRules)
@@ -62,6 +65,8 @@ local newArena: { [Player]: true } = {} -- joueurs qui ont atteint une arène no
 local pending: { [Player]: { (PlayerDataRules.Data) -> () } } = {}
 
 local function publish(player: Player, profile: Profile)
+	local admin = AdminState.admin[player] == true
+	local xp = if admin then Level.xpAt(Config.Level.Max) else profile.Data.XP
 	player:SetAttribute("Wallet", profile.Data.Coins)
 	player:SetAttribute("BestArena", profile.Data.BestArena)
 	local owned = {}
@@ -72,10 +77,13 @@ local function publish(player: Player, profile: Profile)
 	player:SetAttribute("Owned", HttpService:JSONEncode(owned))
 	player:SetAttribute("Equipped", HttpService:JSONEncode(profile.Data.Equipped))
 	player:SetAttribute("FirstSeen", profile.Data.FirstSeen)
+	player:SetAttribute("Tutorial", profile.Data.Tutorial)
 	player:SetAttribute("EmoteSlots", PlayerDataRules.emoteSlots(profile.Data))
-	player:SetAttribute("XP", profile.Data.XP)
-	player:SetAttribute("Level", Level.of(profile.Data.XP))
+	player:SetAttribute("XP", xp)
+	player:SetAttribute("Level", Level.of(xp))
+	player:SetAttribute("PlayerLevel", if admin then Level.of(profile.Data.XP) else nil)
 	player:SetAttribute("BestScore", profile.Data.BestScore)
+	player:SetAttribute("BestWave", profile.Data.BestWave)
 	player:SetAttribute("CardBorder", profile.Data.CardBorder)
 	player:SetAttribute("BarBorder", profile.Data.BarBorder)
 	player:SetAttribute("AvatarBorder", profile.Data.AvatarBorder)
@@ -84,6 +92,7 @@ local function publish(player: Player, profile: Profile)
 		player:SetAttribute("WaveBest", HttpService:JSONEncode(profile.Data.Training.Best))
 		player:SetAttribute("Totals", HttpService:JSONEncode(profile.Data.Totals))
 	end
+	player:SetAttribute("GoldPass", PassRules.gold(profile.Data))
 	player:SetAttribute("Settings", HttpService:JSONEncode(profile.Data.Settings))
 
 	local stats = player:FindFirstChild("leaderstats")
@@ -101,7 +110,7 @@ local function publish(player: Player, profile: Profile)
 		level = value
 	end
 	if level and level:IsA("IntValue") then
-		level.Value = Level.of(profile.Data.XP)
+		level.Value = Level.of(xp)
 	end
 	PlayerData.changed.fire(player)
 end
@@ -158,6 +167,13 @@ local function onPlayerAdded(player: Player)
 	elseif Testers[player.UserId] then -- jeu publié seulement : en Studio, on essaie les achats
 		PlayerDataRules.unlockAll(profile.Data)
 	end
+	-- Numéro de compte rangé dans la place (StringValue de CENTRE) : le dépôt est public. Absent : personne ne reçoit rien.
+	local owner = ServerStorage:FindFirstChild("UnbreakableOwner")
+	PlayerDataRules.giveGift(
+		profile.Data,
+		player.UserId,
+		if owner and owner:IsA("StringValue") then owner.Value else nil
+	)
 	publish(player, profile)
 	-- Hub : récap de la dernière Coupe, montré une seule fois.
 	if Place == "Hub" and not profile.Data.LastRun.Seen then
@@ -192,6 +208,9 @@ end
 -- Fin de Coupe pour un joueur : score, pièces et statistiques de la Coupe lus sur ses attributs (Systems/Score,
 -- Systems/Lives, Systems/RunStats).
 local function finishCup(player: Player, wave: number, won: boolean)
+	if AdminState.used[player] or AdminState.jumped then
+		return -- pouvoir admin utilisé : cette Coupe ne compte pas
+	end
 	local score, coins, stats = number(player, "Score"), number(player, "Coins"), runStats(player)
 	change(player, function(data)
 		local cup = {
@@ -202,6 +221,7 @@ local function finishCup(player: Player, wave: number, won: boolean)
 			newArena = newArena[player] == true,
 			stats = stats,
 			crown = player:GetAttribute("Crown") == true,
+			friend = player:GetAttribute("FriendBoost") == true,
 		}
 		newArena[player] = nil
 		PlayerDataRules.finishCup(data, cup)
@@ -226,11 +246,16 @@ local function onPhaseChanged(previous: RoundRules.State, state: RoundRules.Stat
 			if state.phase == "Wave" and previous.phase ~= "Wave" then
 				if state.wave == 1 then
 					Analytics.onboarding(player, "PremiereVague")
+					PlayerData.update(player, function(data)
+						if data.RoundsPlayed > 0 then -- déjà une Coupe finie : il en relance une
+							Analytics.onboarding(player, "DeuxiemeCoupe")
+						end
+					end)
 				elseif state.wave == 5 then
 					Analytics.onboarding(player, "Vague5")
 				end
 			end
-			if arenaChanged then
+			if arenaChanged and not AdminState.used[player] and not AdminState.jumped then
 				change(player, function(data)
 					-- La 1re arène est ouverte d'office : l'atteindre n'est pas une nouveauté.
 					if PlayerDataRules.recordArena(data, state.arena) and state.arena > 1 then
@@ -297,6 +322,13 @@ function PlayerData.apply(player: Player, transform: (PlayerDataRules.Data) -> b
 	end
 end
 
+-- Republie les attributs sans rien changer (mode admin). Sauvegarde pas encore chargée : elle sera publiée à la fin.
+function PlayerData.republish(player: Player)
+	PlayerData.apply(player, function()
+		return true
+	end)
+end
+
 -- Attend que la sauvegarde du joueur soit chargée. Faux s'il part ou si ça dure plus de `limit` secondes.
 function PlayerData.waitLoaded(player: Player, limit: number): boolean
 	local stop = os.clock() + limit
@@ -348,9 +380,9 @@ end
 function PlayerData.init()
 	Leaderboards.setCardReader(publicCard)
 	Players.PlayerRemoving:Connect(function(player)
-		-- Éliminé puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
+		-- Éliminé (ou à terre, Systems/Revive) puis parti (« Rejouer ») : sa Coupe compte. Parti en jouant encore : elle ne compte pas.
 		local wave = waveReached[player]
-		if wave and player:GetAttribute("Alive") == false then
+		if wave and (player:GetAttribute("Alive") == false or player:GetAttribute("Lives") == 0) then
 			finishCup(player, wave, false)
 		end
 		waveReached[player] = nil

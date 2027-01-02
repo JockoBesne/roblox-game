@@ -22,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Cartoon = require(script.Parent.Cartoon)
 local Leaderboard = require(ReplicatedStorage.Shared.Util.Leaderboard)
 local ProfileCard = require(script.Parent.ProfileCard)
+local Quality = require(script.Parent.Quality)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local XPBar = require(script.Parent.XPBar)
 
@@ -590,7 +591,7 @@ local function setPlayer(island: Island, row: Leaderboard.PodiumRow?, entered: b
 		island.flip = os.clock()
 		island.pending = function()
 			drawCard(island, row)
-			island.burst:Emit(70)
+			island.burst:Emit(Quality.count(70))
 		end
 	end
 	if same then
@@ -680,6 +681,13 @@ local function buildIsland(rank: number, model: Instance, playerGui: Instance, l
 	holder.Size = UDim2.fromScale(1, 1)
 	holder.Parent = scaled
 
+	if rank == 1 then -- titre au-dessus de la couronne ; suit l'île, pas la carte, pour ne pas tourner avec elle
+		local sign = ghost("Title", Vector3.new(44, 7, 0.1), cardHome * CFrame.new(0, 23, 0), model)
+		table.insert(base, { part = sign, rel = home:ToObjectSpace(sign.CFrame) })
+		local board = surface(sign, Vector2.new(880, 140), playerGui)
+		Cartoon.label(board, "Title", Cartoon.upper(Texts.PodiumTitle), 100, look.rim[1], 8)
+	end
+
 	-- Étincelles qui montent autour de la statue et de la carte.
 	local tall = screen.Size.Y + look.statue
 	local air = ghost("Air", Vector3.new(screen.Size.X * 1.5, tall, 8), home * CFrame.new(0, tall / 2, 0), model)
@@ -718,10 +726,11 @@ local function firework(at: Vector3, color: Color3, lite: boolean)
 	local part = ghost("Firework", Vector3.one, CFrame.new(at), Workspace)
 	local light = Instance.new("PointLight")
 	light.Color, light.Range, light.Brightness = color, 45, 1.5
+	light.Enabled = not Quality.low()
 	light.Parent = part
 	local sparks = explosion(part, ColorSequence.new(WHITE, color), 36)
 	sparks.LightEmission = 0.3 -- en plein jour, une couleur additive serait blanche sur le ciel
-	task.delay(0.05, sparks.Emit, sparks, if lite then 35 else 90) -- émis à sa création, rien ne sortirait
+	task.delay(0.05, sparks.Emit, sparks, Quality.count(if lite then 35 else 90)) -- émis à sa création, rien ne sortirait
 	TweenService:Create(light, TweenInfo.new(0.7), { Brightness = 0 }):Play()
 	task.delay(2.5, part.Destroy, part)
 end

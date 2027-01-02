@@ -72,7 +72,8 @@ def lumiere(c, marches, force=2.5, portee=16):
 
 
 # Roblox recentre un objet publié : `Offset` lui rend sa place (le centre de art/emotes/objets/<Nom>.obj).
-CENTRES = {"TemariHaut": (0, 2.75, 0), "TemariBas": (0, -2.75, 0), "Katana": (-0.0184, 0.825, 0), "Fourreau": (-0.1004, 1.42, 0)}
+CENTRES = {"TemariHaut": (0, 2.75, 0), "TemariBas": (0, -2.75, 0), "Katana": (-0.0184, 0.825, 0), "Fourreau": (-0.1004, 1.42, 0),
+           "RoiSocle": (0.0, 1.1202, 0.0), "RoiFut": (-0.0118, 3.024, 0.0475), "RoiCol": (0.0, 4.8948, 0.0), "RoiTete": (0.0404, 6.8126, 0.0), "Pion": (0.0, 1.525, 0.0)}
 
 
 def objet(nom, taille, maille, image="TemariPeau1"):
@@ -110,7 +111,7 @@ OEIL = (0.24, 0.12, -0.62)  # l'oeil droit, dans le repère de la tête
 # ------------------------------------------------------------------ RARES : + un son, + un seul accent
 def too_cool(r):  # l'éclat au coin de l'oeil et le souffle du « hmph »
     h = r["Hmph"]
-    return [son("TooCool", 0.7),
+    return [son("TooCool", 0.42),
             point("Oeil", OEIL, [glint("Eclat", 2.8, [(h + 0.06, 1), (h + 2.6, 1)], "dff6ff", 0.5), E("Etincelles", salves=[(h + 0.1, 8), (h + 2.65, 5)], **gouttes(c="ffffff", c2="7fd8ff", vit=(5, 10), z=1))], "Head"),
             point("Bouche", (0, -0.28, -0.6), [E("Souffle", salves=[(h, 3)], **nuage("ffffff", etal=12, vit=(5, 7), vie=(0.35, 0.5), taille=((0, 0.3), (1, 1.1)), z=0.5))], "Head")]
 
@@ -128,7 +129,7 @@ def hype_horn(r):  # les ondes de la trompe, de plus en plus grandes
 def villain(r):  # deux yeux rouges s'ouvrent derrière lui, puis tout éclate
     o, e = r["Oeil"], r["Eclate"]
     SANG = "ff2a3c"
-    return [son("VillainArc", 0.7, [(0.8, 1)]),
+    return [son("VillainArc", 0.42, [(0.8, 1)]),
             point("Oeil", (0.26, 0.12, -0.75), [glint("Lueur", 1.3, [(o, 1)], SANG, 0.5), E("Braise", salves=[(o, 5)], **gouttes(c="ffb0b0", c2=SANG, vit=(2, 5), z=1))], "Head"),
             point("Ombre", (0, 3.1, 1.6), [
                 E("Yeux", "YeuxCorbeau1", [(o + 0.1, 1)], vie=(3.4, 3.4), taille=((0, 3.4), (0.3, 3.8), (1, 4.2)), transp=((0, 0), (1, 0)), grille=4, c=SANG, br=3, le=0.2, z=-2.4, suit=True)]),
@@ -142,7 +143,7 @@ def villain(r):  # deux yeux rouges s'ouvrent derrière lui, puis tout éclate
 def above(r):  # l'air se pose en cercles sous lui, des cailloux montent
     d, g = r["Decolle"], r["Regard"]
     a, b = EMOTES["AboveYou"].boucle
-    return [son("AboveYou", 0.7),
+    return [son("AboveYou", 0.53),
             point("Sol", (0, SOL, 0), [
                 onde("Onde", "c9b8ff", 4.4, [(d, 1)]),
                 E("Cercles", "OndeJade1", marches=[(d + 0.4, b + 1)], rate=0.9, vie=(1.9, 1.9), taille=((0, 0.7), (1, 3.5)), transp=((0, 1), (0.15, 0.15), (0.6, 0.45), (1, 1)), plat=True, z=0.3, c="ffffff", c2="9f86ff", br=2, le=0.4)]),
@@ -169,7 +170,7 @@ def power_up(r):
     foudre = lambda g, t, **q: dict(dict(img="EclairRare2Planche" if g == 4 else "EclairRare2Grands", grille=g, fixe=True, vie=(0.1, 0.2), taille=((0, t, t * 0.25), (1, t, t * 0.25)), transp=((0, 0), (1, 0)), rot=(-180, 180), c="e8fbff", c2="4fb4ff", br=3.5, le=0.5), **q)
     fissure = lambda nom, t, s, v: E(nom, "FissureSol1", s, vie=(v, v), taille=((0, t * 0.3), (0.05, t), (1, t)), transp=((0, 0), (0.7, 0), (1, 1)), plat=True, z=0.2, rot=(-180, 180), br=1.2)
     brasier = lambda t, *couches: point("Base", (0, SOL + 0.88 * t, 0.2), couches)
-    return [son("PowerUp", 0.8), son("PowerUpBoucle", 0.6, [(6.5, 1)], 45),
+    return [son("PowerUp", 0.8), son("PowerUpBoucle", 0.22, [(6.5, 1)], 45),
             point("Sol", (0, SOL, 0), [
                 fissure("Fissures", 2.4, [(a, 1), (p[0], 1)], 2.2), fissure("GrandesFissures", 5.6, [(cri, 1)], 3.2), fissure("FissuresMoyennes", 3.7, [(p[1], 1), (p[2], 1)], 1.6),
                 onde("Onde", CLAIR, 4.6, [(a, 1), (p[0], 1), (p[1], 1), (p[2], 1)]), onde("OndeNoire", "030a24", 12, [(cri, 1)], 0.6, z=0.25, br=1, le=0), onde("GrandeOnde", CLAIR, 10.5, [(cri, 1), (cri + 0.22, 1)], 0.55, br=3),
@@ -236,6 +237,47 @@ def untouchable(r):
         point("Corps", (0, 0, 0), [E("Poudre", marches=[(1.2, t)], rate=9, img="Etincelle1", vie=(1, 1.6), vit=(0.1, 0.5), etal=180, taille=((0, 0), (0.3, 0.09, 0.04), (1, 0)), transp=((0, 0), (1, 0)), c=GLACE, c2=CYAN, br=2.5, le=0.7), lumiere(CYAN, [(t, t + 0.25)], 0.45, 14)])]
 
 
+# où tombent les pions, et où le roi se dresse (repère du joueur, mêmes places dans Controllers/EmoteScenes)
+PIONS = [(-3.5, -1.9), (-4.4, 1.9), (4.6, -1.7), (-1.5, 4.4)]
+ROI = (2.9, 2.0)
+CHUTE = (0.823, 0.568)  # il s'abat dans cette direction
+
+
+def checkmate(r):
+    o, roi, t, b, trone, assis = r["Ordre"], r["Roi"], r["Touche"], r["Brise"], r["Trone"], r["Assis"]
+    OR, IVOIRE, NUIT = "ffd488", "fff6e2", "07070c"
+    a, f = EMOTES["Checkmate"].boucle
+    choc = lambda s: nuage("d8cfc0", vit=(9 * s, 17 * s), etal=(82, 180), vers="Top", taille=((0, 0.5 * s), (1, 1.7 * s)), vie=(0.45, 0.75))
+    onyx = dict(img="EclatEchecs1", grille=2, fixe=True, rot=(-180, 180), rs=(-420, 420), br=1.3, transp=DUR, acc=-46, vers="Top", etal=(66, 180))
+    fissure = lambda nom, taille, s, v: E(nom, "FissureSol1", s, vie=(v, v), taille=((0, taille * 0.3), (0.04, taille), (1, taille)), transp=((0, 0), (0.75, 0), (1, 1)), plat=True, z=0.35, rot=(-180, 180), br=1.4)
+    plateau = dict(taille=((0, 7.6), (1, 7.6)), plat=True, z=0.1, br=1.05, le=0.1)
+    sol = [E("Echiquier", "Echiquier1", [(o, 1)], vie=(0.75, 0.75), transp=((0, 0), (0.98, 0), (1, 1)), grille=4, **plateau),
+           # deux copies se relaient toutes les 4 s, la durée de la boucle
+           E("EchiquierTenu", "EchiquierPlein1", [(o + 0.6, 1), (a - 2, 1), (a + 2, 1)], vie=(4.4, 4.4), transp=((0, 0), (0.92, 0), (1, 1)), **plateau),
+           onde("OndeOr", OR, 9.5, [(o, 1)], 0.6, br=2, le=0.1), onde("OndeNoire", NUIT, 13, [(roi, 1), (b, 1)], 0.6, z=0.25, br=1, le=0), onde("GrandeOnde", IVOIRE, 12, [(roi, 1), (b, 1)], 0.5, br=3), onde("OndeTrone", OR, 6, [(assis, 1)], 0.45, br=2, le=0.1)]
+    chocs = [point(f"Pion{i}", (x, SOL, z), [
+        onde("Onde", OR, 3.6, [(r[f"Pion{i}"], 1)], 0.36), E("Poussiere", salves=[(r[f"Pion{i}"], 5)], **choc(0.8)), fissure("Fissures", 1.7, [(r[f"Pion{i}"], 1)], b - r[f"Pion{i}"] + 0.6)]) for i, (x, z) in enumerate(PIONS, 1)]
+    bris = [point(f"Bris{i}", (x, -1.4, z), [E("Eclats", salves=[(b, 7)], vie=(0.6, 1), vit=(13, 26), taille=((0, 0.5, 0.2), (1, 0.36, 0.14)), **onyx), E("Or", salves=[(b, 5)], **gouttes(c=IVOIRE, c2="ffab3a", vit=(10, 22), acc=-22))]) for i, (x, z) in enumerate(PIONS, 1)]
+    corps = [point(f"Impact{i}", (ROI[0] + CHUTE[0] * d, -2.2, ROI[1] + CHUTE[1] * d), [
+        E("Eclats", salves=[(b, 14)], vie=(0.8, 1.4), vit=(18, 36), taille=((0, 0.9, 0.4), (1, 0.7, 0.3)), **onyx), E("Or", salves=[(b, 14)], **gouttes(c=IVOIRE, c2="ff9a2a", vit=(16, 38), acc=-26, vie=(0.5, 0.95), taille=((0, 0.34, 0.12), (1, 0.06)))),
+        E("Poussiere", salves=[(b, 9)], **choc(1.5)), glint("Eclat", 7 if i == 2 else 4.5, [(b, 1)], IVOIRE, 0.26, z=1.4)]) for i, d in enumerate((3, 6, 9), 1)]
+    return [son("Checkmate", 0.9, [(o - 0.6, 1)], 100), point("Sol", (0, SOL, 0), sol), *chocs, *bris, *corps,
+            point("Doigt", (0, 0.1, -0.2), [glint("Ordre", 3, [(0.62, 1)], OR, 0.5)], "RightHand"),
+            point("Pieds", (0, -2.3, 0), [E("Lumiere", marches=[(o, o + 0.5)], rate=60, **gouttes(c=IVOIRE, c2=OR, vers="Top", vit=(6, 16), etal=(70, 180), acc=4, vie=(0.4, 0.8)))]),
+            point("Roi", (ROI[0], SOL, ROI[1]), [
+                fissure("Fissures", 5.4, [(roi, 1)], 3.4), E("Eclats", salves=[(roi, 10)], vie=(0.6, 1), vit=(14, 28), taille=((0, 0.5, 0.2), (1, 0.36, 0.14)), **onyx), E("Poussiere", salves=[(roi, 16)], **choc(1.5)),
+                E("Flash", "MangaEclipse1", [(roi, 1)], vie=(0.16, 0.16), taille=((0, 6), (0.5, 13), (1, 14)), transp=((0, 0), (0.6, 0), (1, 1)), c=IVOIRE, br=1.6, le=0.2, z=-3, rot=(-40, 40))]),
+            point("RoiHaut", (ROI[0], 1.5, ROI[1]), [
+                E("Vent", marches=[(roi - 0.42, roi)], rate=50, **gouttes(c="ffffff", c2=OR, vers="Top", vit=(30, 50), etal=(35, 35), drag=0.4, vie=(0.25, 0.4), taille=((0, 0.34, 0.1), (1, 0.1))))]),
+            point("Touche", (2.05, 0.95, 1.4), [
+                glint("Flash", 4, [(t, 1)], "ffffff", 0.24, z=1.4), E("Choc", "OndeChoc1", [(t, 1)], vie=(0.34, 0.34), taille=((0, 0.4), (1, 3.4)), grille=4, c=OR, br=3, le=0.6, rot=(-180, 180), z=0.6), E("Etincelles", salves=[(t, 12)], **gouttes(c="ffffff", c2=OR, vit=(10, 22)))]),
+            point("Trone", (0.1, -2, 0.8), [E("Poussiere", salves=[(trone, 6), (assis, 6)], **choc(0.9))]),
+            point("Regne", (0, 0, 0.4), [  # assis : cendres d'or et fumée noire, sans fin
+                E("Cendres", marches=[(b + 0.3, f + 1)], rate=8, **gouttes(c=OR, c2="ff9a3a", vers="Top", vit=(1.5, 4), etal=80, drag=0.4, acc=1, vie=(1.3, 2.1), taille=((0, 0.15, 0.06), (1, 0.03)))),
+                E("Fumee", marches=[(assis, f + 1)], rate=1.2, **fumee(4, z=-2.8))]),
+            *[objet(n, (0.2, 0.2, 0.2), n, "OnyxEchecs1") for n in ("RoiSocle", "RoiFut", "RoiCol", "RoiTete", "Pion")]]
+
+
 # ------------------------------------------------------------------ LÉGENDAIRE : + le décor, vu par tous
 CENTRE = (0, 6.5, 9)  # la balle géante, suspendue derrière lui
 
@@ -248,7 +290,7 @@ def clean_cut(r):
     gerbe = lambda x: point("Gerbe", (x, -0.3, 8), [
         E("Petales", salves=[(pet, 30)], vie=(1.4, 2.6), vit=(9, 26), etal=75, vers="Top", drag=2.2, acc=-5, **petale()), E("PetalesSang", salves=[(pet, 12)], vie=(1.4, 2.4), vit=(14, 30), etal=75, vers="Top", drag=2.4, acc=-5, **petale("ff4a6e", "c4102e")),
         E("Souffle", salves=[(pet, 7)], **nuage("ffe3ee", vit=(8, 16), etal=180, taille=((0, 1.6), (1, 4.2)), vie=(0.5, 0.8))), glint("Eclat", 9, [(pet, 1)], "ffe6f0", 0.3, z=0)])
-    return [son("CleanCut", 1, portee=120),
+    return [son("CleanCut", 0.37, portee=120),
             point("Fourreau", (-0.25, -0.4, -0.85), [glint("Apparait", 1.5, [(0.42, 1)], ROSE), glint("Clic", 3.4, [(clic, 1)], "ffffff", 0.3, z=1.4), E("Etincelles", salves=[(clic, 9)], **gouttes(c="ffffff", c2="ff9fc0", vit=(5, 11), z=0.6)),
                 E("Frotte", marches=[(r["Rengaine"], clic - 0.06)], rate=9, **gouttes(c="ffffff", c2="ffb8d0", vit=(1, 3), vie=(0.2, 0.35), taille=((0, 0.11, 0.04), (1, 0.03))))], "UpperTorso"),
             point("Balle", CENTRE, [
@@ -275,7 +317,7 @@ def clean_cut(r):
             objet("TemariHaut", (11, 5.5, 11), "TemariHaut"), objet("TemariBas", (11, 5.5, 11), "TemariBas"), objet("Katana", (0.7, 3.6, 0.7), "Katana"), objet("Fourreau", (0.7, 2.9, 0.3), "Fourreau")]
 
 
-EFFETS = {"TooCool": too_cool, "HypeHorn": hype_horn, "VillainArc": villain, "AboveYou": above, "AuraFarmer": farmer, "PowerUp": power_up, "DontLookBack": dont_look, "Untouchable": untouchable, "CleanCut": clean_cut}
+EFFETS = {"TooCool": too_cool, "HypeHorn": hype_horn, "VillainArc": villain, "AboveYou": above, "AuraFarmer": farmer, "PowerUp": power_up, "DontLookBack": dont_look, "Untouchable": untouchable, "Checkmate": checkmate, "CleanCut": clean_cut}
 
 
 def vivantes(enfants, t, boucle):

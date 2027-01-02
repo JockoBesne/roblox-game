@@ -22,10 +22,33 @@ return function(t)
 		expect.equal(LivesRules.coinMultiplier(0, true), 2)
 		expect.truthy(math.abs(LivesRules.coinMultiplier(2, true) - 2.4) < 1e-9) -- multipliés, ils donneraient 2,8
 		expect.equal(LivesRules.coinMultiplier(5, true), 2.5)
-		expect.equal(LivesRules.withPass(1, false), 1)
-		expect.equal(LivesRules.withPass(1, true), 2)
-		expect.equal(LivesRules.withPass(2, true), 2.5)
+		expect.equal(LivesRules.withPerks(1, false, false), 1)
+		expect.equal(LivesRules.withPerks(1, true, false), 2)
+		expect.equal(LivesRules.withPerks(2, true, false), 2.5)
 	end)
+
+	t.test("groupe Roblox : +10 %, additionné au reste, ×2,5 au plus", function()
+		expect.equal(LivesRules.coinsForWave(1, LivesRules.withPerks(1, false, true)), 11)
+		expect.equal(LivesRules.coinsForWave(1, LivesRules.withPerks(1, true, true)), 21) -- pas 22 (multipliés)
+		expect.equal(LivesRules.withPerks(2, true, true), 2.5)
+	end)
+
+	t.test("un cœur ne se perd que pendant la vague, plus une fois son temps écoulé", function()
+		expect.truthy(LivesRules.exposed("Wave", 99, 100))
+		expect.falsy(LivesRules.exposed("Wave", 100, 100)) -- dernière vague finie, on attend un joueur à terre
+		expect.falsy(LivesRules.exposed("Pause", 99, 100))
+	end)
+
+	t.test(
+		"le corps qui a payé sa mort d'un cœur n'en perd pas d'autre ; mort avant la vague, il reste touchable",
+		function()
+			local body, reborn = Instance.new("Model"), Instance.new("Model")
+			expect.truthy(LivesRules.spared(body, body))
+			expect.falsy(LivesRules.spared(nil, body)) -- mort pendant l'intro : rien payé
+			expect.falsy(LivesRules.spared(body, reborn)) -- réapparu
+			expect.falsy(LivesRules.spared(nil, nil))
+		end
+	)
 
 	t.test("une touche retire une vie et rend invincible", function()
 		local counted, lives, untilTime = LivesRules.hit(3, 0, 100)

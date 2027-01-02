@@ -32,6 +32,19 @@ return function(t)
 		expect.falsy(Ballistics.hits(Vector3.new(2.5, 3, 0), Vector3.new(2.5, 3, 0), root))
 	end)
 
+	t.test("indulgence : la balle normale mord sur le corps à l'écran sans toucher", function()
+		expect.falsy(Ballistics.hits(Vector3.new(1.7, 3, 0), Vector3.new(1.7, 3, 0), root))
+	end)
+
+	t.test("tous les types de balles touchent encore de plein fouet", function()
+		local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+		for kind in Config.Balls.Kinds do
+			expect.truthy(Ballistics.radius(kind) > Config.Balls.HitTolerance)
+			local extra = Ballistics.radius(kind) - Config.Balls.Radius
+			expect.truthy(Ballistics.hits(Vector3.new(0.9, 3, 0), Vector3.new(0.9, 3, 0), root, extra))
+		end
+	end)
+
 	t.test("frôlement : la même balle est tout près avec la marge, pas une balle lointaine", function()
 		expect.truthy(Ballistics.hits(Vector3.new(2.5, 3, 0), Vector3.new(2.5, 3, 0), root, 2.5))
 		expect.falsy(Ballistics.hits(Vector3.new(8, 3, 0), Vector3.new(8, 3, 0), root, 2.5))

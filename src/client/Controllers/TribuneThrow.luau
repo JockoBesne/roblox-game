@@ -2,16 +2,19 @@
 -- Partie : les lancers de la tribune à l'écran (issue #248). Visée (courbe et cercle au sol), vol des balles et
 -- glissade sur la glace ; les dessins au sol sont dans TribuneZones, les balles dans TribuneBalls. Affichage et saisie : le serveur (Systems/Tribune) décide de tout.
 -- Controllers/TribuneView branche son bouton « Lancer » sur TribuneThrow.wire ; sur PC on peut aussi maintenir le
--- clic sur le terrain.
+-- clic sur le terrain ; à la manette, maintenir R2 et viser avec la caméra (milieu de l'écran).
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Sounds = require(script.Parent.Sounds)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TribuneBalls = require(script.Parent.TribuneBalls)
@@ -67,6 +70,7 @@ local function onThrown(data: Types.TribuneThrown)
 		endsAt = data.landsAt + (if data.kind == "Frag" then t.FragWarn else t.ZoneTime),
 	}
 	table.insert(zones, zone)
+	Sounds.play(`TribuneThrow{data.kind}` :: any)
 
 	-- La balle 3D qui tournoie, encrée, avec deux rubans (cœur blanc, couleur large) et les particules de son élément.
 	local ball = TribuneBalls.build(data.kind)
@@ -117,6 +121,12 @@ local function onThrown(data: Types.TribuneThrown)
 			if ball.Parent and table.find(zones, zone) then
 				TribuneZones.impact(folder, data.at, data.kind)
 				TribuneZones.zone(folder, data.at, data.kind, zone.endsAt - zone.landsAt)
+				local during = generation
+				task.delay(if data.kind == "Fire" then t.FireIgnite else 0, function()
+					if during == generation then
+						Sounds.play(`Zone{data.kind}` :: any)
+					end
+				end)
 				if data.kind == "Frag" then
 					local mine = generation
 					task.delay(t.FragWarn, function()
@@ -169,6 +179,14 @@ local function drawAim()
 		aiming = nil
 		hideAim()
 		return
+	end
+	if aiming and aiming.KeyCode == Enum.KeyCode.ButtonR2 then
+		if Freeze.held() or GuiService.MenuIsOpen then -- un menu s'ouvre pendant la visée : annulée
+			aiming = nil
+			hideAim()
+			return
+		end
+		aimScreen = workspace.CurrentCamera.ViewportSize / 2 - GuiService:GetGuiInset()
 	end
 	local at = floorPoint(aimScreen) or aimAt
 	aimAt = at
@@ -284,7 +302,8 @@ function TribuneThrow.start()
 
 	Net.onClient("TribuneThrown", onThrown)
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local click = input.UserInputType == Enum.UserInputType.MouseButton1 and not processed
+		if click or (input.KeyCode == Enum.KeyCode.ButtonR2 and not Freeze.held() and not GuiService.MenuIsOpen) then
 			begin(input, nil)
 		end
 	end)
@@ -306,7 +325,11 @@ function TribuneThrow.start()
 		end
 		if
 			input == held
-			or (input.UserInputType == held.UserInputType and input.UserInputType ~= Enum.UserInputType.Touch)
+			or (
+				input.UserInputType == held.UserInputType
+				and input.KeyCode == held.KeyCode -- manette : lâcher un autre bouton ne lance pas
+				and input.UserInputType ~= Enum.UserInputType.Touch
+			)
 		then
 			release(input)
 		end

@@ -8,3 +8,7 @@ globalTypes.d.luau
 
 # Réglages Claude perso
 .claude/settings.local.json
+
+# Sons à publier : trop lourds pour git (art/sons/ambiance, volumes.json reste suivi)
+art/sons/ambiance/*.wav
+art/sons/essais-ambiance/

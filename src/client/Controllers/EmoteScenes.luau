@@ -26,6 +26,11 @@ local function origin(stage: Stage): CFrame
 	return stage.root.CFrame * CFrame.new(0, stage.ground, 0)
 end
 
+local function along(position: Vector3, direction: Vector3, hint: Vector3): CFrame
+	local x = (hint - direction * hint:Dot(direction)).Unit
+	return CFrame.fromMatrix(position, x, direction, x:Cross(direction))
+end
+
 local scenes: { [string]: Scene } = {}
 
 -- Les emotes des grandes auras : une par module du dossier Auras.
@@ -118,6 +123,124 @@ function scenes.DontLookBack(stage)
 	end
 end
 
+-- ------------------------------------------------------------------ Checkmate : quatre pions, le roi renversé, son trône
+-- Mêmes places que PIONS, ROI et CHUTE dans art/emotes/effets.py.
+local PAWNS = {
+	{ at = 1.6, place = Vector3.new(-3.5, 0, -1.9) },
+	{ at = 1.6, place = Vector3.new(-4.4, 0, 1.9) },
+	{ at = 1.6, place = Vector3.new(4.6, 0, -1.7) },
+	{ at = 1.6, place = Vector3.new(-1.5, 0, 4.4) },
+}
+local KING_LANDS, KING_PUSHED, KING_BREAKS = 2.42, 4.12, 5
+local KING, TOPPLE = Vector3.new(2.9, 0, 2), Vector3.new(0.823, 0, 0.568).Unit
+local KING_FOOT = 1.9 -- rayon du socle : il bascule sur son bord
+local HINGE = Vector3.new(0, 1, 0):Cross(TOPPLE)
+-- `middle` : hauteur du milieu du morceau dans le roi debout ; `rest`, `axis` : où il finit et dans quel sens il est couché
+local CHUNKS = {
+	{
+		name = "RoiSocle",
+		middle = 1,
+		rest = Vector3.new(6.6, 1.6, 3.4),
+		axis = Vector3.new(0.5, 0.35, 0.8),
+		time = 0.7,
+	},
+	{
+		name = "RoiFut",
+		middle = 3,
+		rest = Vector3.new(4.6, 0.85, 6.4),
+		axis = Vector3.new(-0.9, 0.05, 0.4),
+		time = 0.85,
+	},
+	{
+		name = "RoiCol",
+		middle = 4.9,
+		rest = Vector3.new(-4.6, 1.1, 5.2),
+		axis = Vector3.new(0.7, 0.15, -0.7),
+		time = 1.15,
+	},
+	{
+		name = "RoiTete",
+		middle = 6.6,
+		rest = Vector3.new(0.35, 0.98, 0.9),
+		axis = Vector3.new(1, 0.04, -0.14),
+		time = 1.15,
+	},
+}
+
+function scenes.Checkmate(stage)
+	local folder = stage.folder
+	local model = folder:FindFirstChild("Pion") :: BasePart
+	local pawns = { model }
+	for _ = 2, #PAWNS do
+		local pawn = model:Clone()
+		pawn.Parent = folder
+		table.insert(pawns, pawn)
+	end
+	local chunks: { BasePart } = {}
+	for i, chunk in CHUNKS do
+		chunks[i] = folder:FindFirstChild(chunk.name) :: BasePart
+	end
+	local headOffset = (chunks[#CHUNKS]:FindFirstChildOfClass("SpecialMesh") :: SpecialMesh).Offset
+	local function fall(
+		t: number,
+		lands: number,
+		height: number
+	): number -- il tombe en accélérant, puis rebondit à peine
+		local left = math.clamp((lands - t) / 0.42, 0, 1)
+		local after = math.max(t - lands, 0)
+		return height * (1 - (1 - left) ^ 2) + math.abs(math.sin(after * 24)) * math.exp(-after * 9) * 0.22
+	end
+	return function(t)
+		local floor = origin(stage) * CFrame.new(0, -3, 0)
+		for i, pawn in pawns do
+			local at = PAWNS[i]
+			local gone = t < at.at - 0.42 or t > KING_BREAKS
+			pawn.Transparency = if gone then 1 else 0
+			local tremble = math.exp(-math.abs(t - KING_LANDS) * 6) * (if t > KING_LANDS then 0.12 else 0)
+			pawn.CFrame = floor
+				* CFrame.new(at.place + Vector3.new(0, fall(t, at.at, 26), 0))
+				* CFrame.Angles(math.sin(t * 60 + i) * tremble, i * 1.3, math.sin(t * 53) * tremble)
+		end
+
+		-- Debout : il vacille sous le doigt, puis s'abat de plus en plus vite.
+		local k = ramp(t, KING_PUSHED, KING_BREAKS)
+		local angle = math.pi / 2 * (0.1 * math.sin(math.min(k * 3, 1) * math.pi / 2) + 0.9 * k ^ 3)
+		local edge = KING + TOPPLE * KING_FOOT
+		local king = CFrame.new(edge)
+			* CFrame.fromAxisAngle(HINGE, angle)
+			* CFrame.new(KING - edge + Vector3.new(0, fall(t, KING_LANDS, 40), 0))
+		for i, part in chunks do
+			local chunk = CHUNKS[i]
+			local pose = king
+			if t >= KING_BREAKS then
+				local move = ramp(t, KING_BREAKS, KING_BREAKS + chunk.time)
+				local ease = 1 - (1 - move) ^ 2
+				local start = king * CFrame.new(0, chunk.middle, 0)
+				local travel = chunk.rest - start.Position
+				local place = start.Position:Lerp(chunk.rest, ease)
+					+ Vector3.new(0, 2.6 * math.abs(math.sin(move * math.pi * 2)) * (1 - move) ^ 1.5, 0)
+				local roll = Vector3.new(0, 1, 0):Cross(travel).Unit
+				local turned = start.Rotation:Lerp(
+					along(Vector3.zero, chunk.axis.Unit, Vector3.yAxis),
+					smooth(math.min(ease * 1.6, 1))
+				)
+				pose = CFrame.new(place)
+					* CFrame.fromAxisAngle(roll, -(1 - ease) * Vector3.new(travel.X, 0, travel.Z).Magnitude * 0.9)
+					* turned
+					* CFrame.new(0, -chunk.middle, 0)
+			end
+			part.CFrame = floor * pose
+			if chunk.name == "RoiTete" then -- en roulant, elle rapetisse un peu : la hauteur d'un trône
+				local size = 1 - 0.2 * smooth(ramp(t, KING_BREAKS, KING_BREAKS + chunk.time))
+				local mesh = part:FindFirstChildOfClass("SpecialMesh") :: SpecialMesh
+				mesh.Scale = Vector3.one * size
+				mesh.Offset = (headOffset - Vector3.yAxis * chunk.middle) * size + Vector3.yAxis * chunk.middle
+			end
+			part.Transparency = if t < KING_LANDS - 0.42 then 1 else 0
+		end
+	end
+end
+
 -- ------------------------------------------------------------------ CleanCut : la balle géante, le sabre
 local FALL, CUT, CLICK, OPEN, PETALS = 0.9, 2.3, 6.44, 6.75, 8.3
 local CENTER = Vector3.new(0, 6.5, 9)
@@ -158,11 +281,6 @@ local BLADE = { -- où pointe la lame quand elle est sortie
 	{ 4.56, Vector3.new(-0.7, 0.05, -0.71) },
 	{ 4.75, -DRAW },
 } :: { { any } }
-
-local function along(position: Vector3, direction: Vector3, hint: Vector3): CFrame
-	local x = (hint - direction * hint:Dot(direction)).Unit
-	return CFrame.fromMatrix(position, x, direction, x:Cross(direction))
-end
 
 local function bladeAt(t: number): Vector3
 	for i = #BLADE - 1, 1, -1 do

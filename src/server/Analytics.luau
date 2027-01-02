@@ -12,7 +12,7 @@ local RunService = game:GetService("RunService")
 local CURRENCY = "Pieces"
 
 -- Parcours d'un nouveau joueur, dans l'ordre (Roblox ne garde que la première fois de chaque étape).
-local ONBOARDING = { "ArriveeHub", "FileAttente", "PremiereVague", "Vague5", "FinDeCoupe" }
+local ONBOARDING = { "ArriveeHub", "FileAttente", "PremiereVague", "Vague5", "FinDeCoupe", "DeuxiemeCoupe" }
 
 local Analytics = {}
 
@@ -92,6 +92,21 @@ function Analytics.onboarding(player: Player, stepName: string)
 	sent[step] = true
 	send("parcours", function()
 		AnalyticsService:LogOnboardingFunnelStepEvent(player, step, stepName)
+	end)
+end
+
+-- Étape du tuto (Shared/Tutorial.steps), à part du parcours ci-dessus : ses étapes sont déjà numérotées en ligne.
+-- « 2 » : depuis les étapes Look et Double. Nouveau nom à chaque fois que la liste change, sinon les chiffres se mélangent.
+function Analytics.tutorial(player: Player, session: string, step: number, stepName: string)
+	send("tuto", function()
+		AnalyticsService:LogFunnelStepEvent(player, "Tutoriel3", session, step, stepName)
+	end)
+end
+
+-- Tuto passé avec le bouton : `done` = gestes réussis avant.
+function Analytics.tutorialSkipped(player: Player, done: number)
+	send("tuto passé", function()
+		AnalyticsService:LogCustomEvent(player, "TutorielPasse3", done)
 	end)
 end
 

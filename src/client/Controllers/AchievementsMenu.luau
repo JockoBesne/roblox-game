@@ -3,7 +3,8 @@
 -- Familles à gauche avec leur avancement, médaillons de la famille au milieu, succès choisi en grand à droite :
 -- condition, avancée (barre), titre qu'il donne et bouton pour le porter. Données : Controllers/Achievements.
 -- Second onglet, ARÈNES : les 5 arènes, ce que leur entraînement rapporte et le niveau du joueur (Controllers/Arenas).
--- Ouverture : bouton SUCCÈS du menu de gauche (Controllers/HubButtons). Menu ouvert : le joueur ne bouge plus (Freeze).
+-- Pastille rouge sur le bouton et sur la famille : succès obtenus pas encore regardés (Achievements.isNew).
+-- Ouverture : bouton SUCCÈS du menu de gauche (Controllers/HubButtons), ou AchievementsMenu.open(). Menu ouvert : le joueur ne bouge plus (Freeze).
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -18,11 +19,36 @@ local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Freeze = require(script.Parent.Freeze)
 local HubButtons = require(script.Parent.HubButtons)
+local Juice = require(script.Parent.Juice)
+local PassArt = require(script.Parent.PassArt)
+local Sparkles = require(script.Parent.Sparkles)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local T = Texts.Achievements
+local FILL = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- barre d'avancée
 
-local AchievementsMenu = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
+-- Dessin de chaque onglet : celui d'un succès de la famille.
+local FAMILY_ICONS: { [AchievementList.Family]: string } = {
+	Waves = "LockedIn",
+	Combo = "Unstoppable",
+	Wins = "MainCharacter",
+	Cups = "Veteran",
+	Figures = "FirstFigure",
+	Flawless = "Flawless",
+	Arenas = "IntoTheWoods",
+	Survival = "FullHouse",
+	Balls = "JumpRope",
+	Cards = "Jackpot",
+	Levels = "Level50",
+	Loyalty = "Day7",
+	Social = "SquadUp",
+	Hidden = "Lock",
+}
+
+local AchievementsMenu = {
+	Place = "Hub", -- hub seulement (Shared/Bootstrap)
+	open = function() end, -- remplacée par start(), une fois la fenêtre construite
+}
 
 local function box(parent: Instance, name: string): Frame
 	local f = Instance.new("Frame")
@@ -74,6 +100,15 @@ function AchievementsMenu.start()
 	gui.Parent = player:WaitForChild("PlayerGui")
 
 	local openButton = HubButtons.new(gui, "Achievements", T.Open, Cartoon.VIOLET, compact)
+	local setNew = PassArt.badge(openButton)
+	local function countNew()
+		local count = 0
+		for _, entry in Achievements.entries() do
+			count += if Achievements.isNew(entry.achievement.id) then 1 else 0
+		end
+		setNew(count)
+	end
+	countNew()
 
 	local backdrop = Instance.new("TextButton")
 	backdrop.Name = "Backdrop"
@@ -110,16 +145,21 @@ function AchievementsMenu.start()
 	end
 	local windowScale = Instance.new("UIScale")
 	windowScale.Parent = window
+	local animate = Juice.window(window, backdrop)
+	local opened = false -- pendant la fermeture, window.Visible reste vrai
 
 	-- Bandeau jaune : titre, total obtenu ; le bouton fermer rouge dépasse du coin.
 	local headerH = if compact then 0.15 else 0.13
 	local header = Cartoon.header(window, headerH, radius)
-	local title = Cartoon.label(header, "Title", T.Title .. Texts.TitleMark, 44, nil, 3)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	place(title, 0.03, 0.16, if compact then 0.28 else 0.35, 0.66)
+	local title = HubButtons.title(header, "Achievements", T.Title .. Texts.TitleMark, if compact then 0.31 else 0.385)
 	local tabs: { [string]: TextButton } = {}
 	for i, tab in { { id = "Badges", text = T.Open }, { id = "Arenas", text = Texts.Arenas.Tab } } do
 		local b = Cartoon.button(header, tab.id, tab.text, Cartoon.ROW, 24)
+		Juice.sound(b, "UiTab")
+		Cartoon.withIcon(
+			b,
+			if tab.id == "Arenas" then Badge.icon(b, "Gladiator") else HubButtons.icon(b, "Achievements")
+		)
 		b.AnchorPoint = Vector2.new(0, 0.5)
 		place(b, (if compact then 0.327 else 0.398) + (i - 1) * 0.156, 0.5, 0.14, 0.56)
 		tabs[tab.id] = b
@@ -225,10 +265,13 @@ function AchievementsMenu.start()
 	local barText = Cartoon.label(bar, "Text", "", 16, nil, 1.5)
 	place(barText, 0, 0.1, 1, 0.8)
 	local action = Cartoon.button(detail, "Action", "", Cartoon.GREEN, 24)
+	Juice.sound(action, "UiEquip")
 	place(action, 0.08, 0.84, 0.84, 0.11)
 
 	local current: string = AchievementList.families[1].id
 	local selected: string? = nil -- id du succès affiché à droite
+	local recent: { [string]: boolean } = {} -- étiquette « nouveau » : tant qu'on reste sur la famille
+	local shown: string? = nil -- le dernier dessiné à droite : un autre arrive avec une animation
 
 	local function entryOf(id: string, entries: { Achievements.Entry }): Achievements.Entry?
 		for _, entry in entries do
@@ -256,7 +299,17 @@ function AchievementsMenu.start()
 		tierText.Text = (T.Tiers :: any)[a.tier]
 		description.Text = if entry.secret then T.SecretDescription else a.description
 		bar.Visible = not entry.unlocked and not entry.secret
-		fill.Size = UDim2.fromScale(math.clamp(entry.progress, 0, 1), 1)
+		local full = UDim2.fromScale(math.clamp(entry.progress, 0, 1), 1)
+		if shown ~= a.id then
+			shown = a.id
+			Juice.cascade({ big, tierTag })
+			fill.Size = UDim2.fromScale(0, 1)
+			if entry.unlocked then
+				local middle = bigHolder.AbsolutePosition + bigHolder.AbsoluteSize / 2 - detail.AbsolutePosition
+				Sparkles.burst(detail, middle / detail.AbsoluteSize, Cartoon.YELLOW, 1)
+			end
+		end
+		TweenService:Create(fill, FILL, { Size = full }):Play()
 		fill.Visible = entry.progress > 0
 		barText.Text = `{entry.value} / {a.goal}`
 
@@ -267,15 +320,15 @@ function AchievementsMenu.start()
 		elseif not entry.unlocked then
 			Cartoon.paint(action, Cartoon.GREY, true)
 			Cartoon.setText(action, T.Locked)
-			action.AutoButtonColor = false
+			Juice.enable(action, false)
 		elseif worn then
 			Cartoon.paint(action, Cartoon.BLUE, true)
 			Cartoon.setText(action, T.Remove)
-			action.AutoButtonColor = true
+			Juice.enable(action, true)
 		else
 			Cartoon.paint(action, Cartoon.GREEN, true)
 			Cartoon.setText(action, T.Wear)
-			action.AutoButtonColor = true
+			Juice.enable(action, true)
 		end
 	end
 
@@ -288,6 +341,23 @@ function AchievementsMenu.start()
 		local entries = Achievements.entries()
 		local got = 0
 		local perFamily: { [string]: { number } } = {}
+		local news: { [string]: number } = {}
+		local seen = {}
+		for _, entry in entries do
+			local a = entry.achievement
+			if Achievements.isNew(a.id) then
+				if a.family == current then
+					recent[a.id] = true
+					table.insert(seen, a.id)
+				else
+					news[a.family] = (news[a.family] or 0) + 1
+				end
+			end
+		end
+		if #seen > 0 then
+			Achievements.see(seen)
+			countNew()
+		end
 		for _, entry in entries do
 			local f = perFamily[entry.achievement.family] or { 0, 0 }
 			f[2] += 1
@@ -299,11 +369,7 @@ function AchievementsMenu.start()
 		end
 		totalText.Text = `{got} / {#entries}`
 
-		for _, child in families:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
+		Juice.clear(families)
 		for order, family in AchievementList.families do
 			local counts = perFamily[family.id] or { 0, 0 }
 			local active = family.id == current
@@ -320,30 +386,33 @@ function AchievementsMenu.start()
 			local label = b:FindFirstChild("Label") :: TextLabel
 			label.TextXAlignment = Enum.TextXAlignment.Left
 			label.Text = family.name
-			label.Position = UDim2.fromScale(0.42, 0.44)
-			label.Size = UDim2.fromScale(0.66, 0.56)
+			label.Position = UDim2.fromScale(0.48, 0.44)
+			label.Size = UDim2.fromScale(0.5, 0.56)
+			local icon = Badge.icon(b, FAMILY_ICONS[family.id])
+			icon.Position = UDim2.fromScale(0.12, 0.45)
+			icon.Size = UDim2.fromScale(0.78, 0.78)
 			local count = Cartoon.label(b, "Count", `{counts[1]}/{counts[2]}`, 18, Cartoon.YELLOW[1], 1.5)
 			count.AnchorPoint = Vector2.new(1, 0.5)
 			count.Position = UDim2.fromScale(0.95, 0.44)
 			count.Size = UDim2.fromScale(0.26, 0.5)
 			count.TextXAlignment = Enum.TextXAlignment.Right
+			PassArt.badge(b)(news[family.id] or 0)
+			Juice.sound(b, "UiTab")
 			b.Activated:Connect(function()
 				current = family.id
 				selected = nil
+				table.clear(recent)
 				grid.CanvasPosition = Vector2.zero
 				local pad = GuiService.SelectedObject ~= nil
 				redraw()
+				Juice.cells(grid)
 				if pad then -- manette : rester sur la famille choisie (le bouton a été refait)
 					GuiService.SelectedObject = families:FindFirstChild(family.id) :: GuiObject?
 				end
 			end)
 		end
 
-		for _, child in grid:GetChildren() do
-			if child:IsA("GuiButton") then
-				child:Destroy()
-			end
-		end
+		Juice.clear(grid)
 		if selected == nil then
 			for _, entry in entries do
 				if entry.achievement.family == current then
@@ -360,7 +429,6 @@ function AchievementsMenu.start()
 				local cell = Instance.new("TextButton")
 				cell.Name = a.id
 				cell.Text = ""
-				cell.AutoButtonColor = false
 				cell.BackgroundTransparency = 1
 				cell.LayoutOrder = order
 				cell.Parent = grid
@@ -380,6 +448,19 @@ function AchievementsMenu.start()
 					1.5
 				)
 				place(caption, 0, 0.78, 1, 0.16)
+				if recent[a.id] then
+					local tag = PassArt.box(cell, "New", Cartoon.RED, true)
+					tag.AnchorPoint = Vector2.new(0.5, 0.5)
+					tag.Rotation = -8
+					tag.ZIndex = 4
+					place(tag, 0.3, 0.1, 0.56, 0.15)
+					Cartoon.corner(tag, UDim.new(0.35, 0))
+					Cartoon.outline(tag, 2.5)
+					local text = Cartoon.label(tag, "Text", T.New, 18, nil, 1.5)
+					text.ZIndex = 5
+					place(text, 0.08, 0.12, 0.84, 0.7)
+					Juice.alive(tag, "Beat", "Often")
+				end
 				Cartoon.corner(cell, UDim.new(0, 12))
 				local ring = Instance.new("UIStroke") -- choisi : cadre blanc autour de la case
 				ring.Name = "Chosen"
@@ -388,6 +469,8 @@ function AchievementsMenu.start()
 				ring.Thickness = 3
 				ring.Enabled = selected == a.id
 				ring.Parent = cell
+				Juice.button(cell)
+				Juice.sound(cell, "UiTab")
 				cell.Activated:Connect(function()
 					-- Seul le cadre change : les médaillons gardent leurs animations, la manette garde sa sélection.
 					selected = a.id
@@ -413,6 +496,7 @@ function AchievementsMenu.start()
 				end
 			end
 		end
+		shown = nil
 	end
 
 	local function showTab(id: string)
@@ -427,6 +511,7 @@ function AchievementsMenu.start()
 		end
 		clearBadges()
 		redraw()
+		Juice.cells(grid)
 	end
 	for id, b in tabs do
 		b.Activated:Connect(function()
@@ -445,28 +530,42 @@ function AchievementsMenu.start()
 	end)
 
 	local release: (() -> ())? = nil
-	local pop = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	local function setOpen(visible: boolean)
-		if window.Visible == visible then
+		if opened == visible then
 			return
 		end
-		window.Visible = visible
-		backdrop.Visible = visible
+		opened = visible
+		if visible then
+			window.Visible = true -- avant de dessiner : la taille des cases se mesure
+		else
+			animate(false, clearBadges)
+		end
 		gui.DisplayOrder = if visible then 14 else 12 -- ouverte, elle couvre les boutons des autres menus
 		openButton.Visible = not visible
 		if visible then
 			release = Freeze.hold("AchievementsOpen", function()
 				setOpen(false)
-			end)
+			end, window)
+			table.clear(recent)
+			for _, entry in Achievements.entries() do -- quelque chose de neuf : on ouvre dessus
+				if Achievements.isNew(entry.achievement.id) then
+					current, selected = entry.achievement.family, entry.achievement.id
+					for order, family in AchievementList.families do
+						if family.id == current then
+							local step = if compact then 48 else 60 -- bouton et écart
+							families.CanvasPosition = Vector2.new(0, math.max(order - 3, 0) * step)
+						end
+					end
+					break
+				end
+			end
 			showTab("Badges")
-			windowScale.Scale = 0.92
-			TweenService:Create(windowScale, pop, { Scale = 1 }):Play()
+			animate(true)
 		else
 			local chosen = GuiService.SelectedObject
 			if chosen and chosen:IsDescendantOf(window) then
 				GuiService.SelectedObject = nil -- manette : ne pas rester sur un bouton invisible
 			end
-			clearBadges()
 			if release then
 				release()
 				release = nil
@@ -476,6 +575,9 @@ function AchievementsMenu.start()
 	openButton.Activated:Connect(function()
 		setOpen(true)
 	end)
+	AchievementsMenu.open = function()
+		setOpen(true)
+	end
 	close.Activated:Connect(function()
 		setOpen(false)
 	end)
@@ -485,21 +587,22 @@ function AchievementsMenu.start()
 
 	local queued = false
 	local function later()
-		if window.Visible and not queued then
+		if opened and not queued then
 			queued = true
 			task.defer(function()
 				queued = false
-				if window.Visible then
+				if opened then
 					redraw()
 				end
 			end)
 		end
 	end
 	Achievements.changed.connect(later)
+	Achievements.changed.connect(countNew)
 	player:GetAttributeChangedSignal("BestArena"):Connect(later)
 	player:GetAttributeChangedSignal("XP"):Connect(later)
 	player:GetAttributeChangedSignal("Title"):Connect(function()
-		if window.Visible and badgesPage.Visible then
+		if opened and badgesPage.Visible then
 			showDetail(Achievements.entries()) -- seul le bouton du titre change
 		end
 	end)

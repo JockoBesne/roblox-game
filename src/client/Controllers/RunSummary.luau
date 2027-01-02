@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Almost = require(game:GetService("ReplicatedStorage").Shared.Util.Almost)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RecapTiers = require(ReplicatedStorage.Shared.Util.RecapTiers)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -27,15 +28,15 @@ end
 
 local count = RunSummary.count
 
--- Couleurs des paliers (comme les médaillons de succès) ; le Mythique est arc-en-ciel.
-local TIER_PAIRS: { Cartoon.Pair } = {
+-- Couleurs des paliers (comme les médaillons de succès) ; le Mythique est arc-en-ciel. Aussi pour le score en direct (HUD).
+RunSummary.TIER_PAIRS = {
 	{ Color3.fromHex("f0a868"), Color3.fromHex("a8572a") },
 	{ Color3.fromHex("ffffff"), Color3.fromHex("9aa3b8") },
 	{ Color3.fromHex("fff38a"), Color3.fromHex("ffa51f") },
 	Cartoon.VIOLET,
 	Cartoon.WHITE,
-}
-local RAINBOW = ColorSequence.new({
+} :: { Cartoon.Pair }
+RunSummary.RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(0, Color3.fromHex("ff5a5a")),
 	ColorSequenceKeypoint.new(0.17, Color3.fromHex("ffa51f")),
 	ColorSequenceKeypoint.new(0.33, Color3.fromHex("ffe14d")),
@@ -156,7 +157,8 @@ function RunSummary.window(gui: ScreenGui, title: string, pair: Cartoon.Pair): (
 end
 
 -- Nouveautés de la Coupe (record, arène), en gros texte jaune, rangées `order` et suivantes du contenu.
-function RunSummary.news(content: Instance, run: any, order: number)
+-- `left` : écrites à gauche, quand la droite est prise (bulle des Tribunes, Controllers/Recap).
+function RunSummary.news(content: Instance, run: any, order: number, left: boolean?): number
 	local lines = {}
 	if run.NewRecord == true then
 		table.insert(lines, Texts.HubRecapNewRecord)
@@ -164,11 +166,45 @@ function RunSummary.news(content: Instance, run: any, order: number)
 	if run.NewArena == true then
 		table.insert(lines, Texts.HubRecapNewArena)
 	end
+	local best = game:GetService("Players").LocalPlayer:GetAttribute("BestWave")
+	local wave, won = run.Wave, run.Won == true
+	local goal: TextLabel? = nil
+	if typeof(wave) == "number" then
+		local kind, gap = Almost.goal(wave, won, if typeof(best) == "number" and run.NewRecord ~= true then best else 0)
+		if kind then
+			local text = string.format((Texts.Almost :: any)[kind], gap)
+			local l = Cartoon.label(content, "Goal", Cartoon.upper(text), 26, Cartoon.GREEN[1], 2.5)
+			l.LayoutOrder = order + #lines
+			l.Size = UDim2.fromScale(0.9, 0.045)
+			goal = l
+		end
+	end
+	if goal then
+		if left then -- la bulle des Tribunes occupe la moitié droite
+			goal.TextXAlignment = Enum.TextXAlignment.Left
+			local padding = Instance.new("UIPadding")
+			padding.PaddingRight = UDim.new(0.45, 0)
+			padding.Parent = goal
+		end
+		-- Bat doucement : c'est la raison de rejouer.
+		local scale = Instance.new("UIScale")
+		scale.Parent = goal
+		local beat = TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+		local tween = game:GetService("TweenService"):Create(scale, beat, { Scale = 1.06 })
+		tween:Play()
+		goal.Destroying:Connect(function()
+			tween:Cancel()
+		end)
+	end
 	for index, line in lines do
 		local l = Cartoon.label(content, "News", Cartoon.upper(line), 30, Cartoon.YELLOW[1], 2.5)
 		l.LayoutOrder = order + index - 1
 		l.Size = UDim2.fromScale(0.9, 0.05)
+		if left then
+			l.TextXAlignment = Enum.TextXAlignment.Left
+		end
 	end
+	return #lines + (if goal then 1 else 0)
 end
 
 -- Bande claire qui traverse la ligne (même forme arrondie, seul son dégradé bouge).
@@ -235,8 +271,11 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 		row.Parent = frame
 		Cartoon.paint(row, if tier == 4 then { Color3.fromHex("5a2fa8"), Color3.fromHex("3a1d78") } else Cartoon.ROW)
 		Cartoon.corner(row, UDim.new(0.3, 0))
-		local stroke =
-			Cartoon.outline(row, (if tier > 0 then 3 else 2) * thin, if tier > 0 then TIER_PAIRS[tier][2] else nil)
+		local stroke = Cartoon.outline(
+			row,
+			(if tier > 0 then 3 else 2) * thin,
+			if tier > 0 then RunSummary.TIER_PAIRS[tier][2] else nil
+		)
 		local text = Cartoon.label(row, "Text", cell.text, 24, nil, 1.5)
 		text.TextXAlignment = Enum.TextXAlignment.Left
 		text.Position = UDim2.fromScale(0.05, 0.18)
@@ -270,17 +309,17 @@ function RunSummary.grid(parent: Instance, run: any, order: number, height: numb
 			if tier == 5 then
 				chip.BackgroundColor3 = Color3.new(1, 1, 1)
 				local rainbow = Instance.new("UIGradient")
-				rainbow.Color = RAINBOW
+				rainbow.Color = RunSummary.RAINBOW
 				rainbow.Parent = chip
 				loop(rainbow, 2.5, { Rotation = 360 })
 				local ring = Instance.new("UIGradient") -- contour arc-en-ciel qui tourne
-				ring.Color = RAINBOW
+				ring.Color = RunSummary.RAINBOW
 				ring.Parent = stroke
 				stroke.Color = Color3.new(1, 1, 1)
 				stroke.Thickness = 4 * thin
 				loop(ring, 2.5, { Rotation = 360 })
 			else
-				Cartoon.paint(chip, TIER_PAIRS[tier], true)
+				Cartoon.paint(chip, RunSummary.TIER_PAIRS[tier], true)
 				if tier <= 2 then
 					name.TextColor3 = Cartoon.WINDOW[1]
 					local s = name:FindFirstChildOfClass("UIStroke")

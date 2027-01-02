@@ -4,11 +4,12 @@
 -- Effet : ReplicatedStorage.Assets.Celebrations.<Theme> (thème de Workspace.Arena), une Attachment dont chaque
 -- ParticleEmitter est à l'arrêt et porte l'attribut EmitCount. Tout a disparu avant la vague suivante (3,2 s).
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
+local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 
 local WaveParty = { Place = "Match" } -- partie seulement (Shared/Bootstrap)
 
@@ -39,13 +40,30 @@ local function spot(side: number): CFrame?
 	return CFrame.lookAlong(at, Vector3.new(wall.X - center.X, 0, wall.Z - center.Z)) * CFrame.Angles(LEAN, 0, 0)
 end
 
-local function play()
+-- Une gerbe aux couleurs de l'arène `theme`, à cet endroit du monde (aussi Controllers/PortalTour).
+function WaveParty.spray(theme: string, at: CFrame)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local folder = assets and assets:FindFirstChild("Celebrations")
+	local template = folder and folder:FindFirstChild(theme)
+	if not (template and template:IsA("Attachment")) then
+		return
+	end
+	local spray = template:Clone()
+	spray.CFrame = at -- le Terrain est à l'origine : repère du monde
+	spray.Parent = workspace.Terrain
+	for _, emitter in spray:GetChildren() do
+		local count = emitter:GetAttribute("EmitCount")
+		if emitter:IsA("ParticleEmitter") and typeof(count) == "number" then
+			emitter:Emit(Quality.count(count))
+		end
+	end
+	Debris:AddItem(spray, LIFE)
+end
+
+local function play()
 	local arena = workspace:FindFirstChild("Arena")
 	local theme = arena and arena:GetAttribute("Theme")
-	local template = folder and typeof(theme) == "string" and folder:FindFirstChild(theme)
-	if not (template and template:IsA("Attachment")) then
+	if typeof(theme) ~= "string" then
 		return
 	end
 	for index, side in SIDES do
@@ -54,24 +72,17 @@ local function play()
 		end
 		local at = spot(side)
 		if at then
-			local spray = template:Clone()
-			spray.CFrame = at -- le Terrain est à l'origine : repère du monde
-			spray.Parent = workspace.Terrain
-			for _, emitter in spray:GetChildren() do
-				local count = emitter:GetAttribute("EmitCount")
-				if emitter:IsA("ParticleEmitter") and typeof(count) == "number" then
-					emitter:Emit(count)
-				end
-			end
-			Debris:AddItem(spray, LIFE)
+			WaveParty.spray(theme, at)
 		end
 	end
 end
 
+WaveParty.play = play -- aussi à la fin du tuto (Controllers/Tutorial)
+
 function WaveParty.start()
 	-- Images chargées d'avance : la première fête ne dure que 2 à 3 s.
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	task.spawn(ContentProvider.PreloadAsync, ContentProvider, { assets and assets:FindFirstChild("Celebrations") })
+	task.spawn(Images.load, { assets and assets:FindFirstChild("Celebrations") })
 	local last = ReplicatedStorage:GetAttribute("Phase")
 	ReplicatedStorage:GetAttributeChangedSignal("Phase"):Connect(function()
 		local phase = ReplicatedStorage:GetAttribute("Phase")

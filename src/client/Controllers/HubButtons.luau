@@ -1,11 +1,12 @@
 --!strict
--- Hub : menu de gauche. Quatre boutons l'un sous l'autre (PASS, MA CARTE, SHOP, SUCCÈS), puis deux petites tuiles
+-- Hub : menu de gauche. Cinq boutons l'un sous l'autre (PASS, MA CARTE, SHOP, SUCCÈS, INVITER), puis deux petites tuiles
 -- côte à côte (AIDE, TON AVIS), chacun avec son pictogramme. Le cadeau est à droite de PASS.
 -- Chaque fenêtre crée le sien : HubButtons.new(gui, "Shop", …).
 -- Pas de init/start : une boîte à outils, comme Controllers/Cartoon.
 -- Pictogrammes : une seule planche, faite par art/menu-hub/exporter.py.
 
 local Cartoon = require(script.Parent.Cartoon)
+local Juice = require(script.Parent.Juice)
 
 local HubButtons = {}
 
@@ -27,21 +28,39 @@ local ICONS = { -- même ordre que ORDRE dans exporter.py
 	"Star",
 }
 
+-- Leur mouvement (Juice.alive).
+local MOVES: { [string]: Juice.Move } = {
+	Pass = "Swing",
+	Profile = "Swing",
+	Shop = "Hop",
+	Achievements = "Beat",
+	Help = "Swing",
+	Feedback = "Hop",
+	Ball = "Hop",
+	Heart = "Beat",
+	Cards = "Swing",
+	Flame = "Flame",
+	Keys = "Hop",
+	Star = "Turn",
+}
+
 -- Tailles en part de la hauteur de l'écran.
 local WIDTH = 0.287
 local PILL = 0.087 -- hauteur d'un bouton
 local TILE = 0.113 -- hauteur d'une tuile
-local COMPACT = 1.22 -- téléphone en paysage : plus gros, pour le doigt
-local HEIGHT = 0.598 -- du haut de PASS au bas des tuiles
+local COMPACT = 1.15 -- téléphone en paysage : plus gros, pour le doigt
+local HEIGHT = 0.629 -- du haut de PASS au bas des tuiles
 type Slot = { y: number, right: boolean?, tile: boolean?, beside: boolean? } -- y : milieu du bouton, 0 = haut du menu
 local SLOTS: { [string]: Slot } = {
 	Pass = { y = 0.044 },
-	Gift = { y = 0.044, beside = true }, -- petit carré à droite de PASS ; son texte est un émoji
-	Profile = { y = 0.163 },
-	Shop = { y = 0.282 },
-	Achievements = { y = 0.401 },
-	Help = { y = 0.541, tile = true },
-	Feedback = { y = 0.541, tile = true, right = true },
+	Gift = { y = 0.044, beside = true }, -- petit carré à droite de PASS ; son dessin est posé par Controllers/GiftMenu
+	Profile = { y = 0.147 },
+	Group = { y = 0.147, beside = true }, -- sous le cadeau ; élargi par Controllers/GroupButton
+	Shop = { y = 0.25 },
+	Achievements = { y = 0.353 },
+	Invite = { y = 0.456 }, -- Controllers/InviteButton ; absent si Roblox refuse les invitations
+	Help = { y = 0.572, tile = true },
+	Feedback = { y = 0.572, tile = true, right = true },
 }
 
 -- Pictogramme de la planche, carré, à placer par celui qui l'appelle (taille en part de la hauteur du parent).
@@ -56,13 +75,22 @@ function HubButtons.icon(parent: Instance, name: string): ImageLabel
 	image.AnchorPoint = Vector2.new(0.5, 0.5)
 	image.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	image.Parent = parent
+	Juice.alive(image, MOVES[name])
 	return image
+end
+
+-- Titre d'une fenêtre, avec le pictogramme de son bouton ; `width` : jusqu'où il va, en part du bandeau.
+function HubButtons.title(header: Instance, name: string, text: string, width: number): TextLabel
+	local icon = HubButtons.icon(header, name)
+	icon.Position = UDim2.fromScale(0.05, 0.5)
+	icon.Size = UDim2.fromScale(1.12, 1.12)
+	return Cartoon.title(header, text, 0.095, width - 0.095)
 end
 
 function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoon.Pair, compact: boolean): TextButton
 	local at = SLOTS[slot]
 	local zoom = if compact then COMPACT else 1
-	local middle = if compact then 0.38 else 0.46 -- plus haut sur téléphone : le joystick est juste en dessous
+	local middle = if compact then 0.37 else 0.46 -- plus haut sur téléphone : le joystick est juste en dessous
 	-- Une ligne du menu, large comme un bouton ; une tuile n'en prend qu'un côté.
 	local line = Instance.new("Frame")
 	line.Name = slot
@@ -80,7 +108,8 @@ function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoo
 
 	if at.beside then
 		b.SizeConstraint = Enum.SizeConstraint.RelativeYY
-		b.Position = UDim2.fromScale(1.08, 0)
+		b.AnchorPoint = Vector2.new(0.5, 0.5) -- grossit autour de son milieu
+		b.Position = UDim2.fromScale(1.08 + PILL / WIDTH / 2, 0.5)
 		local emoji = b:FindFirstChild("Label") :: TextLabel
 		emoji.Size = UDim2.fromScale(0.9, 0.72)
 		return b
@@ -88,7 +117,7 @@ function HubButtons.new(gui: ScreenGui, slot: string, text: string, pair: Cartoo
 
 	local label = b:FindFirstChild("Label") :: TextLabel
 	label.Parent = nil
-	local icon = HubButtons.icon(b, slot)
+	local icon = HubButtons.icon(b, if slot == "Invite" then "Heart" else slot)
 	label.Parent = b -- après l'icône : le texte passe dessus
 	if at.tile then
 		icon.Position = UDim2.fromScale(0.5, 0.3)

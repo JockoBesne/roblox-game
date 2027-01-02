@@ -5,27 +5,33 @@
 -- esquives…), nouveautés (record, arène) et barre d'XP de Controllers/XPBar.
 -- « PLAY AGAIN » entre dans la file (remote PlayAgain), « Fermer » cache le panneau.
 
+local AvatarEditorService = game:GetService("AvatarEditorService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Cartoon = require(script.Parent.Cartoon)
+local Freeze = require(script.Parent.Freeze)
+local Juice = require(script.Parent.Juice)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local RunSummary = require(script.Parent.RunSummary)
 local XPBar = require(script.Parent.XPBar)
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 local HubRecap = { Place = "Hub" } -- hub seulement (Shared/Bootstrap)
 
 local count = RunSummary.count
+local askedFavorite = false
 
 local function show(run: any)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	local old = playerGui:FindFirstChild("HubRecap")
 	if old then
+		Freeze.freeStick(old)
 		old:Destroy()
 	end
 	local gui = Instance.new("ScreenGui")
@@ -37,8 +43,9 @@ local function show(run: any)
 	-- Fenêtre au centre : les coins bas restent libres (joystick et boutons sur téléphone).
 	local _, content, scale = RunSummary.window(gui, Texts.HubRecapTitle, Cartoon.YELLOW)
 	local compact = gui.AbsoluteSize.Y < 500 -- téléphone : barre plus haute, pour rester lisible
-	RunSummary.grid(content, run, 1, if compact then 0.52 else 0.56)
-	RunSummary.news(content, run, 2)
+	-- La grille rétrécit d'autant que les nouveautés et le « presque ! » prennent de place.
+	local lines = RunSummary.news(content, run, 2)
+	RunSummary.grid(content, run, 1, (if compact then 0.52 else 0.56) - 0.05 * lines)
 
 	-- Barre de niveau du joueur (la même qu'au hub), qui se remplit de l'XP de cette Coupe.
 	local xp = count(player:GetAttribute("XP"))
@@ -73,6 +80,7 @@ local function show(run: any)
 	local closed = false -- double clic : une seule fermeture, une seule entrée dans la file
 	local function close()
 		closed = true
+		Freeze.freeStick(gui)
 		local tween = TweenService:Create(scale, TweenInfo.new(0.15), { Scale = 0 })
 		tween.Completed:Connect(function()
 			gui:Destroy()
@@ -81,9 +89,22 @@ local function show(run: any)
 			end
 		end)
 		tween:Play()
+		-- Bon moment pour proposer les favoris : arène atteinte pour la première fois, ce qui n'arrive que quelques fois.
+		if not askedFavorite and run.NewArena then
+			askedFavorite = true
+			task.delay(1, function()
+				local ok, err = pcall(function()
+					AvatarEditorService:PromptSetFavorite(Config.Places.Hub, Enum.AvatarItemType.Asset, true)
+				end)
+				if not ok then
+					warn(`[HubRecap] favoris : {err}`)
+				end
+			end)
+		end
 	end
 	local again = Cartoon.button(row, "PlayAgain", Cartoon.upper(Texts.PlayAgain), Cartoon.GREEN, 30)
 	again.Size = UDim2.fromScale(0.48, 1)
+	Juice.shine(again, true)
 	again.Modal = true -- libère la souris (caméra libre, première personne) tant que le récap est là
 	again.Activated:Connect(function()
 		if closed then
@@ -100,6 +121,11 @@ local function show(run: any)
 		end
 	end)
 
+	-- Manette : pas plus tôt, un saut appuierait dessus ; « Fermer », pour qu'un saut ne lance pas une partie.
+	Freeze.select(closeButton, Config.Round.RecapGuard, function()
+		return not closed and gui.Parent ~= nil and not Freeze.held()
+	end)
+	Juice.say("UiOpen")
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()
 end

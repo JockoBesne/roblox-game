@@ -1,9 +1,10 @@
 --!strict
 -- Ouverture d'un coffre (issue #172) : affichage seulement. Le serveur a déjà tiré et enregistré l'objet, on le révèle.
 --   ChestOpening.play({ chest = "Epic", item = Catalog.byId.FrostAura, done = function() end })
--- En vente : Common, Rare et Epic seulement (Sold). Le coffre légendaire et le coffre mythique (l'Éclipse) ne s'achètent pas :
--- on ne les voit que si le coffre violet évolue, chacun avec sa scène. mythic = true mène au coffre mythique.
--- À lancer depuis le message du serveur, pas depuis Controllers/Shop : il est chargé ici, les deux se chargeraient en rond.
+-- S'achètent : Common, Rare, Epic (pièces) et Legendary (Robux), voir Sold. Le coffre mythique (l'Éclipse) ne s'achète pas : on
+-- ne le voit que si le coffre évolue. L'évolution en légendaire et en mythique a chacune sa scène.
+-- Lancé par le message ChestOpened du serveur (start), pas par Controllers/Shop : il est chargé ici, les deux se chargeraient
+-- en rond. Un mythique gagné par un autre joueur est annoncé dans le tchat (MythicFound).
 -- Deux ouvertures demandées à la fois : la deuxième attend la fin de la première.
 -- Le joueur frappe le coffre CINQ FOIS (TAPS). N'importe quel coffre peut donner un légendaire : c'est pendant ces appuis
 -- qu'on le découvre.
@@ -13,17 +14,17 @@
 --   Or → mythique : la lune passe devant ce soleil, tout s'éteint, puis l'or explose et le coffre noir apparaît.
 --   Au cinquième appui il s'ouvre, d'autant plus fort que l'objet est rare. À partir d'épique, tout s'éteint juste avant.
 -- - CATÉGORIE : la façon dont la carte sort (EXITS). Traînée : elle file d'un bord à l'autre ; aura : elle s'élève dans
---   sa lumière ; figure : double salto ; compteur : les paliers défilent puis elle s'écrase ; emote : elle rebondit.
+--   sa lumière ; figure : double salto ; emote : elle rebondit.
 -- Ensuite un appui pose la carte, le suivant ferme. Appuyer vite marche : les appuis en avance attendent leur tour.
 -- Tout est calculé à partir du temps (draw(t)) et de l'heure des appuis, sans Tween : passer une étape = avancer l'horloge.
 -- Sons (Config.Sounds.Chest) : notés à l'avance avec leur heure (cue), joués quand l'horloge y arrive.
 -- Textes (« TAP ! », rareté, nom de l'objet) : ils brillent et ondulent, plus fort avec la rareté (SHINES, ShinyText).
 -- Images : art/coffres (coffres.py puis images.py). Lumiere_* est blanche, teintée ici à la couleur du moment.
 
-local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TextChatService = game:GetService("TextChatService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
@@ -31,15 +32,22 @@ local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
 local ChestClimb = require(ReplicatedStorage.Shared.Util.ChestClimb)
 local Freeze = require(script.Parent.Freeze)
+local Images = require(script.Parent.Images)
+local ItemFilms = require(script.Parent.ItemFilms)
+local Net = require(ReplicatedStorage.Shared.Net)
 local ShinyText = require(script.Parent.ShinyText)
 local Shop = require(script.Parent.Shop)
 local Sounds = require(script.Parent.Sounds)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
-local ChestOpening = { Place = "Hub" }
+local ChestOpening = {
+	Place = "Hub",
+	-- Le coffre au sommet du parcours (Controllers/SkyChest) s'ouvre dans le décor : vrai s'il prend l'ouverture reçue.
+	takeOver = nil :: ((Opening) -> boolean)?,
+}
 
-export type Sold = "Common" | "Rare" | "Epic" -- les coffres qu'on peut acheter
-export type Opening = { chest: Sold, item: Catalog.Item, mythic: boolean?, done: (() -> ())? }
+export type Sold = "Common" | "Rare" | "Epic" | "Legendary" -- les coffres qu'on peut acheter
+export type Opening = { chest: Sold, item: Catalog.Item, done: (() -> ())?, opened: boolean? } -- opened : déjà ouvert ailleurs, la carte jaillit tout de suite
 type Look = { chest: string, light: string, size: number, base: number }
 
 -- Images d'art/coffres, publiées au nom du groupe.
@@ -76,6 +84,7 @@ local LOOKS: { Look } = {
 		base = 0.8,
 	},
 }
+local LONGEST_WAIT = 10 -- s : au-delà, l'ouverture part quand même (Controllers/Images redemande ce qui manque)
 local CORONA = "rbxassetid://140319658232366" -- couronne du soleil, blanche, teintée ici
 local CELL = 512 -- quatre poses par image : fermé, entrouvert, à moitié, ouvert
 local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- tache de lumière douce
@@ -104,7 +113,6 @@ local SHINES: { ShinyText.Look } = {
 		shake = 5,
 	},
 }
-local MYTHIC: Cartoon.Pair = { Color3.fromHex("ff4a45"), Color3.fromHex("7d0a1c") } -- carte d'un objet du coffre mythique
 
 -- Réglages, un par rang (commun → mythique). Durées en secondes, tailles en parts de la scène (carré au centre).
 local TAPS = ChestClimb.TAPS -- appuis pour ouvrir
@@ -130,6 +138,8 @@ local SHARDS = { -- éclats de l'ancien coffre quand il se transforme
 local RING = Vector2.new(0.05, 0.06) -- de la place du soleil au centre de l'anneau du coffre mythique
 -- Sol, bouche du coffre, place de la carte, place du soleil.
 local GROUND, MOUTH, HOME, SUN = 0.88, Vector2.new(0.5, 0.6), Vector2.new(0.5, 0.42), Vector2.new(0.5, 0.46)
+
+ChestOpening.LIGHTS, ChestOpening.SHINES = LIGHTS, SHINES -- pour Controllers/SkyChest
 
 local function part(t: number, from: number, to: number): number
 	return math.clamp((t - from) / (to - from), 0, 1)
@@ -178,15 +188,6 @@ local EXITS: { [Catalog.Category]: Exit } = {
 			return p, 0.2 + 0.8 * u, 720 * ease(u, Enum.EasingStyle.Sine), 0
 		end,
 	},
-	Counters = { -- les paliers défilent (COMBOS), puis la carte s'écrase à sa place
-		time = 1.25,
-		path = function(u: number): (Vector2, number, number, number)
-			if u < 0.72 then
-				return HOME, 0, 0, 0
-			end
-			return HOME, 3 - 2 * ease(part(u, 0.72, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.In), -8 * (1 - u), 0
-		end,
-	},
 	Emotes = { -- trois rebonds joyeux
 		time = 1.3,
 		path = function(u: number): (Vector2, number, number, number)
@@ -200,7 +201,6 @@ local EXITS: { [Catalog.Category]: Exit } = {
 		end,
 	},
 }
-local COMBOS = { "x1", "x5", "x10", "x25", "x50" }
 
 local function box(parent: Instance, name: string, z: number): Frame
 	local f = Instance.new("Frame")
@@ -257,12 +257,9 @@ local function itemCard(parent: Instance, item: Catalog.Item, pair: Cartoon.Pair
 	ring.Position, ring.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	Cartoon.corner(ring, UDim.new(0.5, 0))
 	Cartoon.outline(ring, 4, pair[1])
-	local photo = Shop.IMAGES[item.id]
-	if photo then -- par-dessus l'anneau, qui ne se voit que si elle ne se charge pas
-		local image = picture(art, "Photo", photo, 2)
-		image.ScaleType = Enum.ScaleType.Crop
-		image.Position, image.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
-		Cartoon.corner(image, UDim.new(0.07, 0))
+	local film = ItemFilms.show(art, item.id, UDim.new(0.07, 0))
+	if film then -- par-dessus l'anneau, qui ne se voit que tant qu'il n'est pas chargé
+		film.ZIndex = 2
 	end
 	local name = Cartoon.label(card, "Name", Cartoon.upper(item.name), 40, nil, 3)
 	name.Position, name.Size = UDim2.fromScale(0.06, 0.74), UDim2.fromScale(0.88, 0.16)
@@ -283,7 +280,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 	end
 	local player = game:GetService("Players").LocalPlayer
 	local item = opening.item
-	local rank = if opening.mythic then 5 else table.find(Catalog.rarities, item.rarity) or 1
+	local rank = table.find(Catalog.rarities, item.rarity) or 1
 	local bought = table.find(Catalog.rarities, opening.chest :: Catalog.Rarity) or 1
 	local exit = EXITS[item.category] or EXITS["Auras" :: Catalog.Category] -- nouvelle catégorie pas encore prévue ici
 	local rng = Random.new()
@@ -451,7 +448,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			0.2 * (1 - 0.6 * u)
 	end)
 	-- Le nom de la rareté, lettre par lettre.
-	local rarity = if opening.mythic then Texts.ChestMythic else Texts.ShopRarities[item.rarity]
+	local rarity = Texts.ShopRarities[item.rarity]
 	local title = ShinyText.word(stage, "Title", rarity .. Texts.TitleMark, 14)
 	title.frame.Position, title.frame.Rotation = UDim2.fromScale(0.5, 0.1), -3
 	local titleSize = (0.5 + 0.09 * rank) * math.min(0.17, 1 / ShinyText.ratio(title)) -- hauteur des lettres, en part de la scène
@@ -572,7 +569,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		return if changed then swap + 0.4 else 0.2
 	end
 
-	-- La carte, ses images rémanentes (traînées), les paliers (compteurs), le nom de la rareté.
+	-- La carte, ses images rémanentes (traînées), le nom de la rareté.
 	local ghosts: { Frame } = {}
 	for i = 1, if item.category == "Trails" then 6 else 0 do
 		local ghost = box(stage, "Ghost", 11 - i // 4)
@@ -580,20 +577,34 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		Cartoon.corner(ghost, UDim.new(0.08, 0))
 		ghosts[i] = ghost
 	end
-	local card, cardScale, itemName = itemCard(stage, item, if opening.mythic then MYTHIC else Shop.RARITY[item.rarity])
-	local loaded = false -- le coffre acheté est prêt à tomber
-	task.spawn(function() -- cachés, les autres ne se chargeraient qu'au moment d'apparaître
-		ContentProvider:PreloadAsync({ skins[bought].holder })
-		loaded = true
-		local images: { Instance } = { corona, card }
-		for _, skin in skins do
-			table.insert(images, skin.holder)
+	local card, cardScale, itemName = itemCard(stage, item, Shop.RARITY[item.rarity])
+	-- Roblox ne prépare pas une image cachée. Chacune est donc aussi affichée en un point, sous le voile, pendant toute
+	-- l'ouverture : le coffre ne tombe que lorsque toutes sont prêtes (celui acheté, ceux qu'il devient, la couronne, l'objet).
+	local warm: { ImageLabel } = {}
+	local function keepReady(image: string)
+		local dot = picture(gui, "Ready", image, 0)
+		dot.AnchorPoint, dot.Size = Vector2.zero, UDim2.fromOffset(1, 1)
+		table.insert(warm, dot)
+	end
+	for _, skin in skins do
+		keepReady(skin.look.chest)
+		keepReady(skin.look.light)
+	end
+	if rank >= 4 then
+		keepReady(CORONA)
+	end
+	local poster = card:FindFirstChild("Poster", true)
+	if poster and poster:IsA("ImageLabel") and poster.Image ~= "" then
+		keepReady(poster.Image)
+	end
+	local function loaded(): boolean
+		for _, dot in warm do
+			if not dot.IsLoaded then
+				return false
+			end
 		end
-		ContentProvider:PreloadAsync(images)
-	end)
-	local combo = Cartoon.label(stage, "Combo", "", 200, LIGHTS[rank]:Lerp(WHITE, 0.3), 6)
-	combo.AnchorPoint, combo.Position, combo.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(HOME.X, HOME.Y), 12
-	combo.Visible = false
+		return true
+	end
 	local itemBand = ShinyText.gleam(itemName)
 	local titleGlow = picture(stage, "TitleGlow", GLOW, 13)
 	titleGlow.Position = title.frame.Position
@@ -700,7 +711,7 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			end
 		end
 		for rankOf, skin in skins do
-			skin.holder.Visible = rankOf == shown
+			skin.holder.Visible = rankOf == shown and not opening.opened
 		end
 		local chest, body, light = skins[shown].holder, skins[shown].body, skins[shown].light
 		local size = skins[shown].look.size * (1 - 0.3 * away)
@@ -826,15 +837,6 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 			ghost.Size = UDim2.fromScale(0.4 * gs, 0.46 * gs)
 			ghost.BackgroundTransparency = 0.35 + i * 0.09
 		end
-		if item.category == "Counters" then
-			local count = u / 0.72 * #COMBOS
-			local pop = 0.16 + 0.035 * math.floor(count) + 0.08 * (1 - ease(count % 1, Enum.EasingStyle.Quad))
-			combo.Visible = u > 0 and u < 0.78
-			local step = math.min(math.floor(count) + 1, #COMBOS)
-			combo.Text = COMBOS[step]
-			combo.TextColor3 = LIGHTS[math.min(step, rank)]:Lerp(WHITE, 0.3 + 0.5 * (1 - count % 1)) -- monte jusqu'à la rareté
-			combo.Size = UDim2.fromScale(pop * 2, pop)
-		end
 		-- Textes.
 		local px = stage.AbsoluteSize.X
 		itemName.TextColor3 = WHITE:Lerp(ShinyText.tint(SHINES[rank].colors, t * 0.35), 0.45)
@@ -882,7 +884,19 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 	end
 	veil.Activated:Connect(advance)
-	draw(0)
+	if opening.opened then
+		for _ = 1, TAPS do
+			hit(0)
+		end
+		clock = openAt + 0.02
+		for i = #cues, 1, -1 do
+			if cues[i].at < clock then
+				table.remove(cues, i)
+			end
+		end
+	end
+	local first = clock
+	draw(clock)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	current = gui
 	-- Manette : A va au bouton sélectionné, même caché derrière. Sans ça, il rachèterait un coffre dans la boutique.
@@ -908,11 +922,16 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 	end
 	local waited = 0
+	local dots = Cartoon.label(stage, "Loading", "", 60, nil, 4) -- réseau lent : on voit que ça arrive
+	dots.AnchorPoint, dots.ZIndex = Vector2.new(0.5, 0.5), 14
+	dots.Position, dots.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.3, 0.1)
 	loop = RunService.RenderStepped:Connect(function(dt)
-		if clock == 0 and not loaded and waited < 2 then -- réseau lent : le coffre ne tombe pas sans son image
+		if clock == first and waited < LONGEST_WAIT and not loaded() then -- le coffre ne tombe pas sans ses images
 			waited += dt
+			dots.Text = if waited > 0.4 then string.rep(".", 1 + math.floor(waited * 3) % 3) else ""
 			return
 		end
+		dots.Visible = false
 		clock += math.min(dt, 1 / 15) -- une saccade ne saute pas un moment
 		if queued > 0 and clock >= ready then
 			queued -= 1
@@ -936,6 +955,38 @@ function ChestOpening.play(opening: Opening): (((number) -> ())?, ((number) -> n
 		end
 	end)
 	return draw, hit, cues -- pour contrôler l'animation image par image, et ses sons
+end
+
+function ChestOpening.start()
+	task.spawn(function() -- dès l'arrivée au hub : prêtes bien avant le premier achat
+		local images = { CORONA }
+		for _, look in LOOKS do
+			table.insert(images, look.chest)
+			table.insert(images, look.light)
+		end
+		Images.load(images)
+	end)
+	Net.onClient("ChestOpened", function(id: string, rarity: Catalog.Rarity, itemId: string, coins: number)
+		local chest = Catalog.chestById[id]
+		if chest then
+			local refund: Catalog.Item =
+				{ id = "", name = Texts.ChestRefund:format(coins), category = "Auras", rarity = rarity, price = 0 }
+			local opening = { chest = chest.rarity :: any, item = Catalog.byId[itemId] or refund }
+			if not (ChestOpening.takeOver and ChestOpening.takeOver(opening)) then
+				ChestOpening.play(opening)
+			end
+		end
+	end)
+	Net.onClient("MythicFound", function(name: string, itemId: string)
+		local item = Catalog.byId[itemId]
+		local channels = TextChatService:FindFirstChild("TextChannels")
+		local general = channels and channels:FindFirstChild("RBXGeneral")
+		if item and general and general:IsA("TextChannel") then
+			general:DisplaySystemMessage(
+				`<font color="#ff4a45">{Texts.ChestMythicFound:format(name, item.name)}</font>`
+			)
+		end
+	end)
 end
 
 return ChestOpening

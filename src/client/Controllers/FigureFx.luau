@@ -11,7 +11,6 @@
 -- Téléphone : les images rémanentes (copies du corps, l'effet le plus lourd) pour son propre personnage, et pour au plus
 -- MAX_OTHER_GHOSTS autres joueurs proches. Tout le reste est éphémère (Debris), sans collision ni requête.
 
-local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +18,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Animations = require(script.Parent.Animations)
+local Images = require(script.Parent.Images)
+local Quality = require(script.Parent.Quality)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Equipped = require(ReplicatedStorage.Shared.Util.Equipped)
 
@@ -32,6 +33,7 @@ local OTHER_GHOST_STEP = 1 / 8 -- secondes entre deux images rémanentes d'un au
 local STYLE_FADE = 1.5 -- secondes gardées après la figure pour les effets d'un style (le plus long dure 1,25 s)
 local OWN_HERO_OPACITY = 0.3 -- opacité du grand final sur son propre écran : on doit voir les balles à travers
 local SHADOW_FADE = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local SHEATHE = TweenInfo.new(0.2) -- l'arme disparaît de la main
 local GHOST_HOLD = 0.06 -- secondes où la silhouette reste figée avant de s'effacer
 local GHOST_FADE = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 
@@ -245,6 +247,7 @@ end
 type Dressing = {
 	burst: (moment: string, wait: number?) -> (),
 	air: (on: boolean) -> (),
+	sheathe: () -> (),
 	finish: () -> (),
 	hasTrail: boolean,
 }
@@ -283,6 +286,7 @@ local function dress(
 	local points: { Attachment } = {}
 	local ribbons: { any } = {} -- Trail ou Beam
 	local shadow: Highlight? = nil -- silhouette du corps en vol
+	local weapons: { BasePart } = {} -- tenues du Saut au Releve ; leur CFrame est leur place dans la main
 	local hasTrail = false
 	for _, child in copy:GetChildren() do
 		local only = child:GetAttribute("Figure")
@@ -300,6 +304,17 @@ local function dress(
 			table.insert(points, child)
 			if own and child.Name == "Hero" then
 				fadeHero(child)
+			end
+		elseif child:IsA("BasePart") then
+			local part = child:GetAttribute("Part")
+			local hand = if typeof(part) == "string" then bodyPart(character, part) else nil
+			if hand then
+				local weld = Instance.new("Weld")
+				weld.Part0, weld.Part1, weld.C0 = hand, child, child.CFrame
+				weld.Parent = child
+				table.insert(weapons, child)
+			else
+				child:Destroy() -- sans main pour la tenir, elle tomberait dans le décor
 			end
 		elseif child:IsA("Trail") or child:IsA("Beam") then
 			hasTrail = hasTrail or child:IsA("Trail")
@@ -330,7 +345,7 @@ local function dress(
 				anchor.CFrame = CFrame.lookAt(ground, ground + Vector3.new(look.X, 0, look.Z))
 			end
 			each(moment, function(emitter)
-				local count = (emitter:GetAttribute("EmitCount") :: any) or 0
+				local count = Quality.count((emitter:GetAttribute("EmitCount") :: any) or 0, character)
 				local delay = ((emitter:GetAttribute("EmitDelay") :: any) or 0) + (wait or 0)
 				if delay > 0 then
 					task.delay(delay, emitter.Emit, emitter, count)
@@ -342,6 +357,11 @@ local function dress(
 		air = function(on)
 			for _, ribbon in ribbons do
 				ribbon.Enabled = on
+			end
+			if on then
+				for _, weapon in weapons do
+					weapon.Transparency = 0
+				end
 			end
 			local body = shadow
 			if body and on then
@@ -356,6 +376,11 @@ local function dress(
 			each("Along", function(emitter)
 				emitter.Enabled = on
 			end)
+		end,
+		sheathe = function()
+			for _, weapon in weapons do
+				TweenService:Create(weapon, SHEATHE, { Transparency = 1 }):Play()
+			end
 		end,
 		finish = function() -- on laisse les dernières particules finir leur vie
 			Debris:AddItem(copy, STYLE_FADE)
@@ -394,13 +419,21 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local own = character == player.Character
 	local camera = workspace.CurrentCamera
 	-- Images rémanentes (l'effet le plus lourd) : toujours pour soi, et pour au plus MAX_OTHER_GHOSTS autres
-	-- joueurs proches à la fois, avec un pas plus large.
-	local ghostsAllowed = own
-		or (
-			otherGhosts < MAX_OTHER_GHOSTS
-			and camera ~= nil
-			-- L'aperçu de la boutique est filmé de loin sur un grand écran.
-			and (character.Name == "CosmeticDemo" or (camera.CFrame.Position - root.Position).Magnitude < GHOST_RANGE)
+	-- joueurs proches à la fois, avec un pas plus large. NoGhosts : le style n'en veut pas.
+	local model = styleModel(style)
+	local ghostsAllowed = not (model and model:GetAttribute("NoGhosts"))
+		and (
+			own
+			or (
+				otherGhosts < MAX_OTHER_GHOSTS
+				and not Quality.spares(character)
+				and camera ~= nil
+				-- L'aperçu de la boutique est filmé de loin sur un grand écran.
+				and (
+					character.Name == "CosmeticDemo"
+					or (camera.CFrame.Position - root.Position).Magnitude < GHOST_RANGE
+				)
+			)
 		)
 	if ghostsAllowed and not own then
 		otherGhosts += 1
@@ -415,7 +448,6 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 	local footHigh, footLow = 2.5, 0.45 -- « pouf » : pied passé au-dessus de footHigh puis revenu sous footLow
 	local footPoufs = figure ~= "JumpOverCourt"
 
-	local model = styleModel(style)
 	local dressing = if model then dress(character, root, humanoid, model, figure, own) else nil
 	local color: Color3 = (model and model:GetAttribute("Color") :: any) or COLOR
 	local ghostColor: Color3 = (model and model:GetAttribute("GhostColor") :: any) or GHOST_COLOR
@@ -518,6 +550,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 			down = true
 			hero()
 		end)
+		on("Releve", dressing.sheathe)
 		table.insert(connections, owner:GetAttributeChangedSignal("Combo"):Connect(hero))
 		table.insert(
 			connections,
@@ -550,6 +583,7 @@ local function play(character: Model, figure: Figure, track: AnimationTrack, sty
 		setRibbons(false)
 		if dressing then
 			dressing.air(false)
+			dressing.sheathe()
 			dressing.finish()
 		end
 		for _, trail in ribbons do
@@ -655,7 +689,7 @@ local watched: { [Player]: { RBXScriptConnection } } = {}
 local function preload(target: Player)
 	local model = styleModel(Equipped.decode(target:GetAttribute("Equipped")).Figures)
 	if model then
-		ContentProvider:PreloadAsync({ model })
+		Images.load({ model })
 	end
 end
 

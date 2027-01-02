@@ -2,8 +2,9 @@
 -- Retour au hub depuis une partie (#130). Dans une copie locale de Studio, le départ échoue (Server/Travel) : le joueur reste.
 -- - « Rejouer » (remote Replay, sans argument) : un joueur éliminé ou en tribune retourne au hub, directement dans
 --   la file d'attente (données de téléportation { queue = true }, lues par Systems/Queue du hub).
+-- - « HUB » du récap (remote LeaveMatch, #387) : pour les mêmes joueurs que « Rejouer », mais sans la file.
 -- - Fin de Coupe : après le récap (EndDuration, VictoryEndDuration si la vague 25 est survécue), tout le monde retourne au hub. End est la dernière étape de Round.
--- - Entraînement (#224) : « Rejouer » relance sur place une fois la partie finie ; LeaveTraining (bouton HUB) repart au
+-- - Entraînement (#224) : « Rejouer » relance sur place une fois la partie finie ; LeaveMatch (bouton HUB) repart au
 --   hub à tout moment ; sans clic après une défaite, retour au bout de Config.Training.EndDuration.
 -- - Entraînement demandé mais ticket illisible : retour au hub avec { failed = true }, au lieu d'une Coupe normale.
 -- - Serveur de partie non réservé (quelqu'un a rejoint la place de partie directement) : renvoyé au hub.
@@ -63,6 +64,12 @@ local function checkTraining(player: Player)
 	end
 end
 
+-- Éliminé ou spectateur, ou n'importe qui en fin de Coupe (un retour raté doit pouvoir se refaire).
+local function isOut(player: Player): boolean
+	local phase = Round.getState().phase
+	return phase == "End" or (phase ~= "Lobby" and not Round.isPlaying(player))
+end
+
 function HubReturn.init()
 	Net.on("Replay", Check.none, function(player)
 		if Round.isTraining() then
@@ -71,16 +78,14 @@ function HubReturn.init()
 			end
 			return
 		end
-		local phase = Round.getState().phase
-		-- Éliminé ou spectateur, ou n'importe qui en fin de Coupe (un retour raté doit pouvoir se refaire).
-		if phase == "End" or (phase ~= "Lobby" and not Round.isPlaying(player)) then
+		if isOut(player) then
 			toHub({ player }, true, "Rejouer")
 		end
 	end, { rate = 1, burst = 2 })
 
-	Net.on("LeaveTraining", Check.none, function(player)
-		if Round.isTraining() then
-			toHub({ player }, false, "fin de l'entraînement")
+	Net.on("LeaveMatch", Check.none, function(player)
+		if Round.isTraining() or isOut(player) then
+			toHub({ player }, false, "bouton HUB")
 		end
 	end, { rate = 1, burst = 2 })
 
@@ -117,10 +122,16 @@ function HubReturn.init()
 	Travel.onFailed(function(player)
 		leaving[player] = nil
 		player:SetAttribute("ReplayFailedAt", workspace:GetServerTimeNow())
-		if Round.isCancelled() then -- pas de bouton pour réessayer : on le fait pour lui
+		local cancelled = Round.isCancelled()
+		if cancelled or isPublicServer() then -- pas de bouton pour réessayer : on le fait pour lui
 			task.delay(RETRY_DELAY, function()
 				if player.Parent == Players then
-					toHub({ player }, false, "entraînement introuvable", true)
+					toHub(
+						{ player },
+						false,
+						if cancelled then "entraînement introuvable" else "serveur de partie public",
+						cancelled
+					)
 				end
 			end)
 		end
