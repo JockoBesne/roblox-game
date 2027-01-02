@@ -121,8 +121,8 @@ local function show(run: any)
 		end
 	end)
 
-	-- Manette : pas plus tôt, un saut appuierait dessus.
-	Freeze.select(row, Config.Round.RecapGuard, function()
+	-- Manette : pas plus tôt, un saut appuierait dessus ; « Fermer », pour qu'un saut ne lance pas une partie.
+	Freeze.select(closeButton, Config.Round.RecapGuard, function()
 		return not closed and gui.Parent ~= nil and not Freeze.held()
 	end)
 	Juice.say("UiOpen")

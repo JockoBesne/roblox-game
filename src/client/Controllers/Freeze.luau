@@ -128,7 +128,11 @@ function Freeze.select(gui: GuiObject, delay: number, still: () -> boolean)
 			and not GamepadService.GamepadCursorEnabled -- son curseur suffit
 			and not (chosen and chosen:IsDescendantOf(gui))
 		then
-			GuiService:Select(gui)
+			if gui:IsA("GuiButton") then
+				GuiService.SelectedObject = gui
+			else
+				GuiService:Select(gui)
+			end
 		end
 	end)
 end

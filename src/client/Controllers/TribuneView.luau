@@ -2,12 +2,14 @@
 -- Partie : boutons des Tribunes (issue #248) en bas de l'écran, pour qui ne joue plus : tirer sa balle, la lancer
 -- (Controllers/TribuneThrow), pronostiquer le gagnant. Le serveur (Systems/Tribune) décide de tout.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Recap = require(script.Parent.Recap)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -87,8 +89,9 @@ function TribuneView.start()
 		draw.Visible = wave and not drawn
 		throw.Visible = wave and kind ~= ""
 		help.Visible = throw.Visible
-		help.Text = (if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "R2 : " else "")
-			.. Texts.TribuneHelp
+		local key = if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "R2 : " else ""
+		help.Text = key .. Texts.TribuneHelp
+		Cartoon.setText(draw, key .. Cartoon.upper(Texts.TribuneDraw))
 		empty.Visible = wave and drawn and kind == ""
 		if kind ~= "" then
 			local rarity = tostring(player:GetAttribute("BallRarity"))
@@ -148,9 +151,16 @@ function TribuneView.start()
 		end
 	end
 
-	draw.Activated:Connect(function()
+	local function drawBall()
 		draw.Visible = false
 		Net.fireServer("DrawBall")
+	end
+	draw.Activated:Connect(drawBall)
+	UserInputService.InputBegan:Connect(function(input)
+		local free = draw.Visible and not Freeze.held() and not GuiService.MenuIsOpen
+		if input.KeyCode == Enum.KeyCode.ButtonR2 and free then
+			drawBall()
+		end
 	end)
 	predict.Activated:Connect(function()
 		list.Visible = not list.Visible

@@ -4,6 +4,7 @@
 -- Controllers/TribuneView branche son bouton « Lancer » sur TribuneThrow.wire ; sur PC on peut aussi maintenir le
 -- clic sur le terrain ; à la manette, maintenir R2 et viser avec la caméra (milieu de l'écran).
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -180,7 +181,12 @@ local function drawAim()
 		return
 	end
 	if aiming and aiming.KeyCode == Enum.KeyCode.ButtonR2 then
-		aimScreen = workspace.CurrentCamera.ViewportSize / 2
+		if Freeze.held() or GuiService.MenuIsOpen then -- un menu s'ouvre pendant la visée : annulée
+			aiming = nil
+			hideAim()
+			return
+		end
+		aimScreen = workspace.CurrentCamera.ViewportSize / 2 - GuiService:GetGuiInset()
 	end
 	local at = floorPoint(aimScreen) or aimAt
 	aimAt = at
@@ -297,7 +303,7 @@ function TribuneThrow.start()
 	Net.onClient("TribuneThrown", onThrown)
 	UserInputService.InputBegan:Connect(function(input, processed)
 		local click = input.UserInputType == Enum.UserInputType.MouseButton1 and not processed
-		if click or (input.KeyCode == Enum.KeyCode.ButtonR2 and not Freeze.held()) then
+		if click or (input.KeyCode == Enum.KeyCode.ButtonR2 and not Freeze.held() and not GuiService.MenuIsOpen) then
 			begin(input, nil)
 		end
 	end)
