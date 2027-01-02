@@ -24,6 +24,11 @@ local updates: { Update } = {
 			{ id = "Music", kind = "New", description = "Every arena has its own music" },
 			{ id = "Mascot", kind = "New", description = "A giant mascot celebrates every wave in the Stadium" },
 			{ id = "AfkXp", kind = "Better", description = "Double XP in AFK FARM, in all five arenas" },
+			{
+				id = "GoldPerks",
+				kind = "New",
+				description = "Gold Pass: +20% XP in every match and double XP in AFK FARM",
+			},
 			{ id = "Volume", kind = "Better", description = "One volume slider per sound family" },
 			{ id = "Gamepad", kind = "Fixed", description = "Gamepad: you can move right after picking a card" },
 			{ id = "Previews", kind = "Fixed", description = "Shop previews always load" },

@@ -5,6 +5,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Pass = require(ReplicatedStorage.Shared.Pass)
+local PassRules = require(script.Parent.Parent.Pass.PassRules)
 
 export type Kind = "Play" | "Afk"
 export type Data = {
@@ -66,13 +68,19 @@ function TrainingRules.spend(training: Data, kind: Kind, today: number): boolean
 	return true
 end
 
--- Arène libre : verse l'XP de Config.Training.StepSeconds secondes. Renvoie l'XP ajoutée, 0 une fois la limite atteinte.
-function TrainingRules.afk(data: { XP: number, Coins: number, Training: Data }, theme: string, today: number): number
+-- Arène libre : verse l'XP de Config.Training.StepSeconds secondes, multipliée avec le passe Or (Pass.perks.Afk).
+-- Renvoie l'XP ajoutée, 0 une fois la limite atteinte.
+function TrainingRules.afk(
+	data: { XP: number, Coins: number, Training: Data, Pass: Pass.State },
+	theme: string,
+	today: number
+): number
 	local rate = Config.Training.AfkPerMinute[theme]
 	if not rate or not TrainingRules.spend(data.Training, "Afk", today) then
 		return 0
 	end
 	local xp = math.floor(rate * Config.Training.StepSeconds / 60)
+		* (if PassRules.gold(data) then Pass.perks.Afk else 1)
 	Level.gain(data, xp)
 	return xp
 end

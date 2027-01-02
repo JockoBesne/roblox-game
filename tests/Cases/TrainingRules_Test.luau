@@ -3,6 +3,7 @@ return function(t)
 	local Systems = game:GetService("ServerScriptService").Server.Systems
 	local PlayerDataRules = require(Systems.PlayerData.PlayerDataRules)
 	local TrainingRules = require(Systems.Training.TrainingRules)
+	local Pass = require(game:GetService("ReplicatedStorage").Shared.Pass)
 	local expect = t.expect
 
 	t.test("AFK : un versement de 30 s donne la moitié de l'XP par minute de l'arène", function()
@@ -13,6 +14,21 @@ return function(t)
 			expect.equal(data.XP, xp)
 		end
 	end)
+
+	t.test(
+		"passe Or : XP AFK doublée, même limite du jour ; plus rien avec le passe d'une ancienne saison",
+		function()
+			local data = PlayerDataRules.template()
+			data.Pass.Season, data.Pass.Gold = Pass.season, true
+			for _ = 1, 120 do
+				expect.equal(TrainingRules.afk(data, "Inferno", 10), 5000)
+			end
+			expect.equal(TrainingRules.afk(data, "Inferno", 10), 0)
+			expect.equal(data.XP, 600000)
+			data.Pass.Season = Pass.season - 1
+			expect.equal(TrainingRules.afk(data, "Inferno", 11), 2500)
+		end
+	)
 
 	t.test("60 min par jour et par activité, puis plus rien jusqu'au lendemain", function()
 		local data = PlayerDataRules.template()
