@@ -625,6 +625,7 @@ return {
 		Gold = "GOLD",
 		GoldPass = "GOLD PASS",
 		GoldOwned = "GOLD PASS ACTIVE",
+		PerkAfk = "AFK FARM: XP x%d", -- avantage du passe Or, à côté de « +20% XP » (Invite.Bonus)
 		Confirm = "CONFIRM?", -- 2e appui : l'achat part
 		NotEnough = "NOT ENOUGH COINS",
 		Claim = "CLAIM",

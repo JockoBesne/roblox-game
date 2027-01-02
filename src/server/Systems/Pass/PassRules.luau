@@ -28,6 +28,12 @@ function PassRules.refresh(data: Data): boolean
 	return true
 end
 
+-- Passe Or de la saison en cours : ses avantages (Pass.perks) comptent. Vérifie la saison : en partie, refresh n'est
+-- pas passé.
+function PassRules.gold(data: { Pass: Pass.State }): boolean
+	return data.Pass.Gold and data.Pass.Season >= Pass.season
+end
+
 -- Étoiles gagnées (défi récupéré, Coupe finie) ; rien après la fin de la saison.
 function PassRules.addStars(data: Data, amount: number, today: number)
 	PassRules.refresh(data)

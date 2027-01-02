@@ -60,6 +60,7 @@ export type BallKind = "Normal" | "Rolling" | "Fast" | "Big" | "Bounce"
 --                                    ExerciseBoost (number : répétitions données par des pubs) ; Systems/ExerciseAd.
 --   Hub et partie, sur chaque Player : CoinPass (boolean : a le game pass « Pièces x2 », Systems/Purchases),
 --                                    FriendBoost (boolean : un ami sur le serveur, +10 % d'XP, Systems/Friends),
+--                                    GoldPass (boolean : passe Or de la saison, donc Pass.perks ; Systems/PlayerData),
 --                                    FirstSeen (number : première visite, os.time),
 --                                    Tutorial (number : 0 = à faire, 1 = fait ou passé, 2 = première partie lancée,
 --                                    3 = portails expliqués),
