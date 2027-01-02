@@ -224,7 +224,7 @@ function GiftMenu.start()
 		if visible then
 			release = Freeze.hold("GiftOpen", function()
 				setOpen(false)
-			end)
+			end, window)
 			redraw()
 			local cells: { GuiObject } = {}
 			for i, day in days do

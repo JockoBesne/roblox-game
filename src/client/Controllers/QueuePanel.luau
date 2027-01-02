@@ -402,6 +402,7 @@ function QueuePanel.new(gui: ScreenGui, onLeave: () -> ()): Panel
 	local queue: { Player } = {} -- joueurs de ce hub dans la file, dans leur ordre d'arrivée ; moi d'abord
 	local me = Players.LocalPlayer
 	local lastSecond, ready = -1, false
+	local full = 0 -- secondes restantes à l'entrée : l'anneau part plein, quelle que soit la durée de la file
 	local wanted = false
 
 	-- Vortex, filet et places vides : à chaque image, seulement quand le panneau se voit.
@@ -445,7 +446,7 @@ function QueuePanel.new(gui: ScreenGui, onLeave: () -> ()): Panel
 		for _, place in places do
 			fill(place, "")
 		end
-		ready, lastSecond = false, -1
+		ready, lastSecond, full = false, -1, 0
 		title.Text = T.Searching
 		title.TextColor3 = WHITE
 		list, at = facts(), 0
@@ -499,7 +500,8 @@ function QueuePanel.new(gui: ScreenGui, onLeave: () -> ()): Panel
 
 		local second = math.max(0, math.ceil(left))
 		local soon = left <= SOON
-		setRing(left / Config.Queue.Duration)
+		full = math.max(full, left, 0.1)
+		setRing(left / full)
 		if second ~= lastSecond then
 			lastSecond = second
 			seconds.Text = tostring(second)

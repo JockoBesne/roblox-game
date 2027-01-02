@@ -200,6 +200,7 @@ end
 function Cartoon.button(parent: Instance, name: string, value: string, pair: Pair, maxSize: number?): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
+	b.SelectionOrder = if name == "Close" then 1 else 0 -- manette : la croix n'est pas le premier choix
 	b.Text = ""
 	b.BorderSizePixel = 0
 	b.Parent = parent

@@ -288,8 +288,8 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
 - **Portail « PLAY NOW »** dans le décor plutôt qu'un bouton : le joueur choisit quand il part, on ne le téléporte
   jamais contre son gré.
 - **File d'attente de 6 s** (décision de Paul, 02/01/2027 ; 20 s avant), et **3 s pour la toute première Coupe** d'un
-  nouveau joueur, sauf si une file est déjà ouverte ou qu'un ami est sur son serveur : on continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à
-  l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
+  nouveau joueur, sauf si une file est déjà ouverte. **12 s quand un ami est sur le même serveur**, pour partir
+  ensemble. On continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
   réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran (30/12/2026) : un
   tourbillon à l'entrée, puis un panneau avec les 12 places, le compte à rebours et des infos qui changent (prochain but,

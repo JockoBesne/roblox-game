@@ -149,7 +149,8 @@ return {
 
 	-- File d'attente du hub (#130, GAME.md section 4) : départ au bout de Duration s, ou tout de suite à MaxPlayers.
 	-- FirstDuration : première Coupe d'un nouveau joueur, presque sans attente (Systems/Queue).
-	Queue = { Duration = 6, FirstDuration = 3, MaxPlayers = 12 },
+	-- FriendDuration : file ouverte par un joueur dont un ami est sur le serveur, pour que l'ami ait le temps d'entrer.
+	Queue = { Duration = 6, FirstDuration = 3, FriendDuration = 12, MaxPlayers = 12 },
 
 	-- Caméra du joueur (Controllers/Camera) : zoom jusqu'à la première personne, champ de vision qui suit la vitesse.
 	Camera = {

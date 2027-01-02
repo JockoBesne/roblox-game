@@ -33,6 +33,12 @@ return function(t)
 		expect.falsy(Ticket.open(seul, 0))
 	end)
 
+	t.test("file entre amis : plus longue, l'ami peut encore entrer, l'heure de départ ne bouge pas", function()
+		local a = Ticket.join(nil, 0, "A", q.FriendDuration)
+		local b = Ticket.join(a, q.Duration, "B", q.FriendDuration) -- la file normale serait déjà partie
+		expect.deepEqual(b, { id = "A", endsAt = q.FriendDuration, count = 2, prev = nil })
+	end)
+
 	t.test("plein : départ tout de suite, le suivant ouvre un ticket neuf", function()
 		local s = nil
 		for _ = 1, q.MaxPlayers do

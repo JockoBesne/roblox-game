@@ -2,8 +2,8 @@
 -- Boutons tactiles : saut (celui de Roblox), dash et figure (ContextActionService). Placés à partir du bouton de saut,
 -- en multiples de sa taille : il change de taille et de place selon l'écran (70 px sur petit téléphone, 120 sur
 -- tablette), une position fixe en pixels finissait par le recouvrir.
--- Le joueur peut les déplacer (menu Réglages sur téléphone, TouchButtons.edit) : Settings.Touch garde le décalage de
--- chaque bouton, dans la même unité.
+-- Le joueur peut les déplacer et changer leur taille (menu Réglages sur téléphone, TouchButtons.edit) : Settings.Touch
+-- garde le décalage de chaque bouton, dans la même unité, et sa taille (1 : celle d'origine).
 
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
@@ -30,12 +30,15 @@ local function jumpButton(): GuiObject?
 	return if jump and jump:IsA("GuiObject") then jump else nil
 end
 
--- Coin haut gauche du saut à sa place d'origine, et sa taille.
+-- Coin haut gauche du saut à sa place d'origine, et sa taille d'origine.
 local function origin(jump: GuiObject): (Vector2, number)
 	local moved = jump:GetAttribute("Moved")
 	local placed = jump:GetAttribute("Placed")
 	local ours = typeof(moved) == "Vector2" and placed == jump.Position -- sinon Roblox l'a replacé
-	return jump.AbsolutePosition - (if ours then moved :: Vector2 else Vector2.zero), jump.AbsoluteSize.X
+	local unit = jump:GetAttribute("Unit")
+	local sized = typeof(unit) == "number" and (jump:GetAttribute("PlacedSize") :: any) == jump.Size -- idem
+	return jump.AbsolutePosition - (if ours then moved :: Vector2 else Vector2.zero),
+		if sized then unit :: number else jump.AbsoluteSize.X
 end
 
 -- Un bouton déplacé sur un grand écran reste à l'écran sur un petit (ou en portrait).
@@ -110,21 +113,26 @@ function layout()
 	-- Roblox replace parfois le saut après nous (rotation) : on repasse derrière lui.
 	if not jump:GetAttribute("Watched") then
 		jump:SetAttribute("Watched", true)
-		jump:GetPropertyChangedSignal("Position"):Connect(function()
-			task.defer(function()
-				if jump.Parent and (jump.Position :: any) ~= jump:GetAttribute("Placed") then
-					layout()
-				end
+		for _, property in { "Position", "Size" } do
+			jump:GetPropertyChangedSignal(property):Connect(function()
+				task.defer(function()
+					local ours = (jump.Position :: any) == jump:GetAttribute("Placed")
+						and (jump.Size :: any) == jump:GetAttribute("PlacedSize")
+					if jump.Parent and not ours then
+						layout()
+					end
+				end)
 			end)
-		end)
+		end
 	end
 	local offsets = Settings.get().Touch
 	local at, j = origin(jump)
 	local o = offsets.Jump or NONE
+	local jumpSize = j * (o[3] or 1)
 	local area = jump.Parent :: GuiObject
 	local moved = Vector2.new(o[1] * j, o[2] * j)
-	if moved ~= Vector2.zero then
-		moved = inside(at + moved, j, area) - at
+	if o ~= NONE then
+		moved = inside(at + moved, jumpSize, area) - at
 	end
 	local base = jump:GetAttribute("Base")
 	if jump:GetAttribute("Placed") ~= jump.Position or typeof(base) ~= "UDim2" then
@@ -134,7 +142,10 @@ function layout()
 	jump.Position = (base :: UDim2) + UDim2.fromOffset(moved.X, moved.Y)
 	jump:SetAttribute("Moved", moved)
 	jump:SetAttribute("Placed", jump.Position)
-	dress(jump, "Jump", j)
+	jump.Size = UDim2.fromOffset(jumpSize, jumpSize)
+	jump:SetAttribute("Unit", j)
+	jump:SetAttribute("PlacedSize", jump.Size)
+	dress(jump, "Jump", jumpSize)
 
 	for action, spot in spots do
 		local button = action ~= "Jump" and ContextActionService:GetButton(action)
@@ -146,15 +157,16 @@ function layout()
 				parent:GetPropertyChangedSignal("AbsolutePosition"):Connect(layout)
 			end
 			local offset = offsets[action] or NONE
+			local size = spot[3] * j * (offset[3] or 1)
 			local corner = at + Vector2.new(spot[1] + offset[1], spot[2] + offset[2]) * j
 			if offset ~= NONE then
-				corner = inside(corner, spot[3] * j, area)
+				corner = inside(corner, size, area)
 			end
 			corner -= parent.AbsolutePosition
 			button.AnchorPoint = Vector2.zero
 			button.Position = UDim2.fromOffset(corner.X, corner.Y)
-			button.Size = UDim2.fromOffset(spot[3] * j, spot[3] * j)
-			dress(button, action, spot[3] * j)
+			button.Size = UDim2.fromOffset(size, size)
+			dress(button, action, size)
 		end
 	end
 end
@@ -188,7 +200,8 @@ function TouchButtons.highlight(action: string?): GuiObject?
 	return found
 end
 
--- Écran de déplacement : un rond par bouton, à faire glisser. `done` reçoit les nouveaux décalages.
+-- Écran de placement : un rond par bouton, à faire glisser ; - et + changent la taille du dernier touché. `done` reçoit
+-- les nouveaux décalages et tailles.
 function TouchButtons.edit(current: Offsets, done: (Offsets) -> ())
 	local jump = jumpButton()
 	if not jump then
@@ -215,10 +228,36 @@ function TouchButtons.edit(current: Offsets, done: (Offsets) -> ())
 	title.Size = UDim2.new(1, 0, 0, 34)
 
 	local dots: { [string]: GuiObject } = {}
+	local selected = "Jump"
+	local sizeText = Cartoon.label(root, "Size", "", 24, nil, 2)
+	sizeText.AnchorPoint = Vector2.new(0.5, 0)
+	sizeText.Position = UDim2.new(0.5, 0, 0.08, 98)
+	sizeText.Size = UDim2.fromOffset(190, 46)
+	-- Décalage affiché : le rond reste entier à l'écran, même placé sur un écran plus large (ou couché) que celui-ci.
+	local function fit(action: string, x: number, y: number, size: number): { number }
+		local spot = spots[action]
+		local low = (root.AbsolutePosition - at) / j - Vector2.new(spot[1], spot[2])
+		local high = (low + root.AbsoluteSize / j - Vector2.one * spot[3] * size):Max(low)
+		return { math.clamp(x, low.X, high.X), math.clamp(y, low.Y, high.Y), size }
+	end
+	local function shown(action: string): { number }
+		local offset = offsets[action] or NONE
+		return fit(action, offset[1], offset[2], offset[3] or 1)
+	end
 	local function show(action: string)
-		local spot, offset = spots[action], offsets[action] or NONE
+		local spot, offset = spots[action], shown(action)
 		local corner = at + Vector2.new(spot[1] + offset[1], spot[2] + offset[2]) * j - root.AbsolutePosition
+		local size = spot[3] * j * offset[3]
 		dots[action].Position = UDim2.fromOffset(corner.X, corner.Y)
+		dots[action].Size = UDim2.fromOffset(size, size)
+		local edge = dots[action]:FindFirstChildOfClass("UIStroke")
+		if edge then
+			edge.Color = if action == selected then Cartoon.YELLOW[1] else Cartoon.INK
+			edge.Thickness = if action == selected then 5 else 3
+		end
+		if action == selected then
+			sizeText.Text = `{(Texts.Settings.Actions :: any)[action]}  {math.round(offset[3] * 100)}%`
+		end
 	end
 
 	local dragged: { action: string, input: InputObject, from: Vector3, offset: { number } }? = nil
@@ -227,10 +266,10 @@ function TouchButtons.edit(current: Offsets, done: (Offsets) -> ())
 		if spot then
 			local dot = Instance.new("TextLabel")
 			dot.Name = action
-			dot.Size = UDim2.fromOffset(spot[3] * j, spot[3] * j)
-			dot.BackgroundColor3 = Cartoon.BLUE[1]
+			dot.ZIndex = 2 -- au-dessus de - et + : un petit rond posé dessous ne pourrait plus être repris
+			dot.BackgroundColor3 = SKINS[action][1]
 			dot.BackgroundTransparency = 0.15
-			dot.Font = Enum.Font.FredokaOne
+			dot.FontFace = Cartoon.FONT
 			dot.Text = (Texts.Settings.Actions :: any)[action]
 			dot.TextColor3 = Color3.new(1, 1, 1)
 			dot.TextScaled = true
@@ -243,8 +282,11 @@ function TouchButtons.edit(current: Offsets, done: (Offsets) -> ())
 			dot.InputBegan:Connect(function(input: InputObject)
 				local kind = input.UserInputType
 				if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
-					dragged =
-						{ action = action, input = input, from = input.Position, offset = offsets[action] or NONE }
+					dragged = { action = action, input = input, from = input.Position, offset = shown(action) }
+					local before = selected
+					selected = action
+					show(before)
+					show(action)
 				end
 			end)
 		end
@@ -255,15 +297,8 @@ function TouchButtons.edit(current: Offsets, done: (Offsets) -> ())
 		if not d or (input ~= d.input and input.UserInputType ~= Enum.UserInputType.MouseMovement) then
 			return
 		end
-		local spot = spots[d.action]
 		local delta = input.Position - d.from
-		-- Le rond reste entier à l'écran.
-		local low = (root.AbsolutePosition - at) / j - Vector2.new(spot[1], spot[2])
-		local high = low + root.AbsoluteSize / j - Vector2.one * spot[3]
-		offsets[d.action] = {
-			math.clamp(d.offset[1] + delta.X / j, low.X, high.X),
-			math.clamp(d.offset[2] + delta.Y / j, low.Y, high.Y),
-		}
+		offsets[d.action] = fit(d.action, d.offset[1] + delta.X / j, d.offset[2] + delta.Y / j, d.offset[3])
 		show(d.action)
 	end)
 	local ends = UserInputService.InputEnded:Connect(function(input: InputObject)
@@ -272,19 +307,39 @@ function TouchButtons.edit(current: Offsets, done: (Offsets) -> ())
 		end
 	end)
 
-	local function button(name: string, text: string, pair: Cartoon.Pair, x: number): TextButton
+	local function button(
+		name: string,
+		text: string,
+		pair: Cartoon.Pair,
+		x: number,
+		y: number,
+		width: number
+	): TextButton
 		local b = Cartoon.button(root, name, text, pair, 22)
 		b.AnchorPoint = Vector2.new(0.5, 0)
-		b.Position = UDim2.new(x, 0, 0.08, 44)
-		b.Size = UDim2.fromOffset(180, 46)
+		b.Position = UDim2.new(0.5, x, 0.08, y) -- en pixels du centre : ne se touchent pas en portrait
+		b.Size = UDim2.fromOffset(width, 46)
 		return b
 	end
-	button("Reset", Texts.Settings.Reset, Cartoon.BLUE, 0.35).Activated:Connect(function()
+	button("Reset", Texts.Settings.Reset, Cartoon.BLUE, -86, 44, 160).Activated:Connect(function()
 		table.clear(offsets)
 		for action in dots do
 			show(action)
 		end
 	end)
+	for _, step in { -0.1, 0.1 } do
+		local name = if step < 0 then "Smaller" else "Bigger"
+		local text = if step < 0 then "-" else "+"
+		button(name, text, Cartoon.VIOLET, step * 1300, 98, 52).Activated:Connect(function()
+			local offset = shown(selected)
+			local old = offset[3]
+			local size = math.round((old + step) * 10) / 10
+			size = math.clamp(size, SettingsRules.TOUCH_SIZE_MIN, SettingsRules.TOUCH_SIZE_MAX)
+			local grow = (size - old) * spots[selected][3] / 2 -- grossit autour de son centre
+			offsets[selected] = fit(selected, offset[1] - grow, offset[2] - grow, size)
+			show(selected)
+		end)
+	end
 	local turned: RBXScriptConnection
 	local function finish()
 		moves:Disconnect()
@@ -295,7 +350,7 @@ function TouchButtons.edit(current: Offsets, done: (Offsets) -> ())
 	end
 	-- Téléphone tourné pendant le déplacement : les ronds ne seraient plus à leur place, on garde ce qui est fait.
 	turned = workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(finish)
-	button("Done", Texts.Settings.Done, Cartoon.GREEN, 0.65).Activated:Connect(finish)
+	button("Done", Texts.Settings.Done, Cartoon.GREEN, 86, 44, 160).Activated:Connect(finish)
 end
 
 function TouchButtons.start()
