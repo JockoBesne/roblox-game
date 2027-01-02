@@ -776,7 +776,7 @@ function PassMenu.start()
 		if visible then
 			release = Freeze.hold("PassOpen", function()
 				setOpen(false)
-			end)
+			end, window)
 			confirmUntil = 0
 			counter.sync(true)
 			showTab("Track")

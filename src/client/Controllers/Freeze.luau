@@ -7,8 +7,9 @@
 -- Pas le clic gauche : il avalerait aussi les clics sur le menu. Les invites (vendeur, touche F) sont coupées.
 --   Freeze.held() : un menu est ouvert.
 --   Freeze.freeStick(gui) : à la fermeture d'un écran, rend le stick de la manette au personnage.
+--   Freeze.select(gui, delay, still) : à la manette, choisit le premier bouton d'un écran qui s'ouvre.
 --   local release = Freeze.hold(name, onBack?) ; release() quand le menu se ferme. onBack : B à la manette,
---   Échap au clavier.
+--   Échap au clavier. window (3e argument) : à la manette, son premier bouton est sélectionné à l'ouverture.
 
 local ContextActionService = game:GetService("ContextActionService")
 local GamepadService = game:GetService("GamepadService")
@@ -116,7 +117,27 @@ function Freeze.freeStick(gui: Instance)
 	closeCursor()
 end
 
-function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
+-- Manette : sélectionne le premier bouton de `gui` au bout de `delay` s, si `still()` est vrai. Attendre que la fenêtre
+-- soit ouverte : Roblox ne choisit qu'un bouton visible à l'écran.
+function Freeze.select(gui: GuiObject, delay: number, still: () -> boolean)
+	task.delay(delay, function()
+		local chosen = GuiService.SelectedObject
+		if
+			still()
+			and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+			and not GamepadService.GamepadCursorEnabled -- son curseur suffit
+			and not (chosen and chosen:IsDescendantOf(gui))
+		then
+			if gui:IsA("GuiButton") then
+				GuiService.SelectedObject = gui
+			else
+				GuiService:Select(gui)
+			end
+		end
+	end)
+end
+
+function Freeze.hold(name: string, onBack: (() -> ())?, window: GuiObject?): () -> ()
 	holds += 1
 	local entry = { onBack = onBack }
 	table.insert(backs, entry)
@@ -140,6 +161,11 @@ function Freeze.hold(name: string, onBack: (() -> ())?): () -> ()
 	end, false, Enum.ContextActionPriority.High.Value + 1, table.unpack(keys))
 
 	local released = false
+	if window then
+		Freeze.select(window, 0.3, function()
+			return not released and backs[#backs] == entry
+		end)
+	end
 	return function()
 		if released then
 			return
