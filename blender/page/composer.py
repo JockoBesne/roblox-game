@@ -10,7 +10,7 @@ import sys
 from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-PY = "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe"
+PY = os.environ.get("BLENDER_PY", "C:/Program Files/Blender Foundation/Blender 5.3/5.3/python/bin/python.exe")
 POLICES = max(glob.glob(os.path.expandvars(r"%LOCALAPPDATA%\Roblox\Versions\*\content\fonts")), key=os.path.getmtime)  # celles du jeu
 POLICE = f"{POLICES}/FredokaOne-Regular.ttf"
 INK = (27, 16, 48)
@@ -324,9 +324,101 @@ def arenes(d):
     return im
 
 
+def eclat(T, lieu, r, coul, graine=2):
+    """Éclair à la bouche du canon : halo et pointes."""
+    R, (x, y) = random.Random(graine), lieu[:2]
+    im = Image.new("RGBA", T, rgb(coul) + (0,))
+    for larg, c, f in ((1.0, coul, 0.20), (0.62, "ffe9a0", 0.10), (0.36, "ffffff", 0.05)):
+        m = Image.new("L", T)
+        P = []
+        for i in range(20):
+            q, d = 2 * math.pi * i / 20 + R.uniform(-0.08, 0.08), r * larg * (R.uniform(0.85, 1.25) if i % 2 else 0.5)
+            P.append((x + d * math.cos(q), y + d * math.sin(q)))
+        ImageDraw.Draw(m).polygon(P, fill=255)
+        m = ImageChops.lighter(m.filter(ImageFilter.GaussianBlur(r * f)), m.filter(ImageFilter.GaussianBlur(r * 0.35)).point(lambda v: int(v * 0.8)))
+        im.alpha_composite(Image.merge("RGBA", [Image.new("L", T, v) for v in rgb(c)] + [m]))
+    return im
+
+
+def depart(d, flou, clair=1.0):
+    """Ce que toutes les images partagent : décor flouté, héros, positions à l'écran, taille, échelle."""
+    fond, p = lire(d, "fond"), lire(d, "heros")
+    k = fond.width / 1920
+    im = ImageEnhance.Brightness(fond.filter(ImageFilter.GaussianBlur(flou * k))).enhance(clair)
+    return im, p, p.getchannel("A"), json.load(open(f"{d}/ecran.json")), fond.size, k
+
+
+VERTE, VIOLETTE = ("eaffa0", "8fe01a"), ("e8c8ff", "a040ff")
+
+
+def esquive(d):
+    im, p, m, E, T, k = depart(d, 1.2, 1.0)
+    im.alpha_composite(eclat(T, E["avant"]["q"], 95 * k, "ff8a1a"))
+    im.alpha_composite(trainee(T, E["avant"], FEU, 3.2, 0.85))
+    im.alpha_composite(aura(m, "or", 0.7, 4))
+    im.alpha_composite(braises(T, m, "ffd65a", 40))
+    im.alpha_composite(p)
+    im.alpha_composite(lire(d, "avant"))
+    im = finir(im)
+    poser(im, titre([("DODGE!", OR, 1.0)], int(265 * k)), (T[0] * 0.285, T[1] * 0.2), int(16 * k))
+    return im
+
+
+def frole(d):
+    im, p, m, E, T, k = depart(d, 4, 1.0)
+    im.alpha_composite(trainee(T, E["loin"], ROSE, 4))
+    im.alpha_composite(lire(d, "loin").filter(ImageFilter.GaussianBlur(1.5 * k)))
+    im.alpha_composite(trainee(T, E["avant"], ("c8fbff", "22c8ff"), 4.5, 0.95))
+    im.alpha_composite(aura(m, "or", 0.6, 7))
+    im.alpha_composite(braises(T, m, "ffe07a", 30, 3))
+    im.alpha_composite(p)
+    im.alpha_composite(lire(d, "avant"))
+    im = finir(im, 0.3)
+    poser(im, titre([("TOO", BLANC, 0.9), ("CLOSE!", OR, 1.0)], int(215 * k), -6), (T[0] * 0.245, T[1] * 0.25), int(16 * k))
+    return im
+
+
+def survivre(d):
+    im, p, m, E, T, k = depart(d, 0.6, 1.2)
+    im.alpha_composite(trainee(T, E["b3"], VERTE, 5))
+    im.alpha_composite(lire(d, "b3"))
+    for n in ("b1", "b2"):
+        im.alpha_composite(eclat(T, E[n]["q"], 62 * k, "ff7a1a", 5))
+    im.alpha_composite(trainee(T, E["b2"], GLACE, 5))
+    im.alpha_composite(lire(d, "b2"))
+    im.alpha_composite(aura(m, "or", 0.55, 9, 0.4))
+    im.alpha_composite(braises(T, m, "ffd65a", 60, 5))
+    im.alpha_composite(p)
+    im.alpha_composite(trainee(T, E["b1"], VIOLETTE, 3.5, 0.9))
+    im.alpha_composite(lire(d, "b1"))
+    im = finir(im, 0.4, 0.35)
+    poser(im, titre([("CAN YOU SURVIVE?", OR, 1.0)], int(170 * k), 2), (T[0] * 0.5, T[1] * 0.13), int(16 * k))
+    return im
+
+
+def ensemble(d):
+    im, p, m, E, T, k = depart(d, 2.4, 1.14)
+    im.alpha_composite(trainee(T, E["loin"], ROSE, 5))
+    im.alpha_composite(lire(d, "loin"))
+    for n in ("j3", "j4", "j1", "j2"):
+        im.alpha_composite(lire(d, n))
+    im.alpha_composite(trainee(T, E["avant"], FEU, 3.5, 0.8))
+    im.alpha_composite(lire(d, "avant"))
+    im.alpha_composite(aura(m, "or", 0.5, 4, 0.35))
+    im.alpha_composite(braises(T, m, "ffd65a", 30))
+    im.alpha_composite(p)
+    im = finir(im, 0.25, 0.3)
+    poser(im, titre([("UP TO 12 PLAYERS", OR, 1.0)], int(160 * k), 2), (T[0] * 0.5, T[1] * 0.12), int(14 * k))
+    return im
+
+
+def icone_stade(d):
+    return icone(d)
+
+
 if __name__ == "__main__":
     nom, dossier, sortie = sys.argv[1:4]
     im = globals()[nom](f"{dossier}/{nom}").convert("RGB")
-    if nom == "icone":  # Roblox demande 512 x 512
+    if nom.startswith("icone"):  # Roblox demande 512 x 512
         im = im.resize((512, 512), Image.LANCZOS)
     im.save(sortie, quality=95, subsampling=0) if sortie.endswith("jpg") else im.save(sortie)

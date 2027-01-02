@@ -14,3 +14,11 @@ du jeu, relevées dans Studio ; le personnage est celui des cartes bonus. À ref
 
 - `scenes.py` : poses, caméras, balles. `composer.py` : aura, traînées, cartes, titres. `heros.py` : le personnage.
 - Ne montrer que ce qui existe dans le jeu (règle Roblox). Rien d'important en bas des vignettes : Roblox y affiche le nombre de joueurs.
+- Le compte de Studio n'a pas le droit de lire certains maillages (« maillage illisible ») : compléter avec `completer.py`.
+- Blender installé ailleurs : définir `BLENDER` (blender.exe, pour `rendre.sh`) et `BLENDER_PY` (son python.exe, pour `composer.py`).
+
+## Propositions de janvier 2027
+
+`art/page-du-jeu/propositions/` : brouillons à améliorer, pas encore validés. Scènes `esquive` (DODGE!), `frole` (TOO CLOSE!),
+`survivre` (CAN YOU SURVIVE?), `ensemble` (UP TO 12 PLAYERS) et `icone_stade`. Pour en retoucher une : pose, caméra et balles dans
+`scenes.py`, titre et effets dans `composer.py` (même nom de fonction), puis les étapes 3 et 4 avec ce nom.
