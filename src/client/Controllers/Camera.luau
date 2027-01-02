@@ -76,6 +76,20 @@ local function zoomOut()
 	player.CameraMinZoomDistance = settings.MinZoom
 end
 
+-- Première personne imposée (Controllers/TribuneCamera) : zoom bloqué au plus près. Relâchée : dézoom complet.
+local farthest: number? = nil
+function Camera.firstPerson(on: boolean)
+	if on then
+		farthest = farthest or player.CameraMaxZoomDistance
+		player.CameraMinZoomDistance = settings.MinZoom
+		player.CameraMaxZoomDistance = settings.MinZoom
+	elseif farthest then
+		player.CameraMaxZoomDistance = farthest
+		farthest = nil
+		task.spawn(zoomOut)
+	end
+end
+
 Camera.zoomOut = zoomOut -- aussi au début du tuto (Controllers/Tutorial)
 
 -- Force des effets choisie dans le menu Réglages (0 : aucun, 1 : normal).
