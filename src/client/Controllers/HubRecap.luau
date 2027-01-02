@@ -121,6 +121,10 @@ local function show(run: any)
 		end
 	end)
 
+	-- Manette : pas plus tôt, un saut appuierait dessus.
+	Freeze.select(row, Config.Round.RecapGuard, function()
+		return not closed and gui.Parent ~= nil and not Freeze.held()
+	end)
 	Juice.say("UiOpen")
 	TweenService:Create(scale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
 		:Play()

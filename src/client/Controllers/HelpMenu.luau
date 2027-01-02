@@ -275,7 +275,7 @@ function HelpMenu.start()
 		if visible then
 			release = Freeze.hold("HelpOpen", function()
 				setOpen(false)
-			end)
+			end, window)
 			current = "Rules"
 			draw()
 			animate(true)

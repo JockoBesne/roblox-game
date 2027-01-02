@@ -93,6 +93,10 @@ local function build(run: any): ScreenGui
 		end
 	end)
 
+	-- Manette : pas plus tôt, un saut appuierait dessus.
+	Freeze.select(bottom, Config.Round.RecapGuard, function()
+		return current == gui and not Freeze.held()
+	end)
 	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
 	Sounds.play("Defeat")
 	Music.duck(4)

@@ -2,7 +2,7 @@
 -- Partie : les lancers de la tribune à l'écran (issue #248). Visée (courbe et cercle au sol), vol des balles et
 -- glissade sur la glace ; les dessins au sol sont dans TribuneZones, les balles dans TribuneBalls. Affichage et saisie : le serveur (Systems/Tribune) décide de tout.
 -- Controllers/TribuneView branche son bouton « Lancer » sur TribuneThrow.wire ; sur PC on peut aussi maintenir le
--- clic sur le terrain.
+-- clic sur le terrain ; à la manette, maintenir R2 et viser avec la caméra (milieu de l'écran).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +13,7 @@ local Cartoon = require(script.Parent.Cartoon)
 local Sounds = require(script.Parent.Sounds)
 local Ballistics = require(ReplicatedStorage.Shared.Util.Ballistics)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Freeze = require(script.Parent.Freeze)
 local Net = require(ReplicatedStorage.Shared.Net)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TribuneBalls = require(script.Parent.TribuneBalls)
@@ -178,6 +179,9 @@ local function drawAim()
 		hideAim()
 		return
 	end
+	if aiming and aiming.KeyCode == Enum.KeyCode.ButtonR2 then
+		aimScreen = workspace.CurrentCamera.ViewportSize / 2
+	end
 	local at = floorPoint(aimScreen) or aimAt
 	aimAt = at
 	if not at then
@@ -292,7 +296,8 @@ function TribuneThrow.start()
 
 	Net.onClient("TribuneThrown", onThrown)
 	UserInputService.InputBegan:Connect(function(input, processed)
-		if not processed and input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local click = input.UserInputType == Enum.UserInputType.MouseButton1 and not processed
+		if click or (input.KeyCode == Enum.KeyCode.ButtonR2 and not Freeze.held()) then
 			begin(input, nil)
 		end
 	end)
@@ -314,7 +319,11 @@ function TribuneThrow.start()
 		end
 		if
 			input == held
-			or (input.UserInputType == held.UserInputType and input.UserInputType ~= Enum.UserInputType.Touch)
+			or (
+				input.UserInputType == held.UserInputType
+				and input.KeyCode == held.KeyCode -- manette : lâcher un autre bouton ne lance pas
+				and input.UserInputType ~= Enum.UserInputType.Touch
+			)
 		then
 			release(input)
 		end

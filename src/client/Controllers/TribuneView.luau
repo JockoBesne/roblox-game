@@ -4,6 +4,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -86,6 +87,8 @@ function TribuneView.start()
 		draw.Visible = wave and not drawn
 		throw.Visible = wave and kind ~= ""
 		help.Visible = throw.Visible
+		help.Text = (if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "R2 : " else "")
+			.. Texts.TribuneHelp
 		empty.Visible = wave and drawn and kind == ""
 		if kind ~= "" then
 			local rarity = tostring(player:GetAttribute("BallRarity"))

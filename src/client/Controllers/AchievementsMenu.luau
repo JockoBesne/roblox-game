@@ -545,7 +545,7 @@ function AchievementsMenu.start()
 		if visible then
 			release = Freeze.hold("AchievementsOpen", function()
 				setOpen(false)
-			end)
+			end, window)
 			table.clear(recent)
 			for _, entry in Achievements.entries() do -- quelque chose de neuf : on ouvre dessus
 				if Achievements.isNew(entry.achievement.id) then
