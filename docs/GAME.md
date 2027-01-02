@@ -322,7 +322,7 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   - **Arène libre** (bouton « AFK FARM »), seul, sans vagues ni balles : le personnage fait son exercice tout seul dès l'arrivée, sans bouton ; HUB pour sortir (squats en Sport, pompes en
     Forest, curls en Neon, tractions en Gladiator, soulevé de terre en Inferno). XP versée toutes les 30 s, par
     minute : 1 000 en Sport, 2 000 en Forest, 3 000 en Neon, 4 000 en Gladiator, 5 000 en Inferno (Paul, 30/12/2026),
-    60 min payées par jour.
+    60 min payées par jour. Passe Or : XP ×2, même limite.
     - **60 haltères** à débloquer avec les répétitions, du bois au dernier. Une répétition dure 2 s
       avec le premier, 1 s avec le dernier ; l'écran les montre en **kilos soulevés** (le poids de l'objet, en tonnes pour les plus gros), avec des squats calés sur la musique, et le personnage grandit jusqu'à +30 %. Tout débloquer demande,
       sans cliquer, **4 h au Stade, 6 h en Forest, 8 h en Neon, 10 h en Gladiator et 12 h en Inferno** (Gwendal,
@@ -876,9 +876,9 @@ complète. Changements décidés le 13/12/2026 (issue #127), à reporter sur la 
 |---|---|
 | Cadeau de connexion (7 jours) | 100 / 150 / 200 / 250 / 300 / 400 pièces, jour 7 = cosmétique exclusif ou 1 000 pièces. Un jour raté = on reprend où on en était. Le cycle recommence ensuite |
 | 3 défis du jour | Renouvelés à minuit : facile 100, moyen 200, difficile 400 pièces + XP. Donnent aussi 20 / 30 / 50 étoiles du passe |
-| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers, jamais d'avantage en jeu. **Passe Or, saison 1 : 10 000 pièces** (27/12/2026, avant : 5 000). Petites cases 100, grands paliers 250 (voie gratuite) ou 400 (voie Or). Auras de la saison 1 : gratuit 15 Spirit Glow et 30 Soul Fire ; Or 10 Lucky Spark, 20 Overcharged et 30 **King's Aura**, introuvable ailleurs. La voie Or rend 3 600 pièces en plus. Aura déjà possédée : le joueur reçoit les pièces des autres grands paliers à la place (`Shared/Pass`) |
+| Passe de saison | 30 paliers de 100 étoiles (défis du jour, et 1 étoile par vague survécue). Voie gratuite : un palier sur deux et tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers. **Avantages du passe Or** (Paul, 02/01/2027) : +20 % d'XP en Coupe et en vagues infinies, et XP ×2 à l'AFK FARM, jusqu'à la saison suivante ; rien de plus pendant la manche. **Passe Or, saison 1 : 10 000 pièces** (27/12/2026, avant : 5 000). Petites cases 100, grands paliers 250 (voie gratuite) ou 400 (voie Or). Auras de la saison 1 : gratuit 15 Spirit Glow et 30 Soul Fire ; Or 10 Lucky Spark, 20 Overcharged et 30 **King's Aura**, introuvable ailleurs. La voie Or rend 3 600 pièces en plus. Aura déjà possédée : le joueur reçoit les pièces des autres grands paliers à la place (`Shared/Pass`) |
 | Groupe Roblox du studio | Le rejoindre = +10 % de pièces gagnées en Coupe, à vie (sert aussi à envoyer nos annonces) |
-| Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP |
+| Jouer avec un ami Roblox | Sur le même serveur = +10 % d'XP (s'ajoute aux +20 % du passe Or) |
 
 *MAJ* : défis de la semaine, événements de saison.
 
@@ -1132,7 +1132,7 @@ Jamais depuis les coffres, ni juste après leur ouverture.
 | Serveur privé | 100 R / mois | Pas un game pass : option Roblox activée, rangée ici pour avoir tous les achats au même endroit |
 | VIP *(après la sortie)* | à fixer (repère : 299 R) | Contenu à définir, jamais d'avantage en jeu |
 
-- **XP x2 volontairement exclu** : ça dévaloriserait les cosmétiques de niveau.
+- **Pas de game pass « XP x2 », volontairement** (l'XP en plus du passe Or se paie en pièces) : ça dévaloriserait les cosmétiques de niveau.
 - **Positionnement** : prix fixés d'après les jeux concurrents (relevé du 27/12/2026 : cosmétique à l'unité 299 à
   599 R, VIP 240 à 300 R, pièces x2 195 à 240 R). Un seul changement de prix à la fois, testé sur une semaine.
 - Les prix affichés viennent toujours de Roblox, jamais écrits en dur : ils changent selon le pays et l'abonnement.

@@ -11,6 +11,7 @@ local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
+local Pass = require(ReplicatedStorage.Shared.Pass)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 
 local T = Texts.Arenas
@@ -208,6 +209,7 @@ function Arenas.icon(parent: Instance, afk: boolean): Frame
 	return tile
 end
 
+-- Passe Or : la ligne AFK montre l'XP doublée (Pass.perks.Afk), et change dès l'achat.
 -- Ligne « +N XP/min » (AFK) ou « +N XP/vague » (en jeu) avec sa pastille ; label : écrit aussi EN JEU ou AFK (carte des portails).
 function Arenas.gain(parent: Instance, afk: boolean, i: number, label: boolean, maxSize: number): Frame
 	local row = Arenas.panel(parent, if afk then "Afk" else "Play", Cartoon.WINDOW[2], UDim.new(0.28, 0), 2)
@@ -217,12 +219,29 @@ function Arenas.gain(parent: Instance, afk: boolean, i: number, label: boolean, 
 	local icon = Arenas.icon(slot, afk)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.Size = UDim2.fromScale(0.74, 0.74)
-	local gain = if afk
-		then string.format(T.Rate, Config.Training.AfkPerMinute[ORDER[i]])
-		else string.format(T.WaveRate, Config.Score.PerWave * Config.Level.ArenaMultiplier[i])
-	gain = gain:gsub(" ", "\u{A0}") -- espace insécable : tout sur une ligne
-	local xp =
-		Cartoon.label(row, "XP", gain, maxSize, if label or Arenas.reached(i) then Cartoon.YELLOW[1] else Cartoon.MUTED)
+	local player = Players.LocalPlayer
+	local function rate(): string
+		local perk = if player:GetAttribute("GoldPass") == true then Pass.perks.Afk else 1
+		local gain = if afk
+			then string.format(T.Rate, Config.Training.AfkPerMinute[ORDER[i]] * perk)
+			else string.format(T.WaveRate, Config.Score.PerWave * Config.Level.ArenaMultiplier[i])
+		return (gain:gsub(" ", "\u{A0}")) -- espace insécable : tout sur une ligne
+	end
+	local xp = Cartoon.label(
+		row,
+		"XP",
+		rate(),
+		maxSize,
+		if label or Arenas.reached(i) then Cartoon.YELLOW[1] else Cartoon.MUTED
+	)
+	if afk then
+		local link = player:GetAttributeChangedSignal("GoldPass"):Connect(function()
+			xp.Text = rate()
+		end)
+		row.Destroying:Once(function()
+			link:Disconnect()
+		end)
+	end
 	xp.Position = UDim2.fromScale(if label then 0.5 else 0.24, 0.14)
 	xp.Size = UDim2.fromScale(if label then 0.46 else 0.73, 0.72)
 	if label then

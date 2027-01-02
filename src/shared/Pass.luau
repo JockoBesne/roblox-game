@@ -4,7 +4,7 @@
 -- - On avance avec des étoiles, pas avec l'XP (l'XP d'une Coupe grimpe trop avec l'arène) : les défis du jour en
 --   donnent le plus (100 par jour, un palier), une Coupe donne une étoile par vague survécue.
 -- - Voie gratuite : un palier sur deux, plus tous les grands paliers (5, 10, 15…). Voie Or : tous les paliers.
---   Jamais d'avantage en jeu dans la voie Or : des pièces, et plus tard des cosmétiques.
+--   La voie Or donne des pièces, des cosmétiques et plus d'XP (Pass.perks) : rien de plus pendant la manche.
 -- - Montants et auras de Gwendal (#260, 27/12/2026).
 
 -- item : objet du catalogue. Le joueur l'a déjà : il reçoit les pièces (coins) à la place. Sans item : les pièces.
@@ -30,6 +30,12 @@ Pass.items = {
 	G30 = "KingsAura",
 } :: { [string]: string }
 Pass.price = 10000 -- pièces (toute la voie Or en rend 3 600, plus les 3 auras)
+
+-- Avantages du passe Or (Paul, 02/01/2027), dès l'achat et jusqu'à la saison suivante (PassRules.gold).
+Pass.perks = {
+	XP = 0.2, -- Coupes et vagues infinies : +20 % d'XP, ajoutés au bonus « ami » (PlayerDataRules.withBonus)
+	Afk = 2, -- AFK FARM : XP multipliée par 2 ; limite du jour (Config.Training.DailySeconds) inchangée
+}
 
 Pass.challengeStars = { Easy = 20, Medium = 30, Hard = 50 } :: { [string]: number }
 Pass.starsPerWave = 1

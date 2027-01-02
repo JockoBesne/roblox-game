@@ -295,7 +295,19 @@ return function(t)
 	)
 
 	t.test("un ami sur le serveur : +10 % d'XP, à l'entier", function()
-		t.expect.equal(PlayerDataRules.withFriend(105, true), 115)
-		t.expect.equal(PlayerDataRules.withFriend(105, false), 105)
+		t.expect.equal(PlayerDataRules.withBonus(105, true), 115)
+		t.expect.equal(PlayerDataRules.withBonus(105, false), 105)
+	end)
+
+	t.test("passe Or : +20 % d'XP en fin de Coupe, ajoutés au bonus ami ; rien sans vague survécue", function()
+		local Pass = require(game:GetService("ReplicatedStorage").Shared.Pass)
+		t.expect.equal(PlayerDataRules.withBonus(105, false, true), 126)
+		t.expect.equal(PlayerDataRules.withBonus(1000, true, true), 1300)
+		local data = PlayerDataRules.template()
+		data.Pass.Season, data.Pass.Gold = Pass.season, true
+		PlayerDataRules.finishCup(data, { wave = 8, won = false, score = 1000, coins = 0, newArena = false })
+		t.expect.equal(data.XP, 2400)
+		t.expect.equal(data.LastRun.XP, 2400)
+		t.expect.equal(PlayerDataRules.cupXP(1, false, 500, false, true), 0)
 	end)
 end

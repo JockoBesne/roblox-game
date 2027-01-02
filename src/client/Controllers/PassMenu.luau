@@ -1,6 +1,7 @@
 --!strict
 -- Hub : fenêtre du passe de saison (Shared/Pass, Systems/Pass), style cartoon, et son onglet DÉFIS (DailyTab).
 -- - En haut : palier atteint, étoiles jusqu'au suivant, « tout prendre » et achat du passe Or (2 appuis ; pièces : CoinOffer).
+-- - Bandeau doré des avantages du passe Or (Pass.perks) : cadenas, puis coche une fois acheté.
 -- - Dessous, la piste des 30 paliers, qui défile de gauche à droite : grandes cartes vertes de la voie gratuite, la ligne
 --   d'avancée, puis les cartes de la voie Or, plus petites et sombres tant que le passe Or n'est pas acheté.
 -- Le client demande (ClaimPass, ClaimPassAll, BuyPass), le serveur décide : l'écran ne change qu'avec les attributs Pass,
@@ -14,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
+local Arenas = require(script.Parent.Arenas)
 local Badge = require(script.Parent.Badge)
 local Cartoon = require(script.Parent.Cartoon)
 local Catalog = require(ReplicatedStorage.Shared.Catalog)
@@ -148,7 +150,7 @@ local function newCard(column: Frame, tier: number, gold: boolean, compact: bool
 
 	-- Bandeau d'état de la voie gratuite (la voie Or, plus petite, n'a que ses pastilles).
 	local strip = box(button, "State", Cartoon.WHITE, true)
-	place(strip, 0.08, 0.77, 0.84, 0.17)
+	place(strip, 0.08, if compact then 0.755 else 0.77, 0.84, if compact then 0.215 else 0.17) -- téléphone : texte lisible
 	Cartoon.corner(strip, UDim.new(0.35, 0))
 	Cartoon.outline(strip, 2)
 	Cartoon.glass(strip)
@@ -321,7 +323,7 @@ function PassMenu.start()
 	end)
 
 	-- Avancée : médaillon du palier, étoiles, saison, puis les deux boutons.
-	local heroH = 0.23
+	local heroH = 0.21
 	local hero = box(trackPage, "Hero", Cartoon.ROW)
 	place(hero, 0, 0, 1, heroH)
 	Cartoon.corner(hero, UDim.new(0, if compact then 10 else 18))
@@ -381,8 +383,44 @@ function PassMenu.start()
 	priceText.TextXAlignment = Enum.TextXAlignment.Left
 	place(priceText, 0.52, 0.04, 0.4, 0.92)
 
+	-- Avantages du passe Or : pastilles de l'écran des arènes (coureur : en jeu, lune : AFK).
+	local perksY, perksH = heroH + 0.022, 0.1
+	local perks = Cartoon.button(trackPage, "Perks", "", PassArt.GOLD, 24)
+	place(perks, 0, perksY, 1, perksH)
+	Juice.shine(perks, true)
+	local perksCrown =
+		PassArt.sprite(perks, "Crown", { Color3.fromHex("fff6b0"), Color3.fromHex("ffc21f") }, 0.032, 0.46, 0.85)
+	Juice.alive(perksCrown, "Swing")
+	local perksLabel = perks:FindFirstChild("Label") :: TextLabel
+	perksLabel.AnchorPoint = Vector2.zero
+	perksLabel.TextXAlignment = Enum.TextXAlignment.Left
+	place(perksLabel, 0.062, 0.18, 0.2, 0.58)
+	local chips: { GuiObject } = {}
+	local perkTexts = {
+		string.format(Texts.Invite.Bonus, math.round(Pass.perks.XP * 100)),
+		string.format(T.PerkAfk, Pass.perks.Afk),
+	}
+	for i, text in perkTexts do
+		local afk = i == 2
+		local chip = box(perks, if afk then "Afk" else "XP", Cartoon.WINDOW)
+		place(chip, if afk then 0.55 else 0.28, 0.12, if afk then 0.38 else 0.25, 0.7)
+		Cartoon.corner(chip, UDim.new(0.4, 0))
+		Cartoon.outline(chip, 2)
+		local slot = box(chip, "Slot")
+		slot.Size = UDim2.fromScale(1, 1)
+		slot.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		place(Arenas.icon(slot, afk), 0.62, 0.5, 0.78, 0.78)
+		local value = Cartoon.label(chip, "Text", text, 24, yellow[1])
+		place(value, if afk then 0.13 else 0.2, 0.12, if afk then 0.84 else 0.76, 0.76)
+		chips[i] = chip
+	end
+	local perksLock = Badge.icon(perks, "Lock", "Touch")
+	place(perksLock, 0.967, 0.46, 0.72, 0.72)
+	local perksCheck = PassArt.mark(perks, "Check", "✓", Cartoon.GREEN)
+	place(perksCheck, 0.967, 0.46, 0.72, 0.72)
+
 	-- Piste : noms des deux voies à gauche, paliers qui défilent à droite.
-	local trackY = heroH + 0.035
+	local trackY = perksY + perksH + 0.022
 	local track = box(trackPage, "Track", { Color3.fromHex("241a47"), Color3.fromHex("170f30") })
 	place(track, 0, trackY, 1, 1 - trackY)
 	Cartoon.corner(track, UDim.new(0, if compact then 10 else 18))
@@ -519,6 +557,9 @@ function PassMenu.start()
 		local coins = wallet(player)
 		local owned = state.Gold
 		local confirming = os.clock() < confirmUntil
+		perksLabel.Text = if owned then T.GoldOwned else T.GoldPass
+		perksLock.Visible = not owned
+		perksCheck.Visible = owned
 		buy.Visible = owned or not ended()
 		price.Visible = not owned
 		local text = T.GoldPass
@@ -597,6 +638,7 @@ function PassMenu.start()
 		local bought = state.Gold and not before.Gold and before.Season == state.Season
 		if bought then
 			Juice.say("UiBuy")
+			Juice.cascade(chips) -- les avantages viennent de s'allumer
 		end
 		local wave = 0
 		local coins, prize, source = 0, nil :: Card?, nil :: GuiObject? -- tout ce qui vient d'être pris, en une seule fête
@@ -650,21 +692,25 @@ function PassMenu.start()
 		daily.update()
 	end
 
+	-- Avantage ou case Or touchés sans le passe Or : le bouton d'achat rebondit pour montrer où l'obtenir.
+	local function showBuy()
+		Juice.say("UiNope")
+		buyScale.Scale = 1.15
+		TweenService
+			:Create(buyScale, TweenInfo.new(0.5, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { Scale = 1 })
+			:Play()
+	end
+	perks.Activated:Connect(function()
+		if not state.Gold then
+			showBuy()
+		end
+	end)
 	for _, card in cards do
 		card.button.Activated:Connect(function()
 			if card.claimable then
 				Net.fireServer("ClaimPass", card.tier, card.gold)
 			elseif card.gold and not state.Gold then
-				Juice.say("UiNope")
-				-- Case Or sans le passe Or : le bouton d'achat rebondit pour montrer où l'obtenir.
-				buyScale.Scale = 1.15
-				TweenService
-					:Create(
-						buyScale,
-						TweenInfo.new(0.5, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out),
-						{ Scale = 1 }
-					)
-					:Play()
+				showBuy()
 			else
 				Juice.say("UiNope") -- pas encore atteinte, ou déjà prise
 			end

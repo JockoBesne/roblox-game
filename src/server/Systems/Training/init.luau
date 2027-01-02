@@ -18,6 +18,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Daily = require(ReplicatedStorage.Shared.Daily)
 local Level = require(ReplicatedStorage.Shared.Util.Level)
 local Leaderboards = require(script.Parent.Leaderboards)
+local PassRules = require(script.Parent.Pass.PassRules)
 local PlayerData = require(script.Parent.PlayerData)
 local Round = require(script.Parent.Round)
 local RoundRules = require(script.Parent.Round.RoundRules)
@@ -66,7 +67,7 @@ local function pay(player: Player, run: Run, wave: number)
 		run.Paid += points
 		run.Limit = TrainingRules.limited(data.Training, "Play", Daily.day(os.time()))
 		local xp = if run.Limit then 0 else TrainingRules.waveXP(run.Arena, wave, points)
-		xp = PlayerDataRules.withFriend(xp, player:GetAttribute("FriendBoost") == true)
+		xp = PlayerDataRules.withBonus(xp, player:GetAttribute("FriendBoost") == true, PassRules.gold(data))
 		run.XP += xp
 		Level.gain(data, xp)
 		return xp > 0
