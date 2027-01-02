@@ -140,7 +140,8 @@ function QueueView.start()
 			local second = math.max(0, math.ceil(left))
 			text.Text = `{string.format(Texts.QueueStartsIn, second)} · {count}/{Config.Queue.MaxPlayers}`
 			panel.update(count, left)
-			if second ~= called and CALLS[second] then
+			-- Départ rapide (première Coupe) : laisse finir le son d'entrée avant « 3 ».
+			if second ~= called and CALLS[second] and os.clock() - entered >= 0.5 then
 				if second == #CALLS then
 					Sounds.play("MatchFound")
 				end
