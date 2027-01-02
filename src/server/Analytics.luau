@@ -99,14 +99,14 @@ end
 -- « 2 » : depuis les étapes Look et Double. Nouveau nom à chaque fois que la liste change, sinon les chiffres se mélangent.
 function Analytics.tutorial(player: Player, session: string, step: number, stepName: string)
 	send("tuto", function()
-		AnalyticsService:LogFunnelStepEvent(player, "Tutoriel2", session, step, stepName)
+		AnalyticsService:LogFunnelStepEvent(player, "Tutoriel3", session, step, stepName)
 	end)
 end
 
 -- Tuto passé avec le bouton : `done` = gestes réussis avant.
 function Analytics.tutorialSkipped(player: Player, done: number)
 	send("tuto passé", function()
-		AnalyticsService:LogCustomEvent(player, "TutorielPasse2", done)
+		AnalyticsService:LogCustomEvent(player, "TutorielPasse3", done)
 	end)
 end
 

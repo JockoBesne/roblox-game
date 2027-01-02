@@ -673,6 +673,18 @@ return {
 		DashLine = "A quick burst, ready again in a few seconds",
 		TrickLine = "Dodge during a trick for bonus combo",
 		ReadyLine = "Pick a bonus card between waves and be the last one standing!",
+		-- Défi final, note et première mission (Controllers/TutorialFinal)
+		FinalLine = "15 seconds, 5 arenas. Use every move and don't get hit!",
+		NoHit = "NO HITS!",
+		Hits = "HITS: %d",
+		Moves = "MOVES: %d/%d",
+		Best = "BEST: %s", -- la meilleure note
+		NextGrade = "Every move and no hits: that's an S!",
+		Perfect = "PERFECT! You were born to dodge!",
+		Continue = "CONTINUE",
+		Mission = "YOUR FIRST MISSION",
+		MissionLine = "Reach wave %d and discover: %s", -- nom de l'arène (ArenaNames)
+		Go = "LET'S GO!",
 		SpotKeys = "Want other keys? Change them here! Shortcut: %s", -- la touche des réglages
 		SpotButtons = "Move your buttons wherever you want, right here",
 		SpotShop = "Spend your coins here to get a new look",
@@ -688,7 +700,7 @@ return {
 		GoAfk = "GO TO THE AFK FARM!",
 		CoachAuto = "YOU TRAIN ON YOUR OWN!",
 		CoachAutoLine = "Nothing to press: every rep improves your gear",
-		CoachHit = "TAP THE GOLD PLATE!",
+		CoachHit = "HIT THE GOLD PLATE!",
 		CoachHitLine = "Wait for the green ring to be perfect",
 		CoachNiceLine = "Every plate gives you bonus reps",
 		CoachXP = "YOUR XP IS COMING!",

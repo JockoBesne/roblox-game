@@ -76,6 +76,8 @@ local function zoomOut()
 	player.CameraMinZoomDistance = settings.MinZoom
 end
 
+Camera.zoomOut = zoomOut -- aussi au début du tuto (Controllers/Tutorial)
+
 -- Force des effets choisie dans le menu Réglages (0 : aucun, 1 : normal).
 local strength = 1
 
