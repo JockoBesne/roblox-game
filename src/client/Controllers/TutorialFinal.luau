@@ -40,6 +40,7 @@ local GAPS = { 1.1, 1, 0.85, 0.75, 0.65 } -- s entre deux balles, arène par ar�
 local SPEEDS = { 34, 37, 40, 44, 48 } -- studs/s, arène par arène
 local SAFE = 1 -- s sans nouvelle touche, comme dans une partie
 local FAR = 22 -- studs : pas de canon plus près que cela
+local CALM = 0.6 -- s avant d'accepter un choix : à la manette, le bouton du saut est aussi celui qui valide
 local WAIT = 30 -- s avant de continuer tout seul
 local GRADES: { [string]: Cartoon.Pair } =
 	{ S = Cartoon.YELLOW, A = Cartoon.GREEN, B = Cartoon.BLUE, C = Cartoon.VIOLET }
@@ -284,30 +285,44 @@ local function ask(gui: Instance, size: UDim2, buttons: { Choice }, stopped: Sto
 	pop(card, 0.5)
 	Sounds.play("UiOpen")
 	local chosen = 0
+	local opened = os.clock()
+	local connections: { RBXScriptConnection } = {}
 	local release = Freeze.hold("TutorialFinal")
-	local width = 0.9 / math.max(#buttons, 2)
-	local first: TextButton? = nil
-	for i, button in buttons do
-		local b = Cartoon.button(card, "Button" .. i, button.text, button.colors, 30)
-		b.AnchorPoint = Vector2.new(0.5, 1)
-		b.Position = UDim2.fromScale(0.5 + (i - (#buttons + 1) / 2) * (width + 0.02), 0.94)
-		b.Size = UDim2.fromScale(width, 0.2)
-		b.Modal = true -- libère la souris (caméra libre au clic droit, première personne)
-		b.Activated:Connect(function()
-			if chosen == 0 then
-				chosen = i
-			end
-		end)
-		first = first or b
-	end
-	local function focus()
-		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and not GuiService.SelectedObject then
-			GuiService.SelectedObject = first
-		end
-	end
-	focus()
-	local inputs = UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(focus)
 	local ok, problem = pcall(function(): any -- une erreur ne doit pas laisser le joueur figé
+		local width = 0.9 / math.max(#buttons, 2)
+		local first: TextButton? = nil
+		for i, button in buttons do
+			local b = Cartoon.button(card, "Button" .. i, button.text, button.colors, 30)
+			b.AnchorPoint = Vector2.new(0.5, 1)
+			b.Position = UDim2.fromScale(0.5 + (i - (#buttons + 1) / 2) * (width + 0.02), 0.94)
+			b.Size = UDim2.fromScale(width, 0.2)
+			b.Modal = true -- libère la souris (caméra libre au clic droit, première personne)
+			b.Activated:Connect(function()
+				if chosen == 0 and os.clock() - opened > CALM then
+					chosen = i
+				end
+			end)
+			first = first or b
+		end
+		local function focus()
+			if
+				card.Parent
+				and os.clock() - opened > CALM
+				and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+				and not GuiService.SelectedObject
+			then
+				GuiService.SelectedObject = first
+			end
+		end
+		task.delay(CALM + 0.05, focus)
+		table.insert(connections, UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(focus))
+		-- Réglages refermés par-dessus la carte : la sélection revient ici.
+		table.insert(
+			connections,
+			GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(function()
+				task.defer(focus)
+			end)
+		)
 		fill(card)
 		return nil
 	end)
@@ -317,7 +332,9 @@ local function ask(gui: Instance, size: UDim2, buttons: { Choice }, stopped: Sto
 	local going = pause(WAIT, stopped, function()
 		return chosen ~= 0
 	end)
-	inputs:Disconnect()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
 	Freeze.freeStick(card)
 	release()
 	card:Destroy()

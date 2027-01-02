@@ -357,7 +357,7 @@ local WORLDS: { [string]: World } = {
 -- Le monde en place ------------------------------------------------------------------------------------------------
 
 type Painted = { part: BasePart, color: Color3, material: Enum.Material, kind: string, height: number, even: boolean }
-type Prop = { model: Model, home: CFrame, far: number }
+type Prop = { model: Model, home: CFrame, far: number, done: boolean } -- done : arrivé, on n'y touche plus
 
 local SKY = { "ClockTime", "Ambient", "OutdoorAmbient", "Brightness", "ExposureCompensation" }
 
@@ -413,7 +413,7 @@ local function props(holder: Instance): { Prop }
 	local list: { Prop } = {}
 	for _, model in holder:GetChildren() do
 		if model:IsA("Model") then
-			table.insert(list, { model = model, home = model:GetPivot(), far = 0 })
+			table.insert(list, { model = model, home = model:GetPivot(), far = 0, done = false })
 		end
 	end
 	return list
@@ -505,6 +505,7 @@ function TutorialWorlds.new(stadium: Model): Worlds
 		for _, list in { up, down } do
 			for _, prop in list do
 				prop.far = (prop.home.Position - from).Magnitude
+				prop.done = false
 			end
 		end
 		for _, prop in up do
@@ -561,14 +562,18 @@ function TutorialWorlds.new(stadium: Model): Worlds
 			for _, prop in up do
 				local x = math.clamp((t - WAVE * (prop.far / REACH) ^ (1 / 1.3)) / RISE, 0, 1)
 				busy = busy or x < 1
-				if x > 0 then
+				if x > 0 and not prop.done then
+					prop.done = x == 1
 					local lift = TweenService:GetValue(x, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 					prop.model:PivotTo(prop.home - Vector3.new(0, DEEP * (1 - lift), 0))
 				end
 			end
 			for _, prop in down do
 				local x = math.clamp(t * 2 - prop.far / REACH, 0, 1)
-				prop.model:PivotTo(prop.home - Vector3.new(0, DEEP * x * x, 0))
+				if x > 0 and not prop.done then
+					prop.done = x == 1
+					prop.model:PivotTo(prop.home - Vector3.new(0, DEEP * x * x, 0))
+				end
 			end
 			if not busy then
 				still()

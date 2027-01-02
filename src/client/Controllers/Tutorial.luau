@@ -523,6 +523,7 @@ local function lesson(
 				return
 			end
 			view.title(order, step.colors, step.line)
+			ghost.show(step.action) -- il disparaît si le joueur est réapparu
 		end
 		if stopped then
 			return
@@ -628,7 +629,13 @@ function Tutorial.play()
 	player:SetAttribute("Combo", nil)
 	player:SetAttribute("ComboUntil", nil)
 	for i = #undo, 1, -1 do
-		undo[i]()
+		local undone, why = pcall(function(): any
+			undo[i]()
+			return nil
+		end) -- l'un d'eux raté ne doit pas empêcher les autres
+		if not undone then
+			warn("[Tutorial]", why)
+		end
 	end
 	Net.fireServer("Tutorial", if ok and not stopped then "Done" else "Skip")
 	view.uncover()
