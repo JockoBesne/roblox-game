@@ -168,7 +168,7 @@ return function(t)
 			data.Mix[name] = 1 / 3
 		end
 		for _, name in Settings.touchButtons do
-			data.Touch[name] = { -100 / 7, -100 / 7 }
+			data.Touch[name] = { -100 / 7, -100 / 7, 1.1 }
 		end
 		data.Effects = "high"
 		data.Volume, data.CameraFx, data.Mouse = 1 / 3, 1 / 3, 1 / 3
@@ -243,6 +243,13 @@ return function(t)
 			d.Touch = { Jump = { -2, 0.5 }, Dash = { 999, 0 }, Figure = { "a", 1 }, Autre = { 1, 1 } }
 		end)
 		expect.deepEqual(data.Touch, { Jump = { -2, 0.5 } })
+	end)
+
+	t.test("taille des boutons tactiles : gardée entre les bornes, sinon celle d'origine", function()
+		local data = with(function(d)
+			d.Touch = { Jump = { 0, 0, 1.5 }, Dash = { 1, 1, 50 }, Figure = { 1, 1, 0 }, Emote = { 1, 1, "2" } }
+		end)
+		expect.deepEqual(data.Touch, { Jump = { 0, 0, 1.5 }, Dash = { 1, 1 }, Figure = { 1, 1 }, Emote = { 1, 1 } })
 	end)
 
 	t.test("valeurs qui ne sont pas des réglages : défaut, sans erreur", function()
