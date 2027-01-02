@@ -23,8 +23,9 @@ function Ticket.open(ticket: Ticket?, now: number): boolean
 	return ticket ~= nil and now < ticket.endsAt - Ticket.FREEZE and ticket.count < Config.Queue.MaxPlayers
 end
 
--- Un joueur de plus : dans le ticket ouvert, sinon dans un ticket neuf d'identifiant `newId`.
-function Ticket.join(old: Ticket?, now: number, newId: string): Ticket
+-- Un joueur de plus : dans le ticket ouvert, sinon dans un ticket neuf d'identifiant `newId`, qui part au bout de
+-- `duration` secondes (Config.Queue.Duration par défaut).
+function Ticket.join(old: Ticket?, now: number, newId: string, duration: number?): Ticket
 	if old and Ticket.open(old, now) then
 		local count = old.count + 1
 		local full = count >= Config.Queue.MaxPlayers
@@ -32,13 +33,13 @@ function Ticket.join(old: Ticket?, now: number, newId: string): Ticket
 	end
 	-- ponytail: un seul ticket précédent gardé ; il faudrait une liste si deux tickets se remplissaient en FREEZE s
 	local prev = if old and now < old.endsAt then { id = old.id, endsAt = old.endsAt, count = old.count } else nil
-	return { id = newId, endsAt = now + Config.Queue.Duration, count = 1, prev = prev }
+	return { id = newId, endsAt = now + (duration or Config.Queue.Duration), count = 1, prev = prev }
 end
 
--- Un joueur du ticket `id` quitte la file ; nil = rien à changer (ticket gelé, parti ou remplacé : il reste compté,
--- la partie l'attend au plus Config.Round.LobbyDuration).
+-- Un joueur du ticket `id` quitte la file, même pendant le gel (sinon la partie l'attendrait) ; nil = rien à changer
+-- (ticket parti ou remplacé : il reste compté, la partie l'attend au plus Config.Round.LobbyDuration).
 function Ticket.leave(old: Ticket?, now: number, id: string): Ticket?
-	if not old or old.id ~= id or not Ticket.open(old, now) then
+	if not old or old.id ~= id or now >= old.endsAt then
 		return nil
 	end
 	local count = math.max(old.count - 1, 0)

@@ -5,6 +5,9 @@
 -- - La file est COMMUNE à tous les serveurs du hub : un ticket partagé (Queue/Ticket) rangé dans une MemoryStore.
 --   Chaque serveur y inscrit ses joueurs, et à la fin du compte à rebours chacun envoie les siens vers le même
 --   serveur réservé (l'id du ticket). Si la MemoryStore ne répond pas, la file reste locale à ce serveur.
+-- - Première Coupe d'un nouveau joueur : il rejoint la file déjà ouverte, sinon il part seul au bout de
+--   Config.Queue.FirstDuration, avec un ticket à lui (hors MemoryStore). Un ami sur ce serveur : file normale, pour
+--   ne pas les séparer.
 -- - Un joueur revenu d'une partie par « Rejouer » (données de téléportation { queue = true }) entre directement
 --   dans la file. Ces données viennent du client et peuvent être truquées : elles ne donnent rien de plus que
 --   d'entrer dans le portail.
@@ -117,9 +120,13 @@ local function join(player: Player)
 	end
 	joining[player] = true
 	local newId = HttpService:GenerateGUID(false) -- un id neuf = un serveur de partie neuf, s'il faut un ticket neuf
+	local alone = player:GetAttribute("Tutorial") == 1 and not player:GetAttribute("FriendBoost") -- première Coupe
 	local ticket = update(function(old)
+		if alone and not Ticket.open(old, now()) then
+			return nil -- rien à rejoindre : le ticket commun ne change pas
+		end
 		return Ticket.join(old, now(), newId)
-	end) or Ticket.join(nil, now(), newId) -- repli : ticket local à ce serveur
+	end) or Ticket.join(nil, now(), newId, if alone then Config.Queue.FirstDuration else nil) -- ticket local
 	joining[player] = nil
 	tickets[player] = ticket
 	publish() -- avant InQueue : l'écran a déjà la bonne heure

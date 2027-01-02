@@ -287,7 +287,8 @@ Proposition de Paul, choix côté marketing validés par Gweny, décor proposé 
   privé → la Coupe complète (Sport → Inferno) → retour au hub.
 - **Portail « PLAY NOW »** dans le décor plutôt qu'un bouton : le joueur choisit quand il part, on ne le téléporte
   jamais contre son gré.
-- **File d'attente de 20 s** : on continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à
+- **File d'attente de 6 s** (décision de Paul, 02/01/2027 ; 20 s avant), et **3 s pour la toute première Coupe** d'un
+  nouveau joueur, sauf si une file est déjà ouverte ou qu'un ami est sur son serveur : on continue de se balader, avec « Finding players… 7/12 » et le compte à rebours à
   l'écran, et un bouton pour quitter la file. Départ immédiat si le groupe est plein (12). Le compte à rebours ne
   repart pas à zéro quand quelqu'un rejoint. Réglage ajustable après les tests. Le groupe part dans une **partie
   réservée** : personne d'autre ne peut la rejoindre en cours de route. À l'écran (30/12/2026) : un
@@ -1223,7 +1224,7 @@ Objectif : vérifier que **esquiver est amusant**, avant tout le reste.
   joueurs, plafond de 20 balles
 - Balles : normale (dont 30 % en l'air), roulante ; tirs doubles
 - 3 vies, invincibilité 1,5 s, passage en tribune
-- Hub + portail PLAY NOW + file de 20 s (départ immédiat à 12) + partie réservée au groupe (#130, #140, #142)
+- Hub + portail PLAY NOW + file de 6 s (départ immédiat à 12) + partie réservée au groupe (#130, #140, #142)
 - Vagues de 30 s, « Prêt… Partez ! », « Vague N », pauses de 8 s
 - 3 cartes de bonus, choix auto, 13 bonus (liste en section 5)
 - Première version des combos (figure = frôlement pendant un dash ou un saut, paliers x5 / x10 / x15)
@@ -1311,7 +1312,7 @@ Tous rangés dans `src/shared/Config.luau` et réglés pendant les tests du prot
 | Son du trou noir | Grondement, whoosh, boom, puis « Welcome to… [arène] ! », pas de musique de transition | 4 |
 | Combo x20 | « X is LEGENDARY! », texte doré plus gros, tout le serveur | 4 |
 | Caméra | Départ en dézoom complet (30 studs) ; on garde l'arène ronde | 2 |
-| Hub (côté marketing, issue #85) | File de 20 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
+| Hub (côté marketing, issue #85) | File de 6 s, aperçu animé des skins sans essai gratuit, récap + « PLAY AGAIN », stand boutique avec vendeur + bouton « Shop », classements top 10 + rang du joueur, portails d'arènes pour montrer la progression | 4 |
 | Fin de la mort subite | Le dernier survivant finit la Coupe à la difficulté normale (Paul, 20/12/2026) | 4 |
 | Collisions entre joueurs | Aucune : ils se traversent, et deviennent translucides tout près de nous (Paul, #318) | 2 |
 | Podium du hub | Top 3 des scores de la semaine, à la place des deux statues dorées (#261) | 4 |
