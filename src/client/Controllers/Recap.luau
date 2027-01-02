@@ -179,6 +179,10 @@ local function build(run: any): ScreenGui
 		end)
 	end
 
+	-- Manette : pas plus tôt, un saut appuierait dessus ; « Rester », pour qu'un saut ne relance pas une partie.
+	Freeze.select(close, Config.Round.RecapGuard, function()
+		return current == gui and not Freeze.held()
+	end)
 	TweenService:Create(scale, OPEN, { Scale = 1 }):Play()
 	Sounds.play(if won then "Victory" else "Defeat")
 	Music.duck(4)

@@ -1380,7 +1380,7 @@ function Profile.start()
 		if visible then
 			release = Freeze.hold("ProfileOpen", function()
 				setOpen(false)
-			end)
+			end, window)
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra du vestiaire resterait sur l'ancien personnage
 			end)

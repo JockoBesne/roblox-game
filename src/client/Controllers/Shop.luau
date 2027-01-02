@@ -1014,7 +1014,7 @@ function Shop.start()
 			-- Joueur bloqué ; manette : B ferme la boutique (pas de souris pour viser X).
 			release = Freeze.hold("ShopOpen", function()
 				setOpen(false)
-			end)
+			end, window)
 			removing = player.CharacterRemoving:Connect(function()
 				setOpen(false) -- sinon la caméra resterait sur l'ancien personnage
 			end)

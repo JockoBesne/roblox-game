@@ -16,7 +16,8 @@ export type Data = {
 	Effects: string, -- Settings.effects : qualité des effets (Controllers/Quality)
 	CameraFx: number, -- force des effets de caméra (dash, figures), 0 à 1
 	Mouse: number, -- sensibilité de la souris, Settings.MOUSE_MIN à MOUSE_MAX (1 : celle de Roblox)
-	-- Boutons tactiles déplacés (Controllers/TouchButtons) : action → { x, y } en tailles du bouton de saut.
+	-- Boutons tactiles déplacés ou agrandis (Controllers/TouchButtons) : action → { x, y, taille? }. x et y en tailles du
+	-- bouton de saut d'origine ; taille : 1 (ou absente) pour celle d'origine.
 	Touch: { [string]: { number } },
 	Language: string, -- Settings.languages
 }
@@ -53,6 +54,8 @@ Settings.languageNames = {
 	ar = "العربية",
 } :: { [string]: string }
 local TOUCH_MAX = 30 -- tailles du bouton de saut : plus large que le plus large des écrans
+Settings.TOUCH_SIZE_MIN = 0.7 -- taille d'un bouton tactile : plus petit, le doigt le rate
+Settings.TOUCH_SIZE_MAX = 2
 Settings.MOUSE_MIN = 0.1 -- jamais 0 : la caméra ne tournerait plus
 Settings.MOUSE_MAX = 3
 
@@ -282,7 +285,8 @@ function Settings.clean(raw: unknown): Data
 				and between(v[1], -TOUCH_MAX, TOUCH_MAX)
 				and between(v[2], -TOUCH_MAX, TOUCH_MAX)
 			then
-				result.Touch[name] = { v[1], v[2] }
+				local size = if between(v[3], Settings.TOUCH_SIZE_MIN, Settings.TOUCH_SIZE_MAX) then v[3] else nil
+				result.Touch[name] = { v[1], v[2], size }
 			end
 		end
 	end
